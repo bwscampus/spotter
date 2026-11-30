@@ -13,7 +13,6 @@ A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HAN
 
 ## Still open (ask Jed; don't decide)
 
-- **Keys 1, 2, 3 and P on the live board.** Jed must say which stay before any is removed in phase 2. Today: 1 is the same as X (takes down the newest card as a wrong match); 2 and 3 take down the second-newest and the oldest; P shows or hides the team panel, which the Roster and Schedule tabs replace. S (swap scoring and regular stats by hand) is no longer needed: Jed decided an open box always shows both.
 - **Safari.** Whether Deepgram capture works there; tested in phase 2.
 - **Founder facts on the website** ("About 2½ hours a game for our founder", the founder note and name).
 - **Commitment** is a roster field in the spec and appears in no design.
@@ -97,7 +96,8 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 | End-game feedback card | Stays until phase 9 moves it to the recap |
 | Share-log toggle | Moves to the recap (phase 9); default flips in phase 3 |
 | Key S (swap scoring and regular stats) | Not needed: both always show |
-| Keys 1, 2, 3, P | Open: Jed decides which stay (see "Still open") |
+| Keys 2 and 3 | Kept: close the second-newest and the oldest open box, as a wrong match, like today |
+| Keys 1 and P | Removed: 1 only repeated X; P's team panel is replaced by the tabs |
 | Team panel | Roster and Schedule tabs |
 | Full screen | New labeled button (did not exist) |
 
@@ -223,6 +223,7 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 | + | Storyline size | Never smaller than an open box's pronunciation; "+N more" instead of shrinking |
 | + | AI notes import | Kept, as "Add from my notes" in Storylines review |
 | + | Scoring and regular lines | Both always shown in an open box |
+| + | Live-board keys | X, Tab, and 2 and 3 stay; 1, S and P go |
 | + | `foundation`'s extra commit | Carried into `testrun2` |
 | + | Design files | Committed to `design/canvas/project/` |
 

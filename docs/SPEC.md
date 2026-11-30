@@ -97,7 +97,7 @@ Each template defines: grouping, order within groups, which fields show at rest,
 - **Nothing changes size once shown.** An expanded tile keeps its size while its numbers update in place.
 - **Everything scales from one base font size**, set from a calibration screen (stretch a box to 100 mm against a ruler) and the announcer's seat distance.
 - **The live path stays synchronous.** Mic, then Deepgram, then the matcher in the browser, then the board. Nothing on that path may `await`, fetch or touch storage. Everything the game needs is loaded before the mic turns on.
-- **No clicks needed during play.** Listening starts and stops with one button. The only keys are **X** (collapse the newest expanded tile when the match was wrong) and, for football, **Tab** (flip which team's offense is on top). (Open, Nov 30: whether today's extra keys 1, 2, 3 and P stay. Ask Jed before removing them.)
+- **No clicks needed during play.** Listening starts and stops with one button. The keys are **X** (collapse the newest expanded tile when the match was wrong), **2** and **3** (collapse the second-newest and the oldest expanded tile the same way, kept from today's screen), and, for football, **Tab** (flip which team's offense is on top). Today's other keys are gone (decided Nov 30): 1 did the same as X, S swapped scoring and regular stats, and P opened the team panel.
 - **The computer must not sleep.** Keep today's screen wake lock.
 
 ### Layout (13 to 15 inch laptop, landscape)
