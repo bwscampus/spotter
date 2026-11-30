@@ -1,8 +1,8 @@
 # Spotter
 
-Spotter puts a high school player's card on screen the moment the announcer says their surname or a cued jersey number. It listens through Deepgram, matches against two saved rosters, and reads rosters and season stats from whatever file the announcer has (PDF, screenshot, pasted text, CSV or Excel) with Claude.
+StatCast (working name: Boothwise) puts a high school player's card on screen the moment the announcer says their surname or a cued jersey number. It listens through Deepgram, matches against two saved rosters, and reads rosters and season stats from whatever file the announcer has (PDF, screenshot, pasted text, CSV or Excel) with Claude.
 
-This repository is Spotter V3 rebuilt on the class stack: Next.js on Railway, Railway Postgres, and Google sign-in. The product spec is [`docs/V3_DEFINITION.md`](docs/V3_DEFINITION.md); the architecture is [`docs/technical-design.md`](docs/technical-design.md).
+The next version is being built on `testrun2`. Its product spec is [`docs/SPEC.md`](docs/SPEC.md), and approved screen designs go in [`docs/DESIGN.md`](docs/DESIGN.md). The architecture is [`docs/technical-design.md`](docs/technical-design.md); [`docs/LEGACY_NOTES.md`](docs/LEGACY_NOTES.md) is how today's code got the way it is.
 
 ## Run it locally
 
@@ -17,17 +17,23 @@ npm run dev
 ## Checks
 
 ```bash
-npm run check   # typecheck, lint, tests
+npm run check      # typecheck, lint, tests
 npm run build
+npm run test:db    # the database tests, against a local or dev Postgres (CLAUDE.md)
+npm run test:e2e   # Playwright: Chromium with a fake microphone (e2e/fixtures/README.md)
 ```
 
-CI runs the same on every push to `main` and on every pull request, plus `npm audit`, and a database job (migrations, the app role check, and the ownership tests on Postgres 18).
+CI runs the first two on every push to `main` or `testrun2` and on every pull request, plus `npm audit`, a database job (migrations, the app role check, and the ownership tests on Postgres 18), and an optional e2e job, which runs only when the repository has a `DEEPGRAM_API_KEY` secret.
 
 ## Branches and deploys
 
-- `main` is the only long-lived branch. Railway's production environment deploys it once CI passes.
-- Work goes on a short-lived branch and reaches `main` through a pull request.
-- There is no staging environment; CI and a local run (with the local database in `CLAUDE.md`) are the test.
+The repository has exactly three long-lived branches:
+
+- `main`: what announcers use today. Railway's production environment deploys it once CI passes.
+- `v1`: a frozen copy of `main` as of Nov 29, 2026, so the old app can always be rebuilt. It never changes.
+- `testrun2`: where the next version is built. Railway's `testrun2` environment deploys it. At launch, `testrun2` merges into `main`.
+
+Work happens on a short-lived branch cut from `testrun2`, and reaches it through a pull request into `testrun2` (a merge commit, never a squash). The branch is deleted once merged. There is no staging environment; CI and a local run are the test.
 
 Railway's setup is code in `.railway/railway.ts`. With the project linked (`railway link -p spotter -w BCIL -e production`), `railway config plan` previews a change and `railway config apply` makes it.
 
