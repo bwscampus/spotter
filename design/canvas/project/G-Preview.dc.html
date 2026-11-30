@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Board preview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.bt.dk{background:#1A1917}.bt.dk:hover{background:#3B372F}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.gh.dg{color:#B3261E;border-color:#B3261E}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.band{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.box{border:2px solid #1A1917;background:#FFFFFF}
+.tbar{flex:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 32px;box-sizing:border-box;border-bottom:2px solid #1A1917;background:#FBF8F1}
+.h1{margin:0;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.crumb{font:500 13px 'IBM Plex Mono',monospace;color:#5C564B}
+.tb{width:100%;border-collapse:collapse;font:400 15px 'IBM Plex Sans',sans-serif}
+.tb th{text-align:left;font:600 12px 'IBM Plex Mono',monospace;padding:8px 10px;border-bottom:2px solid #1A1917;white-space:nowrap;background:#FFFFFF;position:sticky;top:0}
+.tb td{padding:0 10px;height:44px;border-bottom:1px solid #D9D4C7;vertical-align:middle}
+.tb .n{font-family:'IBM Plex Mono',monospace;text-align:right}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px 'IBM Plex Mono',monospace;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:44px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus,.cell:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.err{margin:6px 0 0;font:600 14px 'IBM Plex Sans',sans-serif;color:#B3261E}
+.hint{margin:6px 0 0;font:400 14px 'IBM Plex Sans',sans-serif;color:#5C564B}
+.cell{width:100%;height:36px;box-sizing:border-box;border:1px solid transparent;background:transparent;padding:0 6px;font:400 15px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.cell:hover{border-color:#8E8A80;background:#FFFFFF}
+.seg{display:inline-flex;border:1.5px solid #1A1917}
+.seg button{min-height:40px;padding:0 14px;border:0;border-right:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"],.seg button[aria-selected="true"]{background:#1A1917;color:#FFFFFF}
+.tab{min-height:44px;padding:0 14px;border:0;border-bottom:4px solid transparent;background:none;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;background:rgba(26,25,23,.45);z-index:40}
+.modal{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);background:#FFFFFF;border:2px solid #1A1917;box-shadow:8px 8px 0 #1A1917}
+.sk{background:#E7E1D3;height:14px}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+.steps{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid #1A1917;font:600 12px 'IBM Plex Mono',monospace}
+</style>
+</helmet>
+<div style="position:relative;width:100%;height:100vh;min-height:900px;display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+<dc-import name="AppHeader" active="games" hint-size="100%,60px"></dc-import>
+<div class="tbar">
+<div><div class="crumb"><a href="G-List.dc.html">Games</a> / Valley Ridge vs. Harbor Prep · Fri Dec 4</div><h1 class="h1" style="margin-top:2px">Board preview</h1></div>
+<ol class="steps" aria-label="Game setup" style="margin-left:20px"><li><a href="G-New.dc.html" style="text-decoration:none">✓ GAME</a></li><li><a href="G-Storylines.dc.html" style="text-decoration:none">✓ STORYLINES</a></li><li aria-current="step" style="background:#FFE97A">3 PREVIEW</li></ol>
+<span style="flex:1"></span>
+<div class="seg" role="radiogroup" aria-label="Board mode"><button type="button" role="radio" aria-checked="{{isSheet}}" onClick="{{toSheet}}">Sheet</button><button type="button" role="radio" aria-checked="{{isLive}}" onClick="{{toLive}}">Live</button></div>
+<div style="width:210px"><label for="gp-tpl" class="sr">Template</label><select id="gp-tpl" class="in" value="{{tpl}}" onChange="{{onTpl}}"><option value="F1">F1 · Position boxes</option><option value="F2">F2 · Formation</option><option value="F3">F3 · Number order</option></select></div>
+<sc-if value="{{isSheet}}" hint-placeholder-val="{{false}}"><button type="button" class="gh">Print sheet</button></sc-if>
+<a class="bt" href="BS-MicCheck.dc.html">Start game</a>
+</div>
+<div style="flex:none;display:flex;align-items:center;gap:16px;padding:6px 32px;border-bottom:1px solid #1A1917;background:#FFFFFF;font:400 14px 'IBM Plex Sans'"><span style="font:600 12px 'IBM Plex Mono',monospace">PREVIEW</span><span>{{note}}</span><span style="flex:1"></span><span style="font:500 13px 'IBM Plex Mono',monospace;color:#5C564B">Start game runs a 30-second mic check first.</span></div>
+<div style="flex:1 1 auto;min-height:0;background:#FFFFFF;font-size:{{fs}}"><dc-import name="GameBoard" mode="{{mode}}" sport="football" tpl="{{tpl}}" unit="vr-off" status="idle" open="{{open}}" fs="{{fs}}" hint-size="100%,100%"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["live","sheet"],"default":"live"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.setState({ mode: this.props.mode || 'live', tpl: 'F1' }); }
+  componentDidUpdate(prev) { if (prev.mode !== this.props.mode) this.setState({ mode: this.props.mode || 'live' }); }
+  renderVals() {
+    const s = this.state || {};
+    const mode = s.mode || 'live';
+    return {
+      mode, isLive: mode === 'live', isSheet: mode === 'sheet', toLive: () => this.setState({ mode: 'live' }), toSheet: () => this.setState({ mode: 'sheet' }),
+      tpl: s.tpl || 'F1', onTpl: (e) => this.setState({ tpl: e.target.value }),
+      fs: mode === 'live' ? '15px' : '11px', open: mode === 'live' ? 'vr22' : '',
+      note: mode === 'live' ? 'This is exactly what you’ll see during the game. Tap any player to try his box.' : 'The printable sheet: Valley Ridge offense. Use it as a backup or for prep.'
+    };
+  }
+}
+</script>
+</body>
+</html>

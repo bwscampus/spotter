@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 17px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.gg{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:50px;border:2px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 17px 'IBM Plex Sans',sans-serif;cursor:pointer;box-shadow:3px 3px 0 #1A1917;transition:box-shadow 150ms ease-out,transform 150ms ease-out}
+.gg:hover{box-shadow:1px 1px 0 #1A1917;transform:translate(2px,2px)}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:48px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 12px;font:400 17px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.lk{background:none;border:0;padding:0;min-height:44px;display:inline-flex;align-items:center;color:#1A1917;text-decoration:underline;font:500 15px 'IBM Plex Sans',sans-serif;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.bt,.gg{transition:none}.gg:hover{transform:none}}
+</style>
+</helmet>
+<div style="background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;min-height:100vh;display:flex;flex-direction:column">
+<dc-import name="SiteHeader" active="{{navActive}}" hint-size="100%,67px"></dc-import>
+<main style="flex:1 0 auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:32px clamp(32px,6vw,96px);padding:clamp(28px,6vw,80px) clamp(16px,4vw,48px)">
+
+<section style="flex:0 1 460px;min-width:0;width:100%;max-width:460px">
+<div style="background:#FFFFFF;border:2px solid #1A1917;box-shadow:6px 6px 0 #1A1917">
+<div style="background:#1A1917;color:#F3EFE6;padding:10px 16px;font:700 15px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em">{{band}}</div>
+<div style="padding:clamp(20px,4vw,32px)">
+<h1 style="margin:0;font:700 clamp(30px,3vw,38px)/1.05 'IBM Plex Sans Condensed',sans-serif">{{title}}</h1>
+<p style="margin:8px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">{{sub}}</p>
+
+<sc-if value="{{alert}}" hint-placeholder-val="{{false}}"><div role="alert" style="margin-top:18px;border:2px solid #B3261E;border-left-width:8px;background:#FBEAE8;padding:12px 14px;font:400 15px/1.5 'IBM Plex Sans'"><b style="display:block;font-weight:700;color:#7E1A14">{{alertHead}}</b>{{alertBody}}<sc-if value="{{alertLink}}" hint-placeholder-val="{{false}}"> <a href="{{alertHref}}" style="font-weight:600">{{alertLink}}</a></sc-if></div></sc-if>
+
+<sc-if value="{{showGoogle}}" hint-placeholder-val="{{true}}">
+<div style="margin-top:22px"><a class="gg" href="{{googleHref}}" style="text-decoration:none"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"></path><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.1z"></path><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"></path></svg>{{googleLabel}}</a></div>
+<div style="display:flex;align-items:center;gap:12px;margin:20px 0 4px;font:500 13px 'IBM Plex Mono',monospace;color:#5C564B"><span style="flex:1;height:1px;background:#1A1917"></span>OR WITH EMAIL<span style="flex:1;height:1px;background:#1A1917"></span></div>
+</sc-if>
+
+<sc-if value="{{showForm}}" hint-placeholder-val="{{true}}">
+<form onSubmit="{{submit}}" novalidate="" style="margin-top:16px;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{showName}}" hint-placeholder-val="{{false}}"><div><label class="fl" for="au-name">Your name</label><input id="au-name" class="in" type="text" autocomplete="name" value="{{nameVal}}"></div></sc-if>
+<sc-if value="{{showEmail}}" hint-placeholder-val="{{true}}"><div><label class="fl" for="au-email">Email</label><input id="au-email" class="{{emailCls}}" type="email" autocomplete="email" value="{{emailVal}}" aria-invalid="{{emailBad}}" aria-describedby="au-email-err"><sc-if value="{{emailErr}}" hint-placeholder-val="{{false}}"><p id="au-email-err" style="margin:6px 0 0;font:600 14px 'IBM Plex Sans';color:#B3261E">{{emailErr}}</p></sc-if></div></sc-if>
+<sc-if value="{{showPw}}" hint-placeholder-val="{{true}}"><div>
+<div style="display:flex;justify-content:space-between;align-items:baseline"><label class="fl" for="au-pw">{{pwLabel}}</label><sc-if value="{{showForgot}}" hint-placeholder-val="{{true}}"><a href="W-Forgot.dc.html" style="display:inline-flex;align-items:center;min-height:44px;margin:-14px 0 -8px;font:500 14px 'IBM Plex Sans'">Forgot password?</a></sc-if></div>
+<div style="position:relative"><input id="au-pw" class="{{pwCls}}" type="{{pwType}}" autocomplete="{{pwAuto}}" value="{{pwVal}}" aria-invalid="{{pwBad}}" aria-describedby="au-pw-hint" style="padding-right:76px"><button type="button" onClick="{{togglePw}}" aria-pressed="{{pwShown}}" style="position:absolute;right:2px;top:2px;bottom:2px;width:70px;border:0;border-left:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans';color:#1A1917;cursor:pointer">{{pwShowLabel}}</button></div>
+<p id="au-pw-hint" style="margin:6px 0 0;font:{{pwHintW}} 14px/1.4 'IBM Plex Sans';color:{{pwHintC}}">{{pwHint}}</p>
+</div></sc-if>
+<sc-if value="{{showPw2}}" hint-placeholder-val="{{false}}"><div><label class="fl" for="au-pw2">Type it again</label><input id="au-pw2" class="in" type="password" autocomplete="new-password" value="{{pw2Val}}"></div></sc-if>
+<sc-if value="{{locked}}" hint-placeholder-val="{{false}}"><div role="status" class="bt" style="background:#5C564B;cursor:not-allowed">{{cta}}</div></sc-if><sc-if value="{{unlocked}}" hint-placeholder-val="{{true}}"><a class="bt" href="{{ctaHref}}">{{cta}}</a></sc-if>
+</form>
+</sc-if>
+
+<sc-if value="{{showCheck}}" hint-placeholder-val="{{false}}">
+<div style="margin-top:22px;border:2px dashed #1A1917;background:#FBF8F1;padding:18px;display:flex;gap:16px;align-items:flex-start">
+<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1A1917" stroke-width="1.6" aria-hidden="true" style="flex:none"><rect x="2.5" y="5" width="19" height="14"></rect><path d="M2.5 6l9.5 7 9.5-7"></path></svg>
+<div style="font:400 16px/1.55 'IBM Plex Sans'">We sent a link to <b>{{emailVal}}</b>. It works for 30 minutes. Open it on this device.</div>
+</div>
+<ul style="margin:18px 0 0;padding-left:20px;font:400 15px/1.7 'IBM Plex Sans';color:#3B372F"><li>Nothing yet? Check spam or promotions.</li><li>Wrong address? <a href="{{backHref}}">Go back and fix it</a>.</li></ul>
+<div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center"><sc-if value="{{resendWait}}" hint-placeholder-val="{{false}}"><span role="status" style="font:600 15px 'IBM Plex Mono',monospace">Sent. You can resend in 0:59.</span></sc-if><sc-if value="{{canResend}}" hint-placeholder-val="{{true}}"><button type="button" class="bt" onClick="{{resend}}" style="width:auto">Resend the link</button></sc-if></div>
+</sc-if>
+
+<p style="margin:22px 0 0;font:400 15px 'IBM Plex Sans';border-top:1px solid #1A1917;padding-top:14px">{{switchText}} <a href="{{switchHref}}" style="font-weight:600">{{switchLink}}</a></p>
+</div>
+</div>
+<sc-if value="{{showLegal}}" hint-placeholder-val="{{true}}"><p style="margin:16px 2px 0;font:400 13px/1.5 'IBM Plex Mono',monospace;color:#5C564B">By continuing you agree to the <a href="W-Terms.dc.html">Terms</a> and <a href="W-Privacy.dc.html">Privacy policy</a>.</p></sc-if>
+</section>
+
+<aside style="flex:0 1 380px;min-width:0;width:100%;max-width:460px">
+<div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">{{asideKicker}}</div>
+<ul style="list-style:none;margin:12px 0 0;padding:0;border-top:3px solid #1A1917">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="4"><li style="display:grid;grid-template-columns:40px 1fr;gap:10px;padding:14px 0;border-bottom:1px solid #1A1917"><span style="font:700 22px/1 'IBM Plex Sans Condensed',sans-serif;color:#B3261E">{{f.n}}</span><span><b style="display:block;font:700 18px/1.2 'IBM Plex Sans Condensed',sans-serif">{{f.h}}</b><span style="display:block;margin-top:3px;font:400 15px/1.5 'IBM Plex Sans';color:#3B372F">{{f.d}}</span></span></li></sc-for>
+</ul>
+</aside>
+</main>
+<dc-import name="SiteFooter" hint-size="100%,88px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["signin","signup","forgot","check","reset"],"default":"signin"},"err":{"editor":"enum","options":["none","wrong-password","exists","too-many","bad-email","weak","expired"],"default":"none"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.setState({ pwShown: false, sent: false }); }
+  renderVals() {
+    const s = this.state || {};
+    const mode = this.props.mode || 'signin';
+    const err = this.props.err || 'none';
+    const em = 'coach.jed@example.com';
+    const M = {
+      signin: { band: 'SIGN IN', title: 'Welcome back.', sub: 'Your teams, boards and pronunciations are where you left them.', google: 'Continue with Google', cta: 'Sign in', sw: ['New here?', 'Create an account', 'W-SignUp.dc.html'], nav: 'signin' },
+      signup: { band: 'CREATE ACCOUNT', title: 'Set up your first game.', sub: 'Free while we launch. About 15 minutes from roster to board.', google: 'Sign up with Google', cta: 'Create account', sw: ['Already have an account?', 'Sign in', 'W-Auth.dc.html'], nav: 'none' },
+      forgot: { band: 'FORGOT PASSWORD', title: 'Reset your password.', sub: "Enter the email you signed up with. We'll send a link to set a new one.", cta: 'Send reset link', sw: ['Remembered it?', 'Back to sign in', 'W-Auth.dc.html'], nav: 'signin' },
+      check: { band: 'CHECK YOUR EMAIL', title: 'Check your email.', sub: 'One more step.', sw: ['Used Google instead?', 'Back to sign in', 'W-Auth.dc.html'], nav: 'none' },
+      reset: { band: 'NEW PASSWORD', title: 'Pick a new password.', sub: 'This signs you out everywhere else.', cta: 'Save and sign in', sw: ['Changed your mind?', 'Back to sign in', 'W-Auth.dc.html'], nav: 'none' }
+    }[mode];
+    const A = {
+      'wrong-password': ["That password doesn't match.", 'Try again, or reset it. 2 tries left before a short lockout.', 'Reset password', 'W-Forgot.dc.html'],
+      exists: ['You already have an account.', 'An account with ' + em + ' exists. Sign in instead, or use Continue with Google if you signed up that way.', 'Sign in', 'W-Auth.dc.html'],
+      'too-many': ['Too many tries.', 'For your security, sign-in is paused for 15 minutes. You can still reset your password now.', 'Reset password', 'W-Forgot.dc.html'],
+      expired: ['That link expired.', 'Reset links work for 30 minutes. Send a new one below.', '', '']
+    }[err];
+    const pwBad = err === 'wrong-password' || err === 'weak';
+    const emailBad = err === 'bad-email';
+    const showPw = mode === 'signin' || mode === 'signup' || mode === 'reset';
+    const pwHint = err === 'weak' ? 'Too short. Use at least 10 characters.' : (mode === 'signin' ? '' : 'At least 10 characters. A short sentence works.');
+    const locked = err === 'too-many';
+    const factsBy = {
+      signup: ['WHAT YOU GET', [['1', 'Upload rosters in any format', 'PDF, photo, spreadsheet or pasted text.'], ['2', 'Add pronunciations once', 'Saved for every game against that team.'], ['3', 'Your board, built for you', 'Storylines from your own uploads.'], ['4', 'Call the game', 'Say a name, his box opens.']]],
+      def: ['WHAT WE KEEP, AND WHAT WE DON’T', [['A', 'Audio is never stored', 'Only streamed for recognition while listening.'], ['F', 'Files are read, then deleted', 'We keep the rosters you approve, not the files.'], ['G', 'Game logs are opt-in', 'Scrubbed, and only if you turn it on.'], ['?', 'Questions', 'contact@[PLACEHOLDER: domain]']]]
+    };
+    const fb = factsBy[mode === 'signup' ? 'signup' : 'def'];
+    const resendWait = !!s.sent;
+    return {
+      navActive: M.nav, band: M.band, title: M.title, sub: M.sub,
+      alert: !!A, alertHead: A ? A[0] : '', alertBody: A ? A[1] : '', alertLink: A ? A[2] : '', alertHref: A ? A[3] : '',
+      showGoogle: mode === 'signin' || mode === 'signup', googleLabel: M.google || '',
+      showForm: mode !== 'check', showName: false, nameVal: '', showEmail: mode === 'signin' || mode === 'signup' || mode === 'forgot',
+      emailVal: (err === 'none' && mode !== 'check') ? '' : (emailBad ? 'coach.jed@example' : em), emailCls: emailBad ? 'in bad' : 'in', emailBad: emailBad ? 'true' : 'false',
+      emailErr: emailBad ? 'That email is missing something. Check the part after the @.' : '',
+      showPw, pwLabel: mode === 'reset' ? 'New password' : 'Password', showForgot: mode === 'signin',
+      pwVal: (pwBad || err === 'too-many') ? 'hunter22' : '', pwCls: pwBad ? 'in bad' : 'in', pwBad: pwBad ? 'true' : 'false',
+      pwType: s.pwShown ? 'text' : 'password', pwShown: !!s.pwShown, pwShowLabel: s.pwShown ? 'Hide' : 'Show', togglePw: () => this.setState({ pwShown: !s.pwShown }),
+      pwAuto: mode === 'signin' ? 'current-password' : 'new-password',
+      pwHint, pwHintC: err === 'weak' ? '#B3261E' : '#5C564B', pwHintW: err === 'weak' ? 600 : 400,
+      showPw2: mode === 'reset', pw2Val: '',
+      ctaHref: { signin: 'A-Home.dc.html', signup: 'O-Prototype.dc.html', forgot: 'W-Check.dc.html', reset: 'A-Home.dc.html' }[mode] || 'W-Auth.dc.html', googleHref: mode === 'signup' ? 'O-Prototype.dc.html' : 'A-Home.dc.html',
+      cta: locked ? 'Try again in 15:00' : M.cta, locked, unlocked: !locked,
+      submit: (e) => { if (e && e.preventDefault) e.preventDefault(); },
+      showCheck: mode === 'check', backHref: 'W-Forgot.dc.html',
+      resend: () => this.setState({ sent: true }), resendWait, canResend: !resendWait,
+      switchText: M.sw[0], switchLink: M.sw[1], switchHref: M.sw[2],
+      showLegal: mode === 'signup' || mode === 'signin',
+      asideKicker: fb[0], facts: fb[1].map(([n, h, d]) => ({ n, h, d }))
+    };
+  }
+}
+</script>
+</body>
+</html>

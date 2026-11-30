@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · New game</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.bt.dk{background:#1A1917}.bt.dk:hover{background:#3B372F}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.gh.dg{color:#B3261E;border-color:#B3261E}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.band{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.box{border:2px solid #1A1917;background:#FFFFFF}
+.tbar{flex:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 32px;box-sizing:border-box;border-bottom:2px solid #1A1917;background:#FBF8F1}
+.h1{margin:0;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.crumb{font:500 13px 'IBM Plex Mono',monospace;color:#5C564B}
+.tb{width:100%;border-collapse:collapse;font:400 15px 'IBM Plex Sans',sans-serif}
+.tb th{text-align:left;font:600 12px 'IBM Plex Mono',monospace;padding:8px 10px;border-bottom:2px solid #1A1917;white-space:nowrap;background:#FFFFFF;position:sticky;top:0}
+.tb td{padding:0 10px;height:44px;border-bottom:1px solid #D9D4C7;vertical-align:middle}
+.tb .n{font-family:'IBM Plex Mono',monospace;text-align:right}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px 'IBM Plex Mono',monospace;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:44px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus,.cell:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.err{margin:6px 0 0;font:600 14px 'IBM Plex Sans',sans-serif;color:#B3261E}
+.hint{margin:6px 0 0;font:400 14px 'IBM Plex Sans',sans-serif;color:#5C564B}
+.cell{width:100%;height:36px;box-sizing:border-box;border:1px solid transparent;background:transparent;padding:0 6px;font:400 15px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.cell:hover{border-color:#8E8A80;background:#FFFFFF}
+.seg{display:inline-flex;border:1.5px solid #1A1917}
+.seg button{min-height:40px;padding:0 14px;border:0;border-right:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"],.seg button[aria-selected="true"]{background:#1A1917;color:#FFFFFF}
+.tab{min-height:44px;padding:0 14px;border:0;border-bottom:4px solid transparent;background:none;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;background:rgba(26,25,23,.45);z-index:40}
+.modal{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);background:#FFFFFF;border:2px solid #1A1917;box-shadow:8px 8px 0 #1A1917}
+.sk{background:#E7E1D3;height:14px}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;padding:16px 0;border-bottom:1px solid #1A1917}
+.rl{font:700 17px/1.2 'IBM Plex Sans Condensed',sans-serif}
+.rl small{display:block;margin-top:3px;font:400 13px/1.4 'IBM Plex Sans',sans-serif;color:#5C564B}
+.tpc{display:flex;flex-direction:column;gap:8px;padding:10px;border:1.5px solid #1A1917;background:#FFFFFF;cursor:pointer;text-align:left;color:#1A1917;font-family:'IBM Plex Sans',sans-serif}
+.tpc[aria-checked="true"]{background:#FFE97A;border-width:2px;box-shadow:3px 3px 0 #1A1917}
+.chipb{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #1A1917;background:#FFFFFF;font:500 15px 'IBM Plex Sans',sans-serif;cursor:pointer;color:#1A1917}
+.chipb[aria-pressed="true"]{background:#1A1917;color:#FFFFFF}
+.steps{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid #1A1917;font:600 12px 'IBM Plex Mono',monospace}
+</style>
+</helmet>
+<div style="position:relative;width:100%;height:100vh;min-height:900px;display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+<dc-import name="AppHeader" active="games" show-new="{{false}}" hint-size="100%,60px"></dc-import>
+<div class="tbar">
+<div><div class="crumb"><a href="G-List.dc.html">Games</a> / New</div><h1 class="h1" style="margin-top:2px">New game</h1></div>
+<ol class="steps" aria-label="Game setup" style="margin-left:28px"><li aria-current="step" style="background:#FFE97A">1 GAME</li><li>2 STORYLINES</li><li>3 PREVIEW</li></ol>
+<span style="flex:1"></span>
+<sc-if value="{{saved}}" hint-placeholder-val="{{false}}"><span role="status" style="font:500 13px 'IBM Plex Mono',monospace;color:#3F6B2F">✓ Draft saved 10:14 AM</span></sc-if>
+<button type="button" class="gh" onClick="{{saveDraft}}">Save as draft</button>
+<sc-if value="{{ok}}" hint-placeholder-val="{{true}}"><a class="bt" href="G-Storylines.dc.html">Continue to storylines</a></sc-if><sc-if value="{{notOk}}" hint-placeholder-val="{{false}}"><button type="button" class="bt" onClick="{{cont}}">Continue to storylines</button></sc-if>
+</div>
+<main style="flex:1 1 auto;min-height:0;overflow:auto;display:flex;gap:32px;padding:8px 32px 28px;box-sizing:border-box;align-items:flex-start">
+<form onSubmit="{{cont}}" novalidate="" style="flex:1 1 0;min-width:0;max-width:900px">
+<sc-if value="{{hasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="margin-top:12px;border:2px solid #B3261E;background:#FBEAE8;padding:10px 14px;font:400 15px 'IBM Plex Sans'"><b>Fix this to continue:</b> <a href="#gn-home">{{errSummary}}</a></div></sc-if>
+
+<div class="row"><div class="rl">1 · Sport</div><div class="seg" role="radiogroup" aria-label="Sport"><sc-for list="{{sports}}" as="o" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{o.on}}" onClick="{{o.go}}" style="min-height:44px;padding:0 20px">{{o.label}}</button></sc-for></div></div>
+
+<div class="row"><div class="rl">2 · Teams<small>Pick saved teams, or upload a new one.</small></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);gap:12px;align-items:start">
+<div><label class="fl" for="gn-away">Away</label><select id="gn-away" class="{{awayCls}}" value="{{away}}" onChange="{{onAway}}" aria-invalid="{{sameBad}}" aria-describedby="gn-same"><option value="">Pick a team</option><sc-for list="{{teamOpts}}" as="t" hint-placeholder-count="3"><option value="{{t.v}}">{{t.label}}</option></sc-for></select><button type="button" class="nn" onClick="{{openPanel}}" style="padding-left:0">+ Upload a new team</button></div>
+<button type="button" class="gh" onClick="{{swap}}" aria-label="Swap home and away" style="margin-top:26px;width:56px;padding:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"></path></svg></button>
+<div><label class="fl" for="gn-home">Home</label><select id="gn-home" class="{{homeCls}}" value="{{home}}" onChange="{{onHome}}" aria-invalid="{{homeBad}}" aria-describedby="gn-home-err gn-same"><option value="">Pick a team</option><sc-for list="{{teamOpts}}" as="t" hint-placeholder-count="3"><option value="{{t.v}}">{{t.label}}</option></sc-for></select>
+<sc-if value="{{missingHome}}" hint-placeholder-val="{{false}}"><p id="gn-home-err" class="err">Pick a home team.</p></sc-if>
+<button type="button" class="nn" onClick="{{openPanel}}" style="padding-left:0">+ Upload a new team</button></div>
+</div>
+<sc-if value="{{same}}" hint-placeholder-val="{{false}}"><p id="gn-same" class="err" style="grid-column:2">Away and home can't be the same team.</p></sc-if>
+</div>
+
+<div class="row"><div class="rl">3 · When and where</div>
+<div style="display:grid;grid-template-columns:180px 140px minmax(0,1fr);gap:12px">
+<div><label class="fl" for="gn-date">Date</label><input id="gn-date" class="in" type="date" value="{{date}}" onChange="{{onDate}}"></div>
+<div><label class="fl" for="gn-time">Kickoff</label><input id="gn-time" class="in" type="time" value="{{time}}" onChange="{{onTime}}"></div>
+<div><label class="fl" for="gn-site">Site <span style="font-weight:400;color:#5C564B">(optional)</span></label><input id="gn-site" class="in" type="text" value="{{site}}" onChange="{{onSite}}" placeholder="Stadium or gym"></div>
+</div></div>
+
+<div class="row"><div class="rl">4 · Board<small>From Settings: {{defTpl}}. Change it just for this game.</small></div>
+<div role="radiogroup" aria-label="Board template" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<sc-for list="{{tpls}}" as="t" hint-placeholder-count="3"><button type="button" role="radio" class="tpc" aria-checked="{{t.on}}" onClick="{{t.go}}">
+<span aria-hidden="true" style="display:grid;grid-template-columns:repeat({{t.cols}},minmax(0,1fr));gap:3px;height:56px;padding:5px;background:#FFFFFF;border:1px solid #D9D4C7;box-sizing:border-box"><sc-for list="{{t.cells}}" as="c" hint-placeholder-count="12"><span style="background:{{c}}"></span></sc-for></span>
+<span style="font:700 16px 'IBM Plex Sans Condensed',sans-serif">{{t.code}} · {{t.name}}<sc-if value="{{t.def}}" hint-placeholder-val="{{false}}"> <span class="tag" style="color:#5C564B;padding:1px 5px;font-size:10px;vertical-align:2px">DEFAULT</span></sc-if></span>
+</button></sc-for>
+</div></div>
+
+<div class="row" style="border-bottom:0"><div class="rl">5 · Booth partner<small>Optional. Up to 2. Their mic opens boxes on your board too.</small></div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font:600 12px 'IBM Plex Mono',monospace;margin-right:4px">SAVED</span><sc-for list="{{partners}}" as="p" hint-placeholder-count="2"><button type="button" class="chipb" aria-pressed="{{p.on}}" onClick="{{p.go}}">{{p.name}} <span style="font:400 13px 'IBM Plex Sans';opacity:.8">{{p.role}}</span></button></sc-for></div>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="gh" onClick="{{makeCode}}">Create invite code</button><sc-if value="{{hasCode}}" hint-placeholder-val="{{false}}"><span style="display:inline-flex;align-items:center;gap:10px;border:2px dashed #1A1917;background:#FFFFFF;padding:6px 12px"><span style="font:700 22px 'IBM Plex Mono',monospace;letter-spacing:.08em">7KQ-4MD</span><button type="button" class="nn">Copy link</button></span><span class="hint" style="margin:0">Works until this game ends.</span></sc-if></div>
+<sc-if value="{{full}}" hint-placeholder-val="{{false}}"><p class="hint" style="margin:0;color:#8A3B05;font-weight:600">2 partners max. Remove one to add another.</p></sc-if>
+</div></div>
+</form>
+
+<aside aria-label="Summary" style="flex:0 0 400px;position:sticky;top:8px;margin-top:16px" class="box">
+<div class="band"><span>THE GAME</span><span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:0">{{sportU}}</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch">
+<div style="background:{{awayC}};color:{{awayInk}};padding:14px 12px;font:700 19px/1.1 'IBM Plex Sans Condensed',sans-serif;border-right:1px solid #1A1917"><span style="display:block;font:500 11px 'IBM Plex Mono',monospace;opacity:.85">AWAY</span>{{awayName}}</div>
+<div style="display:grid;place-items:center;padding:0 10px;font:700 15px 'IBM Plex Mono',monospace">at</div>
+<div style="background:{{homeC}};color:{{homeInk}};padding:14px 12px;font:700 19px/1.1 'IBM Plex Sans Condensed',sans-serif;border-left:1px solid #1A1917"><span style="display:block;font:500 11px 'IBM Plex Mono',monospace;opacity:.85">HOME</span>{{homeName}}</div>
+</div>
+<ul style="list-style:none;margin:0;padding:6px 14px 12px">
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="5"><li style="display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:36px;border-bottom:1px solid #D9D4C7;font:400 15px 'IBM Plex Sans'"><span>{{c.k}}</span><span style="font:600 12px 'IBM Plex Mono',monospace;color:{{c.c}};text-align:right">{{c.v}}</span></li></sc-for>
+</ul>
+<p class="hint" style="margin:0;padding:0 14px 14px">Next: we build storylines from both teams' uploads. You review them before the game.</p>
+</aside>
+</main>
+
+<sc-if value="{{panel}}" hint-placeholder-val="{{false}}">
+<div class="scrim"></div>
+<div role="dialog" aria-modal="true" aria-label="Upload a new team" style="position:absolute;z-index:41;top:0;right:0;bottom:0;width:640px;background:#F3EFE6;border-left:2px solid #1A1917;box-shadow:-8px 0 0 rgba(26,25,23,.25)">
+<dc-import name="T-Upload" step="drop" embed="{{true}}" on-close="{{closePanel}}" hint-size="640px,100%"></dc-import>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"err":{"editor":"enum","options":["none","missing","same"],"default":"none"},"panel":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.seed(); }
+  componentDidUpdate(prev) { if (prev.err !== this.props.err || prev.panel !== this.props.panel) this.seed(); }
+  seed() {
+    const err = this.props.err || 'none';
+    this.setState({ sport: 'football', away: 'hp', home: err === 'missing' ? '' : (err === 'same' ? 'hp' : 'vr'), date: '2026-12-04', time: '19:00', site: 'Valley Ridge HS, Falcon Field', tpl: 'F1', partners: { dana: true }, code: false, tried: err !== 'none', panel: !!this.props.panel, saved: false });
+  }
+  renderVals() {
+    const s = this.state || {};
+    const sport = s.sport || 'football';
+    const TEAMS = { vr: ['Valley Ridge', '#1B2A4A'], hp: ['Harbor Prep', '#6E1A2B'], mv: ['Mesa Verde', '#1F5B3A'] };
+    const tlist = sport === 'hockey' ? ['hp'] : ['vr', 'hp', 'mv'];
+    const away = s.away || '', home = s.home || '';
+    const same = !!away && away === home;
+    const missingHome = !home && !!s.tried;
+    const missingAway = !away && !!s.tried;
+    const ok = !!away && !!home && !same;
+    const sch = (k) => (k ? TEAMS[k] : null);
+    const tplSets = { football: [['F1', 'Position boxes', 6, ['#1B2A4A', '#1B2A4A', '#1B2A4A', '#E7E1D3', '#1B2A4A', '#1B2A4A', '#E7E1D3', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#E7E1D3']], ['F2', 'Formation', 7, ['#FFFFFF', '#FFFFFF', '#FFFFFF', '#1B2A4A', '#FFFFFF', '#FFFFFF', '#FFFFFF', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#1B2A4A']], ['F3', 'Number order', 8, ['#1B2A4A', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#6E1A2B', '#6E1A2B', '#6E1A2B', '#6E1A2B', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#6E1A2B', '#6E1A2B', '#6E1A2B', '#6E1A2B']]], basketball: [['B1', 'Number lookup', 6, ['#1F5B3A', '#1F5B3A', '#1F5B3A', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#1F5B3A', '#1F5B3A', '#1F5B3A', '#1B2A4A', '#1B2A4A', '#1B2A4A']], ['B2', 'Starters first', 5, ['#1F5B3A', '#1F5B3A', '#1F5B3A', '#1F5B3A', '#1F5B3A', '#E7E1D3', '#E7E1D3', '#E7E1D3', '#E7E1D3', '#E7E1D3']], ['B3', 'Compact grid', 8, ['#1F5B3A', '#1F5B3A', '#1F5B3A', '#1F5B3A', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#1F5B3A', '#1F5B3A', '#1F5B3A', '#1F5B3A', '#1B2A4A', '#1B2A4A', '#1B2A4A', '#1B2A4A']]], hockey: [['H1', 'Lines and pairs', 6, ['#6E1A2B', '#6E1A2B', '#6E1A2B', '#E7E1D3', '#6E1A2B', '#6E1A2B', '#6E1A2B', '#6E1A2B', '#6E1A2B', '#E7E1D3', '#6E1A2B', '#6E1A2B']]] };
+    const set = tplSets[sport];
+    const tplSel = set.some((t) => t[0] === s.tpl) ? s.tpl : set[0][0];
+    const tpls = set.map(([code, name, cols, cells], i) => ({ code, name, cols: String(cols), cells, def: i === 0, on: code === tplSel ? 'true' : 'false', go: () => this.setState({ tpl: code }) }));
+    const P = [['dana', 'Dana Ortiz', 'color'], ['marcus', 'Marcus Reyes', 'stats']];
+    const pp = s.partners || {};
+    const nOn = Object.keys(pp).filter((k) => pp[k]).length + (s.code ? 1 : 0);
+    const partners = P.map(([k, name, role]) => ({ name, role, on: !!pp[k], go: () => { const m = { ...(this.state.partners || {}) }; if (!m[k] && nOn >= 2) return; m[k] = !m[k]; this.setState({ partners: m }); } }));
+    const a = sch(away), h = sch(home);
+    const err = [];
+    if (missingAway) err.push('Pick an away team.');
+    if (missingHome) err.push('Pick a home team.');
+    if (same && s.tried) err.push('Away and home can’t be the same team.');
+    const d = s.date ? new Date(s.date + 'T12:00:00') : null;
+    const dTxt = d ? d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'No date';
+    const checks = [['Teams', ok ? 'BOTH SAVED' : 'MISSING', ok ? '#3F6B2F' : '#B3261E'], ['When', dTxt.toUpperCase() + (s.time ? ' · 7:00 PM' : ''), '#1A1917'], ['Board', tplSel, '#1A1917'], ['Pronunciations', ok ? '2 MISSING (HP)' : '-', ok ? '#8A3B05' : '#5C564B'], ['Booth partner', nOn ? (pp.dana ? 'DANA ORTIZ' : '') + (pp.marcus ? (pp.dana ? ', ' : '') + 'MARCUS REYES' : '') + (s.code ? (nOn > 1 ? ' + CODE' : 'INVITE CODE') : '') : 'NONE', '#1A1917']].map(([k, v, c]) => ({ k, v, c }));
+    const pick = (key) => (e) => this.setState({ [key]: e.target.value });
+    return {
+      sports: [['football', 'Football'], ['basketball', 'Basketball'], ['hockey', 'Ice hockey']].map(([k, label]) => ({ label, on: k === sport ? 'true' : 'false', go: () => this.setState({ sport: k, tpl: '' }) })),
+      teamOpts: tlist.map((k) => ({ v: k, label: TEAMS[k][0] })), away, home, onAway: pick('away'), onHome: pick('home'),
+      awayCls: (missingAway || (same && s.tried)) ? 'in bad' : 'in', homeCls: (missingHome || (same && s.tried)) ? 'in bad' : 'in', homeBad: missingHome ? 'true' : 'false', sameBad: same ? 'true' : 'false',
+      missingHome, same: same && !!s.tried, swap: () => this.setState({ away: home, home: away }),
+      date: s.date || '', time: s.time || '', site: s.site || '', onDate: pick('date'), onTime: pick('time'), onSite: pick('site'),
+      defTpl: set[0][0] + ' ' + set[0][1], tpls, partners, makeCode: () => { if (nOn < 2 || s.code) this.setState({ code: true }); }, hasCode: !!s.code, full: nOn >= 2,
+      sportU: sport.toUpperCase(), awayName: a ? a[0] : 'Pick a team', homeName: h ? h[0] : 'Pick a team', awayC: a ? a[1] : '#FFFFFF', homeC: h ? h[1] : '#FFFFFF', awayInk: a ? '#FFFFFF' : '#5C564B', homeInk: h ? '#FFFFFF' : '#5C564B',
+      checks, hasErr: err.length > 0, errSummary: err.join(' '),
+      cont: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ tried: true }); }, ok, notOk: !ok,
+      saveDraft: () => this.setState({ saved: true }),
+      panel: !!s.panel, openPanel: () => this.setState({ panel: true }), closePanel: () => this.setState({ panel: false }), saved: !!s.saved
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:0;background:#B3261E;color:#FFFFFF;font:600 16px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;transition:background-color 150ms ease-out,transform 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}.bt:active{transform:scale(.97)}
+.band{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#1A1917;color:#F3EFE6;padding:9px 14px;font:700 15px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.chip{appearance:none;border:1px solid #F3EFE6;background:transparent;color:#F3EFE6;font:500 14px/1 'IBM Plex Mono',monospace;min-height:36px;padding:0 12px;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out}
+.chip:hover{background:#F3EFE6;color:#1A1917}
+.tab{appearance:none;border:1px solid #1A1917;border-bottom:0;background:#E7E1D3;color:#1A1917;font:600 14px/1 'IBM Plex Sans',sans-serif;min-height:40px;padding:0 14px;cursor:pointer}
+.tab[aria-selected="true"]{background:#1A1917;color:#F3EFE6}
+.rise-on [data-rise]{opacity:0;transform:translateY(12px);transition:opacity 220ms ease-out,transform 220ms ease-out}.rise-on [data-rise].in{opacity:1;transform:none}
+details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
+@media (prefers-reduced-motion:reduce){.bt,.chip{transition:none}.bt:active{transform:none}.rise-on [data-rise]{opacity:1;transform:none;transition:none}}
+</style>
+</helmet>
+<div style="background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;min-height:100vh">
+<div style="position:sticky;top:0;z-index:30"><dc-import name="SiteHeader" active="home" hint-size="100%,67px"></dc-import></div>
+<div style="max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,48px);box-sizing:border-box">
+
+<main id="top">
+<section style="padding:clamp(40px,5vw,72px) 0 0">
+<div style="display:flex;flex-wrap:wrap;gap:32px clamp(32px,5vw,72px);align-items:flex-start">
+<div style="flex:1.5 1 520px;min-width:0">
+<h1 style="margin:0;font:700 clamp(46px,5.4vw,80px)/.98 'IBM Plex Sans Condensed',sans-serif;letter-spacing:-.01em">Say the name. The stats are already up.</h1>
+<p style="margin:22px 0 0;max-width:600px;font:400 19px/1.55 'IBM Plex Sans',sans-serif;color:#3B372F">Upload rosters and stats, and get a full spotting board with storylines. While you call the game, every player you name comes up on screen, pronunciation first.</p>
+<div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:28px"><a class="bt" href="W-SignUp.dc.html">Try it free</a><a href="W-Demo.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font:500 16px 'IBM Plex Sans',sans-serif">See it work</a></div>
+<p style="margin:14px 0 0;font:500 13px/1.5 'IBM Plex Mono',monospace;color:#5C564B">FREE WHILE WE LAUNCH · SIGN UP WITH GOOGLE · CHROME OR EDGE ON A LAPTOP</p>
+</div>
+<dl style="flex:1 1 340px;min-width:0;margin:6px 0 0;border:2px solid #1A1917;background:#FBF8F1">
+<div class="band" style="margin:0"><span>THE SHEET</span><span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:0">FILL IN BELOW</span></div>
+<div style="display:grid;grid-template-columns:96px 1fr;padding:12px 14px;border-bottom:1px solid #1A1917;gap:12px"><dt style="font:600 12px/1.6 'IBM Plex Mono',monospace">FOR</dt><dd style="margin:0;font:400 15px/1.5 'IBM Plex Sans'">PA, TV and radio. Play-by-play and color.</dd></div>
+<div style="display:grid;grid-template-columns:96px 1fr;padding:12px 14px;border-bottom:1px solid #1A1917;gap:12px"><dt style="font:600 12px/1.6 'IBM Plex Mono',monospace">SPORTS</dt><dd style="margin:0;font:400 15px/1.5 'IBM Plex Sans'">Football, basketball, ice hockey, volleyball, baseball</dd></div>
+<div style="display:grid;grid-template-columns:96px 1fr;padding:12px 14px;border-bottom:1px solid #1A1917;gap:12px"><dt style="font:600 12px/1.6 'IBM Plex Mono',monospace">YOU NEED</dt><dd style="margin:0;font:400 15px/1.5 'IBM Plex Sans'">A laptop with Chrome, Edge or Safari</dd></div>
+<div style="display:grid;grid-template-columns:96px 1fr;padding:12px 14px;border-bottom:1px solid #1A1917;gap:12px"><dt style="font:600 12px/1.6 'IBM Plex Mono',monospace">AUDIO</dt><dd style="margin:0;font:400 15px/1.5 'IBM Plex Sans'">Never stored</dd></div>
+<div style="display:grid;grid-template-columns:96px 1fr;padding:12px 14px;gap:12px"><dt style="font:600 12px/1.6 'IBM Plex Mono',monospace">COST</dt><dd style="margin:0;font:400 15px/1.5 'IBM Plex Sans'">Free while we launch.</dd></div>
+</dl>
+</div>
+
+<div id="demo" style="margin-top:clamp(36px,4vw,56px);border:2px solid #1A1917;background:#FFFFFF">
+<div class="band" style="flex-wrap:wrap;padding:12px 14px;align-items:flex-start">
+<div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+<span style="display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap">TRY IT
+<button type="button" class="bt" onClick="{{listen}}" aria-pressed="{{listening}}" style="min-height:44px;padding:0 14px;font-size:15px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>{{micLabel}}</button>
+<span style="font:400 13px 'IBM Plex Mono',monospace;letter-spacing:0">or tap:</span>
+<sc-for list="{{names}}" as="nm" hint-placeholder-count="5"><button type="button" class="chip" onClick="{{nm.go}}" style="min-height:44px">{{nm.last}}</button></sc-for>
+</span>
+<span style="font:400 13px/1.4 'IBM Plex Mono',monospace;letter-spacing:0;color:#E7E1D3">Uses your browser's speech recognition. Or tap a name.</span>
+</div>
+<span role="status" style="font:400 13px 'IBM Plex Mono',monospace;letter-spacing:0">{{micMsg}}</span>
+</div>
+<div style="overflow-x:auto"><div style="min-width:1100px;font-size:clamp(13px,1.03vw,15px);height:50em"><dc-import name="GameBoard" sport="football" tpl="F1" poss="vr" open="{{openStr}}" status="{{boardStatus}}" on-open="{{onOpen}}" on-listen="{{listen}}" fs="clamp(13px, 1.03vw, 15px)" hint-size="100%,740px"></dc-import></div></div>
+</div>
+<p style="margin:10px 0 0;font:400 13px/1.5 'IBM Plex Mono',monospace;color:#5C564B">The real live board: both teams, offense on top. Say a name and his box opens on the spot, with his storyline highlighted. Boxes never slide or fade. On a phone, scroll the board sideways; it's built for a laptop.</p>
+</section>
+
+<section id="how" style="padding-top:clamp(80px,9vw,128px)">
+<div data-rise="">
+<div class="band"><span>TALE OF THE TAPE</span><span>YOUR THURSDAY NIGHT VS. STATCAST</span></div>
+<div style="overflow-x:auto;border:2px solid #1A1917;border-top:0">
+<table style="width:100%;min-width:680px;border-collapse:collapse;background:#FBF8F1">
+<thead><tr style="text-align:left;font:600 12px 'IBM Plex Mono',monospace"><th style="padding:12px 14px;border-bottom:2px solid #1A1917;width:22%"></th><th style="padding:12px 14px;border-bottom:2px solid #1A1917;border-left:1px solid #1A1917">THE OLD WAY</th><th style="padding:12px 14px;border-bottom:2px solid #1A1917;border-left:1px solid #1A1917;color:#B3261E">STATCAST</th></tr></thead>
+<tbody style="font:400 17px/1.45 'IBM Plex Sans',sans-serif">
+<tr><th scope="row" style="text-align:left;padding:16px 14px;border-bottom:1px solid #1A1917;font:700 18px 'IBM Plex Sans Condensed',sans-serif">Build the board</th><td style="padding:16px 14px;border-bottom:1px solid #1A1917;border-left:1px solid #1A1917;color:#3B372F">MaxPreps, the local paper, a spreadsheet. About 2½ hours a game for our founder.</td><td style="padding:16px 14px;border-bottom:1px solid #1A1917;border-left:1px solid #1A1917;font-weight:600">Upload the rosters and stats. Check the names it flags.</td></tr>
+<tr><th scope="row" style="text-align:left;padding:16px 14px;border-bottom:1px solid #1A1917;font:700 18px 'IBM Plex Sans Condensed',sans-serif">Pronunciations</th><td style="padding:16px 14px;border-bottom:1px solid #1A1917;border-left:1px solid #1A1917;color:#3B372F">Penciled in the margin, if you got to the coach in time.</td><td style="padding:16px 14px;border-bottom:1px solid #1A1917;border-left:1px solid #1A1917;font-weight:600">The biggest text on every tile. Saved for next time.</td></tr>
+<tr><th scope="row" style="text-align:left;padding:16px 14px;border-bottom:1px solid #1A1917;font:700 18px 'IBM Plex Sans Condensed',sans-serif">Finding #22 mid-play</th><td style="padding:16px 14px;border-bottom:1px solid #1A1917;border-left:1px solid #1A1917;color:#3B372F">Scan the page while the ball's in the air.</td><td style="padding:16px 14px;border-bottom:1px solid #1A1917;border-left:1px solid #1A1917;font-weight:600">Say his name. His tile opens.</td></tr>
+<tr><th scope="row" style="text-align:left;padding:16px 14px;border-bottom:1px solid #1A1917;font:700 18px 'IBM Plex Sans Condensed',sans-serif">Storylines</th><td style="padding:16px 14px;border-bottom:1px solid #1A1917;border-left:1px solid #1A1917;color:#3B372F">Highlighter and memory.</td><td style="padding:16px 14px;border-bottom:1px solid #1A1917;border-left:1px solid #1A1917;font-weight:600">Written up beside the board, with where each one came from.</td></tr>
+<tr><th scope="row" style="text-align:left;padding:16px 14px;font:700 18px 'IBM Plex Sans Condensed',sans-serif">A number changes</th><td style="padding:16px 14px;border-left:1px solid #1A1917;color:#3B372F">Whiteout. Reprint.</td><td style="padding:16px 14px;border-left:1px solid #1A1917;font-weight:600">Fix it once on the tile.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div data-rise="" style="margin-top:clamp(64px,7vw,96px)">
+<h2 style="margin:0;font:700 clamp(34px,3.8vw,52px)/1.02 'IBM Plex Sans Condensed',sans-serif">How it works</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0;margin-top:28px;border-top:2px solid #1A1917">
+<div style="padding:22px 22px 26px 0;border-right:1px solid #1A1917">
+<div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">STEP 1</div>
+<h3 style="margin:8px 0 0;font:700 24px/1.15 'IBM Plex Sans Condensed',sans-serif">Upload rosters and stats</h3>
+<p style="margin:8px 0 16px;font:400 16px/1.55 'IBM Plex Sans';color:#3B372F">Any format: MaxPreps printouts, school PDFs, a coach's spreadsheet, a phone photo.</p>
+<div style="background:#FFFFFF;border:1px solid #1A1917;padding:12px;font:400 12px/1.55 'IBM Plex Mono',monospace">
+<div style="border-bottom:2px solid #1A1917;padding-bottom:5px;font-weight:600">HARBOR PREP · 2026 ROSTER</div>
+<div>2&nbsp;&nbsp;Lindqvist, Kai&nbsp;&nbsp;&nbsp;&nbsp;CB&nbsp;Sr&nbsp;&nbsp;LIND-kvist</div>
+<div>9&nbsp;&nbsp;Adeyemi-Walsh, T.&nbsp;S&nbsp;&nbsp;Jr&nbsp;&nbsp;<span style="color:#B3261E">?</span></div>
+<div>11&nbsp;Okonkwo, Luis&nbsp;&nbsp;&nbsp;&nbsp;LB&nbsp;Sr&nbsp;&nbsp;oh-KONG-kwoh</div>
+<div>32&nbsp;Marchetti, Ben&nbsp;&nbsp;&nbsp;LB&nbsp;Jr&nbsp;&nbsp;mar-KET-ee</div>
+</div>
+</div>
+<div style="padding:22px 22px 26px;border-right:1px solid #1A1917">
+<div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">STEP 2</div>
+<h3 style="margin:8px 0 0;font:700 24px/1.15 'IBM Plex Sans Condensed',sans-serif">Check the names</h3>
+<p style="margin:8px 0 16px;font:400 16px/1.55 'IBM Plex Sans';color:#3B372F">Blanks get flagged. Ask the coach, type it once, done for the season.</p>
+<div style="display:flex;flex-direction:column;gap:6px">
+<dc-import name="SBBox" p="{{n1}}" fs="17px" hint-size="100%,70px"></dc-import>
+<div style="background:#FFFFFF;border:2px dashed #B3261E;padding:10px 12px;font:400 14px 'Atkinson Hyperlegible Next',sans-serif"><b>#9 ADEYEMI-WALSH</b><label for="sb-say" style="display:block;font-size:13px;color:#3B372F;margin-top:4px">Not on the roster. How do you say it?</label><input id="sb-say" type="text" placeholder="ah-DAY-yeh-mee WALSH" style="margin-top:5px;width:100%;height:36px;box-sizing:border-box;border:1px solid #1A1917;padding:0 8px;font:400 15px 'Atkinson Hyperlegible Next',sans-serif;background:#FFFFFF"></div>
+</div>
+</div>
+<div style="padding:22px 0 26px 22px">
+<div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">STEP 3</div>
+<h3 style="margin:8px 0 0;font:700 24px/1.15 'IBM Plex Sans Condensed',sans-serif">Call the game</h3>
+<p style="margin:8px 0 16px;font:400 16px/1.55 'IBM Plex Sans';color:#3B372F">Talk like you always do. Say a name and the tile opens on the spot.</p>
+<div style="padding:0 6px 6px 0"><dc-import name="SBBox" p="{{qb}}" x="{{true}}" fs="12px" hint-size="100%,210px"></dc-import></div>
+</div>
+</div>
+</div>
+</section>
+
+<section style="padding-top:clamp(80px,9vw,128px)">
+<div data-rise="" style="display:flex;flex-wrap:wrap;gap:40px clamp(40px,6vw,96px);align-items:center">
+<div style="flex:1 1 340px;min-width:0">
+<h2 style="margin:0;font:700 clamp(34px,3.8vw,52px)/1.02 'IBM Plex Sans Condensed',sans-serif">Never butcher a name again.</h2>
+<p style="margin:16px 0 0;font:400 18px/1.6 'IBM Plex Sans';color:#3B372F">Pronunciation is the biggest thing on every tile, stressed syllable in caps. It comes from the roster or from you, never from a guess.</p>
+</div>
+<div style="flex:1.2 1 460px;min-width:0;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:16px"><div style="flex:1;min-width:0"><dc-import name="SBBox" p="{{n1}}" fs="26px" hint-size="100%,110px"></dc-import></div><span style="flex:none;width:120px;font:500 13px/1.35 'IBM Plex Mono',monospace;color:#B3261E">from the HP roster</span></div>
+<div style="display:flex;align-items:center;gap:16px"><div style="flex:1;min-width:0"><dc-import name="SBBox" p="{{n2}}" fs="26px" hint-size="100%,110px"></dc-import></div><span style="flex:none;width:120px;font:500 13px/1.35 'IBM Plex Mono',monospace;color:#B3261E">added by you, after asking coach</span></div>
+<div style="display:flex;align-items:center;gap:16px"><div style="flex:1;min-width:0"><dc-import name="SBBox" p="{{n3}}" fs="26px" hint-size="100%,110px"></dc-import></div><span style="flex:none;width:120px;font:500 13px/1.35 'IBM Plex Mono',monospace;color:#B3261E">from the VR roster</span></div>
+</div>
+</div>
+</section>
+
+<section style="padding-top:clamp(80px,9vw,128px)">
+<div data-rise="">
+<h2 style="margin:0;font:700 clamp(34px,3.8vw,52px)/1.02 'IBM Plex Sans Condensed',sans-serif">Storylines, not just stats.</h2>
+<p style="margin:14px 0 0;max-width:640px;font:400 18px/1.6 'IBM Plex Sans';color:#3B372F">Written up as sentences you can say on air, each with its source. They sit beside the board, and the one for the player you just named lights up.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:0 32px;margin-top:28px;border-top:2px solid #1A1917">
+<div style="padding:16px 0;border-bottom:1px solid #1A1917"><div style="display:flex;justify-content:space-between;font:600 12px 'IBM Plex Mono',monospace"><span style="background:#B3261E;color:#FFFFFF;padding:2px 6px">#22 VR</span><span style="color:#5C564B">VR_season_stats.pdf</span></div><p style="margin:8px 0 0;font:600 19px/1.4 'IBM Plex Sans'">Castellano needs 57 yards to reach 1,000 for the season. He has four 100-yard games.</p></div>
+<div style="padding:16px 0;border-bottom:1px solid #1A1917"><div style="display:flex;justify-content:space-between;font:600 12px 'IBM Plex Mono',monospace"><span style="border:1px solid #1A1917;padding:1px 6px">#11 HP</span><span style="color:#5C564B">HP_stats.csv · record book</span></div><p style="margin:8px 0 0;font:400 19px/1.4 'IBM Plex Sans'">Okonkwo has 8.5 sacks, 1.5 shy of the Harbor Prep single-season record of 10.</p></div>
+<div style="padding:16px 0;border-bottom:1px solid #1A1917"><div style="display:flex;justify-content:space-between;font:600 12px 'IBM Plex Mono',monospace"><span style="border:1px solid #1A1917;padding:1px 6px">#7 VR</span><span style="color:#5C564B">VR game logs</span></div><p style="margin:8px 0 0;font:400 19px/1.4 'IBM Plex Sans'">Whitford has thrown a touchdown pass in 9 straight games.</p></div>
+<div style="padding:16px 0;border-bottom:1px solid #1A1917"><div style="display:flex;justify-content:space-between;font:600 12px 'IBM Plex Mono',monospace"><span style="border:1px solid #1A1917;padding:1px 6px">SERIES</span><span style="color:#5C564B">your notes</span></div><p style="margin:8px 0 0;font:400 19px/1.4 'IBM Plex Sans'">Harbor Prep has won the last three meetings, all by a touchdown or less.</p></div>
+</div>
+</div>
+</section>
+
+<section id="templates" style="padding-top:clamp(80px,9vw,128px)">
+<div data-rise="">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px">
+<h2 style="margin:0;font:700 clamp(34px,3.8vw,52px)/1.02 'IBM Plex Sans Condensed',sans-serif">Pick a pro board layout.</h2>
+<p style="margin:0;font:500 14px 'IBM Plex Mono',monospace;color:#5C564B">Your own layout: coming soon</p>
+</div>
+<div role="tablist" aria-label="Board templates" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:24px">
+<sc-for list="{{tpls}}" as="t" hint-placeholder-count="6"><button type="button" role="tab" class="tab" aria-selected="{{t.on}}" onClick="{{t.go}}">{{t.label}}</button></sc-for>
+</div>
+<div role="tabpanel" style="border:2px solid #1A1917;background:#FBF8F1;padding:20px;display:flex;flex-wrap:wrap;gap:24px 40px;align-items:flex-start">
+<div aria-hidden="true" style="flex:1.6 1 520px;min-width:0;display:grid;grid-template-columns:repeat({{tpl.cols}},minmax(0,1fr));gap:8px;align-items:start">
+<sc-for list="{{tpl.groups}}" as="g" hint-placeholder-count="4">
+<div style="grid-column:{{g.place}};background:#FFFFFF;border:2px solid {{g.c}}">
+<div style="background:{{g.c}};color:#FFFFFF;font:700 11px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em;padding:5px 7px">{{g.name}}</div>
+<div style="display:grid;grid-template-columns:repeat({{g.cols}},minmax(0,1fr));gap:4px;padding:4px">
+<sc-for list="{{g.cells}}" as="c" hint-placeholder-count="3"><div style="display:flex;height:{{g.h}};border:1px solid #1A1917"><span style="width:30%;max-width:34px;background:{{c.bg}};box-shadow:inset 0 0 0 2px {{g.c}}"></span><span style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 6px"><span style="height:6px;background:#1A1917"></span><span style="height:4px;width:65%;background:#B9B2A3"></span></span></div></sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="flex:1 1 280px;min-width:0"><h3 style="margin:0;font:700 24px/1.15 'IBM Plex Sans Condensed',sans-serif">{{tpl.title}}</h3><p style="margin:10px 0 0;font:400 16px/1.55 'IBM Plex Sans';color:#3B372F">{{tpl.body}}</p></div>
+</div>
+<p style="margin:20px 0 0;font:400 16px/1.55 'IBM Plex Sans';color:#3B372F"><b style="color:#1A1917">Sports:</b> football, basketball, ice hockey, volleyball and baseball. Coming soon: soccer, softball, lacrosse and water polo. Call something else? Tell us when you sign up.</p>
+</div>
+</section>
+
+<section id="need" style="padding-top:clamp(80px,9vw,128px)">
+<div data-rise="">
+<div class="band"><span>WHAT YOU NEED</span><span>NOTHING TO INSTALL</span></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));border:2px solid #1A1917;border-top:0;background:#FBF8F1">
+<div style="padding:20px 22px;border-right:1px solid #1A1917;border-bottom:1px solid #1A1917"><div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">1</div><h3 style="margin:6px 0 0;font:700 22px 'IBM Plex Sans Condensed',sans-serif">A laptop</h3><p style="margin:6px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">The board is built for a laptop screen in the booth.</p></div>
+<div style="padding:20px 22px;border-right:1px solid #1A1917;border-bottom:1px solid #1A1917"><div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">2</div><h3 style="margin:6px 0 0;font:700 22px 'IBM Plex Sans Condensed',sans-serif">Chrome or Edge</h3><p style="margin:6px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">It runs in a normal browser tab. Nothing to download.</p></div>
+<div style="padding:20px 22px;border-right:1px solid #1A1917;border-bottom:1px solid #1A1917"><div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">3</div><h3 style="margin:6px 0 0;font:700 22px 'IBM Plex Sans Condensed',sans-serif">Internet</h3><p style="margin:6px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">Press box wifi or a phone hotspot both work.</p></div>
+<div style="padding:20px 22px;border-bottom:1px solid #1A1917"><div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">4</div><h3 style="margin:6px 0 0;font:700 22px 'IBM Plex Sans Condensed',sans-serif">A mic</h3><p style="margin:6px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">The laptop's built-in mic works. A headset works too.</p></div>
+</div>
+<p style="margin:12px 0 0;font:500 14px/1.5 'IBM Plex Mono',monospace;color:#3B372F">On game night, press Full screen. It hides your tabs and address bar so the board gets the whole screen.</p>
+</div>
+</section>
+
+<section style="padding-top:clamp(80px,9vw,128px)">
+<div data-rise="" style="max-width:820px;margin:0 auto;background:#FBF8F1;border:1px solid #1A1917;padding:clamp(28px,4vw,48px);box-shadow:6px 6px 0 #1A1917">
+<div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">A NOTE FROM THE BOOTH</div>
+<h2 style="margin:10px 0 0;font:700 clamp(28px,3vw,38px)/1.08 'IBM Plex Sans Condensed',sans-serif">Built by a working high school announcer.</h2>
+<div style="margin-top:18px;font:400 18px/1.7 'IBM Plex Sans';color:#2A2721">
+<p style="margin:0">I call high school games in Southern California. Every week I built my board the same way: MaxPreps, the local paper, a spreadsheet, a highlighter. About two and a half hours a game.</p>
+<p style="margin:14px 0 0">The paper board works. I wanted it on the laptop already in front of me, and I wanted it to find the player when I say his name. The default templates are the layouts I use on game night.</p>
+</div>
+<p style="margin:22px 0 0;font:500 15px 'IBM Plex Mono',monospace">[PLACEHOLDER: name] · founder, play-by-play and PA</p>
+</div>
+</section>
+
+<section id="faq" style="padding-top:clamp(80px,9vw,128px)">
+<div data-rise="">
+<div class="band"><span>QUESTIONS</span><span>5</span></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));border:2px solid #1A1917;border-top:0;background:#FBF8F1">
+<div style="padding:20px 22px;border-bottom:1px solid #1A1917;border-right:1px solid #1A1917"><h3 style="margin:0;font:700 19px 'IBM Plex Sans Condensed',sans-serif">Does it record me?</h3><p style="margin:6px 0 0;font:400 16px/1.55 'IBM Plex Sans';color:#3B372F">No. Audio is never stored. It's only streamed for speech recognition while the board is listening.</p></div>
+<div style="padding:20px 22px;border-bottom:1px solid #1A1917"><h3 style="margin:0;font:700 19px 'IBM Plex Sans Condensed',sans-serif">What do I need?</h3><p style="margin:6px 0 0;font:400 16px/1.55 'IBM Plex Sans';color:#3B372F">A laptop with Chrome, Edge or Safari, and an internet connection.</p></div>
+<div style="padding:20px 22px;border-bottom:1px solid #1A1917;border-right:1px solid #1A1917"><h3 style="margin:0;font:700 19px 'IBM Plex Sans Condensed',sans-serif">What do I need?</h3><p style="margin:6px 0 0;font:400 16px/1.55 'IBM Plex Sans';color:#3B372F">A laptop with Chrome or Edge, internet and a mic. The built-in one works. Nothing to install.</p></div>
+<div style="padding:20px 22px;border-bottom:1px solid #1A1917"><h3 style="margin:0;font:700 19px 'IBM Plex Sans Condensed',sans-serif">Where do pronunciations come from?</h3><p style="margin:6px 0 0;font:400 16px/1.55 'IBM Plex Sans';color:#3B372F">Your roster or you. Blanks get flagged. StatCast never makes one up.</p></div>
+<div style="padding:20px 22px;border-right:1px solid #1A1917"><h3 style="margin:0;font:700 19px 'IBM Plex Sans Condensed',sans-serif">What does it cost?</h3><p style="margin:6px 0 0;font:400 16px/1.55 'IBM Plex Sans';color:#3B372F">Free while we launch.</p></div>
+</div>
+</div>
+</section>
+
+<section id="get" style="padding:clamp(80px,9vw,128px) 0 clamp(56px,6vw,88px)">
+<div data-rise="" style="background:#1A1917;color:#F3EFE6;padding:clamp(32px,5vw,60px);display:flex;flex-wrap:wrap;gap:24px 40px;align-items:flex-end;justify-content:space-between">
+<div style="flex:1 1 440px;min-width:0"><h2 style="margin:0;font:700 clamp(36px,4.4vw,60px)/.98 'IBM Plex Sans Condensed',sans-serif">Your next game already has a roster.</h2><p style="margin:12px 0 0;font:400 19px/1.5 'IBM Plex Sans'">Turn it into a board tonight.</p></div>
+<div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start"><a class="bt" href="W-SignUp.dc.html">Try it free</a><a href="W-Demo.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font:500 15px 'IBM Plex Sans';color:#F3EFE6">See it work</a></div>
+</div>
+</section>
+</main>
+
+
+</div>
+<dc-import name="SiteFooter" hint-size="100%,88px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":6400}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.seq = ['vr7', 'hp93', 'vr5', 'vr88', 'hp11', 'vr22'];
+    this.setState({ openList: ['vr7'], step: 0, tpl: 'F1', micMsg: '' });
+    if (!rm) this.tm = setInterval(() => { if (this.state.manual) return; const n = (this.state.step + 1) % this.seq.length; this.setState({ step: n, openList: this.seq.slice(Math.max(0, n - 2), n + 1) }); }, 2600);
+    if (!rm && 'IntersectionObserver' in window) {
+      document.documentElement.classList.add('rise-on');
+      this.io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); this.io.unobserve(e.target); } }), { threshold: 0.1 });
+      document.querySelectorAll('[data-rise]').forEach((el) => this.io.observe(el));
+    }
+  }
+  componentWillUnmount() { clearInterval(this.tm); if (this.io) this.io.disconnect(); if (this.rec) try { this.rec.abort(); } catch (e) {} }
+  open(id) { clearInterval(this.tm); const cur = (this.state.manual ? (this.state.openList || []) : []).filter((x) => x !== id); cur.push(id); while (cur.length > 3) cur.shift(); this.setState({ manual: true, openList: cur }); }
+  listen() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { this.setState({ micMsg: 'This browser has no speech recognition. Tap a name.' }); return; }
+    if (this.state.listening) { try { this.rec.stop(); } catch (e) {} return; }
+    const names = { whitford: 'vr7', banks: 'vr5', reece: 'vr88', castellano: 'vr22', pemberton: 'vr14', abara: 'vr3', webb: 'hp93', price: 'hp46', okonkwo: 'hp11', lindqvist: 'hp2', mensah: 'hp1', moreau: 'hp10', achebe: 'hp28', hale: 'vr2', yates: 'vr44', rhodes: 'vr99', silva: 'hp27', lowe: 'vr23', kern: 'vr21' };
+    const rec = new SR(); this.rec = rec; rec.lang = 'en-US'; rec.interimResults = true;
+    rec.onresult = (ev) => { let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; const low = t.toLowerCase(); let hit = ''; Object.keys(names).forEach((k) => { if (low.indexOf(k) >= 0) hit = names[k]; }); if (hit) { this.open(hit); this.setState({ micMsg: 'Heard: "' + t.trim() + '"' }); } else this.setState({ micMsg: 'Heard "' + t.trim() + '". Try a name on the board.' }); };
+    rec.onerror = () => this.setState({ listening: false, micMsg: 'Mic unavailable. Tap a name.' });
+    rec.onend = () => this.setState({ listening: false });
+    try { rec.start(); this.setState({ listening: true, micMsg: 'Listening…' }); } catch (e) { this.setState({ micMsg: 'Mic unavailable. Tap a name.' }); }
+  }
+  renderVals() {
+    const s = this.state || {};
+    const P = (no, t, st, pa, ps, pz, first, last, meta, s1, s2, tag) => ({ no, t, st, pa, ps, pz, first, last, meta, s1, s2, tag });
+    const names = [['vr7', 'Whitford'], ['vr5', 'Banks'], ['vr88', 'Reece'], ['hp93', 'Webb'], ['hp46', 'Price']].map(([id, last]) => ({ last, go: () => this.open(id) }));
+    const NV = '#1B2A4A', MR = '#6E1A2B', GR = '#1F5B3A';
+    const G = (name, c, n, st, cols, place, h) => ({ name, c, cols, place: place || 'auto', h: h || '34px', cells: Array.from({ length: n }, (_, i) => ({ bg: i < st ? c : '#FFFFFF' })) });
+    const T = {
+      F1: { label: 'F1 Position boxes', title: 'F1 · Position boxes (football default)', body: 'Grouped by position with team-color header bands, starters filled and backups outlined. The layout most announcers build by hand.', cols: 6, groups: [G('QUARTERBACKS', NV, 2, 1, 1, 'span 2'), G('RUNNING BACKS', NV, 3, 1, 1, 'span 2'), G('TIGHT ENDS', NV, 2, 1, 1, 'span 2'), G('RECEIVERS', NV, 4, 3, 2, 'span 3'), G('OFFENSIVE LINE', NV, 5, 5, 2, 'span 3')] },
+      F2: { label: 'F2 Formation', title: 'F2 · Formation', body: 'Tiles sit where the players line up, offense facing the defense.', cols: 7, groups: [G('WR', NV, 1, 1, 1, '1 / span 1'), G('OFFENSIVE LINE', NV, 5, 5, 5, '2 / span 5'), G('WR', NV, 1, 1, 1, '7 / span 1'), G('QB', NV, 1, 1, 1, '4 / span 1'), G('RB', NV, 1, 1, 1, '4 / span 1')] },
+      F3: { label: 'F3 Number order', title: 'F3 · Number order', body: 'Every player sorted by jersey number, both teams side by side.', cols: 2, groups: [G('VALLEY RIDGE', NV, 12, 8, 3, 'span 1', '26px'), G('HARBOR PREP', MR, 12, 8, 3, 'span 1', '26px')] },
+      B1: { label: 'B1 Number lookup', title: 'B1 · Number lookup (basketball default)', body: 'The whole roster by number, big blocks, both teams.', cols: 2, groups: [G('MESA VERDE', GR, 12, 5, 3, 'span 1', '30px'), G('VALLEY RIDGE', NV, 12, 5, 3, 'span 1', '30px')] },
+      B2: { label: 'B2 Starters first', title: 'B2 · Starters first', body: 'The five on the floor get the big tiles. The bench sits below.', cols: 1, groups: [G('STARTERS', GR, 5, 5, 5, 'span 1', '64px'), G('BENCH', GR, 10, 0, 5, 'span 1', '28px')] },
+      B3: { label: 'B3 Compact grid', title: 'B3 · Compact grid', body: 'Both teams on one tight grid for small laptop screens.', cols: 2, groups: [G('MESA VERDE', GR, 15, 5, 5, 'span 1', '22px'), G('VALLEY RIDGE', NV, 15, 5, 5, 'span 1', '22px')] }
+    };
+    const k = s.tpl || 'F1';
+    return {
+      openStr: (s.openList || []).join(','), names, listen: () => this.listen(), listening: !!s.listening, boardStatus: s.listening ? 'listening' : 'idle',
+      onOpen: (ids) => { clearInterval(this.tm); this.setState({ manual: true, openList: ids }); },
+      micLabel: s.listening ? 'Listening…' : 'Say a name', micMsg: s.micMsg || '',
+      tpls: Object.keys(T).map((x) => ({ label: T[x].label, on: x === k, go: () => this.setState({ tpl: x }) })), tpl: T[k],
+      n1: { no: '11', t: 'hp', st: 1, first: 'Luis', last: 'Okonkwo', pa: 'oh-', ps: 'KONG', pz: '-kwoh', pos: 'LB', vit: '6-1 · 215 · Sr', lines: ['71 tkl · 14 TFL · 8.5 sacks'] },
+      n2: { no: '22', t: 'vr', st: 1, first: 'Marco', last: 'Castellano', pa: 'kass-teh-', ps: 'YAH', pz: '-no', pos: 'RB', vit: '5-10 · 185 · Sr', lines: ['146 car, 943 yds, 11 TD'] },
+      n3: { no: '3', t: 'vr', st: 1, first: 'Nico', last: 'Abara', pa: 'ah-', ps: 'BAR', pz: '-ah', pos: 'WR', vit: '5-9 · 160 · So', lines: ['23 rec, 301 yds, 2 TD'] },
+      qb: { no: '7', t: 'vr', st: 1, first: 'Theo', last: 'Whitford', pa: '', ps: 'WIT', pz: '-ferd', pos: 'QB', vit: '6-2 · 190 · Sr', lines: ['142-221, 1,884 yds', '19 TD · 4 INT · 112.6 rate', 'Rush: 41-166, 3 TD'], tag: 'TD pass in 9 straight' }
+    };
+  }
+}
+</script>
+</body>
+</html>

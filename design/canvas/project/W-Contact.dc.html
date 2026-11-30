@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Contact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border:0;background:#B3261E;color:#FFFFFF;font:600 17px/1 'IBM Plex Sans',sans-serif;cursor:pointer;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;min-height:48px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:10px 12px;font:400 17px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.rd{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:2px solid #1A1917;background:#FFFFFF;font:500 15px 'IBM Plex Sans';cursor:pointer}
+.rd input{width:18px;height:18px;accent-color:#B3261E;margin:0}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+</style>
+</helmet>
+<div style="background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;min-height:100vh;display:flex;flex-direction:column">
+<dc-import name="SiteHeader" active="none" hint-size="100%,67px"></dc-import>
+<main style="flex:1 0 auto;max-width:1180px;width:100%;margin:0 auto;padding:clamp(32px,5vw,72px) clamp(16px,4vw,48px);box-sizing:border-box;display:flex;flex-wrap:wrap;gap:36px clamp(32px,6vw,96px);align-items:flex-start">
+<div style="flex:1 1 340px;min-width:0">
+<div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">CONTACT</div>
+<h1 style="margin:8px 0 0;font:700 clamp(40px,5vw,64px)/1 'IBM Plex Sans Condensed',sans-serif">Talk to the person who built it.</h1>
+<p style="margin:14px 0 0;font:400 18px/1.55 'IBM Plex Sans';color:#3B372F">I read every message. Expect a reply within [PLACEHOLDER: response time]. If a game is about to start and something's broken, say so in the subject.</p>
+<dl style="margin:24px 0 0;border-top:3px solid #1A1917;font-size:16px">
+<div style="display:grid;grid-template-columns:110px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #1A1917"><dt style="font:600 13px 'IBM Plex Mono',monospace;padding-top:3px">EMAIL</dt><dd style="margin:0">hello@[PLACEHOLDER: domain]</dd></div>
+<div style="display:grid;grid-template-columns:110px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #1A1917"><dt style="font:600 13px 'IBM Plex Mono',monospace;padding-top:3px">PRIVACY</dt><dd style="margin:0">privacy@[PLACEHOLDER: domain] · <a href="W-Privacy.dc.html">Privacy policy</a></dd></div>
+<div style="display:grid;grid-template-columns:110px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #1A1917"><dt style="font:600 13px 'IBM Plex Mono',monospace;padding-top:3px">WRONG FACT</dt><dd style="margin:0">Use "Wrong fact?" on the storyline in your recap. It goes straight to the fix list.</dd></div>
+</dl>
+</div>
+<section aria-labelledby="ct-h" style="flex:1.2 1 440px;min-width:0;background:#FFFFFF;border:2px solid #1A1917;box-shadow:6px 6px 0 #1A1917">
+<div style="background:#1A1917;color:#F3EFE6;padding:10px 16px;font:700 15px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em" id="ct-h">{{band}}</div>
+<sc-if value="{{sent}}" hint-placeholder-val="{{false}}"><div role="status" style="padding:clamp(20px,4vw,32px)"><h2 style="margin:0;font:700 30px/1.05 'IBM Plex Sans Condensed',sans-serif">Got it. Thanks.</h2><p style="margin:10px 0 0;font:400 17px/1.55 'IBM Plex Sans';color:#3B372F">A copy went to coach.jed@example.com. I'll reply there.</p><button type="button" class="bt" onClick="{{again}}" style="margin-top:20px;background:#1A1917">Send another</button></div></sc-if>
+<sc-if value="{{notSent}}" hint-placeholder-val="{{true}}">
+<form onSubmit="{{submit}}" novalidate="" style="padding:clamp(20px,4vw,32px);display:flex;flex-direction:column;gap:18px">
+<fieldset style="border:0;margin:0;padding:0"><legend class="fl">What's this about?</legend><div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{topics}}" as="t" hint-placeholder-count="4"><label class="rd" style="background:{{t.bg}}"><sc-if value="{{t.on}}" hint-placeholder-val="{{false}}"><input type="radio" name="ct-topic" value="{{t.v}}" checked="" onChange="{{t.go}}"></sc-if><sc-if value="{{t.off}}" hint-placeholder-val="{{true}}"><input type="radio" name="ct-topic" value="{{t.v}}" onChange="{{t.go}}"></sc-if>{{t.label}}</label></sc-for>
+</div></fieldset>
+<div><label class="fl" for="ct-name">Your name</label><input id="ct-name" class="in" type="text" autocomplete="name" value="Jed"></div>
+<div><label class="fl" for="ct-email">Email</label><input id="ct-email" class="{{emailCls}}" type="email" autocomplete="email" value="{{emailVal}}" aria-invalid="{{emailBad}}" aria-describedby="ct-email-err"><sc-if value="{{emailBad}}" hint-placeholder-val="{{false}}"><p id="ct-email-err" style="margin:6px 0 0;font:600 14px 'IBM Plex Sans';color:#B3261E">Add an email so I can write back.</p></sc-if></div>
+<div><label class="fl" for="ct-msg">Message</label><textarea id="ct-msg" class="in" rows="6" style="resize:vertical;font:400 17px/1.5 'IBM Plex Sans'">{{msgVal}}</textarea><p style="margin:6px 0 0;font:400 14px 'IBM Plex Sans';color:#5C564B">For a bad roster read, name the team and the file type. Don't attach the file.</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><button type="submit" class="bt">Send message</button><span style="font:400 14px 'IBM Plex Sans';color:#5C564B">Or email hello@[PLACEHOLDER: domain]</span></div>
+</form>
+</sc-if>
+</section>
+</main>
+<dc-import name="SiteFooter" hint-size="100%,88px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["empty","error","sent"],"default":"empty"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.setState({ topic: 'help', sent: this.props.state === 'sent' }); }
+  componentDidUpdate(prev) { if (prev.state !== this.props.state) this.setState({ sent: this.props.state === 'sent' }); }
+  renderVals() {
+    const s = this.state || {};
+    const err = this.props.state === 'error';
+    const topics = [['help', 'Help with a game'], ['bug', 'Something broke'], ['idea', 'Idea or request'], ['other', 'Something else']].map(([v, label]) => ({ v, label, on: s.topic === v, off: s.topic !== v, bg: s.topic === v ? '#FFE97A' : '#FFFFFF', go: () => this.setState({ topic: v }) }));
+    return {
+      band: s.sent ? 'MESSAGE SENT' : 'SEND A MESSAGE', sent: !!s.sent, notSent: !s.sent, topics,
+      emailVal: err ? '' : 'coach.jed@example.com', emailBad: err, emailCls: err ? 'in bad' : 'in',
+      msgVal: err ? 'The Harbor Prep roster photo read 00 as 0.' : '',
+      submit: (e) => { if (e && e.preventDefault) e.preventDefault(); if (!err) this.setState({ sent: true }); },
+      again: () => this.setState({ sent: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

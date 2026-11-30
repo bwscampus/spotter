@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site header</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<header style="background:#F3EFE6;border-bottom:3px solid #1A1917;font-family:'IBM Plex Sans',sans-serif;color:#1A1917">
+<div style="max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,48px);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;min-height:64px">
+<a href="W-Home.dc.html" style="font:700 24px/1 'IBM Plex Sans Condensed',sans-serif;color:#1A1917;text-decoration:none;letter-spacing:.01em;padding:10px 0">STATCAST</a>
+<div style="display:flex;align-items:center;gap:6px 22px;flex-wrap:wrap">
+<nav aria-label="Main" style="display:flex;align-items:center;gap:4px 18px;overflow-x:auto;white-space:nowrap">
+<sc-for list="{{links}}" as="l" hint-placeholder-count="4"><a href="{{l.href}}" aria-current="{{l.cur}}" style="display:inline-flex;align-items:center;min-height:44px;font:{{l.w}} 15px 'IBM Plex Sans',sans-serif;color:#1A1917;text-decoration:none;border-bottom:3px solid {{l.line}};box-sizing:border-box">{{l.label}}</a></sc-for>
+</nav>
+<a href="W-SignUp.dc.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;background:#B3261E;color:#FFFFFF;font:600 15px 'IBM Plex Sans',sans-serif;text-decoration:none">Try it free</a>
+</div>
+</div>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","how","demo","faq","signin","none"],"default":"home"},"$preview":{"width":1440,"height":67}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active || 'home';
+    const links = [['how', 'How it works', 'W-How.dc.html'], ['demo', 'Demo', 'W-Demo.dc.html'], ['faq', 'FAQ', 'W-Home.dc.html'], ['signin', 'Sign in', 'W-Auth.dc.html']].map(([k, label, href]) => ({ label, href, cur: k === a ? 'page' : 'false', w: k === a ? 700 : 500, line: k === a ? '#B3261E' : 'transparent' }));
+    return { links };
+  }
+}
+</script>
+</body>
+</html>

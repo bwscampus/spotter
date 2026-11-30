@@ -1,0 +1,235 @@
+# Build progress: the StatCast rebuild on `testrun2`
+
+## Where we are
+
+| Step | Status |
+|---|---|
+| Plan | Approved by Jed, Nov 30, 2026, with three changes (all folded in below) |
+| Step 0: housekeeping and docs | In review (this PR) |
+| Phase 1: tokens and shared components | Not started. Waits for Jed's "go" |
+| Phases 2 to 10 | Not started |
+
+A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files for the phase it is on.
+
+## Still open (ask Jed; don't decide)
+
+- **Keys 1, 2, 3 and P on the live board.** Jed must say which stay before any is removed in phase 2. Today: 1 is the same as X (takes down the newest card as a wrong match); 2 and 3 take down the second-newest and the oldest; P shows or hides the team panel, which the Roster and Schedule tabs replace. S (swap scoring and regular stats by hand) is no longer needed: Jed decided an open box always shows both.
+- **Safari.** Whether Deepgram capture works there; tested in phase 2.
+- **Founder facts on the website** ("About 2½ hours a game for our founder", the founder note and name).
+- **Commitment** is a roster field in the spec and appears in no design.
+
+## Context
+
+Every screen of the app is being rebuilt from the finished "Scorebook" designs, as a website used in a normal Chrome or Edge tab (no installable app). The matching engine, Deepgram stream and mic code stay exactly as they are; a new board plugs into them. The work is 10 phases, one pull request each into `testrun2`, and I stop after every PR until Jed says "next".
+
+## What I read
+
+- `CLAUDE.md`, the Nov 30 `SPEC.md` (Jed pasted it during planning), the pasted handoff, the whole repo (live path, routes/server/schema, styling/tests/CI), and all 170 design files.
+- The repo had no `design/` folder. I read the designs from the canvas link in the handoff and committed them to `design/canvas/project/` in Step 0 (including `SBBox`, which the board's sheet view uses).
+- This session runs on Fable 5.2, not Opus 5.5. Fine for planning and for phase 2.
+
+## Step 0: housekeeping and docs, no app code
+
+One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
+
+1. **Security patch: already merged** (PR #61, Nov 30). I only delete the `next-security-upgrade` branch and its local worktree.
+2. **`foundation` has one commit `testrun2` lacks:** `9d5f8e3` "Keep other sessions' worktrees out of lint and typecheck". I carry it into this PR, then delete `foundation`. (Jed: carry it over.)
+3. Add `docs/SPEC.md` (the Nov 30 text), `docs/DESIGN_HANDOFF.md` (the pasted handoff), `docs/BUILD_PROGRESS.md` (this plan).
+4. Commit the current design files to `design/canvas/project/` (about 140 files, 1.2 MB; old explorations left out). (Jed: yes.)
+5. Move `docs/UI_STYLE.md` and `docs/CARD_SPEC.md` to `docs/legacy/`. `CLAUDE.md` has no rules citing them, so nothing is deleted there; about 40 code comments and tests cite them and get fixed as each file is replaced.
+6. Update `CLAUDE.md` and `.claude/agents/reviewer.md` where this build changes the rules: designs live in `docs/DESIGN_HANDOFF.md` + `design/canvas/`; one PR per phase; the scrubbed log is opt-in.
+
+## Rules I follow in every phase
+
+- **Checks before and after:** `npm run check`, `npm run build`, `npm run test:db`, `npm run test:e2e`, results reported. A phase isn't done if any fail.
+- **Test database.** The prompt says `spotter-dev` through `.env.dev-db`; `CLAUDE.md` says its certificate is refused by `scripts/ssl.mjs`, and I may not open env files. I run with `node --env-file=.env.dev-db` (I never see the values). If the certificate still blocks it, I fall back to the in-memory PGlite run plus CI's Postgres 18 job, and say so.
+- **Never edited:** `lib/matching`, `lib/deepgram`, `lib/audio`, `public/pcm-capture-worklet.js`. No new files in those folders (the checksum test fails on any).
+- **Guard tests are ported, never weakened.** `test/cardPathIsolation.test.ts` and friends name the old card files; when the board replaces them, the same bans (no `await`, fetch, storage, layout reads or React setters before paint) are re-pinned on the new files.
+- **Schema:** new numbered migrations only, starting at `0034` (no `0032`), through the `new-migration` skill. No table dropped.
+- **Each PR:** reviewer agent, `/code-review`, the `production-standard` skill where it applies, screenshots at 1440 x 900 (website pages also at 390) under `docs/screens/phase-N/`, a plain-English summary with how to check by hand, `docs/BUILD_PROGRESS.md` updated.
+- **Old screens** are deleted in the PR that replaces them, with a redirect in `next.config.ts` `redirects()` (it runs before the sign-in check).
+
+## The 10 phases
+
+### Phase 1: tokens and shared components
+- **Change:** `app/globals.css` (new tokens beside the old ones; old ones go in phase 10), `components/appFont.ts` (add Plex Sans Condensed, widen Plex Mono), one Atkinson definition for board text.
+- **Create:** `components/ds/` (Button, Band, Box, Toolbar, Table, Tag, Field + ErrorSummary, Segmented, Tabs, Modal, Toast, Skeleton, OfflineBanner, EmptyState), `components/layout/` (AppHeader, SiteHeader, SiteFooter), `app/dev/components/page.tsx` (admin only, via the unused `requireAdmin()`).
+- **Motion:** 150 to 250 ms ease-out, off under `prefers-reduced-motion` (nothing handles that today).
+
+### Phase 2: GameBoard and LBox on the live pipeline
+- **Create:** `components/board/` (GameBoard, LBox, BoardTopBar, AlertStrip, StorylineRail, BoardToast, Roster/Schedule/Notes tabs), `lib/board/` (pure layout functions for F1 F2 F3 B1 B2 B3, alert priority, seat rules, the flip rule, the open/close writer), `lib/practice/` (Valley Ridge and Harbor Prep sample game), routes `/games/[id]/live`, `/games/[id]/mic-check`, `/setup/try`, `/use-chrome`.
+- **How it plugs in:** `LiveScreen.tsx` keeps `handleResults` and `handleRemote` as they are. Today they call a small handle (`prepare`, `show`, `turnCard`) on the old card stage; the board implements the same handle. Every box and open overlay is rendered once, hidden, before the mic turns on. Opening a box only flips `hidden` and a few styles on saved elements. Both possession layouts are pre-rendered, so a flip is also a toggle. Taps join the same open list (through `lib/game/boothScreen.ts`), so "3 open, X closes the newest" lives in one place.
+- **Decided with Jed:**
+  - **Top bar** adds an "End game" button (asks first, then the recap) and a separate "Game" menu button (Mic, Booth, Refresh rosters).
+  - **Transcript** stays as one thin footer line under the board.
+  - **Auto-flip** happens after three names in a row that aren't on the units showing. The first two open as pop-ups stacked in the board's top-right corner (never over the storylines rail).
+  - **Mic check** runs three names from the game's rosters, each waiting for Next or Retry. It is optional: "Start in this window" and "Go full screen and start" are always there.
+  - **Hockey, volleyball, baseball** use the number lookup (B1 layout), labeled "H1 Number lookup" for hockey.
+  - **Default size** 378 px for 10 cm at 3 ft; nothing on the live board under 18 px.
+  - **Storyline headlines are the biggest text on the board. This is a product rule.** A headline is never smaller than the pronunciation in an open box. If the pinned storylines (up to 8) don't all fit at that size, the rail shows as many as fit and a "+N more" line. They are never shrunk to fit. How many fit is worked out before the mic turns on, not on the live path.
+  - **An open box always shows both its scoring and its regular stat lines.** A scoring word only puts the scoring lines first.
+- **Delete:** `components/NameDisplay.tsx`, `PlayerCard.tsx`, the card geometry in `lib/cards/` only they use, `components/panel/`, `app/live/`, `app/games/sound-check/`. Every `animate-pulse` on the live screen goes.
+- **Storylines rail** shows its empty state for real games until phase 8; practice uses sample storylines.
+- **Safari:** I test capture in Safari on this Mac if I can drive it, and report. Until confirmed, Safari and Firefox go to `/use-chrome` for the live board and mic check only. `lib/messages.ts` and `lib/game/browserSupport.ts` copy updated.
+- **Playwright:** the nine tests in the prompt; the existing `practice-game` spec re-pointed at the new board (same audio, same expected players).
+
+**Where every current live feature goes**
+
+| Today | New home |
+|---|---|
+| Too quiet banner | Alert strip "Too quiet", [Mic settings] |
+| Mic stopped | Alert "Mic disconnected", [Choose mic] |
+| Reconnecting / speech down / failed | Status dot + reconnect banner |
+| "Not hearing" alarm and tone | Alert strip (tone kept) |
+| Idle stop (20 min quiet, 5 h) | "Not listening" alert with the reason |
+| Wake lock | Alert "Screen may sleep" |
+| Partner joined / left / removed | Partner alerts; the host ending the game goes to the recap |
+| Cards from partners' mics | Same boxes, same path |
+| Roster updated mid-game | Alert "roster updated"; Refresh in the Game menu |
+| Not listening (dimmed stage) | Status + alert; boxes stay readable and tappable |
+| Scoring-keyword cue | Open box shows both kinds of lines; the cue puts scoring first |
+| Device picker, room/headset, boost | Game menu → Mic; also the mic check |
+| Booth code and remove-guest | Game menu → Booth |
+| Missing Deepgram key | Alert strip, Listen disabled |
+| Level meter | Mic check and Mic menu; "no signal" folds into the alerts |
+| Transcript line | Thin footer line |
+| End game | Its own top-bar button |
+| End-game feedback card | Stays until phase 9 moves it to the recap |
+| Share-log toggle | Moves to the recap (phase 9); default flips in phase 3 |
+| Key S (swap scoring and regular stats) | Not needed: both always show |
+| Keys 1, 2, 3, P | Open: Jed decides which stay (see "Still open") |
+| Team panel | Roster and Schedule tabs |
+| Full screen | New labeled button (did not exist) |
+
+### Phase 3: website pages
+- **Create:** `/` (new Home), `/how-it-works`, `/demo`, `/contact` (form + `POST /api/contact`, rate limited, sent through Resend), `/privacy` and `/terms` (one `LegalPage` template, sticky contents), new `not-found`. `lib/demo/webSpeech.ts`: a small adapter that turns browser speech text into the same matcher input; nothing from it touches Deepgram. Tap-only fallback. Phone: the laptop-width board with sideways scroll.
+- **Legal copy:** providers named from the code (Railway, Deepgram, Resend, OpenRouter, Google sign-in, our own analytics); accounts are for ages 13 and up; entity, address, domain, dates and the exact under-18 terms stay `[PLACEHOLDER]` for a lawyer.
+- **The "about 15 minutes" sentence is removed** from sign-up and the demo bar.
+- **Migration 0034:** sign-up source saved once on the account (landing, demo, how-it-works, plus cleaned UTM codes). Ports the idea of `e839b70`, and must run cleanly on `testrun2`'s database, which already applied the old `0032`.
+- **Migration 0035:** the scrubbed log becomes opt-in now, because this is where the website first promises it. Today it is on by default in four places (`called_games.share_log` default, `insertDraft`, `GameSetup`, the live menu). All four flip, and existing drafts are set to off.
+- **Promises verified here:** audio never stored; files read then deleted; log opt-in. I show the code path for each.
+- **Delete:** old `app/page.tsx` landing, `PublicPage`, `PublicFooter`.
+
+### Phase 4: auth
+- **Create:** `/sign-in`, `/sign-up`, `/forgot-password`, `/check-email`; restyle `/reset-password` and `/auth/verify` in place (emailed links keep working). One `AuthCard` component for all modes and errors.
+- **Rules (Jed):** 5 wrong tries, then a 15-minute lockout; reset links 30 minutes; new passwords 10+ characters (existing shorter ones still sign in). Confirmation links stay 24 hours.
+- **Migration 0036:** `signin_lockouts`, keyed by a hash of the email so unknown emails behave like real ones. Google sign-in and password reset are never locked.
+- **Redirects:** `/login` → `/sign-in`, `/login?mode=signup` → `/sign-up`. Sign-up goes to `/setup`, sign-in to `/home`.
+- **Playwright:** one test per error state.
+
+### Phase 5: onboarding (`/setup`)
+- **Create:** `/setup/about`, `/setup/template`, `/setup/try` (shell around phase 2's practice board), `/setup/done`.
+- **Migration 0037:** user settings: seat, default template per sport, basketball home side (default **right**), calibration.
+- **Redirects:** `/onboarding`, `/onboarding/game` → `/setup`. **Delete:** `components/onboarding/`.
+- The five sports in SPEC section 1 can be picked; the rest are "coming soon".
+
+### Phase 6: Home (`/home`)
+- New-user checklist + "What you need on game night"; returning view (next game with prep status, upcoming, teams, last game). **Delete:** `CurrentGame`, `NextGame`, `HomeTeams`.
+
+### Phase 7: teams
+- **Create:** `/teams`, `/teams/new`, `/teams/[id]/upload`, `/teams/[id]` (Roster, Stats, Schedule, Games tabs), `components/teams/upload/` (the four steps, embeddable as a side panel).
+- **Reuse:** `lib/rosters`, `lib/stats`, `lib/schedule`, the extract routes and their spend caps, `lib/rosters/reviewPlayers.ts` and `lib/stats/matchStats.ts` for the four flags. Saving with unchecked flags is allowed.
+- **Limits (Jed):** 10 files, read one at a time; PDFs up to 20 MB (today 10); the 10-page cap and the $8-a-day cap stay.
+- **Migration 0038:** `roster_players.starter`. **No upload file names are stored** (Jed): source tags read "from Harbor Prep stats, Nov 29", built from dates already saved.
+- **Proof of "read, then deleted":** a written walk-through of the upload path, plus a test that fails if those routes gain a file write or log content. There is no Sentry in this repo.
+- **Redirects:** `/teams/[id]/cards` → `/teams/[id]`, `/stats` → `?tab=stats`, `/schedule` → `?tab=schedule`. **Delete:** `RosterEditor`, `ImportPanel`, `StatsImport`, `CardsPreview`, `TeamsTable`.
+
+### Phase 8: games
+- **Create:** `/games/new`, `/games`, `/games/join`, `/games/join/[code]`, `/games/[id]/storylines`, `/games/[id]/preview`; `lib/storylines/` (pure functions with unit tests: milestones, leaders, streaks, recent form, series and common opponents, season highs, ranking, the 8-word limit, sources; top 5 pinned, up to 8 on the board); print stylesheet for the sheet.
+- **"Add from my notes"** in Storylines review (Jed): today's AI "Other info" import is kept. The announcer pastes notes, `/api/storylines/extract` suggests storylines, each tagged "Your note", and the announcer approves them one by one. The 8-word limit applies on approval. It keeps today's spend cap and no-retention AI settings.
+- **Migration 0039:** game time, site and template on `called_games`; `game_storylines` (pin, hide, edit, order, source); 6-character booth codes (old 4-character ones work until their games end).
+- **Start** always opens the mic check, before game day too.
+- **Redirects:** `/games/new/names`, `/games/details`, `/games/sound-check` → `/games`; `/games/booth/[gameId]` → `/games/[gameId]/live`; `/join` → `/games/join`; `/live` → the running game or `/games`. `/join/[token]` and `/booth-partner/[token]` keep their addresses, restyled.
+- **Delete:** `GameSetup`, `NamesPage`, `BoothDraft`, `JoinGame`, `UpcomingGames`, `PastGames`. The old "Other info" screen goes; its route stays for "Add from my notes".
+
+### Phase 9: after the game
+- **Create:** `/games/[id]/recap` (editable, then read-only once rated), the wrong-fact form, `app/admin/wrong-facts` (admin only: each report is emailed to Jed and listed there; clicking Fixed emails the announcer), CSV download, delete game, two optional final-score boxes.
+- **Migration 0040:** `wrong_fact_reports`; the per-game recap tally (which boxes opened by voice and how often, when pinned storylines were up; owner only, deleted with the game); final score columns.
+- **Reuse:** `game_feedback`, `lib/log/` (download, scrub, share). **Delete:** `FeedbackCard`.
+
+### Phase 10: settings and launch check
+- **Create:** `/settings/account`, `/calibrate`, `/seat`, `/boards`, `/partners`, `/privacy`; a password-change route; the sign-out-everywhere button (its route exists, no button calls it).
+- **Launch check:** click-through of every route, Playwright for every flow, Lighthouse accessibility on public pages, the list of remaining `[PLACEHOLDER]`s, a redirect test for every old route, removal of the old tokens and `components/ui/`.
+
+## Conflicts I found, and how each is settled
+
+**The Nov 30 spec against the prompt (the prompt wins; these spec lines were fixed in Step 0, in their own commit)**
+1. Spec section 11 still says the scrubbed log is on by default. The prompt says opt-in, off.
+2. Spec sections 1 and 13 say print is not at launch. The prompt asks for "Print sheet" through the browser's print dialog.
+3. Spec sections 9 and 13 put booth partners in phase 2. The prompt builds them now.
+4. Spec section 3 ends onboarding with "set up your first real game (creates a draft)". The designs end at Done, then Home. No draft is created.
+5. Spec still points at `docs/DESIGN.md`.
+
+**The prompt against the repo**
+6. `CLAUDE.md` says one screen per PR and "no UI before an approved mockup"; the prompt says one PR per phase from finished designs. `CLAUDE.md` gets updated.
+7. `CLAUDE.md` says don't use `spotter-dev` without asking; the prompt asks for it. Treated as the OK; fallback above.
+8. Account delete: the design only asks you to type DELETE; the server today also requires your password, or a Google sign-in in the last 10 minutes. I keep the server rule and add that step to the modal.
+
+**The designs against the spec (the spec wins on what things do)**
+9. Sports. The designs' pickers offer three sports and call volleyball and baseball "coming soon". The spec offers five. Five it is.
+10. Seats. Onboarding has five announcer kinds (as the database does); Settings has three board seats. I keep the five and map them to the three.
+11. Same name said again. Spec: nothing changes. Design: he moves to newest. The untouched engine already follows the spec; a tap moves him to newest.
+12. An open box "never covers another open box" (spec). The designed overlay can. The newest sits on top.
+13. Storyline headlines: the design draws them smaller than an open box's pronunciation (1.35em vs 1.75em). Jed: biggest text on the board is a product rule, so the spec wins. Headlines are at least as big as the pronunciation, with "+N more" when 8 don't fit.
+14. Home checklist: spec has three items, the design six. The design wins.
+15. Baseball stats: the design shows AVG, HR, RBI, ERA, K columns; today baseball stores free-text stat lines. I show the saved lines.
+16. Schedule: the design drops neutral site and league game (in the spec and database) and adds a Note column that doesn't exist. I keep neutral and league and leave Note out.
+17. Commitment is a roster field in the spec and appears in no design. Still open.
+18. Coaching staff and team averages (PTS/G, RUSH/G) appear on the board and sheet; nothing stores them. Shown only where computable from uploads; otherwise left out.
+
+**Inside the designs**
+19. The sheet mode uses `SBBox`, which is on the "don't build" list. I build the sheet's box from it, since the sheet needs it.
+20. The practice progress bar animates inside the board. Removed.
+21. Key caps and the alert icon are about 15 px on the live board. Raised to 18. The calibration floor of 16 becomes 18.
+22. Website Home says "Chrome, Edge or Safari" twice and "Chrome or Edge" twice, with two different "What do I need?" answers. Chrome or Edge until Safari is tested; one answer.
+23. The recap times a storyline by game clock ("1ST Q 9:12"). There is no game clock. I show the time of day.
+24. The rail's contents change with possession in the mockup; the handoff says pinned storylines grouped by team. I always show all pinned (up to 8).
+25. "Check your email" says 30 minutes for every link. Right for resets; confirmation links last 24 hours. Each says its own.
+26. Contact "sent" says a copy went to your email. Emailing any typed address invites abuse. Dropped and reworded.
+27. Buttons that go nowhere in the mockups (Print sheet, Download game log, Copy link, draft Delete, Sign out everywhere) get real behavior.
+28. Tab flips possession but is also how keyboard users move between controls. Tab flips only while the Board tab shows with no menu or dialog open.
+29. Team detail shows "3 UPLOADS"; with no upload record kept, that count is left out.
+
+**Promises and facts I can't verify**
+30. "About 2½ hours a game for our founder" and the founder note stay `[PLACEHOLDER]` until Jed confirms them.
+31. The website demo uses the browser's speech service (Chrome sends audio to Google). "Audio is never stored" is true of the real app; the demo keeps its "uses your browser's speech recognition" line by the mic button.
+
+## Jed's answers to the open questions
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Legal facts | Providers from the code; the rest `[PLACEHOLDER]` |
+| 2 | Age policy | 13 and up |
+| 3 | Lockout | 5 wrong tries, 15 minutes; reset links 30 minutes; passwords 10+ |
+| 4 | "About 15 minutes" | Sentence removed |
+| 5 | Phone demo | No preference; laptop-width board with sideways scroll |
+| 6 | Phones, signed in | View only |
+| 7 | Hockey | H1 number lookup; volleyball and baseball use it too |
+| 8 | Team = one school, one sport | Yes |
+| 9 | Upload limits | 20 MB, 10 files |
+| 10 | Save with unchecked flags | Yes |
+| 11 | Storylines on board | Up to 8 pinned; 8-word headlines |
+| 12 | Booth partners | Max 2, own accounts, codes end with the game, no O or I, 6 characters |
+| 13 | Start before game day | Opens the mic check |
+| 14 | Wrong-fact reports | Email to Jed + admin page; announcer emailed when fixed |
+| 15 | Default calibration | 378 px for 10 cm, 3 ft |
+| 16 | Basketball home side | **Right** |
+| 17 | Final scores | **Asked for on the recap** |
+| + | Server data | Recap tally yes; sign-up source yes; upload file names no |
+| + | Top bar | End game button, plus a Game menu |
+| + | Transcript | Thin footer line |
+| + | Auto-flip | Three names in a row; the first two pop up top-right |
+| + | Mic check | Three names, optional |
+| + | Storyline size | Never smaller than an open box's pronunciation; "+N more" instead of shrinking |
+| + | AI notes import | Kept, as "Add from my notes" in Storylines review |
+| + | Scoring and regular lines | Both always shown in an open box |
+| + | `foundation`'s extra commit | Carried into `testrun2` |
+| + | Design files | Committed to `design/canvas/project/` |
+
+## Verification (every phase)
+
+1. Before starting: the four checks on a clean `testrun2`, results noted.
+2. After: the four checks again, plus the phase's new Playwright specs.
+3. By hand in the built app: each screen at 1440 x 900 (website also at 390), keyboard only, reduced motion on.
+4. Phase 2 extra: a practice game called out loud; four names; X; Tab; mic unplugged.
+5. Reviewer agent against the spec and handoff, then `/code-review`.
