@@ -2,14 +2,16 @@
 
 # StatCast (working name: Boothwise)
 
-An announcer's spotting board that lives on screen: rosters and stats go in before the game, and a player's tile expands the moment the announcer says the name. This repo is being rebuilt on `testrun2` for a mid-December 2026 launch.
+An announcer's spotting board that lives on screen: rosters and stats go in before the game, and a player's tile expands the moment the announcer says the name. It is a website used in a normal Chrome or Edge tab; there is no installable app. This repo is being rebuilt on `testrun2` for a mid-December 2026 launch.
 
 ## Where the answers are
 
 - **`docs/SPEC.md` is the source of truth** for what the product does.
-- **`docs/DESIGN.md` holds the approved screen designs**, added as Jed approves each one. Where a design and the spec disagree about how something looks, the design wins; about what it does, the spec wins.
-- **If neither answers a question, stop and ask Jed.** Don't decide.
-- No UI work starts before Jed approves a mockup for that screen, and each screen gets its own PR.
+- **The approved designs are `design/canvas/project/*.dc.html`**, with `docs/DESIGN_HANDOFF.md` saying how each screen behaves. The design files use a custom component format: read them and rebuild them as small React components with Tailwind; never paste their markup in or run them. Where a design file and the handoff disagree, the design file wins on looks and the handoff on behavior. Where either disagrees with the spec about what something does, the spec wins. Tell Jed about every disagreement.
+- **`docs/BUILD_PROGRESS.md` says where the build is**: the 10 phases, what each creates and deletes, the old routes that redirect, and every decision Jed has made. Read it first, and update it in every PR.
+- **If none of these answers a question, stop and ask Jed.** Don't decide.
+- The build is one pull request per phase. Stop after each one and wait for Jed to merge it and say "next".
+- `docs/legacy/` holds the old look's rules (`UI_STYLE.md`, `CARD_SPEC.md`). They apply only to old screens that haven't been replaced yet.
 - `docs/LEGACY_NOTES.md` is the old CLAUDE.md, kept unchanged: how today's code got the way it is (cards, matching, booth partners, imports). It's history. Where it disagrees with the spec, the spec wins.
 
 ## Checks
@@ -40,7 +42,7 @@ A PR is done only when all four pass, the `reviewer` agent finds no gaps against
 - **Keys stay server side.** `DEEPGRAM_API_KEY`, `OPENROUTER_API_KEY`, `RESEND_API_KEY` and the database URLs are read only in server code. The browser gets only a short-lived Deepgram token, and only `NEXT_PUBLIC_*` values reach it.
 - **AI calls go only to providers that keep nothing.** Every OpenRouter request sends `provider: { zdr: true, data_collection: "deny", require_parameters: true }` (`lib/ai/openrouter.ts`). Rosters name minors. Never relax it, and send no `temperature`.
 - **Never store an uploaded file.** No disk, no object storage, no logging of file contents or extracted text. Parse in memory and drop it. Errors and events carry codes and counts, never roster content.
-- **The browser game log stays in the browser**, except through the user's own Download and the scrubbed shared copy (`lib/log/scrub.ts`), which is on by default and can be turned off. Audio is never kept, and goes nowhere but Deepgram's live stream.
+- **The browser game log stays in the browser**, except through the user's own Download and the scrubbed shared copy (`lib/log/scrub.ts`). The shared copy is opt-in and off by default (decided Nov 30). The code still defaults it on until build phase 3 flips it; don't add anything that relies on the old default. Audio is never kept, and goes nowhere but Deepgram's live stream.
 - **Analytics carry codes and counts only:** never player names, jersey numbers, heard words, transcripts or file contents. A string prop survives only if its value is declared in `ENUM_PROPS` (`lib/analytics/events.ts`).
 - **Schema changes are SQL files in `db/migrations/` only**, numbered after the last one, applied by `scripts/migrate.mjs` on deploy. Never edit an old migration or change a production schema by hand. Keep `users` and `sessions`, and drop no old table until a week after launch, so `v1` can still run. Use the `new-migration` skill.
   - **`app_events_name_check` is `NOT VALID`** (0033): production keeps old `stats.*` rows from the removed live stats. Any future migration that changes it must also add it back `NOT VALID`, or it fails on those rows. It must equal `EVENT_NAMES` exactly; a test compares them.
@@ -71,7 +73,7 @@ There is no staging; CI and a local run are the test. Either:
 ## Claude Code setup (`.claude/`)
 
 - `settings.json`: env files are denied to Read. The Stop hook runs `npm run typecheck && npm run lint` (full tests stay in the checks above and CI). The PreToolUse hook `.claude/hooks/protect-ported.sh` refuses edits under `lib/matching/`, `lib/deepgram/` and `lib/audio/`.
-- `agents/reviewer.md`: a read-only reviewer that compares a diff against `docs/SPEC.md` and `docs/DESIGN.md`. Run it before calling a PR done.
+- `agents/reviewer.md`: a read-only reviewer that compares a diff against `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files. Run it before calling a PR done.
 - `skills/new-migration/`: the steps for a new table.
 
 ## Traps this project has already fallen into
