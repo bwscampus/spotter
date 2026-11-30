@@ -83,7 +83,10 @@ function shownNames(page: Page, size: "hero" | "small") {
 }
 
 test("a practice call puts up the cards of the players it names", async ({ page, context, baseURL }) => {
-  await context.addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL!, secure: true, httpOnly: true, sameSite: "Lax" }]);
+  // Chromium refuses a Secure cookie set by URL on http://localhost ("Invalid cookie fields"), and takes it by domain and path.
+  await context.addCookies([
+    { name: SESSION_COOKIE, value: token, domain: new URL(baseURL!).hostname, path: "/", secure: true, httpOnly: true, sameSite: "Lax" },
+  ]);
 
   const awayId = await saveTeam(page.request, baseURL!, AWAY);
   const homeId = await saveTeam(page.request, baseURL!, HOME);
