@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Other Claude Code sessions' worktrees live inside this folder; each lints itself.
+    ".claude/worktrees/**",
     // Playwright's own output.
     "playwright-report/**",
     "test-results/**",
