@@ -63,13 +63,8 @@ This project follows the class Production Standard (the `production-standard` sk
 There is no staging; CI and a local run are the test. Either:
 
 - **Docker:** `docker run -d --name spotter-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=spotter -p 55432:5432 postgres:18`, then `MIGRATION_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/spotter APP_DB_PASSWORD=local npm run migrate`, and `DATABASE_URL=postgresql://app_rw_login:local@localhost:55432/spotter` for `test:db`, `dev` and `test:e2e`.
-- **Railway `spotter-dev`** (no Docker on Jed's Mac): its own Railway project with one Postgres and no real data. Its owner URL is `MIGRATION_DATABASE_URL` in the gitignored `.env.dev-db` (Jed pastes it; never read it), beside a generated `APP_DB_PASSWORD`. Load it without printing it:
-
-  ```bash
-  set -a; . ./.env.dev-db; set +a
-  export DATABASE_URL="$(node -e 'const u=new URL(process.env.MIGRATION_DATABASE_URL);u.username="app_rw_login";u.password=process.env.APP_DB_PASSWORD;console.log(u.href)')"
-  npm run migrate && node scripts/check-app-role.mjs && npm run test:db
-  ```
+- **No Docker (Jed's Mac): PGlite**, an in-memory Postgres, installed outside the repo (`npm i @electric-sql/pglite@0.3 @electric-sql/pglite-socket@0.0.22` in a scratch folder) and served with `new PGLiteSocketServer({ db: await PGlite.create(), port: 55433, host: "127.0.0.1", maxConnections: 20 })`. Then `MIGRATION_DATABASE_URL=postgresql://postgres:postgres@localhost:55433/postgres APP_DB_PASSWORD=local npm run migrate` applies every migration and stops at the app role step ("tuple concurrently deleted", a PGlite quirk), and `DATABASE_URL` set to the same superuser URL runs `test:db`, `dev` and `test:e2e`. It can't run `scripts/check-app-role.mjs` or `test/db/draftMigration.test.ts` (one database only); CI's Postgres 18 job runs both.
+- A Railway project `spotter-dev` exists, but its Postgres presents a self-signed certificate, which `scripts/ssl.mjs` refuses, and it has no `DATABASE_PUBLIC_URL`. Don't use it without asking Jed.
 
 `npm run test:db` makes throwaway databases as the owner, so set `MIGRATION_DATABASE_URL` too.
 
