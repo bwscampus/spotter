@@ -17,31 +17,23 @@ An announcer's spotting board that lives on screen. Before the game, the announc
 - **North-star metric:** announcers who call a second full game with it. Signups don't count.
 - **Not at launch:** billing, print, learned layouts, web-researched storylines, live stats. See section 14 for phases.
 
-## 2. Two surfaces: the website and the app
+## 2. One website (no installable app)
 
-### Website (public, no sign-in)
-- Pages: Home, How it works, Privacy, Terms, Contact, Sign in. Pricing arrives in phase 3.
-- The site's main job is getting people to **install the app**. Every call to action reads "Get the app" or "Try 2 games free", never "Sign up".
-- Home shows the 30-second demo video once it exists, plus one short explanation of each core feature: the live board, storylines, your own board layout.
+Decided Nov 30: this is a website, not an installable app. There's no "install" step, no install banner, no manifest prompts and no "Get the app" anywhere.
 
-### The app (installable web app)
-- The same Next.js codebase, installable as a Progressive Web App through `app/manifest.ts`, with `display: "standalone"`, real icons (192 and 512 px, plus a maskable icon) and a theme color.
-- **Installing is strongly encouraged:**
-  - The first screen after sign-in has an "Install the app" step, with a one-click install button where the browser supports it (Chrome and Edge, via `beforeinstallprompt`) and short instructions where it doesn't (Safari on Mac: File → Add to Dock).
-  - Until the app is installed, a slim banner sits on every signed-in screen ("Install the app for full screen and no browser bars"), dismissible for 7 days at a time.
-  - If the live screen is opened in a browser tab instead of the installed app, it shows a one-line nudge in the top bar. It never blocks the game.
-- Detect the installed state with `matchMedia('(display-mode: standalone)')`.
-- The app works in a normal browser tab too. Installing is encouraged, never required.
+- **Public pages (no sign-in):** Home, How it works, Demo, Privacy, Terms, Contact, Sign in / Sign up. Calls to action read "Try it free" or "Start free", never "Get the app".
+- **Signed-in pages:** Home, Teams, Games, Settings, and the live board. They all run in a normal browser tab.
+- **Full screen replaces the app window.** The live board has a prominent Full Screen button (the browser Fullscreen API), which hides the tabs and address bar. It's offered in the mic check before every game, and the board keeps working if the announcer leaves full screen.
+- **Supported browsers:** Chrome and Edge on a laptop. Safari only if Deepgram audio capture is confirmed to work there; otherwise Safari users see a "Use Chrome or Edge" screen.
 
 ## 3. Accounts and onboarding
 
 - **Sign-in:** Google, or email and password. This is today's code, kept as is.
 - **Onboarding:** keep it as short as possible, in this order:
   1. Two questions: which sports you call, and what kind of announcer you are (PA, TV play-by-play, TV color, radio play-by-play, radio color). Spell it "color". Football, basketball, ice hockey, volleyball and baseball can be picked. Other sports are listed as "coming soon" (with "Other" free text), and the answers are saved so we know what to build next.
-  2. Install the app (section 2).
-  3. Upload your own board (optional; phase 2). At launch, pick a default board template instead (section 6).
-  4. Practice game (section 9).
-  5. Set up your first real game. This creates a draft.
+  2. Pick a default board template (section 6). Uploading your own board comes in phase 2.
+  3. Practice game (section 7).
+  4. Set up your first real game. This creates a draft.
 - After onboarding, Home shows a checklist until the first real game is called: Try it, Add both teams, Call your first game.
 
 ## 4. Teams and uploads
@@ -108,7 +100,7 @@ Each template defines: grouping, order within groups, which fields show at rest,
 - **The computer must not sleep.** Keep today's screen wake lock.
 
 ### Layout (13 to 15 inch laptop, landscape)
-- **Top bar (slim):** listening status, game title ("Away at Home"), and buttons that open the other windows (Teams, Storylines, Settings) so the announcer can click over to them mid-game without leaving. Plus Full Screen, and an install nudge if the app isn't installed.
+- **Top bar (slim):** listening status, game title ("Away at Home"), tabs (Board, Roster, Schedule, Notes), the possession flip (football), Start/Stop listening, and a prominent Full Screen button.
 - **Storyline column (left, about 22% of the width):** pinned storylines, the largest text on the screen (headlines about 1.5x the pronunciation size on an expanded tile).
 - **The board (the rest):**
   - **Basketball:** both teams side by side. Home on the left by default; a setting swaps it to match where the benches sit from the announcer's seat.
@@ -173,7 +165,7 @@ Claude Sonnet 5.5 with web search runs about 10 to 15 searches per game, across 
 
 ## 9. Prep screens (dashboard)
 
-- **Home:** next games, drafts, the checklist, and the install banner.
+- **Home:** next games, drafts and the checklist.
 - **Teams:** a list and a detail view with roster, stats, schedule and pronunciations, all editable.
 - **Game setup:** pick two teams (or upload new ones), pick a board template, and review storylines.
 - **Past games:** names spotted, storylines used, and a download of the game log.
@@ -230,7 +222,7 @@ A recap (who was named most, which storylines were used), a one-tap rating, a "w
 ## 14. Build order to the mid-December launch (pull requests into `testrun2`)
 
 1. **Foundation:** archive branches, strip the live-stats engine, new short `CLAUDE.md`, `.claude` setup (hooks, reviewer agent), Playwright fake-mic harness, the `APP_NAME` constant. No visible change.
-2. **Website and onboarding:** new public pages, sign-in, onboarding, install flow. Mockups first.
+2. **Website and onboarding:** new public pages, sign-in, onboarding. Mockups first.
 3. **Teams and game setup:** uploads, rosters, pronunciations, drafts, template picker (B1 to B3 and F1 to F3). Mockups first.
 4. **Live board:** football and basketball boards, tiles, expansion, the football possession flip, storyline column, top bar, practice mode. Mockups first.
 5. **Storylines (code-computed) and post-game.** Mockups first.
