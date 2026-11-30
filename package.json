@@ -18,11 +18,7 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run test",
     "test:db": "vitest run --config vitest.db.config.mts",
-    "replay:stats": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/resolve-ts.mjs --env-file-if-exists=.env.local scripts/replay-livestats.ts",
-    "check:cards": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/resolve-ts.mjs scripts/check-cards.ts",
-    "score:stats": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/resolve-ts.mjs --env-file-if-exists=.env.local scripts/score-livestats.ts",
-    "probe:stats": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/resolve-ts.mjs --env-file-if-exists=.env.local scripts/probe-livestats.ts",
-    "make:game": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/resolve-ts.mjs scripts/make-test-game.ts"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "double-metaphone": "2.0.1",
@@ -34,10 +30,10 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "read-excel-file": "9.3.12",
-    "unpdf": "1.8.1",
-    "write-excel-file": "4.1.1"
+    "unpdf": "1.8.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22.20.3",
     "@types/pg": "8.23.1",
