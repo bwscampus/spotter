@@ -7,6 +7,7 @@ import { AUTH_BOX } from "@/components/auth/LoginForm";
 import { buttonClass, TEXT_LINK } from "@/components/ui/Button";
 import { api } from "@/lib/apiClient";
 import { HOME_PATH } from "@/lib/ui/nav";
+import { APP_NAME } from "@/lib/brand";
 
 type State =
   | { step: "checking" }
@@ -81,7 +82,7 @@ export default function VerifyEmail() {
         {state.step === "done" && (
           <>
             <h1 className="text-[19px] font-semibold">Email confirmed</h1>
-            <p className="text-muted">Everything in StatCast is open to this account now.</p>
+            <p className="text-muted">Everything in {APP_NAME} is open to this account now.</p>
             <Link href={HOME_PATH} className={buttonClass("primary", "w-full")}>
               Go to Home
             </Link>

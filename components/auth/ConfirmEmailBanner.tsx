@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/apiClient";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/ui/site";
+import { APP_NAME } from "@/lib/brand";
 
 /**
  * Across the top of every page while an email/password account has not
@@ -35,7 +36,7 @@ export function ConfirmEmailBanner({ email }: { email: string | null }) {
   return (
     <div role="status" className="dash flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface-2 px-4 py-2 text-[16px] text-ink">
       <p>
-        <span className="font-semibold">Confirm your email</span> to import rosters and call games. Open the link StatCast
+        <span className="font-semibold">Confirm your email</span> to import rosters and call games. Open the link {APP_NAME}
         sent to {email ? <span className="font-semibold">{email}</span> : "your address"} (check spam too).
       </p>
       {state === "sent" ? (

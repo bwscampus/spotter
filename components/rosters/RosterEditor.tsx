@@ -54,6 +54,7 @@ import { StorylineImport } from "./StorylineImport";
 import { TeamColor } from "./TeamColor";
 import { TeamImports } from "./TeamImports";
 import { useUnsavedGuard } from "./useUnsavedGuard";
+import { APP_NAME } from "@/lib/brand";
 
 /** Why the Season stats box is shut (Oct 29): stats are matched to the saved players. */
 export const STATS_SAVE_TEAM_FIRST = "Save the team first. Stats are matched to its saved players by jersey number.";
@@ -563,7 +564,7 @@ export function RosterEditor({
           />
         </div>
 
-        {then && <p className="text-muted">Import the roster, check it, and Save team. StatCast takes you back to the game with this team picked.</p>}
+        {then && <p className="text-muted">Import the roster, check it, and Save team. {APP_NAME} takes you back to the game with this team picked.</p>}
 
         {status}
 

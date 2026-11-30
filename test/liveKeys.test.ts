@@ -3,7 +3,6 @@ import {
   INITIAL_KEY_STATE,
   PANEL_KEY_DEBOUNCE_MS,
   reduceLiveKey,
-  STATS_KEY_DEBOUNCE_MS,
   TAKEDOWN_DEBOUNCE_MS,
   VIEW_KEY_DEBOUNCE_MS,
   type LiveKeyPress,
@@ -84,58 +83,21 @@ describe("reduceLiveKey", () => {
   });
 });
 
-// Live stats (8.6, as Jed set it on Oct 2): Enter OKs the play at the front of
-// the line, Backspace discards it, U takes back the last OK. Only on a game
-// with stats on.
-describe("reduceLiveKey with live stats", () => {
-  const stats = (key: string, now = 10_000, extra: Partial<LiveKeyPress> = {}) => press(key, now, { statsKeys: true, ...extra });
-
-  it("Enter OKs, Backspace discards and U takes back", () => {
-    expect(reduceLiveKey(INITIAL_KEY_STATE, stats("Enter"))).toMatchObject({ action: { type: "okPlay" }, handled: true });
-    expect(reduceLiveKey(INITIAL_KEY_STATE, stats("Backspace"))).toMatchObject({ action: { type: "discardPlay" }, handled: true });
-    expect(reduceLiveKey(INITIAL_KEY_STATE, stats("u"))).toMatchObject({ action: { type: "undoStat" }, handled: true });
-    expect(reduceLiveKey(INITIAL_KEY_STATE, stats("U"))).toMatchObject({ action: { type: "undoStat" }, handled: true });
-  });
-
-  it("leaves Enter, Backspace and U alone on a game without stats", () => {
-    for (const key of ["Enter", "Backspace", "u"]) {
+// Enter, Backspace and U are never Spotter's: Enter still presses a focused button.
+describe("keys that are not Spotter's", () => {
+  it("leaves Enter, Backspace, U and H alone", () => {
+    for (const key of ["Enter", "Backspace", "u", "h"]) {
       expect(reduceLiveKey(INITIAL_KEY_STATE, press(key))).toEqual({ state: INITIAL_KEY_STATE, action: { type: "none" }, handled: false });
     }
-  });
-
-  it("X and the digits mean exactly what they meant", () => {
-    expect(reduceLiveKey(INITIAL_KEY_STATE, stats("x")).action).toEqual({ type: "removeCard", key: "x", slot: 0 });
-    expect(reduceLiveKey(INITIAL_KEY_STATE, stats("3")).action).toEqual({ type: "removeCard", key: "3", slot: 2 });
-  });
-
-  it("stands aside while typing, for a held key, and for shortcuts", () => {
-    expect(reduceLiveKey(INITIAL_KEY_STATE, stats("Backspace", 10_000, { textEntry: true })).handled).toBe(false);
-    expect(reduceLiveKey(INITIAL_KEY_STATE, stats("Enter", 10_000, { repeat: true })).handled).toBe(false);
-    expect(reduceLiveKey(INITIAL_KEY_STATE, stats("u", 10_000, { modifier: true })).handled).toBe(false);
-  });
-
-  it("a bounced key is one answer: a play is never OK'd twice", () => {
-    const first = reduceLiveKey(INITIAL_KEY_STATE, stats("Enter", 10_000));
-    const second = reduceLiveKey(first.state, stats("Enter", 10_000 + STATS_KEY_DEBOUNCE_MS - 1));
-    expect(second).toMatchObject({ action: { type: "none" }, handled: true });
-    expect(reduceLiveKey(first.state, stats("Enter", 10_000 + STATS_KEY_DEBOUNCE_MS)).action).toEqual({ type: "okPlay" });
-  });
-
-  it("keeps the two debounces apart: answering a play never swallows a takedown", () => {
-    const answered = reduceLiveKey(INITIAL_KEY_STATE, stats("Enter", 10_000));
-    expect(reduceLiveKey(answered.state, stats("x", 10_050)).action).toEqual({ type: "removeCard", key: "x", slot: 0 });
-    const takenDown = reduceLiveKey(INITIAL_KEY_STATE, stats("x", 10_000));
-    expect(reduceLiveKey(takenDown.state, stats("u", 10_050)).action).toEqual({ type: "undoStat" });
   });
 });
 
 // Oct 28: P shows or hides the team panel (docs/PANEL_SPEC.md), on every game,
 // under the same rules as every other key.
 describe("P, the team panel", () => {
-  it("toggles the panel, upper or lower case, on a names-only game and a stats game", () => {
+  it("toggles the panel, upper or lower case", () => {
     expect(reduceLiveKey(INITIAL_KEY_STATE, press("p")).action).toEqual({ type: "togglePanel" });
     expect(reduceLiveKey(INITIAL_KEY_STATE, press("P")).action).toEqual({ type: "togglePanel" });
-    expect(reduceLiveKey(INITIAL_KEY_STATE, press("p", 10_000, { statsKeys: true })).action).toEqual({ type: "togglePanel" });
     expect(reduceLiveKey(INITIAL_KEY_STATE, press("p")).handled).toBe(true);
   });
 

@@ -18,7 +18,6 @@ import { panelFrom } from "@/lib/game/panelSetting";
 import type { GameSnapshot } from "@/lib/game/snapshot";
 import { PANEL_WIDTH_PX } from "@/lib/panel/layout";
 import { seasonLeaders } from "@/lib/panel/leaders";
-import type { TonightSource } from "@/lib/panel/types";
 import { scheduleView } from "@/lib/panel/view";
 import type { ScheduleGame } from "@/lib/schedule/types";
 
@@ -61,11 +60,9 @@ function game(extra: Partial<GameSnapshot> = {}, schedule: ScheduleGame[] = SCHE
   } as GameSnapshot;
 }
 
-const TONIGHT: TonightSource = { board: () => ({ tallies: new Map(), reached: new Map() }), subscribe: () => () => undefined };
-
-function panel(snapshot: GameSnapshot, tonight: TonightSource | null = null): string {
+function panel(snapshot: GameSnapshot): string {
   return renderToStaticMarkup(
-    createElement(TeamPanel, { home: snapshot.home, away: snapshot.away, sport: snapshot.sport, roster: snapshot.statsRoster, tonight }),
+    createElement(TeamPanel, { home: snapshot.home, away: snapshot.away, sport: snapshot.sport, roster: snapshot.statsRoster }),
   );
 }
 
@@ -98,15 +95,7 @@ describe("the panel's halves", () => {
 });
 
 describe("the leaders", () => {
-  it("are tonight's on a game with live stats", () => {
-    const markup = panel(game({ statsEnabled: true }), TONIGHT);
-    expect(markup).toContain(">TONIGHT<");
-    expect(markup).not.toContain("SEASON LEADERS");
-    // Nobody has done anything yet: – and no name.
-    expect(markup).not.toContain("Brandt");
-  });
-
-  it("are the season's, labelled so, with live stats off", () => {
+  it("are the season's, labelled so", () => {
     const markup = panel(game());
     expect(markup).toContain(">SEASON LEADERS<");
     expect(markup).toContain("1,840");
@@ -174,11 +163,11 @@ describe("one half, drawn", () => {
 
 function stageRow(panelOn: boolean): string {
   const snapshot = game();
-  const panelNode: ReactNode = createElement(TeamPanel, { home: snapshot.home, away: snapshot.away, sport: snapshot.sport, roster: snapshot.statsRoster, tonight: null });
+  const panelNode: ReactNode = createElement(TeamPanel, { home: snapshot.home, away: snapshot.away, sport: snapshot.sport, roster: snapshot.statsRoster });
   const cards = createElement(
     "main",
     { className: "relative min-h-0 flex-1" },
-    createElement(NameDisplay, { ref: { current: null }, dimmed: false, placeholder: "Listening", tonight: true, background: null }),
+    createElement(NameDisplay, { ref: { current: null }, dimmed: false, placeholder: "Listening", background: null }),
   );
   return renderToStaticMarkup(createElement(StageRow, { panel: panelNode, panelOn }, cards));
 }

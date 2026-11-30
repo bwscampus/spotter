@@ -4,6 +4,7 @@ import type { Approval } from "@/lib/auth/approval";
 import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
 import { NO_STORE } from "./request";
 import { readSession, type SessionUser } from "./session";
+import { APP_NAME } from "@/lib/brand";
 
 // Who is asking, and what they may do. Identity always comes from the session
 // cookie, never from the request body (Production Standard API-1).
@@ -11,7 +12,7 @@ import { readSession, type SessionUser } from "./session";
 export type GateCode = "signed_out" | "not_approved" | "approval_unavailable" | "email_not_verified";
 
 /** Said beside the 403 when an email and password account has not opened its confirmation link. */
-export const VERIFY_NOTE = "Confirm your email first. Open the link StatCast sent you, or ask for a new one.";
+export const VERIFY_NOTE = `Confirm your email first. Open the link ${APP_NAME} sent you, or ask for a new one.`;
 export type Refusal = { ok: false; response: Response };
 export type Allowed = { ok: true; user: SessionUser };
 

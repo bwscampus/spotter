@@ -1,4 +1,5 @@
 import { isCalendarDate, isSite, MAX_GAMES, MAX_OPPONENT_CHARS, MAX_SCORE, type Site } from "./types";
+import { APP_NAME } from "@/lib/brand";
 
 // =============================================================================
 // What the model read off a schedule, turned into rows for the review table
@@ -60,7 +61,7 @@ export interface ScheduleContext {
   today: string;
 }
 
-export const UNSURE_NOTE = "StatCast wasn't sure about this row.";
+export const UNSURE_NOTE = `${APP_NAME} wasn't sure about this row.`;
 export const ONE_SCORE_NOTE = "Only one score was read. Type both, or clear both for a game not played yet.";
 export const FUTURE_SCORE_NOTE = "This game has a score but is dated after today.";
 export const NO_DATE_NOTE = "The date could not be read. Type it in.";

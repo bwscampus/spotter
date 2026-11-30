@@ -5,7 +5,6 @@ import { PlayerCard, writeCard, writeStatLines, type CardFields } from "@/compon
 import { asOfLabel, byJersey, toCardPlayer, type CardSource } from "@/lib/cards/cardPlayer";
 import { MAX_FACTS } from "@/lib/cards/cardFace";
 import { MAX_FACT_SIZE_EM, MIN_READABLE_FACT_SIZE_EM } from "@/lib/cards/factLayout";
-import type { CardLines } from "@/lib/cards/lines";
 import { MAX_STAT_SIZE_EM, MAX_STAT_SLOTS } from "@/lib/cards/statLayout";
 import { sideLooks } from "@/lib/game/colors";
 
@@ -30,20 +29,14 @@ const line = () => ({
   slots: Array.from({ length: MAX_STAT_SLOTS }, () => ({ root: el(), lead: el(), value: el(), label: el() })),
 });
 
-/**
- * A card's fields. `size` is the hero or a half-size card; `tonight` is a game
- * with live stats, whose TONIGHT section takes the lower part of the column.
- */
-function card({ size = "hero", tonight = true }: { size?: "hero" | "small"; tonight?: boolean } = {}): CardFields {
-  const section = el();
-  section.hidden = !tonight;
+/** A card's fields. `size` is the hero or a half-size card. */
+function card({ size = "hero" }: { size?: "hero" | "small" } = {}): CardFields {
   return {
     root: el(), slab: el(), jersey: el(), position: el(), code: el(), big: el(),
     plain: el(), before: el(), stressed: el(), after: el(), smallFirst: el(), smallLast: el(),
     factsBox: el(), scoring: el(), factColumns: el(), factColumn: [el(), el()],
     factSlots: [Array.from({ length: MAX_FACTS }, el), Array.from({ length: MAX_FACTS }, el)], factsMore: el(),
-    season: line(), tonight: line(),
-    tonightSection: section, size,
+    season: line(), size,
   } as unknown as CardFields;
 }
 
@@ -176,7 +169,7 @@ describe("the slab", () => {
   });
 });
 
-describe("the season and tonight sections: every stat, a column per group, none cut off (Jed, Oct 8)", () => {
+describe("the season section: every stat, a column per group, none cut off (Jed, Oct 8)", () => {
   const quarterback = {
     ...QUELLENBACH,
     season_stats: { pass_cmp: 88, pass_att: 140, pass_yds: 1240, pass_td: 9, pass_int: 4, rush_att: 40, rush_yds: 210, rush_td: 3 },
@@ -186,31 +179,26 @@ describe("the season and tonight sections: every stat, a column per group, none 
     season_stats: { rush_att: 120, rush_yds: 1045, rush_td: 14, rec: 22, rec_yds: 220, rec_td: 3, tkl: 45, sacks: 4.5, def_int: 3, pbu: 6, kr: 12, kr_yds: 310 },
   };
 
-  it("the hero: a running back's whole line in one column, at the usual size, and tonight empty", () => {
-    for (const tonight of [true, false]) {
-      const fields = card({ tonight });
-      writeCard(fields, toCardPlayer(QUELLENBACH, "football", "H"));
-      expect(shown(fields.season)).toBe("64 car / 420 yds / 5 TD");
-      expect(sizeOf(fields.season)).toBeGreaterThanOrEqual(MAX_STAT_SIZE_EM.hero * 0.9);
-      expect(shown(fields.tonight)).toBe("");
-    }
+  it("the hero: a running back's whole line in one column, at the usual size", () => {
+    const fields = card();
+    writeCard(fields, toCardPlayer(QUELLENBACH, "football", "H"));
+    expect(shown(fields.season)).toBe("64 car / 420 yds / 5 TD");
+    expect(sizeOf(fields.season)).toBeGreaterThanOrEqual(MAX_STAT_SIZE_EM.hero * 0.9);
   });
 
   it("a quarterback's passing and running, each group in its own column, every item shown", () => {
-    const fields = card({ tonight: false });
+    const fields = card();
     writeCard(fields, toCardPlayer(quarterback, "football", "H"));
     expect(shown(fields.season)).toBe("88-140 / 1,240 yds / 9 TD / 4 INT | 40 car / 210 yds / 3 TD");
   });
 
-  it("shows every item exactly once, whatever the card and whatever the game", () => {
+  it("shows every item exactly once, whatever the card", () => {
     for (const size of ["hero", "small"] as const) {
-      for (const tonight of [true, false]) {
-        const fields = card({ size, tonight });
-        const player = toCardPlayer(twoWay, "football", "H");
-        writeCard(fields, player);
-        const expected = player.face!.season.map((item) => `${item.labelFirst ? `${item.label} ` : ""}${item.value}${item.labelFirst ? "" : ` ${item.label}`}`);
-        expect(cells(fields.season).map((cell) => cell.text).sort()).toEqual([...expected].sort());
-      }
+      const fields = card({ size });
+      const player = toCardPlayer(twoWay, "football", "H");
+      writeCard(fields, player);
+      const expected = player.face!.season.map((item) => `${item.labelFirst ? `${item.label} ` : ""}${item.value}${item.labelFirst ? "" : ` ${item.label}`}`);
+      expect(cells(fields.season).map((cell) => cell.text).sort()).toEqual([...expected].sort());
     }
   });
 
@@ -235,33 +223,28 @@ describe("the season and tonight sections: every stat, a column per group, none 
     expect(sizeOf(plain.season)).toBeLessThanOrEqual(MAX_STAT_SIZE_EM.hero);
   });
 
-  it("with tonight, shows the season with tonight in it and tonight's stats, the estimate marked in black", () => {
+  it("marks an estimate saved on a line with ~, in the same black as everything else", () => {
     const fields = card();
-    const lines: CardLines = {
-      season: [{ value: "431", label: "yds", estimated: true }, { value: "5", label: "TD", estimated: false }],
-      tonight: [{ value: "2", label: "car", estimated: false }, { value: "11", label: "yds", estimated: true }],
-    };
-    writeCard(fields, toCardPlayer(QUELLENBACH, "football", "H"), null, lines);
+    writeStatLines(fields, [{ value: "431", label: "yds", estimated: true }, { value: "5", label: "TD", estimated: false }], "");
     expect(shown(fields.season)).toBe("~431 yds / 5 TD");
-    expect(shown(fields.tonight)).toBe("2 car / ~11 yds");
     // Not greyed (Jed, Oct 3): nothing but the ~ sets an estimate apart.
-    expect(f(fields.tonight.slots[1].value).style).toEqual({});
+    expect(f(fields.season.slots[0].value).style).toEqual({});
   });
 
   it("reads a line saved before groups as one group, in spoken order", () => {
     const fields = card();
-    writeStatLines(fields, [{ value: "22", label: "rec", estimated: false }, { value: "310", label: "yds", estimated: false }, { value: "4", label: "TD", estimated: false }], "", []);
+    writeStatLines(fields, [{ value: "22", label: "rec", estimated: false }, { value: "310", label: "yds", estimated: false }, { value: "4", label: "TD", estimated: false }], "");
     expect(shown(fields.season)).toBe("22 rec / 310 yds / 4 TD");
   });
 
   it("says a label first when it is said first", () => {
-    const fields = card({ tonight: false });
+    const fields = card();
     writeCard(fields, toCardPlayer({ ...QUELLENBACH, season_stats: { fgm: 7, fga: 9, fg_long: 42 } }, "football", "H"));
     expect(shown(fields.season)).toBe("7-9 FG / long 42");
   });
 
   it("another sport shows every saved line, split where it lists things, a column a line", () => {
-    const fields = card({ tonight: false });
+    const fields = card();
     writeCard(fields, toCardPlayer({ ...QUELLENBACH, season_lines: ["12 kills, 3 aces", "31 digs · 1,204 kills"] }, "volleyball", "H"));
     expect(shown(fields.season)).toBe("12 kills / 3 aces | 31 digs / 1,204 kills");
   });
@@ -271,14 +254,6 @@ describe("the season and tonight sections: every stat, a column per group, none 
     writeCard(fields, toCardPlayer(twoWay, "football", "H"));
     writeCard(fields, toCardPlayer(QUELLENBACH, "football", "H"));
     expect(cells(fields.season)).toHaveLength(3);
-  });
-
-  it("can take tonight back off when a play is undone", () => {
-    const fields = card();
-    writeStatLines(fields, [], "", [{ value: "1", label: "tkl", estimated: false }]);
-    expect(shown(fields.tonight)).toBe("1 tkl");
-    writeStatLines(fields, [], "", []);
-    expect(shown(fields.tonight)).toBe("");
   });
 });
 
@@ -379,10 +354,10 @@ describe("the scoring view (Nov 15)", () => {
   it("puts the scoring numbers first, bold, on their own row, and keeps the facts under them when they fit", () => {
     const fields = card();
     const player = toCardPlayer({ ...SCORER, facts: ["Committed to Fresno State"] }, "ice_hockey", "H");
-    writeCard(fields, player, LOOKS.H, undefined, undefined, "scoring");
+    writeCard(fields, player, LOOKS.H, undefined, "scoring");
     expect(scoringShown(fields)).toBe("11 G · 6 A · 17 PTS");
     expect(factsShown(fields)).toBe("Committed to Fresno State");
-    writeCard(fields, player, LOOKS.H, undefined, undefined, "facts");
+    writeCard(fields, player, LOOKS.H, undefined, "facts");
     expect(scoringShown(fields)).toBe("");
     expect(factsShown(fields)).toBe("Committed to Fresno State");
   });
@@ -390,7 +365,7 @@ describe("the scoring view (Nov 15)", () => {
   it("is the normal card for a player with no scoring numbers: never an empty row", () => {
     const fields = card();
     const player = toCardPlayer({ ...QUELLENBACH, facts: ["Committed to Fresno State"] }, "ice_hockey", "H");
-    writeCard(fields, player, LOOKS.H, undefined, undefined, "scoring");
+    writeCard(fields, player, LOOKS.H, undefined, "scoring");
     expect(scoringShown(fields)).toBe("");
     expect(f(fields.scoring).hidden).toBe(true);
     expect(factsShown(fields)).toBe("Committed to Fresno State");
@@ -399,7 +374,7 @@ describe("the scoring view (Nov 15)", () => {
   it("drops the facts rather than shrink them past reading under the row", () => {
     const fields = card();
     const facts = Array.from({ length: MAX_FACTS }, () => "Scored the winning goal in overtime against Westlake last Friday night");
-    writeCard(fields, toCardPlayer({ ...SCORER, facts }, "ice_hockey", "H"), LOOKS.H, undefined, undefined, "scoring");
+    writeCard(fields, toCardPlayer({ ...SCORER, facts }, "ice_hockey", "H"), LOOKS.H, undefined, "scoring");
     expect(scoringShown(fields)).toBe("11 G · 6 A · 17 PTS");
     expect(factsShown(fields)).toBe("");
   });
@@ -408,7 +383,7 @@ describe("the scoring view (Nov 15)", () => {
     const today = card();
     const scoring = card();
     writeCard(today, toCardPlayer(QUELLENBACH, "ice_hockey", "H"), LOOKS.H);
-    writeCard(scoring, toCardPlayer(QUELLENBACH, "ice_hockey", "H"), LOOKS.H, undefined, undefined, "scoring");
+    writeCard(scoring, toCardPlayer(QUELLENBACH, "ice_hockey", "H"), LOOKS.H, undefined, "scoring");
     expect(scoring).toEqual(today);
     expect(f(today.factsBox).hidden).toBe(true);
   });
@@ -419,7 +394,7 @@ describe("the scoring view (Nov 15)", () => {
       const player = toCardPlayer({ ...SCORER, facts }, "ice_hockey", "H");
       writeCard(fields, player, LOOKS.H);
       const factsHeight = f(fields.factsBox).style.height;
-      writeCard(fields, player, LOOKS.H, undefined, undefined, "scoring");
+      writeCard(fields, player, LOOKS.H, undefined, "scoring");
       expect(f(fields.factsBox).style.height).toBe(factsHeight);
       expect(parseFloat(factsHeight)).toBeGreaterThan(0);
     }
@@ -430,7 +405,7 @@ describe("the scoring view (Nov 15)", () => {
     const scoring = card();
     const player = toCardPlayer({ ...SCORER, facts: ["Committed to Fresno State"] }, "ice_hockey", "H");
     writeCard(facts, player, LOOKS.H);
-    writeCard(scoring, player, LOOKS.H, undefined, undefined, "scoring");
+    writeCard(scoring, player, LOOKS.H, undefined, "scoring");
     expect(f(scoring.root).style).toEqual({});
     expect(shown(scoring.season)).toBe(shown(facts.season));
   });
@@ -440,28 +415,22 @@ describe("the rendered markup", () => {
   const hero = renderToStaticMarkup(createElement(PlayerCard));
 
   it("has every part writeCard writes, hidden until a player goes up", () => {
-    for (const part of ["card", "slab", "jersey", "position", "code", "big", "plain", "before", "stressed", "after", "small-first", "small-last", "facts", "scoring", "fact-columns", "fact-0-0", `fact-1-${MAX_FACTS - 1}`, "facts-more", "season", "season-item-0", `season-item-${MAX_STAT_SLOTS - 1}`, "tonight", "tonight-item-0", `tonight-item-${MAX_STAT_SLOTS - 1}`]) {
+    for (const part of ["card", "slab", "jersey", "position", "code", "big", "plain", "before", "stressed", "after", "small-first", "small-last", "facts", "scoring", "fact-columns", "fact-0-0", `fact-1-${MAX_FACTS - 1}`, "facts-more", "season", "season-item-0", `season-item-${MAX_STAT_SLOTS - 1}`]) {
       expect(hero).toContain(`data-card="${part}"`);
     }
     expect(hero).toMatch(/^<article data-card="card" hidden=""/);
   });
 
-  it("labels the two sections SEASON and TONIGHT, and always draws tonight on a stats game", () => {
+  it("labels the section SEASON, and has no TONIGHT section", () => {
     expect(hero).toContain(">SEASON<");
-    expect(hero).toContain(">TONIGHT<");
-    expect(hero).toMatch(/data-card="tonight-section" class="[^"]*bg-\[#F0F0F0\]/);
-    expect(hero).not.toMatch(/data-card="tonight-section" hidden/);
-    const namesOnly = renderToStaticMarkup(createElement(PlayerCard, { tonight: false }));
-    expect(namesOnly).toMatch(/data-card="tonight-section" hidden=""/);
+    expect(hero).not.toMatch(/TONIGHT|tonight/);
   });
 
   it("gives each section a fixed height and its rows a fixed height, so what is written never moves a section", () => {
-    const slots = [...hero.matchAll(/data-card="(season|tonight)-item-\d+"/g)];
-    expect(slots).toHaveLength(2 * MAX_STAT_SLOTS);
+    const slots = [...hero.matchAll(/data-card="season-item-\d+"/g)];
+    expect(slots).toHaveLength(MAX_STAT_SLOTS);
     expect(hero).toMatch(/data-card="season" class="grid[^"]*" style="[^"]*grid-auto-rows:1.1em/);
-    expect(hero).toMatch(/style="height:3.712em;/);
-    expect(hero).toMatch(/data-card="tonight-section" class="[^"]*" style="height:2.688em;/);
-    expect(renderToStaticMarkup(createElement(PlayerCard, { tonight: false }))).toMatch(/style="height:6.4em;/);
+    expect(hero).toMatch(/class="flex flex-none flex-col" style="height:6.4em;/);
     expect(hero).not.toContain("-sep-");
   });
 
@@ -485,12 +454,8 @@ describe("the card's size", () => {
   it("is the same whatever is written into it: no writer touches the card's own size", () => {
     const fields = card();
     const long = { ...QUELLENBACH, jersey: "123", last_name: "Vanderkellen-Ruiz", pronunciations: ["vahn-der-KELL-en-roo-eez"] };
-    const lines: CardLines = {
-      season: [{ value: "1,240", label: "yds", estimated: true }, { value: "12", label: "TD", estimated: false }],
-      tonight: [{ value: "12", label: "car", estimated: false }, { value: "188", label: "yds", estimated: true }, { value: "3", label: "TD", estimated: false }],
-    };
     for (const player of [toCardPlayer(QUELLENBACH, "football", "H"), toCardPlayer(long, "football", "A"), undefined]) {
-      writeCard(fields, player, LOOKS.A, lines, { plain: "", before: "vahn-der-", stressed: "KELL", after: "-\nen-roo-eez", size: 1.45 });
+      writeCard(fields, player, LOOKS.A, { plain: "", before: "vahn-der-", stressed: "KELL", after: "-\nen-roo-eez", size: 1.45 });
       expect(f(fields.root).style).toEqual({});
     }
   });

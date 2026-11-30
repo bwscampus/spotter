@@ -20,7 +20,7 @@ import {
   type AnnouncerRole,
   type SportSuggestion,
 } from "@/lib/onboarding/about";
-import { SPORT_LABELS, SPORTS, type Sport } from "@/lib/rosters/types";
+import { OFFERED_SPORTS, SPORT_LABELS, type Sport } from "@/lib/rosters/types";
 
 /** The analytics props for a saved "About you": counts and one yes/no per kind of announcing, nothing typed. */
 export function aboutSavedProps(sports: readonly Sport[], roles: readonly AnnouncerRole[], otherSports: readonly string[] = []): Record<string, number | boolean> {
@@ -32,8 +32,13 @@ export function aboutSavedProps(sports: readonly Sport[], roles: readonly Announ
   };
 }
 
-/** The sports with a box of their own: every listed sport but Other, which is the typing box (Nov 4). */
-const LISTED = SPORTS.filter((sport) => sport !== "other");
+/**
+ * The sports with a box of their own: the offered ones (Nov 29, docs/SPEC.md
+ * section 1). A hidden sport an account already has stays in its list and is
+ * saved back, but has no box. The "Other" typing box (OtherSports, Nov 4) is
+ * not shown for now; what was typed before is saved back unchanged.
+ */
+const LISTED = OFFERED_SPORTS;
 
 /**
  * "About you" (Nov 3, Jed): two multi-select questions and Continue, asked
@@ -65,7 +70,7 @@ export function AboutYou({
 }) {
   const router = useRouter();
   const [sports, setSports] = useState<Sport[]>(initial.sports.filter((sport) => sport !== "other"));
-  const [others, setOthers] = useState<string[]>(initial.otherSports ?? []);
+  const [others] = useState<string[]>(initial.otherSports ?? []);
   const [roles, setRoles] = useState<AnnouncerRole[]>(initial.roles);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -130,12 +135,6 @@ export function AboutYou({
                 <Check key={sport} label={SPORT_LABELS[sport]} checked={sports.includes(sport)} onChange={() => setSports(toggle(sports, sport))} />
               ))}
             </div>
-            <OtherSports
-              sports={sports}
-              others={others}
-              onPickListed={(sport) => setSports(sports.includes(sport) ? sports : [...sports, sport])}
-              onOthers={setOthers}
-            />
           </fieldset>
         )}
         <fieldset className="flex flex-col gap-2">

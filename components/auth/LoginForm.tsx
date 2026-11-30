@@ -10,6 +10,7 @@ import { markBoothSignUp } from "@/lib/auth/next";
 import { HOME_PATH } from "@/lib/ui/nav";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/ui/site";
 import { GoogleSignIn } from "./GoogleSignIn";
+import { APP_NAME } from "@/lib/brand";
 
 // =============================================================================
 // TUNING: what Spotter asks of a password.
@@ -124,7 +125,7 @@ export function LoginForm({
     if (!result.ok) {
       // The code only, never the address or the password.
       if (result.status !== 401) console.warn(`[Spotter] ${mode} was refused (${result.code ?? result.status}).`);
-      setError(result.error ?? (result.status === 0 ? "Could not reach StatCast. Check the connection and try again." : "That did not go through. Try again."));
+      setError(result.error ?? (result.status === 0 ? `Could not reach ${APP_NAME}. Check the connection and try again.` : "That did not go through. Try again."));
       return;
     }
     setPassword("");
@@ -144,7 +145,7 @@ export function LoginForm({
         {sent === "signup" ? (
           <>
             <p className="text-muted">
-              We sent a link to {email.trim()}. Open it to confirm the address: until then StatCast can&apos;t read files or listen to
+              We sent a link to {email.trim()}. Open it to confirm the address: until then {APP_NAME} can&apos;t read files or listen to
               a game. If that address already has an account, the email says so instead, and you can sign in.
             </p>
             <p className="text-[14px] text-muted">
@@ -170,7 +171,7 @@ export function LoginForm({
     <div className={AUTH_BOX}>
       <h1 className="text-[19px] font-semibold">{HEADING[mode]}</h1>
 
-      {mode === "forgot" && <p className="text-muted">Enter your email and StatCast sends a link to set a new password.</p>}
+      {mode === "forgot" && <p className="text-muted">Enter your email and {APP_NAME} sends a link to set a new password.</p>}
 
       {mode !== "forgot" && <GoogleSignIn onError={setError} next={next} />}
 

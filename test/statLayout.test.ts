@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { HERO_HEIGHT_EM } from "@/lib/cards/bigLine";
 import { seasonLine, type StatLine } from "@/lib/cards/lines";
 import { FOOTBALL_STAT_KEYS, type FootballStats } from "@/lib/cards/statKeys";
 import {
@@ -36,18 +37,16 @@ const PLAYERS: Record<string, FootballStats> = {
   everything: Object.fromEntries(FOOTBALL_STAT_KEYS.map((key, index) => [key, 1000 + index * 1111])) as FootballStats,
 };
 
-const PLACES: Array<[CardSize, "season" | "tonight", boolean]> = [
-  ["hero", "season", false],
-  ["hero", "season", true],
-  ["hero", "tonight", true],
-  ["small", "season", false],
-  ["small", "season", true],
-  ["small", "tonight", true],
-];
+const PLACES: CardSize[] = ["hero", "small"];
 
 /** Each column's width at the layout's size, and its rows' height. */
-function measured(items: StatLine, size: CardSize, section: "season" | "tonight", withTonight: boolean) {
-  const box = statBox(size, section, withTonight);
+/** The section's box, as if the section had only `share` of the card's height. */
+function shorter(size: CardSize, share: number) {
+  const box = statBox(size);
+  return { width: box.width, height: box.height - HERO_HEIGHT_EM * (1 - share) };
+}
+
+function measured(items: StatLine, size: CardSize, box = statBox(size)) {
   const layout = layoutStats(items, box, MAX_STAT_SIZE_EM[size]);
   const columns = Array.from({ length: layout.columns }, (_, column) =>
     Math.max(...layout.cells.filter((cell) => cell.column === column).map((cell) => itemWidthEm(cell.item))),
@@ -59,11 +58,11 @@ function measured(items: StatLine, size: CardSize, section: "season" | "tonight"
 
 describe("every item fits", () => {
   for (const [name, stats] of Object.entries(PLAYERS)) {
-    it(`${name}: every item placed once, inside the box, at every size and on every game`, () => {
+    it(`${name}: every item placed once, inside the box, at every size`, () => {
       const items = seasonLine(stats);
       expect(items.length).toBeGreaterThan(0);
-      for (const [size, section, withTonight] of PLACES) {
-        const { box, layout, width, height } = measured(items, size, section, withTonight);
+      for (const size of PLACES) {
+        const { box, layout, width, height } = measured(items, size);
         expect(new Set(layout.cells.map((cell) => cell.item))).toEqual(new Set(items));
         expect(width).toBeLessThanOrEqual(box.width + 1e-9);
         expect(height).toBeLessThanOrEqual(box.height + 1e-9);
@@ -80,7 +79,7 @@ describe("every item fits", () => {
   });
 
   it("keeps a real player's stats readable: a two-way player on the hero is at least half the usual size", () => {
-    const { layout } = measured(seasonLine(PLAYERS.twoWay), "hero", "season", false);
+    const { layout } = measured(seasonLine(PLAYERS.twoWay), "hero");
     expect(layout.size).toBeGreaterThanOrEqual(MAX_STAT_SIZE_EM.hero / 2);
   });
 });
@@ -88,7 +87,7 @@ describe("every item fits", () => {
 describe("rows are organized", () => {
   it("starts each group at the top of its own column, the biggest first, and runs down it in spoken order", () => {
     const items = seasonLine(PLAYERS.quarterback);
-    const { layout } = measured(items, "hero", "season", false);
+    const { layout } = measured(items, "hero");
     expect(layout.cells.map((cell) => [`${cell.item.value} ${cell.item.label}`.trim(), cell.column, cell.row])).toEqual([
       ["88-140", 0, 0],
       ["1,420 yds", 0, 1],
@@ -101,14 +100,16 @@ describe("rows are organized", () => {
   });
 
   it("keeps a group in one column when splitting it would gain less than the KEEP_ROWS_SHARE margin", () => {
-    // Three rows on the hero's season with tonight need the text a hair under the usual size.
-    const { layout } = measured(seasonLine(PLAYERS.back), "hero", "season", true);
+    // Three rows in a box 58% of the card's height (the season's share when a
+    // TONIGHT section shared it) need the text a hair under the usual size.
+    const { layout } = measured(seasonLine(PLAYERS.back), "hero", shorter("hero", 0.58));
     expect(layout.columns).toBe(1);
     expect(layout.size).toBeGreaterThanOrEqual(MAX_STAT_SIZE_EM.hero * KEEP_ROWS_SHARE);
   });
 
   it("continues a group too long for the rows in the next column, in order", () => {
-    const { layout } = measured(seasonLine(PLAYERS.twoWay), "small", "tonight", true);
+    // A box 42% of the card's height, the old TONIGHT section's, so the group runs on.
+    const { layout } = measured(seasonLine(PLAYERS.twoWay), "small", shorter("small", 0.42));
     for (let index = 1; index < layout.cells.length; index++) {
       const before = layout.cells[index - 1];
       const cell = layout.cells[index];
@@ -118,7 +119,7 @@ describe("rows are organized", () => {
   });
 
   it("is empty for an empty line", () => {
-    expect(layoutStats([], statBox("hero", "season", false), 0.85)).toEqual({ size: 0.85, rows: 0, columns: 0, cells: [] });
+    expect(layoutStats([], statBox("hero"), 0.85)).toEqual({ size: 0.85, rows: 0, columns: 0, cells: [] });
   });
 });
 

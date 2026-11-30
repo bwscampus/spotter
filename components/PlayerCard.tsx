@@ -15,7 +15,7 @@ import {
   type CardView,
   type FactLayout,
 } from "@/lib/cards/factLayout";
-import { ESTIMATE_MARK, type CardLines, type StatItem, type StatLine } from "@/lib/cards/lines";
+import { ESTIMATE_MARK, type StatItem, type StatLine } from "@/lib/cards/lines";
 import {
   layoutStats,
   MAX_STAT_SIZE_EM,
@@ -33,7 +33,6 @@ import {
   writtenItems,
   type CardSize,
   type StatLayout,
-  type StatSection,
 } from "@/lib/cards/statLayout";
 import { sideLook, type SideLook } from "@/lib/game/colors";
 import type { WatchlistPlayer } from "@/lib/watchlist";
@@ -41,8 +40,7 @@ import type { WatchlistPlayer } from "@/lib/watchlist";
 // =============================================================================
 // The spotting card (docs/CARD_SPEC.md): a wide strip. Left to right, the
 // number in the team's colour, the name with the player's facts under it,
-// and a stats column with the season above and tonight below, each every stat
-// the player has, a column per group in rows, sized so none is cut off (Jed,
+// and a stats column with the season, every stat the player has, a column per group in rows, sized so none is cut off (Jed,
 // Oct 8; lib/cards/statLayout.ts). The newest player's card is the hero; the two
 // before are the same card at half size, side by side under it, so they say
 // everything the hero says (Jed, Oct 4).
@@ -128,9 +126,6 @@ export interface CardFields {
   /** "+2 more": the facts left off because the rest would not read. */
   factsMore: HTMLElement;
   season: LineFields;
-  tonight: LineFields;
-  /** The TONIGHT section, hidden on a game without live stats. Read, never written, by the writer. */
-  tonightSection: HTMLElement;
   /** Which card it is: the hero or a half-size one, whose stats are laid out in its own sizes. */
   size: CardSize;
 }
@@ -144,9 +139,9 @@ function itemFields(item: HTMLElement): ItemFields {
   return { root: item, lead: part("lead"), value: part("value"), label: part("label") };
 }
 
-function lineFields(root: HTMLElement, line: StatSection): LineFields {
+function lineFields(root: HTMLElement): LineFields {
   const find = finder(root);
-  return { grid: find(line), slots: SLOTS.map((slot) => itemFields(find(`${line}-item-${slot}`))) };
+  return { grid: find("season"), slots: SLOTS.map((slot) => itemFields(find(`season-item-${slot}`))) };
 }
 
 /** Finds the writable parts of a rendered card. Called once per card, never in the hot path. */
@@ -171,9 +166,7 @@ export function cardFields(root: HTMLElement): CardFields {
     factColumn: [find("fact-column-0"), find("fact-column-1")],
     factSlots: [FACT_SLOTS.map((slot) => find(`fact-0-${slot}`)), FACT_SLOTS.map((slot) => find(`fact-1-${slot}`))],
     factsMore: find("facts-more"),
-    season: lineFields(root, "season"),
-    tonight: lineFields(root, "tonight"),
-    tonightSection: find("tonight-section"),
+    season: lineFields(root),
     size: root.dataset.size === "small" ? "small" : "hero",
   };
 }
@@ -185,8 +178,7 @@ export function cardFields(root: HTMLElement): CardFields {
  * layout is read. A game built before the card face (lib/cards/cardFace.ts)
  * has no `face`, and its card shows the saved names as they are.
  *
- * `lines` are live stats' season and tonight for this player, when they have
- * done something tonight. `fit` is the big line fitted to the card, worked
+ * `fit` is the big line fitted to the card, worked
  * out once per player after the font loaded; without it the big line goes up
  * whole at full size. `view` is what the card leads with (Nov 15): its facts
  * unless a scoring word put it in the scoring view.
@@ -195,7 +187,6 @@ export function writeCard(
   fields: CardFields,
   player: WatchlistPlayer | undefined,
   look?: SideLook | null,
-  lines?: CardLines,
   fit?: BigLineFit,
   view: CardView = "facts",
 ) {
@@ -213,8 +204,7 @@ export function writeCard(
   fields.smallLast.textContent = face ? face.smallLast : "";
   writeFacts(fields, player, fit, view);
 
-  if (lines) writeStatLines(fields, lines.season, "", lines.tonight);
-  else writeStatLines(fields, face ? face.season : NO_ITEMS, face ? face.seasonText : player.stat_lines.join("\n"), NO_ITEMS);
+  writeStatLines(fields, face ? face.season : NO_ITEMS, face ? face.seasonText : player.stat_lines.join("\n"));
 }
 
 /**
@@ -299,38 +289,32 @@ export function writeBigLine(fields: CardFields, player: WatchlistPlayer, fit?: 
 }
 
 /**
- * The season section and tonight's, every item placed (lib/cards/statLayout.ts).
- * Live stats rewrite a card already up with this, the same function writeCard
- * uses, and the sections are fixed boxes, so a stat can never change the
- * card's size (docs/V3_DEFINITION.md G3). Another sport's written lines
- * (`seasonText`, one a line) are laid out the same way.
+ * The season section, every item placed (lib/cards/statLayout.ts). The
+ * section is a fixed box, so a stat can never change the card's size.
+ * Another sport's written lines (`seasonText`, one a line) are laid out the
+ * same way.
  */
-export function writeStatLines(fields: CardFields, season: StatLine, seasonText: string, tonight: StatLine) {
-  // Tonight's section is drawn for the whole game or not at all, so this is a
-  // flag read, never a layout read.
-  const withTonight = !fields.tonightSection.hidden;
+export function writeStatLines(fields: CardFields, season: StatLine, seasonText: string) {
   const seasonItems = season.length > 0 || seasonText.length === 0 ? season : textItems(seasonText);
-  writeLine(fields.season, layoutFor(seasonItems, fields.size, "season", withTonight));
-  writeLine(fields.tonight, withTonight ? layoutFor(tonight, fields.size, "tonight", withTonight) : EMPTY_LAYOUT);
+  writeLine(fields.season, layoutFor(seasonItems, fields.size));
 }
 
 const EMPTY_LAYOUT: StatLayout = { size: 1, rows: 0, columns: 0, cells: [] };
 
 /**
  * Layouts already worked out, by line and by where it goes. A line is the
- * same array for a player's whole game (the face, or live stats' lines until
- * the next play), so a card that goes up again does no arithmetic.
+ * same array for a player's whole game (the face), so a card that goes up again does no arithmetic.
  */
 const layouts = new WeakMap<StatLine, Map<string, StatLayout>>();
 
-function layoutFor(items: StatLine, size: CardSize, section: StatSection, withTonight: boolean): StatLayout {
+function layoutFor(items: StatLine, size: CardSize): StatLayout {
   if (items.length === 0) return EMPTY_LAYOUT;
-  const key = `${size}:${section}:${withTonight}`;
+  const key = size;
   let byPlace = layouts.get(items);
   if (!byPlace) layouts.set(items, (byPlace = new Map()));
   let layout = byPlace.get(key);
   if (!layout) {
-    layout = layoutStats(items, statBox(size, section, withTonight), MAX_STAT_SIZE_EM[size]);
+    layout = layoutStats(items, statBox(size), MAX_STAT_SIZE_EM[size]);
     byPlace.set(key, layout);
   }
   return layout;
@@ -390,38 +374,24 @@ function ItemSlot({ name }: { name: string }) {
 }
 
 /**
- * A section: its label, then its grid. The section is a fixed box; the writer
- * sets the grid's text size and puts each slot in its column and row, a
- * column per group, so every item is whole.
+ * The SEASON section: its label, then its grid. The section is a fixed box;
+ * the writer sets the grid's text size and puts each slot in its column and
+ * row, a column per group, so every item is whole.
  */
-function Section({
-  line,
-  size,
-  withTonight,
-  className = "",
-  hidden,
-}: {
-  line: StatSection;
-  size: CardSize;
-  withTonight: boolean;
-  className?: string;
-  hidden?: boolean;
-}) {
+function Section({ size }: { size: CardSize }) {
   return (
     <div
-      data-card={line === "tonight" ? "tonight-section" : undefined}
-      hidden={hidden}
-      className={`flex flex-none flex-col ${className}`}
+      className="flex flex-none flex-col"
       style={{
-        height: `${sectionHeightEm(line, withTonight)}em`,
+        height: `${sectionHeightEm()}em`,
         padding: `${STATS_PAD_Y_EM}em ${STATS_PAD_X_EM}em`,
         gap: `${SECTION_LABEL_GAP_EM}em`,
       }}
     >
-      <SectionLabel text={line === "season" ? "SEASON" : "TONIGHT"} size={size} />
+      <SectionLabel text="SEASON" size={size} />
       {/* Every slot is rendered; the writer hides the ones this player does not use. */}
       <div
-        data-card={line}
+        data-card="season"
         className="grid min-h-0 flex-1"
         style={{
           gridAutoColumns: "max-content",
@@ -433,14 +403,14 @@ function Section({
         }}
       >
         {SLOTS.map((slot) => (
-          <ItemSlot key={slot} name={`${line}-item-${slot}`} />
+          <ItemSlot key={slot} name={`season-item-${slot}`} />
         ))}
       </div>
     </div>
   );
 }
 
-/** "SEASON", "TONIGHT": small, spaced capitals over each section's rows. */
+/** "SEASON": small, spaced capitals over the section's rows. */
 function SectionLabel({ text, size }: { text: string; size: CardSize }) {
   return (
     <span
@@ -455,11 +425,9 @@ function SectionLabel({ text, size }: { text: string; size: CardSize }) {
 /**
  * A card, empty: 32em by 6.4em whatever is written into it. `small` is one of
  * the two older cards, drawn by its parent at SMALL_SCALE, with its labels
- * bigger relative to it. `tonight` is a game with live stats on: the stats
- * column has a TONIGHT section, on a grey band, under the season. Both are
- * fixed for the card's life.
+ * bigger relative to it, fixed for the card's life.
  */
-export function PlayerCard({ small = false, tonight = true }: { small?: boolean; tonight?: boolean }) {
+export function PlayerCard({ small = false }: { small?: boolean }) {
   const size = small ? "small" : "hero";
   return (
     <article
@@ -524,9 +492,7 @@ export function PlayerCard({ small = false, tonight = true }: { small?: boolean;
       </div>
 
       <div className="flex flex-none flex-col" style={{ width: `${STATS_WIDTH_EM}em` }}>
-        <Section line="season" size={size} withTonight={tonight} />
-        {/* Tonight is always drawn on a game with live stats, empty until the player does something. */}
-        <Section line="tonight" size={size} withTonight={tonight} hidden={!tonight} className="bg-[#F0F0F0]" />
+        <Section size={size} />
       </div>
     </article>
   );

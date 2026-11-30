@@ -10,6 +10,7 @@
 
 import { OUR_SIDE_MESSAGE } from "@/lib/messages";
 import { USAGE_MESSAGES } from "@/lib/usage/limits";
+import { APP_NAME } from "@/lib/brand";
 
 // -----------------------------------------------------------------------------
 // TUNING: what Spotter will accept as a roster. docs/V3_DEFINITION.md 6.2.
@@ -43,14 +44,6 @@ export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 /** Multipart adds boundaries and headers around the file; allow for them before reading the body. */
 export const MULTIPART_SLACK_BYTES = 64 * 1024;
-
-/**
- * The most utterances live stats may send in one call to
- * POST /api/livestats/extract: the loop's own window (MAX_WINDOW in
- * lib/plays/window.ts, 30), so a bug in the loop or a crafted request costs a
- * 413 rather than a very large bill (Oct 7: was 60).
- */
-export const MAX_PLAY_UTTERANCES = 30;
 
 // -----------------------------------------------------------------------------
 
@@ -93,9 +86,6 @@ export type ExtractFailureCode =
   | "bad_players"
   // The team a schedule is for, in POST /api/schedule/extract: gone, or another account's
   | "team_missing"
-  // Live stats' own request, in POST /api/livestats/extract
-  | "bad_play_request"
-  | "play_window_too_long"
   // The model's answer
   | "roster_too_long"
   | "bad_reply"
@@ -120,7 +110,7 @@ export interface ExtractFailure {
 const FAILURES: Record<ExtractFailureCode, { status: number; message: string }> = {
   cross_origin: {
     status: 403,
-    message: "That upload did not come from StatCast. Reload the page and try again.",
+    message: `That upload did not come from ${APP_NAME}. Reload the page and try again.`,
   },
   signed_out: {
     status: 401,
@@ -224,7 +214,7 @@ const FAILURES: Record<ExtractFailureCode, { status: number; message: string }> 
   },
   bad_reply: {
     status: 502,
-    message: "The reader's answer was not something StatCast could use. Try again.",
+    message: `The reader's answer was not something ${APP_NAME} could use. Try again.`,
   },
   no_team: {
     status: 400,
@@ -241,7 +231,7 @@ const FAILURES: Record<ExtractFailureCode, { status: number; message: string }> 
   no_stats: {
     status: 422,
     message:
-      "StatCast read this but found no stats for anyone on the roster. Check it is this team's stats sheet.",
+      `${APP_NAME} read this but found no stats for anyone on the roster. Check it is this team's stats sheet.`,
   },
   bad_players: {
     status: 400,
@@ -250,7 +240,7 @@ const FAILURES: Record<ExtractFailureCode, { status: number; message: string }> 
   no_storylines: {
     status: 422,
     message:
-      "StatCast read this but found nothing new to say about anyone on the roster. Check it is about this team.",
+      `${APP_NAME} read this but found nothing new to say about anyone on the roster. Check it is about this team.`,
   },
   team_missing: {
     status: 404,
@@ -259,20 +249,12 @@ const FAILURES: Record<ExtractFailureCode, { status: number; message: string }> 
   no_games: {
     status: 422,
     message:
-      "StatCast read this but found no games on it. Check it is this team's schedule, with a date and an opponent on each game.",
+      `${APP_NAME} read this but found no games on it. Check it is this team's schedule, with a date and an opponent on each game.`,
   },
   no_players: {
     status: 422,
     message:
-      "StatCast read this but found no players on it. Check it is a team roster and not a schedule or a blank page.",
-  },
-  bad_play_request: {
-    status: 400,
-    message: "Live stats sent something this route could not read.",
-  },
-  play_window_too_long: {
-    status: 413,
-    message: `Live stats sent more than ${MAX_PLAY_UTTERANCES} utterances at once.`,
+      `${APP_NAME} read this but found no players on it. Check it is a team roster and not a schedule or a blank page.`,
   },
   unknown: {
     status: 502,

@@ -4,20 +4,13 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 // =============================================================================
-// The card path must not be able to be dragged into anything that reads plays.
+// The card path must not be able to be dragged into anything slow or remote.
 //
-// "Every failure mode is silent to the card display" is the rule live stats are
-// built under (docs/V3_DEFINITION.md section 4, G3), and the strongest way to
-// hold it is structural: the modules that put a name on screen do not import the
-// play code at all, so there is nothing for a network error, a timeout or a bad
-// reply to reach them through.
-//
-// Forbidden: lib/plays/ (V2's play feed, of which only window.ts survives),
-// lib/livestats/ (V3's stats), components/livestats/ (the stats strip and the
-// loop on the live screen) and lib/replay/ (the G5 check, which runs both
-// sides). Allowed: lib/cards/, where the shared card-line code goes, since
-// both sides need it, and lib/game/statsBridge.ts, the one shape the live
-// screen knows live stats by.
+// The modules that put a name on screen import nothing that does network or
+// storage work, so there is nothing for a network error, a timeout or a bad
+// reply to reach them through. Live stats from the announcer's voice is gone
+// (Nov 29, docs/SPEC.md section 13); its folders stay forbidden so they can
+// never come back into the card path. lib/replay/ is the tests' card replay.
 //
 // A source read rather than a runtime check, because the thing being asserted
 // is about the shape of the dependency graph rather than about any one call.
@@ -36,13 +29,12 @@ const CARD_PATH = [
   "components/PlayerCard.tsx",
   "lib/rosters/buildWatchlist.ts",
   "lib/watchlist.ts",
-  // Shared with live stats, so held to the card path's rule: both sides may
-  // import lib/cards/, and lib/cards/ imports neither side.
+  // The card's text, held to the card path's rule: lib/cards/ imports
+  // nothing that does I/O.
   "lib/cards/cardPlayer.ts",
   "lib/cards/lines.ts",
   "lib/cards/limits.ts",
   "lib/cards/statKeys.ts",
-  "lib/cards/tonight.ts",
   "lib/cards/playerKey.ts",
   "lib/cards/cardFace.ts",
   "lib/cards/bigLine.ts",
@@ -57,10 +49,6 @@ const CARD_PATH = [
   // The live screen: the socket, handleResults, and the direct DOM writes.
   "components/live/LiveScreen.tsx",
   "lib/afterPaint.ts",
-  // What the live screen knows of live stats: an interface, and the mapping
-  // from playerKeys to the player objects the cards are put up with.
-  "lib/game/statsBridge.ts",
-  "lib/game/statLines.ts",
   // Nov 15: what a scoring word said beside a name turns a card to. Synchronous, no storage.
   "lib/game/scoringCue.ts",
   // Nov 15, booth partners: the merge of this mic's cards and the partners',
@@ -236,85 +224,32 @@ describe("the card path", () => {
 // =============================================================================
 
 /**
- * Everything that is live stats: the loop and the rules, and the strip and the
- * hook on the live screen. Not LiveGame.tsx, the composition root, whose whole
- * job is to hand the live screen the bridge and so must import it.
+ * The live page's composition root: it builds the team panel and the booth's
+ * connection and hands them to the live screen.
  */
-const COMPOSITION_ROOT = "components/livestats/LiveGame.tsx";
-/** main's live page (Nov 1): the live screen and the team panel, with no stats loop. */
-const NAMES_ONLY_ROOT = "components/game/LiveNamesGame.tsx";
-const LIVE_STATS = [
-  ...readdirSync(join(ROOT, "lib/livestats"))
-    .filter((file) => file.endsWith(".ts"))
-    .map((file) => `lib/livestats/${file}`),
-  ...readdirSync(join(ROOT, "components/livestats"))
-    .filter((file) => /\.tsx?$/.test(file))
-    .map((file) => `components/livestats/${file}`)
-    .filter((path) => path !== COMPOSITION_ROOT),
-];
+const COMPOSITION_ROOT = "components/game/LiveNamesGame.tsx";
 
-const OFF_LIMITS_TO_STATS = ["lib/matching/", "components/NameDisplay.tsx", "components/PlayerCard.tsx", "components/live/", "lib/deepgram/"];
+const OFF_LIMITS_TO_PANEL_ROOTS = ["lib/matching/", "components/NameDisplay.tsx", "components/PlayerCard.tsx", "components/live/", "lib/deepgram/"];
 
-function offLimitsToStats(path: string): boolean {
-  return OFF_LIMITS_TO_STATS.some((prefix) => path.startsWith(prefix));
-}
-
-describe("live stats", () => {
-  it("has files to check", () => {
-    expect(LIVE_STATS).toContain("lib/livestats/apply.ts");
-    expect(LIVE_STATS).toContain("lib/livestats/extract.ts");
-    expect(LIVE_STATS).toContain("lib/livestats/controller.ts");
-    expect(LIVE_STATS).toContain("components/livestats/StatsStrip.tsx");
-    expect(LIVE_STATS).toContain("components/livestats/useLiveStats.ts");
-    expect(LIVE_STATS).not.toContain(COMPOSITION_ROOT);
-  });
-
-  it("never calls show() or runs the engine, by name either", () => {
-    for (const path of LIVE_STATS) {
-      const text = source(path);
-      expect(text, path).not.toMatch(/\.show\(|\.restat\(|SpotterEngine|scanWords|markSlotWrong|markNewestWrong/);
-    }
-  });
-
+describe("the composition root", () => {
   it("meets the live screen in exactly one place, which adds nothing but the wiring", () => {
     const imports = importsOf(COMPOSITION_ROOT);
     expect(imports).toContain("@/components/live/LiveScreen");
     // The engine, the cards and the matcher are the live screen's business, never this file's.
     expect(imports.filter((specifier) => /matching\/|NameDisplay|PlayerCard|deepgram\//.test(specifier))).toEqual([]);
-    // And nothing but one composition root imports the live screen: testrun2's
-    // live page renders the stats wrapper, main's the names-only one (Nov 1),
-    // because main has no live stats.
     const importers = [...reachable(["app/live/page.tsx"], () => false)]
       .filter(([, importer]) => importer !== "(root)")
       .filter(([path]) => path === LIVE_SCREEN)
       .map(([, importer]) => importer);
-    expect(importers).toHaveLength(1);
-    expect([COMPOSITION_ROOT, NAMES_ONLY_ROOT]).toContain(importers[0]);
-  });
-
-  it("reaches neither the engine nor anything that puts a card up", () => {
-    const leaks = [...reachable(LIVE_STATS, offLimitsToStats)]
-      .filter(([path]) => offLimitsToStats(path))
-      .map(([path, importer]) => `${importer} -> ${path}`);
-    expect(leaks).toEqual([]);
-  });
-
-  it("gets its card lines from lib/cards/, the shared folder", () => {
-    // The walk has to get somewhere for the check above to mean anything.
-    const found = reachable(LIVE_STATS, offLimitsToStats);
-    expect(found.has("lib/cards/playerKey.ts")).toBe(true);
-    expect(found.has("lib/cards/tonight.ts")).toBe(true);
-    expect(found.has("lib/cards/lines.ts")).toBe(true);
-    expect(found.has("lib/game/statsBridge.ts")).toBe(true);
+    expect(importers).toEqual([COMPOSITION_ROOT]);
   });
 });
 
 // =============================================================================
 // The team panel (Oct 28, docs/PANEL_SPEC.md): its own component, never
 // imported by the card path (FORBIDDEN above), and reaching nothing that puts
-// a card up or reads plays. It is built in the composition root and handed to
-// the live screen, which only shows or hides it; tonight's numbers reach it
-// through an interface (lib/panel/types.ts), never lib/livestats/.
+// a card up. It is built in the composition root and handed to the live
+// screen, which only shows or hides it.
 // =============================================================================
 
 const PANEL = [
@@ -326,7 +261,7 @@ const PANEL = [
     .map((file) => `lib/panel/${file}`),
 ];
 
-const OFF_LIMITS_TO_PANEL = [...OFF_LIMITS_TO_STATS, "lib/livestats/", "components/livestats/", "lib/plays/", "lib/replay/"];
+const OFF_LIMITS_TO_PANEL = [...OFF_LIMITS_TO_PANEL_ROOTS, "lib/replay/"];
 
 function offLimitsToPanel(path: string): boolean {
   return OFF_LIMITS_TO_PANEL.some((prefix) => path.startsWith(prefix));
@@ -338,7 +273,7 @@ describe("the team panel", () => {
     expect(PANEL).toContain("lib/panel/leaders.ts");
   });
 
-  it("reaches neither the cards, the engine, the live screen nor live stats", () => {
+  it("reaches neither the cards, the engine nor the live screen", () => {
     const leaks = [...reachable(PANEL, offLimitsToPanel)]
       .filter(([path]) => offLimitsToPanel(path))
       .map(([path, importer]) => `${importer} -> ${path}`);
@@ -353,8 +288,7 @@ describe("the team panel", () => {
     const importers = [...reachable(["app/live/page.tsx"], () => false)]
       .filter(([path, importer]) => path === "components/panel/TeamPanel.tsx" && importer !== "(root)")
       .map(([, importer]) => importer);
-    expect(importers).toHaveLength(1);
-    expect([COMPOSITION_ROOT, NAMES_ONLY_ROOT]).toContain(importers[0]);
+    expect(importers).toEqual([COMPOSITION_ROOT]);
     expect(importsOf(LIVE_SCREEN).filter((specifier) => specifier.includes("panel/") && !specifier.includes("lib/panel/layout"))).toEqual([]);
   });
 });
@@ -549,7 +483,6 @@ describe("the card writes", () => {
       body: ["writeLine", "writeItem", "writeSlab"].includes(name) ? privateFunction(name) : exported("components/PlayerCard.tsx", name),
     })),
     { name: "show", body: handleMethod("show") },
-    { name: "restat", body: handleMethod("restat") },
     // Nov 15: a scoring word heard after the name rewrites the card in place.
     { name: "turnCard", body: handleMethod("turnCard") },
   ];
@@ -580,8 +513,7 @@ describe("the card writes", () => {
     expect(exported("components/PlayerCard.tsx", "writeCard")).toMatch(/writeFacts\(/);
   });
 
-  it("restat writes stat lines through the same exported functions the cards use", () => {
-    expect(handleMethod("restat")).toMatch(/writeStatLines\(/);
+  it("writeCard writes stat lines through the exported writer", () => {
     expect(exported("components/PlayerCard.tsx", "writeCard")).toMatch(/writeStatLines\(/);
   });
 });

@@ -17,7 +17,7 @@ vi.mock("@/lib/server/db", () => ({
 }));
 
 import { EXTRACT_FAILURE_CODES, extractFailure } from "@/lib/rosters/extractErrors";
-import { IMPORT_FAIL_CODES, sanitizeProps, STATS_FAIL_CODES } from "@/lib/analytics/events";
+import { IMPORT_FAIL_CODES, sanitizeProps } from "@/lib/analytics/events";
 import { limitResponse, readBeginReply, USAGE_MESSAGES, USAGE_ROUTES, usageUnavailableResponse } from "@/lib/usage/limits";
 import { FALLBACK_PRICES, meterOpenRouter, UsageMeter } from "@/lib/usage/prices";
 import { beginUsage, finishUsage } from "@/lib/server/usage";
@@ -82,7 +82,7 @@ describe("the 429 a refused call gets", () => {
     expect((await response.json()).code).toBe("usage_unavailable");
   });
 
-  it("the import panel and the stats strip get the same sentences through extractErrors", () => {
+  it("the import panel gets the same sentences through extractErrors", () => {
     for (const code of ["rate_limited", "daily_cap", "global_cap", "usage_unavailable"] as const) {
       expect(EXTRACT_FAILURE_CODES).toContain(code);
       expect(extractFailure(code).message).toBe(USAGE_MESSAGES[code]);
@@ -91,11 +91,10 @@ describe("the 429 a refused call gets", () => {
     expect(extractFailure("usage_unavailable").status).toBe(503);
   });
 
-  it("the codes survive the analytics filter for import and stats failures", () => {
+  it("the codes survive the analytics filter for import failures", () => {
     for (const code of ["rate_limited", "daily_cap", "global_cap", "usage_unavailable"]) {
       expect(IMPORT_FAIL_CODES).toContain(code);
-      expect(STATS_FAIL_CODES).toContain(code);
-      expect(sanitizeProps("stats.call_failed", { code })).toEqual({ code });
+      expect(sanitizeProps("prep.import_finished", { fail_code: code })).toEqual({ fail_code: code });
     }
   });
 });

@@ -5,6 +5,7 @@ import { GoogleTokenError, verifyGoogleIdToken, type GoogleIdentity } from "@/li
 import { takeToken, tooManyRequests } from "@/lib/server/rateLimit";
 import { clientIp, forbidden, isSameOrigin, NO_STORE } from "@/lib/server/request";
 import { createSession, endAllSessions, NONCE_COOKIE } from "@/lib/server/session";
+import { APP_NAME } from "@/lib/brand";
 
 // Signs a user in with the ID token Google Identity Services gave the browser
 // (docs/technical-design.md section 4). Creates the account on first sign-in.
@@ -68,7 +69,7 @@ export async function POST(request: Request) {
     const outcome = await withTransaction((client) => signInGoogleUser(client, identity));
     if (outcome === "account_conflict") {
       console.warn("auth.google: refused account_conflict");
-      return fail(409, "account_conflict", "This email already belongs to another StatCast account. Sign in the way you did before.");
+      return fail(409, "account_conflict", `This email already belongs to another ${APP_NAME} account. Sign in the way you did before.`);
     }
     return Response.json({ ok: true, created: outcome.created }, { headers: NO_STORE });
   } catch (err) {

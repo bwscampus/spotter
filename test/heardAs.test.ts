@@ -2,10 +2,6 @@ import { describe, expect, it } from "vitest";
 import { keyedRoster } from "@/lib/cards/playerKey";
 import type { DeepgramResults } from "@/lib/deepgram/config";
 import { parseSnapshot } from "@/lib/game/snapshot";
-import { checkPlay } from "@/lib/livestats/check";
-import { MAX_ALIASES, readRequest } from "@/lib/livestats/request";
-import { rostersForPrompt } from "@/lib/livestats/roster";
-import type { StatsPlay, StatsRosterPlayer } from "@/lib/livestats/types";
 import { SpotterEngine } from "@/lib/matching/SpotterEngine";
 import { buildGameWatchlist, type GamePlayer } from "@/lib/rosters/buildWatchlist";
 import { EMPTY_TEAM, freshRow, replaceWithImport, savedRow, setHeardAs, toSaveArgs } from "@/lib/rosters/editor";
@@ -193,79 +189,5 @@ describe("the stats roster", () => {
     });
     expect(parseSnapshot(JSON.stringify(snapshot(["vecksley"])))?.statsRoster?.[0].aliases).toEqual(["vecksley"]);
     expect(parseSnapshot(JSON.stringify(snapshot("vecksley")))?.statsRoster).toBeUndefined();
-  });
-
-  it("reaches the route, at most four short forms per player", () => {
-    const body = {
-      utterances: [{ seq: 1, text: "vecksley to pruett", offsetMs: 0 }],
-      rosters: [
-        { playerId: "H7-VEXLEY", side: "home", jersey: "7", first: "Noah", last: "Vexley", position: "QB", aliases: ["vecksley", "", 4, ...Array.from({ length: 10 }, (_, i) => `v${i}`)] },
-        { playerId: "H81-PRUETT", side: "home", jersey: "81", first: "Tobin", last: "Pruett", position: "WR" },
-      ],
-      recentPlays: [],
-    };
-    const request = readRequest(body);
-    expect(request).not.toBeNull();
-    if (!request || request === "too_long") return;
-    expect(request.rosters[0].aliases).toHaveLength(MAX_ALIASES);
-    expect(request.rosters[0].aliases?.slice(0, 2)).toEqual(["vecksley", "v0"]);
-    expect(request.rosters[1].aliases).toBeUndefined();
-  });
-
-  it("is printed for the reader with the forms in brackets", () => {
-    const text = rostersForPrompt([
-      { playerId: "H7-VEXLEY", side: "home", jersey: "7", first: "Noah", last: "Vexley", position: "QB", aliases: ["vecksley", "vexlee"] },
-      { playerId: "H81-PRUETT", side: "home", jersey: "81", first: "Tobin", last: "Pruett", position: "WR" },
-    ]);
-    expect(text).toContain("H7-VEXLEY | Noah | QB (heard as vecksley, vexlee)");
-    expect(text.split("\n")).toContain("H81-PRUETT | Tobin | WR");
-    expect(text).toContain("heard as");
-  });
-});
-
-describe("the stats check", () => {
-  const roster: StatsRosterPlayer[] = [
-    { playerId: "H7-VEXLEY", side: "home", jersey: "7", first: "Noah", last: "Vexley", position: "QB", aliases: ["vecksley"] },
-    { playerId: "H12-BRINDLE", side: "home", jersey: "12", first: "Ash", last: "Brindle", position: "QB" },
-    { playerId: "H81-PRUETT", side: "home", jersey: "81", first: "Tobin", last: "Pruett", position: "WR" },
-    { playerId: "A17-DUNMORE", side: "away", jersey: "17", first: "Lio", last: "Dunmore", position: "LB" },
-  ];
-  const pass = (passerId: string): StatsPlay => ({
-    seqStart: 10,
-    seqEnd: 11,
-    quarter: 1,
-    clock: null,
-    down: 1,
-    distance: 10,
-    offense: "home",
-    playType: "pass",
-    nullified: false,
-    touchdown: false,
-    firstDown: false,
-    confidence: 0.8,
-    summary: "VECKSLEY pass to PRUETT",
-    evidence: "vecksley finds pruett for eight",
-    events: [
-      { playerId: passerId, action: "pass_complete", yards: 8, yardsSource: "stated", made: null },
-      { playerId: "H81-PRUETT", action: "reception", yards: 8, yardsSource: "stated", made: null },
-    ],
-  });
-
-  it("a heard-as form in the words names the player, so the credit stays where the reader put it", () => {
-    const checked = checkPlay(pass("H7-VEXLEY"), roster, { qbs: { home: "H12-BRINDLE", away: null } });
-    expect(checked.notes).toEqual([]);
-    expect(checked.play.events.map((event) => `${event.playerId} ${event.action}`)).toEqual(["H7-VEXLEY pass_complete", "H81-PRUETT reception"]);
-  });
-
-  it("without the form, the garbled word still sounds like him (fix 6, Part 4b), and a word that does not sends the pass to the quarterback on the field", () => {
-    const plain = roster.map((each) => (each.aliases ? { ...each, aliases: undefined } : each));
-    // Once a quarterback on the side is confirmed; until then the reader's quarterback stands (fix 6, Part 4c).
-    const bySound = checkPlay(pass("H7-VEXLEY"), plain, { qbs: { home: "H12-BRINDLE", away: null }, confirmed: { home: true, away: false } });
-    expect(bySound.play.events[0].playerId).toBe("H7-VEXLEY");
-    expect(bySound.notes.map((note) => `${note.rule} ${note.kind}`)).toEqual(["R18 restored"]);
-    const unlike = { ...pass("H7-VEXLEY"), summary: "pass to PRUETT", evidence: "the quarterback finds pruett for eight" };
-    const checked = checkPlay(unlike, plain, { qbs: { home: "H12-BRINDLE", away: null }, confirmed: { home: true, away: false } });
-    expect(checked.play.events[0].playerId).toBe("H12-BRINDLE");
-    expect(checked.notes.map((note) => note.rule)).toEqual(["R14"]);
   });
 });

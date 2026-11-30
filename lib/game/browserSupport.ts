@@ -1,3 +1,5 @@
+import { APP_NAME } from "@/lib/brand";
+
 // =============================================================================
 // Can this browser call a game? (pre-launch audit H13.) The first thing a
 // stranger is likely to do is open Spotter's link inside TikTok or Instagram on
@@ -51,7 +53,7 @@ export interface BrowserSupport {
 export const SMALL_SCREEN_PX = 900;
 
 /** The line at the top of the box. */
-export const NEEDS_LINE = "StatCast needs Chrome or Edge on a laptop or desktop with a microphone.";
+export const NEEDS_LINE = `${APP_NAME} needs Chrome or Edge on a laptop or desktop with a microphone.`;
 
 /** What each blocker means, in plain words. */
 export const BLOCKER_WORDS: Record<Blocker, string> = {

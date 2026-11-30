@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicPage } from "@/components/PublicPage";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/ui/site";
+import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "How to reach a person about StatCast.",
+  description: `How to reach a person about ${APP_NAME}.`,
 };
 
 export default function Contact() {

@@ -6,6 +6,7 @@ import { INPUT } from "@/components/ui/Field";
 import { ErrorRow } from "@/components/ui/Rows";
 import { track } from "@/lib/analytics/track";
 import { api } from "@/lib/apiClient";
+import { APP_NAME } from "@/lib/brand";
 
 // =============================================================================
 // Booth partners in Settings (Nov 15): the announcers this account calls with.
@@ -96,7 +97,7 @@ export function BoothPartners() {
     <div className="flex flex-col gap-4" data-testid="booth-partners">
       <p className="text-ink-2">
         Call with the same announcer most weeks? Add them once. After they accept, every new game you make shows up in their games as
-        well, ready to start, and the cards from both of your mics show on both screens. Free, like the rest of StatCast.
+        well, ready to start, and the cards from both of your mics show on both screens. Free, like the rest of {APP_NAME}.
       </p>
 
       {data.partners.length > 0 && (

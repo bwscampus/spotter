@@ -24,6 +24,7 @@ import { withoutSuffix } from "@/lib/rosters/suffix";
 import { isSpotMode } from "@/lib/rosters/types";
 import { api } from "@/lib/apiClient";
 import { scheduleFor, type ScheduleGame, type ScheduleRow } from "@/lib/schedule/types";
+import { APP_NAME } from "@/lib/brand";
 
 // =============================================================================
 // Building a game out of two saved rosters.
@@ -571,7 +572,7 @@ export async function checkKeyterms(keyterms: string[]): Promise<KeytermState> {
   } catch {
     return {
       kind: "unchecked",
-      message: "Could not reach StatCast's server to check the names. You can still start; extra listening for names goes to the most called players only.",
+      message: `Could not reach ${APP_NAME}'s server to check the names. You can still start; extra listening for names goes to the most called players only.`,
     };
   }
 }

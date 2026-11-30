@@ -4,6 +4,7 @@ import { TextLink } from "@/components/ui/Button";
 import { readSetupReturn, setupHref, type SearchParams } from "@/lib/game/setupReturn";
 import { loadRoster } from "@/lib/rosters/loadRosters";
 import { statsKindFor } from "@/lib/stats/types";
+import { APP_NAME } from "@/lib/brand";
 
 // Typed by hand rather than with PageProps, which only exists once `next build`
 // has generated route types, so `tsc` on a fresh clone would fail.
@@ -42,8 +43,8 @@ export default async function TeamStats({ params, searchParams }: TeamProps) {
         ]}
         intro={`${
           numbers
-            ? "Import the team's season stats sheet. StatCast reads the numbers onto each player by jersey, and the card builds its season lines from them."
-            : "Import the team's season stats sheet. StatCast writes up to three short lines per player for the card."
+            ? `Import the team's season stats sheet. ${APP_NAME} reads the numbers onto each player by jersey, and the card builds its season lines from them.`
+            : `Import the team's season stats sheet. ${APP_NAME} writes up to three short lines per player for the card.`
         } A new import replaces the old stats.`}
         note={
           backToGame && (

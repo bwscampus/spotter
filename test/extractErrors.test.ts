@@ -10,8 +10,7 @@ import {
   type ExtractFailureCode,
 } from "@/lib/rosters/extractErrors";
 
-// Every guard in POST /api/rosters/extract and POST /api/livestats/extract, in the
-// order the routes check them.
+// Every guard in POST /api/rosters/extract, in the order the route checks them.
 // A code missing from this list is a guard whose failure would reach the
 // announcer unnamed, which is the thing this module exists to prevent.
 const ALL_CODES: ExtractFailureCode[] = [
@@ -42,8 +41,6 @@ const ALL_CODES: ExtractFailureCode[] = [
   "claude_timeout",
   "claude_refused",
   "claude_overloaded",
-  "bad_play_request",
-  "play_window_too_long",
   "roster_too_long",
   "bad_reply",
   "no_players",

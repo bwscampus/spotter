@@ -19,6 +19,7 @@ import type { ReadRoute } from "@/lib/rosters/types";
 import { readFormBody } from "@/lib/usage/body";
 import { UsageMeter } from "@/lib/usage/prices";
 import { beginUsage, finishUsage } from "@/lib/server/usage";
+import { APP_NAME } from "@/lib/brand";
 
 // One model call over whatever the announcer dropped in.
 export const maxDuration = 150;
@@ -151,7 +152,7 @@ async function readStorylines(request: Request, meter: UsageMeter): Promise<Resp
 const WORDING: Partial<Record<ExtractFailureCode, string>> = {
   claude_timeout: "The reader took too long to read this. Try again, or import a shorter piece.",
   roster_too_long: "There was too much to write in one pass. Import a shorter piece.",
-  bad_reply: "The reader's answer was not storylines StatCast could read. Try again.",
+  bad_reply: `The reader's answer was not storylines ${APP_NAME} could read. Try again.`,
   claude_refused: "The reader declined to read this file. Check it is about this team.",
 };
 

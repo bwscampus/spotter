@@ -12,23 +12,8 @@ const EXPECTED = [
   "DEEPGRAM_API_KEY",
   "SENTRY_DSN",
   "NEXT_PUBLIC_GOOGLE_CLIENT_ID",
-  // Every model call goes through OpenRouter (Claude Sonnet 5 for imports, Gemini 3.8 Flash for live stats).
+  // Every model call goes through OpenRouter (Claude Sonnet 5 for imports).
   "OPENROUTER_API_KEY",
-  // Optional: the live stats model and effort (lib/livestats/settings.ts).
-  "LIVE_STATS_MODEL",
-  "LIVE_STATS_EFFORT",
-  // Optional, v7 (docs/LIVE_STATS_V7.md): the pipeline and its readers.
-  "LIVE_STATS_PIPELINE",
-  "LIVE_STATS_MODEL_B",
-  "LIVE_STATS_EFFORT_B",
-  "LIVE_STATS_TIE_BREAK_EFFORT",
-  "LIVE_STATS_RECONCILE",
-  "LIVE_STATS_INFER_RB",
-  "LIVE_STATS_MAX_COST_USD",
-  "LIVE_STATS_READER_B",
-  "LIVE_STATS_ARBITER_EFFORT",
-  "LIVE_STATS_TWO_READERS_DISAGREE",
-  "LIVE_STATS_TWO_READERS_SWAP",
   // Email/password sign-in.
   "RESEND_API_KEY",
   "EMAIL_FROM",

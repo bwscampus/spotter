@@ -8,6 +8,7 @@ import { loginHref } from "@/lib/auth/next";
 import { isBoothToken, partnerPath } from "@/lib/booth/code";
 import { getViewer } from "@/lib/server/auth";
 import { partnerInviteHost } from "@/lib/server/repo/booth";
+import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Booth partner" };
 
@@ -28,7 +29,7 @@ export default async function BoothPartnerInvite({ params }: PartnerProps) {
     <main className="dash min-h-[calc(100dvh-40px)] bg-surface">
       <Toolbar title="Booth partner" />
       <PageBody>
-        <Panel heading="Be a booth partner on StatCast" bodyClassName="p-4">
+        <Panel heading={`Be a booth partner on ${APP_NAME}`} bodyClassName="p-4">
           {!isBoothToken(token) ? (
             <p className="text-ink-2">That link isn&apos;t complete. Open it from the email again.</p>
           ) : !user ? (

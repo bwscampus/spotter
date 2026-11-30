@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { NameDisplay, type CardStatLines, type NameDisplayHandle, type SideLooks } from "@/components/NameDisplay";
+import { NameDisplay, type NameDisplayHandle, type SideLooks } from "@/components/NameDisplay";
 import { SignOutButton, Wordmark } from "@/components/SiteHeader";
 import { ConnectionStatus } from "@/components/live/ConnectionStatus";
 import { DevicePicker } from "@/components/live/DevicePicker";
@@ -52,8 +52,6 @@ import { ScoringCue, type ScoringEvent, type ViewChange } from "@/lib/game/scori
 import { scoringOn } from "@/lib/cards/scoringKeywords";
 import { playerKey } from "@/lib/cards/playerKey";
 import { usePanelSetting } from "@/lib/game/panelSetting";
-import { linesForCards, playersByKey } from "@/lib/game/statLines";
-import type { LiveStatsBridge } from "@/lib/game/statsBridge";
 import {
   gameTitle,
   getGameSnapshot,
@@ -72,6 +70,7 @@ import type { NumberContext } from "@/lib/matching/numbers";
 import { MAX_NAMES_ON_SCREEN, SpotterEngine } from "@/lib/matching/SpotterEngine";
 import { isSport } from "@/lib/rosters/types";
 import type { WatchlistEntry, WatchlistPlayer } from "@/lib/watchlist";
+import { APP_NAME } from "@/lib/brand";
 
 /** How long "Removed LANGAN" stays up. Long enough to be read mid-play, short enough to be gone by the next one. */
 const FLASH_MS = 2000;
@@ -83,7 +82,6 @@ const NO_WATCHLIST: WatchlistEntry[] = [];
 const NO_KEYTERMS: string[] = [];
 const NO_NUMBERS: NumberContext = { sport: null, teamCues: [] };
 const NO_PLAYERS: WatchlistPlayer[] = [];
-const NO_LINES: CardStatLines = new Map();
 
 function roundMs(ms: number | null) {
   return ms === null ? null : Math.round(ms * 10) / 10;
@@ -153,36 +151,25 @@ function WrongCardKeys({ scoring = false }: { scoring?: boolean }) {
 }
 
 /**
- * The live screen. `stats`, `statsMenu` and `statsLatest` are live stats, put
- * together outside the card path (components/livestats/) and handed in: this
- * file never imports lib/livestats/ (docs/V3_DEFINITION.md G3). Without them
- * it is the names-only screen.
+ * The live screen.
  *
  * Laid out as Jed set it on Oct 3: every control in one thin bar at the top,
  * the cards' stage under it, and one bar at the bottom with the raw
- * transcript on the left and the latest stat on the right. Since Oct 28 the
+ * transcript. Since Oct 28 the
  * team panel (`panel`) can take a fixed column left of the stage; the cards
  * are the same either way, on a narrower stage.
  */
 export function LiveScreen({
   hasApiKey,
-  stats,
-  statsMenu,
-  statsLatest,
   panel,
   booth,
   boothStatus,
   boothMenu,
 }: {
   hasApiKey: boolean;
-  stats?: LiveStatsBridge;
-  /** The stats button for the top bar, with everything live stats has behind it. */
-  statsMenu?: ReactNode;
-  /** The latest stat update, for the right of the bottom bar. */
-  statsLatest?: ReactNode;
   /**
    * The team panel (docs/PANEL_SPEC.md), built outside the card path and
-   * handed in like the stats menu. This file only decides whether it shows.
+   * handed in. This file only decides whether it shows.
    */
   panel?: ReactNode;
   /**
@@ -249,10 +236,6 @@ export function LiveScreen({
   const engineRef = useRef<SpotterEngine | null>(null);
   // Which watchlist the current engine was built from, so a refresh rebuilds it.
   const engineWatchlistRef = useRef<WatchlistEntry[] | null>(null);
-  // Each player's card lines with tonight in them, by the player object the
-  // cards are put up with. Rebuilt after paint when live stats change, and
-  // only read, never computed, when a card goes up.
-  const statLinesRef = useRef<CardStatLines>(NO_LINES);
   // Which card leads with its scoring numbers (Nov 15), listening beside the
   // engine and rebuilt with it. Never decides which card is up.
   const cueRef = useRef<ScoringCue | null>(null);
@@ -325,31 +308,8 @@ export function LiveScreen({
     lastShownRef.current = players;
     const views = cueRef.current?.views();
     // In a solo game the cue's own map, untouched; with a partner's card up, his view for it.
-    nameDisplayRef.current?.show(players, looks, statLinesRef.current, screenRef.current ? screenRef.current.views(views) : views);
+    nameDisplayRef.current?.show(players, looks, screenRef.current ? screenRef.current.views(views) : views);
   };
-
-  // Every player the cards can show, by the key live stats uses for them.
-  const byKey = useMemo(() => playersByKey(watchlist), [watchlist]);
-
-  // Live stats changed: rebuild the lines the cards read, then, after paint,
-  // rewrite the hero's lines if it is up. Never puts a card up, takes one down
-  // or reorders anything: the lines are only text, and only NameDisplay.restat
-  // writes them (G3).
-  useEffect(() => {
-    if (!stats) return;
-    const rebuild = () => {
-      const lines = linesForCards(stats.lines(), byKey);
-      statLinesRef.current = lines;
-      afterPaint(() => {
-        nameDisplayRef.current?.restat(lines);
-        bump((counts) => ({ ...counts, stats: stats.counts() }));
-      });
-    };
-    rebuild();
-    return stats.subscribe(rebuild);
-    // bump reads the current game through its closure and changes every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stats, byKey]);
 
   // A game opened, or reopened after a reload: pick up the counts it had.
   useEffect(() => {
@@ -535,16 +495,6 @@ export function LiveScreen({
       bump((counts) => countResult(counts, rows, latencyMs));
     }
     setTranscript((previous) => applyResult(previous, text, results.is_final));
-    // Live stats read what was said, numbered the way the log numbers it. Last,
-    // and on its own: a throw in stats code must never cost this result its
-    // log rows, counts or transcript line (G4, pre-launch audit L5).
-    if (stats && results.is_final && text.length > 0) {
-      try {
-        stats.heard(text, arrivedAt);
-      } catch {
-        console.warn("[Spotter] Live stats could not take a line.");
-      }
-    }
   };
 
   /**
@@ -687,7 +637,7 @@ export function LiveScreen({
 
   const micOn = mic.status === "on";
 
-  // X, 1, 2 and 3, and with live stats on, Enter, Backspace and U. No
+  // X, 1, 2 and 3, P and S. No
   // dependency array on purpose: the handler closes over the current engine
   // and watchlist, and swapping one listener per render costs nothing next to
   // a stale one taking the wrong card down.
@@ -701,17 +651,12 @@ export function LiveScreen({
         modifier: event.metaKey || event.ctrlKey || event.altKey,
         textEntry: isTextEntry(event.target),
         now: Date.now(),
-        statsKeys: stats?.keysLive() ?? false,
         viewKey: cueRef.current?.on ?? false,
       });
       keyStateRef.current = state;
       if (!handled) return;
       event.preventDefault();
       if (action.type === "removeCard") takeDown(action.slot, action.key);
-      else if (action.type === "okPlay") stats?.key("ok");
-      else if (action.type === "discardPlay") stats?.key("discard");
-      else if (action.type === "undoStat") stats?.key("undo");
-      else if (action.type === "halftimeCheck") stats?.key("halftime");
       else if (action.type === "togglePanel" && panel) setPanelOn(!panelOn);
       else if (action.type === "flipView") flipNewest();
     };
@@ -854,14 +799,10 @@ export function LiveScreen({
     endingRef.current = true;
     wantListenRef.current = false;
     if (micOn) mic.toggle();
-    // One last read of what was said since the last one, so a play called in
-    // the final seconds still counts before the counts and the log close.
-    if (stats) await stats.finish();
 
     const open = micOnSinceRef.current;
     micOnSinceRef.current = null;
-    const counted = open === null ? countsRef.current : countMicStretch(countsRef.current, (Date.now() - open) / 1000);
-    const final = stats ? { ...counted, stats: stats.counts() } : counted;
+    const final = open === null ? countsRef.current : countMicStretch(countsRef.current, (Date.now() - open) / 1000);
     await logWriter().flush();
     await endGame(game, final);
     // The feedback goes on the game's row, so a game whose row never wrote has nothing to attach it to.
@@ -944,7 +885,6 @@ export function LiveScreen({
         {boothStatus}
         <LevelMeter analyser={mic.graph?.analyser ?? null} />
         <span className="flex-1" />
-        {statsMenu}
         {panel && <PanelSwitch on={panelOn} onChange={setPanelOn} />}
         <BarMenu label="Audio" title="Input device, where the sound comes from, and the screen">
           <DevicePicker
@@ -970,7 +910,7 @@ export function LiveScreen({
         >
           {ending ? "Ending..." : "End game"}
         </button>
-        <BarMenu label="⋯" title="The game, the keys, and the rest of StatCast" warn={!game.recorded}>
+        <BarMenu label="⋯" title={`The game, the keys, and the rest of ${APP_NAME}`} warn={!game.recorded}>
           <div className="flex flex-col gap-1">
             <span className="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">Game</span>
             <span className="text-sm font-black tracking-wider">{gameTitle(game)}</span>
@@ -1063,17 +1003,15 @@ export function LiveScreen({
             dimmed={!micOn}
             placeholder={placeholder}
             hint={hint}
-            tonight={stats !== undefined}
             background={stageBackground}
           />
           {flash && <RemovedFlash name={flash.name} />}
         </main>
       </StageRow>
 
-      {/* What was heard on the left, the latest stat on the right. */}
+      {/* What was heard. */}
       <footer className="flex items-center gap-4 border-t border-neutral-200 px-4 py-2">
         <TranscriptLine transcript={transcript} />
-        {statsLatest}
       </footer>
     </div>
   );

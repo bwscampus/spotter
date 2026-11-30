@@ -5,6 +5,7 @@ import { readSetupPicks, type SearchParams } from "@/lib/game/setupReturn";
 import { pageUser } from "@/lib/server/pageUser";
 import { getDraft } from "@/lib/server/repo/games";
 import { listRosters } from "@/lib/server/repo/rosters";
+import { APP_NAME } from "@/lib/brand";
 
 type NewGameProps = { searchParams: Promise<SearchParams> };
 
@@ -27,7 +28,7 @@ export default async function NewGame({ searchParams }: NewGameProps) {
         <PageBody>
           <Panel heading="Confirm your email first" bodyClassName="p-3">
             <p className="text-ink-2">
-              Listening uses paid services, so StatCast needs to know the address is yours. Open the link StatCast sent you,
+              Listening uses paid services, so {APP_NAME} needs to know the address is yours. Open the link {APP_NAME} sent you,
               or use &ldquo;Send it again&rdquo; at the top of the page. Your teams and rosters work in the meantime.
             </p>
           </Panel>

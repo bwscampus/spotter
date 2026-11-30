@@ -13,8 +13,8 @@ import { isSport } from "@/lib/rosters/types";
 // build the snapshot, save it in this browser, and say game.started. A draft
 // keeps its own id: its row becomes the live game.
 //
-// No live stats on this branch: every caller passes statsEnabled false
-// (test/noLiveStatsOnMain.test.ts holds setup to it).
+// No live stats (docs/SPEC.md section 13): every caller passes statsEnabled
+// false, which called_games.stats_enabled still records for v1.
 // =============================================================================
 
 /** Whether this browser will keep a game at all (site storage allowed). */
@@ -101,8 +101,6 @@ export async function startGame(choices: StartChoices): Promise<StartResult> {
   setGameId(gameId);
   track("game.started", {
     sport: isSport(snapshot.sport) ? snapshot.sport : null,
-    stats: snapshot.statsEnabled,
-    stats_auto: snapshot.statsEnabled && snapshot.statsAuto === true,
     setup_warnings: loaded.teamSounds.length,
     keyterms: snapshot.keyterms.length,
   });
@@ -152,7 +150,7 @@ export async function startDraftGame(draft: Draft, from: "games" | "home", today
   if (!draft.awayId || !draft.homeId) return { ok: false, error: "Pick both teams first." };
   const result = await loadGame(draft.homeId, draft.awayId);
   if (!result.ok) return result;
-  // No live stats on this branch (Nov 1 on main, Nov 3 on testrun2).
+  // No live stats (docs/SPEC.md section 13).
   const statsEnabled = false;
   return startGame({
     loaded: result.loaded,

@@ -13,6 +13,7 @@ import { confirmEndingOpenGame, startDraftGame } from "@/lib/game/startGame";
 import { WALKTHROUGH_PATH } from "@/lib/onboarding/about";
 import type { TeamSummary } from "@/lib/rosters/types";
 import { useToday } from "@/lib/ui/useToday";
+import { APP_NAME } from "@/lib/brand";
 
 /** Setup with a draft loaded: where Open and Finish setup go. */
 /** Where a draft opens: setup, or a booth game's own page for its guest (Nov 15). */
@@ -130,7 +131,7 @@ export function UpcomingGames({ drafts, teams, canListen }: { drafts: Draft[] | 
           </tbody>
         </table>
       </TableBox>
-      {!canListen && <p className="text-[14px] text-muted">Confirm your email to set up or start a game: open the link StatCast sent you.</p>}
+      {!canListen && <p className="text-[14px] text-muted">Confirm your email to set up or start a game: open the link {APP_NAME} sent you.</p>}
       {error && <ErrorRow className="px-0" text={error} />}
     </div>
   );

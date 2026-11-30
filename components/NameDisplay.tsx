@@ -1,7 +1,7 @@
 "use client";
 
 import { useImperativeHandle, useEffect, useRef, type ReactNode, type Ref } from "react";
-import { PlayerCard, cardFields, writeBigLine, writeCard, writeFacts, writeStatLines, type CardFields } from "@/components/PlayerCard";
+import { PlayerCard, cardFields, writeBigLine, writeCard, writeFacts, type CardFields } from "@/components/PlayerCard";
 import { measureBigLines } from "@/components/measureBigLine";
 import { stageFont } from "@/components/stageFont";
 import {
@@ -15,7 +15,6 @@ import {
   type BigLineFit,
 } from "@/lib/cards/bigLine";
 import type { CardView } from "@/lib/cards/factLayout";
-import type { CardLines } from "@/lib/cards/lines";
 import type { SideLook } from "@/lib/game/colors";
 import { MAX_NAMES_ON_SCREEN } from "@/lib/matching/SpotterEngine";
 import type { WatchlistPlayer } from "@/lib/watchlist";
@@ -36,41 +35,26 @@ import type { WatchlistPlayer } from "@/lib/watchlist";
 export type SideLooks = Record<"H" | "A", SideLook>;
 
 /**
- * What each player's card says with tonight in it (the season with tonight
- * added, and tonight's line), by player object rather than by key.
+ * What each player's card leads with (Nov 15): "scoring" for a player a
+ * scoring word was said beside, by player object. A player
+ * missing from it leads with their facts, which is every card before Nov 15.
  *
  * Identity, not a string: the WatchlistPlayer objects in the jersey index are
  * the same objects for the whole game, so this is exactly as positional as the
- * slot key would be, and neither show nor writeCard has to learn what a slot
- * key is. Anything that ever spreads a player between the index and here makes
- * the lookup miss silently, which is what the test pinning it by reference is
- * for. A player missing from the map shows what the card was built with.
- */
-export type CardStatLines = ReadonlyMap<WatchlistPlayer, CardLines>;
-
-/**
- * What each player's card leads with (Nov 15): "scoring" for a player a
- * scoring word was said beside, by player object like CardStatLines. A player
- * missing from it leads with their facts, which is every card before Nov 15.
+ * slot key would be. Anything that ever spreads a player between the index and
+ * here makes the lookup miss silently.
  */
 export type CardViews = ReadonlyMap<WatchlistPlayer, CardView>;
 
 export interface NameDisplayHandle {
   /** Writes players (newest first) straight into the DOM, synchronously. Empty shows the placeholder. */
-  show(players: WatchlistPlayer[], looks?: SideLooks, lines?: CardStatLines, views?: CardViews): void;
+  show(players: WatchlistPlayer[], looks?: SideLooks, views?: CardViews): void;
   /**
    * A scoring word heard after the name, or the S key (Nov 15): the cards
    * already up for this player change what they lead with, in place. Never
    * adds, removes, reorders or resizes a card; a player not up is a no-op.
    */
   turnCard(player: WatchlistPlayer, view: CardView): void;
-  /**
-   * Live stats changed: rewrites the stat lines of the cards already up.
-   * Never adds, removes, reorders or resizes a card (docs/V3_DEFINITION.md
-   * G3): no card is shown or hidden, and the lines are fixed sections. After
-   * paint only, never from the hot path.
-   */
-  restat(lines: CardStatLines): void;
   /**
    * The players this game can put up: their big lines are measured against the
    * card's font once it loads, and kept for show() to read. Off the hot path.
@@ -88,8 +72,6 @@ interface NameDisplayProps {
   ref: Ref<NameDisplayHandle>;
   dimmed: boolean;
   placeholder: string;
-  /** A game with live stats on: every card has a TONIGHT section. Fixed for the game. */
-  tonight: boolean;
   /** The diagonal behind the cards from the two team colours (splitBackground), or null for plain grey. */
   background?: string | null;
   /**
@@ -107,7 +89,7 @@ interface NameDisplayProps {
  * so it reaches the DOM without waiting for a React render. Cards stay up
  * until pushed off by newer matches. No timer clears them.
  */
-export function NameDisplay({ ref, dimmed, placeholder, tonight, background = null, hint = null }: NameDisplayProps) {
+export function NameDisplay({ ref, dimmed, placeholder, background = null, hint = null }: NameDisplayProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -115,7 +97,7 @@ export function NameDisplay({ ref, dimmed, placeholder, tonight, background = nu
   // Resolved once from the rendered markup, so the hot path never queries the DOM.
   // Newest first: the hero, then the older cards from the left.
   const cardsRef = useRef<CardFields[] | null>(null);
-  // Who is up now, newest first, so restat and a late fit know whose card it is.
+  // Who is up now, newest first, so turnCard and a late fit know whose card it is.
   const shownRef = useRef<WatchlistPlayer[]>([]);
   // Each player's big line, fitted once the font loaded. Read, never computed, by show().
   const fitsRef = useRef<ReadonlyMap<WatchlistPlayer, BigLineFit>>(NO_FITS);
@@ -140,7 +122,7 @@ export function NameDisplay({ ref, dimmed, placeholder, tonight, background = nu
   useImperativeHandle(
     ref,
     () => ({
-      show(players, looks, lines, views) {
+      show(players, looks, views) {
         const placeholderEl = placeholderRef.current;
         const fields = cards();
         if (!placeholderEl || !fields) return;
@@ -153,7 +135,6 @@ export function NameDisplay({ ref, dimmed, placeholder, tonight, background = nu
             card,
             player,
             player && looks ? looks[player.side] : null,
-            player && lines ? lines.get(player) : undefined,
             player ? fitsRef.current.get(player) : undefined,
             player ? viewsRef.current.get(player) : undefined,
           );
@@ -170,18 +151,6 @@ export function NameDisplay({ ref, dimmed, placeholder, tonight, background = nu
           column.style.alignItems = newest.side === "A" ? "flex-start" : "flex-end";
           hero.style.justifyContent = newest.side === "A" ? "flex-start" : "flex-end";
         }
-      },
-
-      restat(lines) {
-        const fields = cards();
-        if (!fields) return;
-        fields.forEach((card, slot) => {
-          const player = shownRef.current[slot];
-          if (!player) return;
-          const entry = lines.get(player);
-          if (entry) writeStatLines(card, entry.season, "", entry.tonight);
-          else writeStatLines(card, player.face?.season ?? [], player.face?.seasonText ?? player.stat_lines.join("\n"), []);
-        });
       },
 
       turnCard(player, view) {
@@ -246,7 +215,7 @@ export function NameDisplay({ ref, dimmed, placeholder, tonight, background = nu
       >
         {/* The newest player, centred in the space above the older two. */}
         <div ref={heroRef} className="flex min-h-0 w-full flex-1 items-center justify-center">
-          <PlayerCard tonight={tonight} />
+          <PlayerCard />
         </div>
         {/* The two before, newest first from the left: the same card at SMALL_SCALE.
             A fixed box, empty or not, so the hero never moves when they go up. */}
@@ -257,7 +226,7 @@ export function NameDisplay({ ref, dimmed, placeholder, tonight, background = nu
         >
           {SMALL_SLOTS.map((slot) => (
             <div key={slot} className="flex-none" style={{ fontSize: `${SMALL_SCALE}em` }}>
-              <PlayerCard small tonight={tonight} />
+              <PlayerCard small />
             </div>
           ))}
         </div>

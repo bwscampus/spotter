@@ -1,3 +1,5 @@
+import { APP_NAME } from "@/lib/brand";
+
 // Transactional email through Resend's HTTP API (no SDK: one POST). Server only.
 //
 // Never log an address, a link, a token or a body (Production Standard API-8):
@@ -84,9 +86,9 @@ export function verifyEmailMessage(to: string, link: string, hours: number): Ema
   return {
     kind: "verify",
     to,
-    subject: "Confirm your email for StatCast",
-    text: `Confirm this is your email address to finish setting up your StatCast account (the link works for ${hours} hours):\n\n${link}\n\nIf you did not create a StatCast account, ignore this email.`,
-    html: `<p>Confirm this is your email address to finish setting up your StatCast account.</p><p><a href="${link}">Confirm my email</a> (the link works for ${hours} hours).</p><p>If you did not create a StatCast account, ignore this email.</p>`,
+    subject: `Confirm your email for ${APP_NAME}`,
+    text: `Confirm this is your email address to finish setting up your ${APP_NAME} account (the link works for ${hours} hours):\n\n${link}\n\nIf you did not create a ${APP_NAME} account, ignore this email.`,
+    html: `<p>Confirm this is your email address to finish setting up your ${APP_NAME} account.</p><p><a href="${link}">Confirm my email</a> (the link works for ${hours} hours).</p><p>If you did not create a ${APP_NAME} account, ignore this email.</p>`,
   };
 }
 
@@ -94,9 +96,9 @@ export function resetPasswordMessage(to: string, link: string, minutes: number):
   return {
     kind: "reset",
     to,
-    subject: "Reset your StatCast password",
-    text: `Someone asked to reset the password for the StatCast account with this address. Open this link to choose a new one (it works for ${minutes} minutes, once):\n\n${link}\n\nIf it was not you, ignore this email and your password stays as it is.`,
-    html: `<p>Someone asked to reset the password for the StatCast account with this address.</p><p><a href="${link}">Choose a new password</a> (the link works for ${minutes} minutes, once).</p><p>If it was not you, ignore this email and your password stays as it is.</p>`,
+    subject: `Reset your ${APP_NAME} password`,
+    text: `Someone asked to reset the password for the ${APP_NAME} account with this address. Open this link to choose a new one (it works for ${minutes} minutes, once):\n\n${link}\n\nIf it was not you, ignore this email and your password stays as it is.`,
+    html: `<p>Someone asked to reset the password for the ${APP_NAME} account with this address.</p><p><a href="${link}">Choose a new password</a> (the link works for ${minutes} minutes, once).</p><p>If it was not you, ignore this email and your password stays as it is.</p>`,
   };
 }
 
@@ -106,9 +108,9 @@ export function signupNoticeMessage(to: string, origin: string): EmailMessage {
   return {
     kind: "signup_notice",
     to,
-    subject: "You already have a StatCast account",
-    text: `Someone tried to create a StatCast account with this address, but it already has one. If it was you, sign in at ${login}, or use "Forgot password?" there.\n\nIf it was not you, ignore this email. Nothing about your account has changed.`,
-    html: `<p>Someone tried to create a StatCast account with this address, but it already has one.</p><p>If it was you, <a href="${login}">sign in</a>, or use "Forgot password?" there.</p><p>If it was not you, ignore this email. Nothing about your account has changed.</p>`,
+    subject: `You already have a ${APP_NAME} account`,
+    text: `Someone tried to create a ${APP_NAME} account with this address, but it already has one. If it was you, sign in at ${login}, or use "Forgot password?" there.\n\nIf it was not you, ignore this email. Nothing about your account has changed.`,
+    html: `<p>Someone tried to create a ${APP_NAME} account with this address, but it already has one.</p><p>If it was you, <a href="${login}">sign in</a>, or use "Forgot password?" there.</p><p>If it was not you, ignore this email. Nothing about your account has changed.</p>`,
   };
 }
 
@@ -121,8 +123,8 @@ export function boothPartnerMessage(to: string, link: string): EmailMessage {
   return {
     kind: "booth_partner",
     to,
-    subject: "You're invited to be a booth partner on StatCast",
-    text: `An announcer who calls games on StatCast wants to add you as a booth partner, so the games they set up show up in your account too and the player cards from both of your mics show on both screens. Open this link to see who and to accept (you'll sign in or make a free account first):\n\n${link}\n\nIf you don't know what this is, ignore this email. Nothing happens unless you accept.`,
-    html: `<p>An announcer who calls games on StatCast wants to add you as a booth partner, so the games they set up show up in your account too and the player cards from both of your mics show on both screens.</p><p><a href="${link}">See who, and accept</a> (you'll sign in or make a free account first).</p><p>If you don't know what this is, ignore this email. Nothing happens unless you accept.</p>`,
+    subject: `You're invited to be a booth partner on ${APP_NAME}`,
+    text: `An announcer who calls games on ${APP_NAME} wants to add you as a booth partner, so the games they set up show up in your account too and the player cards from both of your mics show on both screens. Open this link to see who and to accept (you'll sign in or make a free account first):\n\n${link}\n\nIf you don't know what this is, ignore this email. Nothing happens unless you accept.`,
+    html: `<p>An announcer who calls games on ${APP_NAME} wants to add you as a booth partner, so the games they set up show up in your account too and the player cards from both of your mics show on both screens.</p><p><a href="${link}">See who, and accept</a> (you'll sign in or make a free account first).</p><p>If you don't know what this is, ignore this email. Nothing happens unless you accept.</p>`,
   };
 }

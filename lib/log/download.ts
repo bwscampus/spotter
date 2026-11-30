@@ -1,7 +1,5 @@
 import { logWriter, readGameLog } from "./gameLog";
 import { downloadName, toMatchLogCsv, toReplayFile } from "./records";
-import { toStatsCsv } from "./statsLog";
-import { buildStatsReport, workbookSheets } from "./statsReport";
 
 // =============================================================================
 // Downloading one game's browser log, from Past games. (The live screen's Log
@@ -34,27 +32,7 @@ function save(contents: string | Blob, type: string, name: string) {
 
 export type DownloadResult = { ok: true; records: number; files: number } | { ok: false; reason: "empty" | "unreadable" };
 
-/**
- * The .xlsx report (lib/log/statsReport.ts), or null when there is nothing to
- * report or it could not be made. The library is loaded only now, like the
- * spreadsheet reader on import, so the live screen never carries it.
- */
-async function reportFile(records: readonly { kind: string }[]): Promise<Blob | null> {
-  const report = buildStatsReport(records);
-  if (report === null) return null;
-  try {
-    const { default: writeExcelFile } = await import("write-excel-file/browser");
-    return await writeExcelFile(workbookSheets(report)).toBlob();
-  } catch {
-    return null;
-  }
-}
-
-/**
- * The .json replay file and the .csv match log for one game, the .csv stats
- * log when the game read any plays, and the .xlsx report (testrun) when it
- * read any plays or heard anything.
- */
+/** The .json replay file and the .csv match log for one game. */
 export async function downloadGameLog(gameId: string): Promise<DownloadResult> {
   try {
     // What is still in memory goes first, or the file would miss the last few seconds.
@@ -65,23 +43,7 @@ export async function downloadGameLog(gameId: string): Promise<DownloadResult> {
     save(JSON.stringify(toReplayFile(gameId, records, now)), "application/json", downloadName("log", gameId, now));
     const csv = toMatchLogCsv(records);
     setTimeout(() => save(csv, "text/csv;charset=utf-8", downloadName("matches", gameId, now)), SECOND_DOWNLOAD_DELAY_MS);
-    const stats = toStatsCsv(records);
-    if (stats !== null) {
-      setTimeout(
-        () => save(stats, "text/csv;charset=utf-8", downloadName("stats", gameId, now)),
-        SECOND_DOWNLOAD_DELAY_MS * 2,
-      );
-    }
-    // The stats report only for a game that read plays: a names-only game's
-    // report was empty sheets (audit, Nov 1).
-    const report = stats === null ? null : await reportFile(records);
-    if (report !== null) {
-      setTimeout(
-        () => save(report, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", downloadName("report", gameId, now)),
-        SECOND_DOWNLOAD_DELAY_MS * 3,
-      );
-    }
-    return { ok: true, records: records.length, files: 2 + (stats === null ? 0 : 1) + (report === null ? 0 : 1) };
+    return { ok: true, records: records.length, files: 2 };
   } catch {
     return { ok: false, reason: "unreadable" };
   }

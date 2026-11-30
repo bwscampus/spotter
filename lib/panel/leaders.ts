@@ -2,7 +2,6 @@ import { titleCase } from "@/lib/cards/cardFace";
 import { ESTIMATE_MARK } from "@/lib/cards/lines";
 import type { KeyedPlayer } from "@/lib/cards/playerKey";
 import type { FootballStatKey, FootballStats } from "@/lib/cards/statKeys";
-import type { TonightTally } from "@/lib/cards/tonight";
 import { statsKindFor } from "@/lib/stats/types";
 import type { SeasonNumbers } from "@/lib/cards/sportStats";
 import { goalsAgainstAverage, MIN_SHOTS_AGAINST, MIN_SHOTS_FACED, savePercentText, shotsFaced, soccerGoalsAgainstAverage } from "@/lib/cards/sportLines";
@@ -10,8 +9,7 @@ import { goalsAgainstAverage, MIN_SHOTS_AGAINST, MIN_SHOTS_FACED, savePercentTex
 // =============================================================================
 // The team panel's four leader boxes (docs/PANEL_SPEC.md): PASS and RUSH on
 // top, REC and TKL under them. Each shows the player on that team with the
-// most of its big number, tonight from live stats, or for the season when the
-// game has no live stats. Pure, so who leads is tested.
+// most of its big number for the season. Pure, so who leads is tested.
 // =============================================================================
 
 export type LeaderCategory = "PASS" | "RUSH" | "REC" | "TKL" | "PTS" | "REB" | "AST" | "STL" | "KILLS" | "DIGS" | "ACES" | "G" | "A" | "SV%";
@@ -41,12 +39,6 @@ export interface LeaderBox {
   /** The leader's surname, as the card writes it; null before anyone leads. */
   name: string | null;
   playerId: string | null;
-}
-
-/** Tonight's numbers as live stats hands them to the panel: the same totals the cards add, and when each leader stat took its value. */
-export interface TonightBoard {
-  tallies: ReadonlyMap<string, TonightTally>;
-  reached: ReadonlyMap<string, Partial<Record<FootballStatKey, number>>>;
 }
 
 /** How a leader's supporting numbers are written: one stat, or a pair ("9-14"), each with a ~ when any part is an estimate. */
@@ -142,17 +134,7 @@ function sidePlayers(roster: readonly KeyedPlayer[], side: "home" | "away"): Arr
   return roster.map((player, order) => ({ player, order })).filter(({ player }) => player.side === side);
 }
 
-/** Tonight's leaders on one side, from live stats' totals. */
-export function tonightLeaders(board: TonightBoard, roster: readonly KeyedPlayer[], side: "home" | "away"): LeaderBox[] {
-  const candidates: Candidate[] = sidePlayers(roster, side).flatMap(({ player, order }) => {
-    const tally = board.tallies.get(player.playerId);
-    if (!tally) return [];
-    return [{ player, order, stats: tally.stats, estimated: new Set(tally.estimated), reached: board.reached.get(player.playerId) ?? {} }];
-  });
-  return LEADER_CATEGORIES.map((category) => box(category, candidates));
-}
-
-/** The season's leaders on one side, from the uploaded season stats, for a game without live stats. */
+/** The season's leaders on one side, from the uploaded season stats. */
 export function seasonLeaders(roster: readonly KeyedPlayer[], side: "home" | "away", sport: string | null = "football"): LeaderBox[] {
   if (sport === "basketball" || sport === "volleyball" || sport === "ice_hockey" || sport === "soccer") return sportSeasonLeaders(roster, side, sport);
   const candidates: Candidate[] = sidePlayers(roster, side).flatMap(({ player, order }) =>

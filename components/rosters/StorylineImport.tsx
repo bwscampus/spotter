@@ -10,6 +10,7 @@ import { cleanFacts, MAX_FACTS, MAX_STORYLINE_CHARS } from "@/lib/cards/cardFace
 import type { EditorRow } from "@/lib/rosters/editor";
 import { isStorylinesResponse, storylinePlayers, type StorylinesResponse } from "@/lib/rosters/storylines";
 import { plural } from "@/lib/ui/format";
+import { APP_NAME } from "@/lib/brand";
 
 /** One suggestion as the review holds it: ticked or not, and the text as edited. */
 export interface StorylinePick {
@@ -73,7 +74,7 @@ export function StorylineImport({
         <ImportPanel
           kind="storylines"
           endpoint="/api/storylines/extract"
-          title="Other info: StatCast writes storylines for the players it mentions"
+          title={`Other info: ${APP_NAME} writes storylines for the players it mentions`}
           noun="file"
           layout="bar"
           open

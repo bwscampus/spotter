@@ -20,6 +20,7 @@ import { readFormBody } from "@/lib/usage/body";
 import { UsageMeter } from "@/lib/usage/prices";
 import { beginUsage, finishUsage } from "@/lib/server/usage";
 import { getRosterForStats } from "@/lib/server/repo/rosters";
+import { APP_NAME } from "@/lib/brand";
 
 // One model call over a whole stats sheet, which is longer than a roster.
 export const maxDuration = 150;
@@ -177,7 +178,7 @@ const STATS_WORDING: Partial<Record<ExtractFailureCode, string>> = {
   claude_timeout:
     "The reader took too long to read this stats sheet. Try again, or import only the pages with the stats you need.",
   roster_too_long: "This stats sheet was too long to read in one pass. Import only the pages with the stats you need.",
-  bad_reply: "The reader's answer was not stats StatCast could read. Try again.",
+  bad_reply: `The reader's answer was not stats ${APP_NAME} could read. Try again.`,
   claude_refused: "The reader declined to read this file. Check it is this team's stats sheet.",
 };
 

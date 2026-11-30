@@ -5,6 +5,7 @@ import type { LookAlikeDrop } from "@/lib/game/crossLookAlikes";
 import { stepHref, type SetupReturn, type SetupSide } from "@/lib/game/setupReturn";
 import { staleStats } from "@/lib/game/staleStats";
 import { phraseSource } from "@/lib/game/teamSounds";
+import { APP_NAME } from "@/lib/brand";
 
 // =============================================================================
 // What game setup warns about, as rows: each team's own under its panel, the
@@ -56,7 +57,7 @@ export function lookAlikeWarning(drop: LookAlikeDrop): SetupWarning {
     headline: `${drop.low} might pull up ${drop.high}'s card.`,
     why:
       `${drop.low} and ${drop.high} sound alike. ${drop.high} is called about ${drop.highRate} ${times(drop.highRate)} a game` +
-      `${drop.lowRate > 0 ? ` and ${drop.low} about ${drop.lowRate}` : ` and ${drop.low} hardly ever`}, so StatCast listens harder for ${drop.high} tonight. ` +
+      `${drop.lowRate > 0 ? ` and ${drop.low} about ${drop.lowRate}` : ` and ${drop.low} hardly ever`}, so ${APP_NAME} listens harder for ${drop.high} tonight. ` +
       `If ${drop.low} won't play, hide ${several ? "them" : "the player"} for this game and the card can't go up by mistake. Your saved team doesn't change.`,
     fixes: drop.players.map((player) => ({
       kind: "hide",
@@ -154,7 +155,7 @@ export function setupWarnings(
       key: "too-many",
       side: "both",
       headline: "Lots of names on these rosters. Unusual names may be missed more often.",
-      why: "Speech recognition takes only so many names for extra listening, and these rosters are over that. StatCast still listens for every name; unusual ones may just be heard less accurately.",
+      why: `Speech recognition takes only so many names for extra listening, and these rosters are over that. ${APP_NAME} still listens for every name; unusual ones may just be heard less accurately.`,
       fixes: [],
     });
   }

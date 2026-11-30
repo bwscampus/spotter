@@ -2,7 +2,6 @@ import type { DeepgramResults } from "@/lib/deepgram/config";
 import type { ConnectionEvent } from "@/lib/game/connectionWatch";
 import type { GameSnapshot } from "@/lib/game/snapshot";
 import { logToCsv, type LogRow } from "@/lib/matching/matchLog";
-import type { StatsRecord } from "./statsLog";
 
 // =============================================================================
 // What the browser log holds for one game, and the two files it downloads as.
@@ -128,13 +127,12 @@ export interface BoothRecord {
   playerKey: string | null;
 }
 
-/** Live stats' own records (lib/log/statsLog.ts): replies, plays read, and the announcer's decisions. */
+/** Everything the browser log holds for a game. */
 export type LogRecord =
   | GameRecord
   | ResultRecord
   | UtteranceRecord
   | RowRecord
-  | StatsRecord
   | AudioLevelRecord
   | ConnectionRecord
   | ScoringCueRecord
@@ -162,7 +160,7 @@ export function gameRecord(snapshot: GameSnapshot, at: number): GameRecord {
       statsEnabled: snapshot.statsEnabled,
       // Both full rosters, so a replay can credit the players the watchlist left out.
       statsRoster: snapshot.statsRoster,
-      // Who was out when the game was built; changes mid-game are stats_out records (lib/log/statsLog.ts).
+      // Who was out when the game was built.
       ...(snapshot.out ? { out: snapshot.out } : {}),
     },
   };

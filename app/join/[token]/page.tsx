@@ -8,6 +8,7 @@ import { isBoothToken, joinPath } from "@/lib/booth/code";
 import { isSport } from "@/lib/rosters/types";
 import { getViewer } from "@/lib/server/auth";
 import { inviteSport } from "@/lib/server/repo/booth";
+import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Join a game" };
 
@@ -30,7 +31,7 @@ export default async function JoinByLink({ params }: JoinProps) {
     <main className="dash min-h-[calc(100dvh-40px)] bg-surface">
       <Toolbar title="Join a game" />
       <PageBody>
-        <Panel heading="You're invited to call a game on StatCast" bodyClassName="p-4">
+        <Panel heading={`You're invited to call a game on ${APP_NAME}`} bodyClassName="p-4">
           {!valid ? (
             <p className="text-ink-2">That link isn&apos;t complete. Ask your partner to copy it again.</p>
           ) : user ? (

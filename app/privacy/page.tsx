@@ -7,17 +7,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicPage } from "@/components/PublicPage";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/ui/site";
+import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description: "What StatCast stores, where it is kept, who processes it, and how to delete it.",
+  description: `What ${APP_NAME} stores, where it is kept, who processes it, and how to delete it.`,
 };
 
 export default function Privacy() {
   return (
     <PublicPage title="Privacy policy" updated="November 15, 2026">
       <p>
-        This page says what StatCast keeps, where it is kept, which companies process it for us, and how
+        This page says what {APP_NAME} keeps, where it is kept, which companies process it for us, and how
         to delete it. We do not sell data and we do not show ads.
       </p>
 
@@ -83,11 +84,11 @@ export default function Privacy() {
           files you import, and the text you paste, to turn them into a list of players, their stats and storylines, and a
           team&apos;s games. Every request
           is routed only to providers that keep nothing and do not train on it (OpenRouter&apos;s zero data retention
-          routing, with data collection denied). Nothing from that is kept by StatCast except what you save.
+          routing, with data collection denied). Nothing from that is kept by {APP_NAME} except what you save.
         </li>
         <li>
           <strong>Deepgram</strong> turns the microphone audio into text while you call a game. The audio is streamed and not
-          recorded by StatCast, and we ask Deepgram not to use it to improve its models (their mip_opt_out setting). The
+          recorded by {APP_NAME}, and we ask Deepgram not to use it to improve its models (their mip_opt_out setting). The
           surnames on tonight&apos;s rosters are sent with it as hints, so the names are heard correctly.
         </li>
         <li>
@@ -95,18 +96,18 @@ export default function Privacy() {
           page loads Google&apos;s sign-in button, so Google can see that the page was opened even if you do not use it.
         </li>
         <li>
-          <strong>Resend</strong> sends the emails StatCast sends you (confirming your address, resetting your password).
+          <strong>Resend</strong> sends the emails {APP_NAME} sends you (confirming your address, resetting your password).
           It receives your email address and the email itself.
         </li>
         <li>
-          <strong>Railway</strong> hosts the site. Its logs from StatCast hold error codes, counts and timings, never roster
+          <strong>Railway</strong> hosts the site. Its logs from {APP_NAME} hold error codes, counts and timings, never roster
           content. Like any web host, it also logs the address (IP) each request came from and the page asked for.
         </li>
       </ul>
 
       <h2>The shared game log</h2>
       <p>
-        To find where name spotting goes wrong in real games, StatCast sends a scrubbed copy of a game&apos;s log when the
+        To find where name spotting goes wrong in real games, {APP_NAME} sends a scrubbed copy of a game&apos;s log when the
         game ends. This is on by default. You can turn it off on the game setup screen, or from the live screen&apos;s menu
         until the game ends.
       </p>
@@ -116,8 +117,8 @@ export default function Privacy() {
           transcript, so a mistake can be read against the name.
         </li>
         <li>
-          It keeps the game as it was set up: each player&apos;s number, position and season stats, the names StatCast
-          listened for and the game&apos;s settings, so the game can be replayed through new versions of StatCast to check
+          It keeps the game as it was set up: each player&apos;s number, position and season stats, the names {APP_NAME}
+          listened for and the game&apos;s settings, so the game can be replayed through new versions of {APP_NAME} to check
           they do better.
         </li>
         <li>
@@ -161,7 +162,7 @@ export default function Privacy() {
 
       <h2>Cookies and browser storage</h2>
       <p>
-        StatCast uses one sign-in cookie to keep you signed in, and a short-lived one (10 minutes) while you sign in with
+        {APP_NAME} uses one sign-in cookie to keep you signed in, and a short-lived one (10 minutes) while you sign in with
         Google; Google&apos;s sign-in button may set its own. It uses your browser&apos;s storage for the open game, the
         game logs and a few settings. There are no advertising or tracking cookies.
       </p>

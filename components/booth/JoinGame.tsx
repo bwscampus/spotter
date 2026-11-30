@@ -12,6 +12,7 @@ import { takeBoothSignUp } from "@/lib/auth/next";
 import { BOOTH_CODE_LENGTH, normalizeCode } from "@/lib/booth/code";
 import { boothHref } from "@/lib/game/drafts";
 import type { Sport } from "@/lib/rosters/types";
+import { APP_NAME } from "@/lib/brand";
 
 // =============================================================================
 // Booth partners (Nov 15): joining a partner's game, by the 4-character code
@@ -48,7 +49,7 @@ export function JoinGame({
     const result = await api<Joined>("POST", "/api/booth/join", body);
     if (!result.ok) {
       setBusy(false);
-      setError(result.error ?? (result.status === 0 ? "Could not reach StatCast. Check the connection and try again." : "That didn't work. Try again."));
+      setError(result.error ?? (result.status === 0 ? `Could not reach ${APP_NAME}. Check the connection and try again.` : "That didn't work. Try again."));
       return;
     }
     track("booth.joined", { method });
