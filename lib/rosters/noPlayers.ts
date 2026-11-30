@@ -1,4 +1,5 @@
 import { extractFailure } from "./extractErrors";
+import { APP_NAME } from "@/lib/brand";
 
 /** How much of Claude's own reason to repeat. Its warnings are short sentences; this keeps a long one from filling the screen. */
 export const MAX_NO_PLAYERS_REASON = 300;
@@ -20,5 +21,5 @@ export function noPlayersMessage(warnings: readonly string[]): string {
     .join(" ");
   if (said.length === 0) return stock;
   const reason = said.length > MAX_NO_PLAYERS_REASON ? `${said.slice(0, MAX_NO_PLAYERS_REASON - 3).trimEnd()}...` : said;
-  return `StatCast found no players in this. The reader said: ${reason}`;
+  return `${APP_NAME} found no players in this. The reader said: ${reason}`;
 }

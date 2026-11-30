@@ -18,6 +18,7 @@ import {
   type FeedbackDraft,
   type FeedbackRow,
 } from "@/lib/game/feedback";
+import { APP_NAME } from "@/lib/brand";
 
 const LABEL = "text-[11px] font-semibold uppercase tracking-widest text-neutral-500";
 const RATINGS = Array.from({ length: RATING_MAX - RATING_MIN + 1 }, (_, index) => RATING_MIN + index);
@@ -84,7 +85,7 @@ export function FeedbackCard({
             </p>
           )}
           <h1 className="text-2xl font-black">How did that go?</h1>
-          <p className="mt-1 text-sm text-neutral-500">{title} is saved. This takes ten seconds and helps make StatCast better.</p>
+          <p className="mt-1 text-sm text-neutral-500">{title} is saved. This takes ten seconds and helps make {APP_NAME} better.</p>
         </div>
 
         <fieldset className="flex flex-col gap-2">

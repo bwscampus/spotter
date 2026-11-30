@@ -4,7 +4,6 @@ import type { OpenRouterUsage } from "@/lib/ai/openrouter";
 // What a model call cost, for the usage ledger (roster, stats and storyline
 // imports). OpenRouter says what it charged on every reply, and that is the
 // number recorded; the rates below are only for a reply that leaves it out.
-// Live stats has its own, older arithmetic in lib/livestats/cost.ts.
 // =============================================================================
 
 // =============================================================================

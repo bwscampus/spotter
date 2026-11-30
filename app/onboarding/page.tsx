@@ -6,6 +6,7 @@ import { PageBody, Toolbar } from "@/components/ui/Toolbar";
 import { pageUser } from "@/lib/server/pageUser";
 import { getAbout } from "@/lib/server/repo/account";
 import { listRosters } from "@/lib/server/repo/rosters";
+import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "About you" };
 
@@ -23,7 +24,7 @@ export default async function AboutYouPage() {
 
   return (
     <main className="dash min-h-[calc(100dvh-40px)] bg-surface">
-      <Toolbar title="Welcome to StatCast" />
+      <Toolbar title={`Welcome to ${APP_NAME}`} />
       <PageBody>
         <Panel heading="About you" bodyClassName="p-4">
           <AboutYou initial={{ sports: about.sports, otherSports: about.otherSports, roles: about.roles }} mode="onboarding" teamCount={teams.length} />

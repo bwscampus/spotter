@@ -101,7 +101,6 @@ describe("the live screen's first-card hint", () => {
         ref: null,
         dimmed: false,
         placeholder: "Listening for 40 names",
-        tonight: false,
         hint: createElement("span", null, "Say a last name, like Johnson, or a number, like number 22."),
       }),
     );

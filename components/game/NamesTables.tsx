@@ -2,6 +2,7 @@ import type { LoadedGame } from "@/lib/game/buildGame";
 import { TABLE, TableBox, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/Rows";
 import { PANEL_HEADING } from "@/components/ui/Panel";
+import { APP_NAME } from "@/lib/brand";
 
 type Assembled = Pick<LoadedGame, "home" | "away" | "watchlist" | "collisions" | "teamSounds" | "similarJerseys"> &
   Partial<Pick<LoadedGame, "firstNames">>;
@@ -39,7 +40,7 @@ export function NamesTables({ game }: { game: Assembled }) {
   );
   return (
     <div className="flex flex-col gap-6">
-      <Section title="Every name StatCast listens for">
+      <Section title={`Every name ${APP_NAME} listens for`}>
         <TableBox>
           <table className={TABLE}>
             <thead>
@@ -107,7 +108,7 @@ export function NamesTables({ game }: { game: Assembled }) {
       {(game.firstNames ?? []).length > 0 && (
         <Section title="First names that are surnames">
           <p className="text-muted">
-            StatCast listens for surnames, and these first names sound like one on the other side or the same side. Saying
+            {APP_NAME} listens for surnames, and these first names sound like one on the other side or the same side. Saying
             the first name can put that other card up.
           </p>
           <TableBox>
@@ -196,7 +197,7 @@ export function NamesTables({ game }: { game: Assembled }) {
               </tbody>
             </table>
           </TableBox>
-          <p className="text-muted">StatCast shows both cards when it hears either number.</p>
+          <p className="text-muted">{APP_NAME} shows both cards when it hears either number.</p>
         </Section>
       )}
 

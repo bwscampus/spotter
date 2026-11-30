@@ -1,16 +1,13 @@
-import { isEmptyStats, type FootballStatKey, type FootballStats } from "./statKeys";
-import { withTonight, type TonightTally } from "./tonight";
+import type { FootballStatKey, FootballStats } from "./statKeys";
 
 // =============================================================================
 // A football card's stat lines, built from numbers. docs/CARD_SPEC.md and
 // docs/V3_DEFINITION.md 8.7.
 //
-// Pure: numbers in, items out. The card path may import this folder, and live
-// stats does too, which is why it lives in lib/cards/ and imports nothing from
-// either side.
+// Pure: numbers in, items out.
 //
-// A card has two stat sections, SEASON (the uploaded numbers plus tonight) and
-// TONIGHT, labelled on the card itself, so the lines carry no such word. Each
+// The card's stat section is labelled SEASON on the card itself, so the lines
+// carry no such word. Each
 // item is a value and a label, written the way an announcer says them: "420
 // yds", "5 TD", "22 rec", "88-140", "7-9 FG", "long 42".
 //
@@ -25,11 +22,9 @@ import { withTonight, type TonightTally } from "./tonight";
 // that names it ("64 car", "45 tkl", "7-9 FG"), so its yards and touchdowns
 // are not read as the first group's.
 //
-// A figure that includes a number Spotter is not sure of is an estimate, on
-// tonight's line and on the season total it went into, for the rest of the
-// game: yards worked out from yard lines or phrasing (rule R8), and every stat
-// from a play Claude was unsure of (testrun, Oct 3). The card marks it with
-// ESTIMATE_MARK, in the same black as everything else: "2 car · ~11 yds".
+// A figure marked as an estimate (lines saved while live stats ran, Oct 3 to
+// Nov 1, can carry one) is shown with ESTIMATE_MARK, in the same black as
+// everything else: "2 car · ~11 yds".
 // =============================================================================
 
 // =============================================================================
@@ -70,14 +65,6 @@ export interface StatItem {
 /** A line: every group, each in the order it is said, the biggest first. Empty means no line. */
 export type StatLine = StatItem[];
 
-/** What a football card's two sections say. */
-export interface CardLines {
-  /** The season, plus tonight during a game. Empty for a player with no uploaded season stats. */
-  season: StatLine;
-  /** Tonight alone. Empty when the player has done nothing tonight. */
-  tonight: StatLine;
-}
-
 /** Which figures are estimates. */
 type Estimated = ReadonlySet<FootballStatKey>;
 
@@ -99,24 +86,6 @@ export function lineText(line: StatLine): string {
 export function seasonLine(stats: FootballStats | null | undefined, estimated: Estimated = NONE): StatLine {
   if (!stats) return [];
   return lineFor(groupsOf(stats, estimated));
-}
-
-/** Tonight's line, "2 car · ~11 yds", or empty when tonight has nothing to show. */
-export function tonightItems(tonight: TonightTally | null | undefined): StatLine {
-  if (!tonight) return [];
-  return lineFor(groupsOf(tonight.stats, new Set(tonight.estimated)));
-}
-
-/**
- * A football card during a game. The season line is the uploaded season plus
- * tonight; a player with no uploaded season stats gets no season line at all,
- * because it would only repeat tonight's.
- */
-export function cardLines(season: FootballStats | null | undefined, tonight: TonightTally | null | undefined): CardLines {
-  const tonightLine = tonightItems(tonight);
-  if (!season || isEmptyStats(season)) return { season: [], tonight: tonightLine };
-  const combined = withTonight(season, tonight);
-  return { season: seasonLine(combined.stats, new Set(combined.estimated)), tonight: tonightLine };
 }
 
 // -----------------------------------------------------------------------------

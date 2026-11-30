@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, testrun2]
   pull_request:
 
 jobs:
@@ -56,3 +56,56 @@ jobs:
       - run: npm run test:db
         env:
           DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
+
+  # End-to-end (docs/SPEC.md section 12): Chromium with a fake microphone plays
+  # e2e/fixtures/practice-call.wav into the live screen, through the real
+  # Deepgram stream, and checks which cards go up. Optional for now: it is not
+  # a required check, a failure does not fail the run, and it runs only when
+  # the repository has a DEEPGRAM_API_KEY secret (pull requests from forks
+  # never get one).
+  e2e:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: spotter
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      HAS_DEEPGRAM_KEY: ${{ secrets.DEEPGRAM_API_KEY != '' }}
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/spotter
+      APP_DB_PASSWORD: ci-app-password
+      DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
+      DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
+    steps:
+      - name: Say why it is skipped
+        if: env.HAS_DEEPGRAM_KEY != 'true'
+        run: echo "No DEEPGRAM_API_KEY secret in this repository, so the e2e test does not run."
+      - uses: actions/checkout@v7
+        if: env.HAS_DEEPGRAM_KEY == 'true'
+      - uses: actions/setup-node@v7
+        if: env.HAS_DEEPGRAM_KEY == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        if: env.HAS_DEEPGRAM_KEY == 'true'
+      - run: npm run migrate
+        if: env.HAS_DEEPGRAM_KEY == 'true'
+      - run: npx playwright install --with-deps chromium
+        if: env.HAS_DEEPGRAM_KEY == 'true'
+      - run: npm run test:e2e
+        if: env.HAS_DEEPGRAM_KEY == 'true'
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_DEEPGRAM_KEY == 'true' && failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

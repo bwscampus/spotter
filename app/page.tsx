@@ -5,6 +5,7 @@ import { PublicFooter } from "@/components/PublicFooter";
 import { getViewerId } from "@/lib/auth/viewer";
 import { HOME_PATH } from "@/lib/ui/nav";
 import { SITE_NAME, TAGLINE } from "@/lib/ui/site";
+import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: { absolute: `${SITE_NAME}: Announcing Sports, Easily` },
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     title: "Save both teams' rosters",
-    body: "From any PDF, photo, spreadsheet or pasted list. StatCast reads the names and numbers, and you check them.",
+    body: `From any PDF, photo, spreadsheet or pasted list. ${APP_NAME} reads the names and numbers, and you check them.`,
   },
   {
     title: "Open it in the booth",
@@ -69,8 +70,8 @@ export default async function Landing() {
         </section>
 
         <p className="max-w-[720px] text-[18px] leading-relaxed text-ink-2">
-          For announcers at high school games, on the PA or on a stream, in any sport with a roster: football, volleyball, ice hockey,
-          basketball, soccer, baseball and more.
+          For announcers at high school games, on the PA or on a stream: football, basketball, ice hockey, volleyball and
+          baseball.
         </p>
       </main>
       <PublicFooter />

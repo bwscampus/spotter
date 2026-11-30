@@ -4,9 +4,9 @@ import { ESTIMATE_MARK, type StatItem, type StatLine } from "./lines";
 // =============================================================================
 // Where every stat goes in a card's stats column, so that none is ever cut off
 // (Jed, Oct 8: "No stats should get cut off! ... make multiple rows of season
-// stats (and tonight if needed) ... Rows should be organized!").
+// stats ... Rows should be organized!").
 //
-// A section (SEASON, or TONIGHT on a stats game) is a fixed box. Its items are
+// The SEASON section is a fixed box. Its items are
 // laid out in columns of rows: each group (passing, rushing, defense, ...)
 // starts its own column, in the order the line gives them (the biggest group
 // first), and runs down it in the order its items are said; a group longer
@@ -32,13 +32,10 @@ import { ESTIMATE_MARK, type StatItem, type StatLine } from "./lines";
 export const STATS_PAD_X_EM = 0.5;
 export const STATS_PAD_Y_EM = 0.12;
 
-/** "SEASON", "TONIGHT": drawn bigger on a half-size card, so never under 0.4em of the stage. */
+/** "SEASON": drawn bigger on a half-size card, so never under 0.4em of the stage. */
 export const SECTION_LABEL_EM = { hero: 0.5, small: 0.82 } as const;
 export const SECTION_LABEL_LINE_HEIGHT = 1.2;
 export const SECTION_LABEL_GAP_EM = 0.1;
-
-/** On a stats game, how much of the card's height TONIGHT takes; SEASON has the rest. */
-export const TONIGHT_SHARE = 0.42;
 
 /** The biggest a stat is drawn, as before Oct 8; a card with more to say draws them smaller. */
 export const MAX_STAT_SIZE_EM = { hero: 0.85, small: 0.9 } as const;
@@ -85,22 +82,17 @@ const UNKNOWN_CHAR_EM = 0.97;
 // =============================================================================
 
 export type CardSize = "hero" | "small";
-export type StatSection = "season" | "tonight";
-
-/** A section's height on the card, label and padding included. Zero for TONIGHT on a game without live stats. */
-export function sectionHeightEm(section: StatSection, withTonight: boolean): number {
-  if (!withTonight) return section === "season" ? HERO_HEIGHT_EM : 0;
-  const share = section === "tonight" ? TONIGHT_SHARE : 1 - TONIGHT_SHARE;
-  // To a thousandth, so the markup says 3.712em, not 3.7119999999999997em.
-  return Math.round(HERO_HEIGHT_EM * share * 1000) / 1000;
+/** The SEASON section's height on the card, label and padding included: the whole card. */
+export function sectionHeightEm(): number {
+  return HERO_HEIGHT_EM;
 }
 
-/** The box a section's rows have: the section less its padding and its label. */
-export function statBox(size: CardSize, section: StatSection, withTonight: boolean): { width: number; height: number } {
+/** The box the SEASON section's rows have: the section less its padding and its label. */
+export function statBox(size: CardSize): { width: number; height: number } {
   const label = SECTION_LABEL_EM[size] * SECTION_LABEL_LINE_HEIGHT + SECTION_LABEL_GAP_EM;
   return {
     width: STATS_WIDTH_EM - 2 * STATS_PAD_X_EM,
-    height: Math.max(0, sectionHeightEm(section, withTonight) - 2 * STATS_PAD_Y_EM - label),
+    height: Math.max(0, sectionHeightEm() - 2 * STATS_PAD_Y_EM - label),
   };
 }
 

@@ -27,11 +27,8 @@ const CARD_MODULES = [
   "components/live/LiveScreen.tsx",
   "lib/rosters/buildWatchlist.ts",
   "lib/watchlist.ts",
-  "lib/game/statsBridge.ts",
-  "lib/game/statLines.ts",
   "lib/cards/cardPlayer.ts",
   "lib/cards/lines.ts",
-  "lib/cards/tonight.ts",
   "lib/cards/playerKey.ts",
   "lib/cards/statLayout.ts",
 ];
@@ -108,7 +105,7 @@ describe("the key stays on the server (non-negotiable 3)", () => {
   const clientRoots = [...files("app"), ...files("components")].filter((path) => /^\s*["']use client["']/m.test(source(path)));
 
   it("finds the client modules", () => {
-    expect(clientRoots).toContain("components/livestats/useLiveStats.ts");
+    expect(clientRoots).toContain("components/live/LiveScreen.tsx");
     expect(clientRoots.length).toBeGreaterThan(5);
   });
 
@@ -127,8 +124,6 @@ describe("the key stays on the server (non-negotiable 3)", () => {
 
   it("the server-side wire is not in the bundle", () => {
     const bundle = reachable(clientRoots, true);
-    expect(bundle.has("lib/livestats/openrouter.ts")).toBe(false);
     expect(bundle.has("lib/ai/openrouter.ts")).toBe(false);
-    expect(bundle.has("lib/livestats/zdr.ts")).toBe(false);
   });
 });

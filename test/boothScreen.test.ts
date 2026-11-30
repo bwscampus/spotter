@@ -83,7 +83,7 @@ describe("a solo game (rule 3)", () => {
   const records = logRecords(JSON.parse(readFileSync(new URL("./fixtures/g5-synthetic-log.json", import.meta.url), "utf8")));
 
   it("puts up every card the engine puts up, in the same order, at the same moments, takedowns included", async () => {
-    const before = (await replayCards(records, { stats: false })).frames;
+    const before = replayCards(records).frames;
     const after = replayWithBooth(records);
     expect(before.length).toBeGreaterThan(5);
     expect(before.some((frame) => frame.cause === "takedown")).toBe(true);
@@ -92,7 +92,7 @@ describe("a solo game (rule 3)", () => {
   });
 
   it("is the same with a partner connected who sends nothing he knows, only ids this laptop has never seen", async () => {
-    const before = (await replayCards(records, { stats: false })).frames;
+    const before = replayCards(records).frames;
     const after = replayWithBooth(records, (screen, at) => {
       const step = screen.fromPartner(1, { kind: "up", ids: ["00000000-0000-4000-8000-000000000000"], views: ["facts"] }, at);
       expect(step.changed).toBe(false);

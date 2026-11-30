@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { chat, chatBody, createOpenRouterClient, IMPORT_MODEL, LIVE_STATS_MODEL, OPENROUTER_URL, pdfPart, textPart } from "@/lib/ai/openrouter";
+import { chat, chatBody, createOpenRouterClient, IMPORT_MODEL, OPENROUTER_URL, pdfPart, textPart } from "@/lib/ai/openrouter";
 import { UsageMeter } from "@/lib/usage/prices";
 import { chatReply, fakeFetch } from "./fakeOpenRouter";
 
@@ -27,11 +27,10 @@ const REQUEST = {
 };
 
 describe("what is sent", () => {
-  it("names the model the caller asks for: Claude Sonnet 5 for imports, Gemini 3.8 Flash for live stats", () => {
+  it("names the model the caller asks for: Claude Sonnet 5 for imports", () => {
     expect(IMPORT_MODEL).toBe("anthropic/claude-sonnet-5");
-    expect(LIVE_STATS_MODEL).toBe("google/gemini-3.8-flash");
     expect(chatBody(REQUEST).model).toBe(IMPORT_MODEL);
-    expect(chatBody({ ...REQUEST, model: LIVE_STATS_MODEL }).model).toBe(LIVE_STATS_MODEL);
+    expect(chatBody({ ...REQUEST, model: "anthropic/claude-haiku-5.5" }).model).toBe("anthropic/claude-haiku-5.5");
   });
 
   it("is in the schema's shape, to providers that keep nothing", () => {

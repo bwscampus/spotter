@@ -2,6 +2,7 @@
 
 import { ErrorScreen } from "@/components/ErrorScreen";
 import "./globals.css";
+import { APP_NAME } from "@/lib/brand";
 
 /**
  * The root layout itself threw. This replaces the whole document, so it brings
@@ -11,7 +12,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
   return (
     <html lang="en">
       <body className="bg-white text-black">
-        <title>Something went wrong | StatCast</title>
+        <title>{`Something went wrong | ${APP_NAME}`}</title>
         <ErrorScreen error={error} retry={retry} />
       </body>
     </html>

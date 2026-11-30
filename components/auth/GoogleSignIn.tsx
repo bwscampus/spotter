@@ -7,6 +7,7 @@ import { track } from "@/lib/analytics/track";
 import { api } from "@/lib/apiClient";
 import { markBoothSignUp } from "@/lib/auth/next";
 import { HOME_PATH } from "@/lib/ui/nav";
+import { APP_NAME } from "@/lib/brand";
 
 // =============================================================================
 // TUNING: how Google's button looks.
@@ -78,7 +79,7 @@ export function GoogleSignIn({
     const issued = await api<{ nonce: string }>("GET", "/api/auth/nonce");
     if (!mounted.current) return;
     if (!issued.ok) {
-      onError("Could not reach StatCast to sign in. Check the connection and reload.");
+      onError(`Could not reach ${APP_NAME} to sign in. Check the connection and reload.`);
       return;
     }
 

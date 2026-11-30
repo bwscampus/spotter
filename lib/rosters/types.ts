@@ -17,6 +17,20 @@ export const SPORTS = [
 ] as const;
 export type Sport = (typeof SPORTS)[number];
 
+/**
+ * The sports a screen may offer (Jed, Nov 29; docs/SPEC.md section 1), in
+ * this order. Every other sport (soccer, softball, water polo, lacrosse,
+ * other) is hidden until it is reworked: its code stays, an old team or
+ * account that has one keeps it and still loads and saves, but no picker
+ * offers it.
+ */
+export const OFFERED_SPORTS = ["football", "basketball", "ice_hockey", "volleyball", "baseball"] as const satisfies readonly Sport[];
+export type OfferedSport = (typeof OFFERED_SPORTS)[number];
+
+export function isOffered(sport: string): sport is OfferedSport {
+  return (OFFERED_SPORTS as readonly string[]).includes(sport);
+}
+
 export const GENDERS = ["boys", "girls", "coed"] as const;
 export type Gender = (typeof GENDERS)[number];
 

@@ -4,7 +4,7 @@ import { PANEL_LINE_PX, PANEL_WIDTH_PX } from "@/lib/panel/layout";
 /**
  * The live screen between its top and bottom bars (Oct 28): the team panel in
  * a fixed 360px column on the left, and the stage in the rest. The panel is
- * handed in already built (components/livestats/LiveGame.tsx), so the card
+ * handed in already built (components/game/LiveNamesGame.tsx), so the card
  * path never imports it.
  *
  * The cards do not change at all: the stage is the same element with the

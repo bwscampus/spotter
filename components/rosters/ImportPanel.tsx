@@ -11,6 +11,7 @@ import { detectFormat, ImportProblem, isPlainText, pastedTextProblem, prepareIma
 import { hasHeldFiles, takeHeldFiles } from "@/lib/rosters/heldFiles";
 import { isWebPage, webPageText } from "@/lib/rosters/webPage";
 import type { ImportFormat } from "@/lib/rosters/types";
+import { APP_NAME } from "@/lib/brand";
 
 const ACCEPT =
   ".pdf,.png,.jpg,.jpeg,.webp,.heic,.heif,.csv,.tsv,.xlsx,.txt,.md,.html,.htm,.mhtml,.mht,application/pdf,image/*,text/csv,text/plain,text/html";
@@ -156,7 +157,7 @@ export function ImportPanel<T>({
       response = await fetch(endpoint, { method: "POST", body: form });
     } catch {
       setBusy(null);
-      setError({ message: "Could not reach StatCast. Check the connection and try again.", code: "network" });
+      setError({ message: `Could not reach ${APP_NAME}. Check the connection and try again.`, code: "network" });
       finished({ ok: false, fail_code: "network" });
       return;
     }
@@ -196,10 +197,10 @@ export function ImportPanel<T>({
       await run("text", file.name, async () => {
         const read = await file.text();
         const text = isWebPage(file) ? webPageText(read) : read;
-        if (text.trim().length === 0) throw new ImportProblem(isWebPage(file) ? "That page has no words StatCast can read." : "That file is empty.");
+        if (text.trim().length === 0) throw new ImportProblem(isWebPage(file) ? `That page has no words ${APP_NAME} can read.` : "That file is empty.");
         if (text.length > MAX_TEXT_CHARS) {
           throw new ImportProblem(
-            `That file is ${text.length.toLocaleString("en-US")} characters, and StatCast reads up to ${MAX_TEXT_CHARS.toLocaleString("en-US")}. Paste just the part you need.`,
+            `That file is ${text.length.toLocaleString("en-US")} characters, and ${APP_NAME} reads up to ${MAX_TEXT_CHARS.toLocaleString("en-US")}. Paste just the part you need.`,
           );
         }
         const form = new FormData();
@@ -275,7 +276,7 @@ export function ImportPanel<T>({
     <>
       {heldWaiting && !terms.accepted && (
         <p role="status" className="font-semibold text-amber-text">
-          Your file is ready. Tick the box above and StatCast reads it.
+          Your file is ready. Tick the box above and {APP_NAME} reads it.
         </p>
       )}
       {busy && <p className="px-3 py-1 font-semibold text-ink">{busy}</p>}

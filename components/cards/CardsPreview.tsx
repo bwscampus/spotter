@@ -137,7 +137,7 @@ function PreviewSlot({
     // The live screen's base size, from this patch's width alone, with the same room to sit against a side.
     const across = STAGE_WIDTH_EM + STAGE_ANCHOR_ROOM_EM;
     stage.style.fontSize = `${Math.max(8, Math.min(MAX_PREVIEW_FONT_PX, Math.floor(stage.clientWidth / across)))}px`;
-    writeCard(cardFields(root), player, look, undefined, fit, view);
+    writeCard(cardFields(root), player, look, fit, view);
   }, [player, small, look, fit, view]);
 
   return (
@@ -147,8 +147,7 @@ function PreviewSlot({
       style={{ padding: "0.5em", fontVariantNumeric: "tabular-nums lining-nums", lineHeight: 1 }}
     >
       <div style={{ fontSize: small ? `${SMALL_SCALE}em` : "1em" }}>
-        {/* No TONIGHT section: main has no live stats (Nov 1), so no game's card has one. testrun2 draws it. */}
-        <PlayerCard key={small ? "small" : "hero"} small={small} tonight={false} />
+        <PlayerCard key={small ? "small" : "hero"} small={small} />
       </div>
     </div>
   );

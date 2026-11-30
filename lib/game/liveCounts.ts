@@ -11,7 +11,6 @@
 // menu, still has them.
 // =============================================================================
 
-import type { StatsCounts } from "@/lib/game/statsBridge";
 import { REMOVAL_KEYS, type RemovalKey } from "@/lib/keys";
 import type { LogRow } from "@/lib/matching/matchLog";
 
@@ -37,8 +36,6 @@ export interface LiveCounts {
   refreshes: number;
   /** Result arrival to card painted, per card that was painted. */
   latenciesMs: number[];
-  /** What live stats did, mirrored from the stats loop. Absent on a game without stats. */
-  stats?: StatsCounts;
   /**
    * Booth partners (Nov 15): cards a partner's mic put up on this screen, and
    * card events that were one card because both mics heard the player.
@@ -115,8 +112,9 @@ export function endedRow(counts: LiveCounts, endedAt: Date) {
     reconnects: counts.reconnects,
     cards_shown: counts.cardsShown,
     cards_removed: cardsRemoved(counts),
-    stat_plays_added: counts.stats?.playsApplied ?? 0,
-    stat_plays_undone: counts.stats?.playsUndone ?? 0,
+    // Columns from when live stats ran (Oct 2026), kept so v1 can still read the rows. Always 0 now.
+    stat_plays_added: 0,
+    stat_plays_undone: 0,
     remote_cards_shown: counts.booth?.remoteShown ?? 0,
     deduped_cards: counts.booth?.deduped ?? 0,
   };
@@ -135,20 +133,6 @@ export function endedEventProps(counts: LiveCounts, startedAt: Date, endedAt: Da
     cards_removed_2: counts.removedByKey["2"],
     cards_removed_3: counts.removedByKey["3"],
     refreshes: counts.refreshes,
-    plays_applied: counts.stats?.playsApplied ?? 0,
-    plays_undone: counts.stats?.playsUndone ?? 0,
-    stats_off_mid_game: counts.stats?.offMidGame ?? false,
-    // Under these names because admin.metrics_stats reads them (docs/METRICS.md).
-    tokens_in: counts.stats?.tokensIn ?? 0,
-    tokens_out: counts.stats?.tokensOut ?? 0,
-    tokens_cached: counts.stats?.tokensCached ?? 0,
-    second_looks: counts.stats?.secondLooks ?? 0,
-    drive_rereads: counts.stats?.driveRereads ?? 0,
-    halftime_changes: counts.stats?.halftimeChanges ?? -2,
-    booth_lines: counts.stats?.boothLines ?? 0,
-    booth_rereads: counts.stats?.boothRereads ?? 0,
-    gap_rereads: counts.stats?.gapRereads ?? 0,
-    gap_fills: counts.stats?.gapFills ?? 0,
     remote_cards_shown: counts.booth?.remoteShown ?? 0,
     deduped_cards: counts.booth?.deduped ?? 0,
     card_latency_p50_ms: percentile(counts.latenciesMs, 0.5),
@@ -189,19 +173,6 @@ export function clearLiveCounts(gameId: string) {
 
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
 
-function isStatsCounts(value: unknown): value is StatsCounts {
-  if (typeof value !== "object" || value === null) return false;
-  const stats = value as Partial<StatsCounts>;
-  return (
-    isCount(stats.playsApplied) &&
-    isCount(stats.playsUndone) &&
-    typeof stats.offMidGame === "boolean" &&
-    isCount(stats.tokensIn) &&
-    isCount(stats.tokensOut) &&
-    isCount(stats.tokensCached)
-  );
-}
-
 /** Checked rather than trusted, because it survives deploys. */
 export function parseCounts(raw: string | null): LiveCounts | null {
   if (!raw) return null;
@@ -220,10 +191,12 @@ export function parseCounts(raw: string | null): LiveCounts | null {
     ) {
       return null;
     }
-    // Stats and booth counts are later additions: a bad or missing block is dropped, not the game's counts.
-    const { stats, booth, ...names } = value as LiveCounts;
+    // Booth counts are a later addition: a bad or missing block is dropped, not the game's counts.
+    // A `stats` block saved while live stats ran is dropped too.
+    const { booth, ...rest } = value as LiveCounts & { stats?: unknown };
+    delete rest.stats;
     const boothOk = typeof booth === "object" && booth !== null && isCount(booth.remoteShown) && isCount(booth.deduped);
-    return { ...names, ...(isStatsCounts(stats) ? { stats } : {}), ...(boothOk ? { booth } : {}) };
+    return { ...rest, ...(boothOk ? { booth } : {}) };
   } catch {
     return null;
   }

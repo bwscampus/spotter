@@ -40,10 +40,8 @@ export function isTextEntry(target: EventTarget | null): boolean {
 // have no key at all, on purpose: a live mic is never turned off by a key that
 // was meant for something else.
 //
-// Live stats (8.6, as Jed set it on Oct 2) add three, and only on a game with
-// stats on: Enter OKs the play at the front of the line, Backspace discards
-// it, and U takes back the last OK. On a names-only game they are not
-// Spotter's, so Enter still presses a focused button.
+// Enter and Backspace are never Spotter's, so Enter still presses a focused
+// button.
 //
 // P shows or hides the team panel (Oct 28, docs/PANEL_SPEC.md) on every game,
 // under the same rules: one press however long it is held, nothing while
@@ -67,12 +65,6 @@ export function isTextEntry(target: EventTarget | null): boolean {
  */
 export const TAKEDOWN_DEBOUNCE_MS = 300;
 
-/**
- * The same, for Enter, Backspace and U. A double tap is one decision: a play
- * is never OK'd, discarded or taken back twice because a key bounced.
- */
-export const STATS_KEY_DEBOUNCE_MS = 300;
-
 /** The same, for P: a bounced key never shows the panel and hides it again. */
 export const PANEL_KEY_DEBOUNCE_MS = 300;
 
@@ -88,10 +80,6 @@ export type RemovalKey = (typeof REMOVAL_KEYS)[number];
 /** Which slot each key takes down, counting from the top: 0 is the newest. */
 const SLOT_FOR_KEY: Record<RemovalKey, number> = { x: 0, "1": 0, "2": 1, "3": 2 };
 
-/** The keys that answer a play: OK, discard, take back, and H for the halftime check (Oct 11). Lowercase, as the reducer compares them. */
-export const STATS_KEYS = { enter: "okPlay", backspace: "discardPlay", u: "undoStat", h: "halftimeCheck" } as const;
-type StatsKey = keyof typeof STATS_KEYS;
-
 /** The key that shows or hides the team panel. Lowercase, as the reducer compares it. */
 export const PANEL_KEY = "p";
 
@@ -101,8 +89,6 @@ export const VIEW_KEY = "s";
 export interface LiveKeyState {
   /** When a card last came off, so a key sent twice does not take two. */
   lastTakedownAt: number;
-  /** When a play was last answered, for the same reason. */
-  lastStatsKeyAt: number;
   /** When the panel was last shown or hidden. */
   lastPanelKeyAt: number;
   /** When the newest card was last turned between facts and scoring. */
@@ -111,7 +97,6 @@ export interface LiveKeyState {
 
 export const INITIAL_KEY_STATE: LiveKeyState = {
   lastTakedownAt: Number.NEGATIVE_INFINITY,
-  lastStatsKeyAt: Number.NEGATIVE_INFINITY,
   lastPanelKeyAt: Number.NEGATIVE_INFINITY,
   lastViewKeyAt: Number.NEGATIVE_INFINITY,
 };
@@ -127,18 +112,12 @@ export interface LiveKeyPress {
   textEntry: boolean;
   /** Date.now() at the press. */
   now: number;
-  /** This game has live stats on, so Enter, Backspace and U are Spotter's. */
-  statsKeys?: boolean;
   /** This game's sport has scoring words, so S is Spotter's. */
   viewKey?: boolean;
 }
 
 export type LiveKeyAction =
   | { type: "removeCard"; key: RemovalKey; slot: number }
-  | { type: "okPlay" }
-  | { type: "discardPlay" }
-  | { type: "undoStat" }
-  | { type: "halftimeCheck" }
   | { type: "togglePanel" }
   | { type: "flipView" }
   | { type: "none" };
@@ -151,10 +130,6 @@ export interface LiveKeyResult {
 }
 
 const NOTHING: LiveKeyAction = { type: "none" };
-
-function isStatsKey(key: string): key is StatsKey {
-  return Object.hasOwn(STATS_KEYS, key);
-}
 
 function isRemovalKey(key: string): key is RemovalKey {
   return (REMOVAL_KEYS as readonly string[]).includes(key);
@@ -170,11 +145,6 @@ export function reduceLiveKey(state: LiveKeyState, press: LiveKeyPress): LiveKey
 
   // Caps lock or Shift sends "X", which means the same thing.
   const key = press.key.toLowerCase();
-
-  if (press.statsKeys && isStatsKey(key)) {
-    if (press.now - state.lastStatsKeyAt < STATS_KEY_DEBOUNCE_MS) return { state, action: NOTHING, handled: true };
-    return { state: { ...state, lastStatsKeyAt: press.now }, action: { type: STATS_KEYS[key] }, handled: true };
-  }
 
   if (key === PANEL_KEY) {
     if (press.now - state.lastPanelKeyAt < PANEL_KEY_DEBOUNCE_MS) return { state, action: NOTHING, handled: true };

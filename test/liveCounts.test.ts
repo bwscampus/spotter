@@ -110,7 +110,7 @@ const played: LiveCounts = {
 };
 
 describe("what End game writes to called_games", () => {
-  it("is ended_at and the section 9.1 counts, with stat plays zero until live stats exist", () => {
+  it("is ended_at and the section 9.1 counts, with stat plays always zero (their columns stay for v1)", () => {
     expect(endedRow(played, new Date("2026-09-25T21:05:00.000Z"))).toEqual({
       ended_at: "2026-09-25T21:05:00.000Z",
       mic_seconds: 6300,
@@ -139,19 +139,6 @@ describe("game.ended", () => {
       cards_removed_2: 6,
       cards_removed_3: 2,
       refreshes: 1,
-      plays_applied: 0,
-      plays_undone: 0,
-      stats_off_mid_game: false,
-      tokens_in: 0,
-      tokens_out: 0,
-      tokens_cached: 0,
-      second_looks: 0,
-      drive_rereads: 0,
-      halftime_changes: -2,
-      booth_lines: 0,
-      booth_rereads: 0,
-      gap_rereads: 0,
-      gap_fills: 0,
       remote_cards_shown: 0,
       deduped_cards: 0,
       card_latency_p50_ms: 1200,

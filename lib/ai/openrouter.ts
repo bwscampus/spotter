@@ -35,15 +35,6 @@ export const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
  */
 export const IMPORT_MODEL = "anthropic/claude-sonnet-5";
 
-/**
- * Gemini 3.8 Flash, live stats' default reader from Oct 5 (when Sonnet cost
- * about $1 a game) to Oct 28, except Oct 10, when Claude Haiku 5.5 read the
- * plays. Since Oct 28 the default is GPT-6 Luna at low
- * (DEFAULT_LIVE_STATS_SETTING in lib/livestats/settings.ts), and Gemini is
- * still an allowed setting.
- */
-export const LIVE_STATS_MODEL = "google/gemini-3.8-flash";
-
 // =============================================================================
 
 /**

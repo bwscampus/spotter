@@ -6,7 +6,7 @@
 // strip one, for a game built from a roster saved before that.
 //
 // Pure and import-free on purpose: lib/rosters/spokenForms.ts (which reaches
-// lib/matching) and lib/livestats/ (which may not) both use it.
+// lib/matching) and the game builder both use it.
 // =============================================================================
 
 export const SUFFIXES: ReadonlySet<string> = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);

@@ -1,3 +1,5 @@
+import { APP_NAME } from "@/lib/brand";
+
 // =============================================================================
 // What public.usage_begin answers, and the response a paid route sends when it
 // says no (supabase/migrations/20261007043948_v3_usage_limits.sql). Pure: no
@@ -20,7 +22,7 @@ export type UsageCode = LimitCode | "usage_unavailable";
 export const USAGE_MESSAGES: Record<UsageCode, string> = {
   rate_limited: "Slow down a moment and try again.",
   daily_cap: "You've hit today's limit. It resets at midnight UTC.",
-  global_cap: "StatCast has hit its daily limit for everyone. Try again tomorrow.",
+  global_cap: `${APP_NAME} has hit its daily limit for everyone. Try again tomorrow.`,
   usage_unavailable: "Could not check your usage just now. Try again in a moment.",
 };
 
@@ -87,7 +89,7 @@ export function usageUnavailableResponse(): Response {
 }
 
 /** The function's own account refusals. */
-export const SWITCHED_OFF_NOTE = "This account can't use StatCast right now. Contact us.";
+export const SWITCHED_OFF_NOTE = `This account can't use ${APP_NAME} right now. Contact us.`;
 
 export function accountRefusalResponse(code: "signed_out" | "not_approved"): Response {
   return code === "signed_out"

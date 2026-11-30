@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EVENT_NAMES } from "@/lib/analytics/events";
 import { cardRemovedProps } from "@/lib/game/liveEvents";
@@ -10,10 +10,24 @@ import { savedRosterProps } from "@/lib/rosters/editor";
 // where nobody using the app can reach, they count production only, and they
 // read events and properties that Spotter really sends.
 
-const SQL = readFileSync(new URL("../db/migrations/0005_metrics_views.sql", import.meta.url), "utf8");
-const CODE = SQL.split("\n").filter((line) => !line.trim().startsWith("--")).join("\n");
+const MIGRATIONS = new URL("../db/migrations/", import.meta.url);
+const SQL = readFileSync(new URL("0005_metrics_views.sql", MIGRATIONS), "utf8");
+const ALL_CODE = SQL.split("\n").filter((line) => !line.trim().startsWith("--")).join("\n");
 
-const VIEWS = ["metrics_activation", "metrics_prep", "metrics_names", "metrics_stats", "metrics_retention", "metrics_feedback"];
+/** Views a later migration dropped: admin.metrics_stats went with live stats (0033). */
+const DROPPED = readdirSync(MIGRATIONS)
+  .filter((file) => file.endsWith(".sql") && file > "0005")
+  .flatMap((file) => [...readFileSync(new URL(file, MIGRATIONS), "utf8").matchAll(/drop view if exists admin\.([a-z_]+);/g)].map((match) => match[1]));
+
+/** 0005 as the database runs it today: without the views dropped since. */
+const CODE = DROPPED.reduce((code, view) => {
+  const start = code.indexOf(`create view admin.${view} as`);
+  if (start === -1) return code;
+  const next = code.indexOf("create view admin.", start + 1);
+  return code.slice(0, start) + (next === -1 ? "" : code.slice(next));
+}, ALL_CODE);
+
+const VIEWS = ["metrics_activation", "metrics_prep", "metrics_names", "metrics_retention", "metrics_feedback"];
 
 /** The text of one view, from its create statement to the next. */
 function viewText(name: string): string {
@@ -24,7 +38,8 @@ function viewText(name: string): string {
 }
 
 describe("where the views live", () => {
-  it("are the six in the spec, all in admin, and nothing is created in public", () => {
+  it("are the spec's six less metrics_stats (dropped with live stats), all in admin, and nothing is created in public", () => {
+    expect(DROPPED).toEqual(["metrics_stats"]);
     expect([...CODE.matchAll(/create view ([a-z_.]+) as/g)].map((match) => match[1])).toEqual(VIEWS.map((view) => `admin.${view}`));
     expect(CODE).not.toMatch(/create (or replace )?(view|table|function) public\./);
   });
@@ -106,9 +121,5 @@ describe("the properties they read are the ones Spotter sends", () => {
     const read = readKeys(viewText("metrics_prep").replace(/props->>'(kind|format|ok|ms)'/g, ""));
     for (const key of read) expect(sent, key).toContain(key);
     expect(read.size).toBeGreaterThan(4);
-  });
-
-  it("game.started: stats", () => {
-    expect(viewText("metrics_stats")).toContain("props->>'stats'");
   });
 });

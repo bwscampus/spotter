@@ -1,19 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { KeyedPlayer } from "@/lib/cards/playerKey";
-import type { TonightTally } from "@/lib/cards/tonight";
-import { reachedOf, type SessionPlay, type StatsSession } from "@/lib/livestats/session";
 import { fitCategory, fitText, numberPx, type PanelMeasure } from "@/lib/panel/fit";
 import { panelFits } from "@/lib/panel/fits";
 import { LEADER_NAME_WIDTH_PX, OPPONENT_WIDTH_PX, rowsThatFit } from "@/lib/panel/layout";
-import { hasLeaders, NO_LEADER, seasonLeaders, tonightLeaders, type TonightBoard } from "@/lib/panel/leaders";
-import { createThrottle } from "@/lib/panel/throttle";
+import { hasLeaders, NO_LEADER, seasonLeaders } from "@/lib/panel/leaders";
 import { NO_SCHEDULE_TEXT, scheduleView, streakLine } from "@/lib/panel/view";
 import type { ScheduleGame } from "@/lib/schedule/types";
 
 // =============================================================================
 // The team panel's pure parts (docs/PANEL_SPEC.md): how many games fit a half,
-// how a name steps down and wraps without being cut, who leads each box, when
-// a player reached their total, the half's words, and the 500ms throttle.
+// how a name steps down and wraps without being cut, who leads each box, and
+// the half's words.
 // Every player and school here is made up.
 // =============================================================================
 
@@ -129,75 +126,7 @@ const ROSTER: KeyedPlayer[] = [
   player("A9-LINDQVIST", "away", "Lindqvist", { pass_yds: 900, pass_cmp: 70, pass_att: 120 }),
 ];
 
-function tally(stats: TonightTally["stats"], estimated: TonightTally["estimated"] = []): TonightTally {
-  return { stats, estimated };
-}
-
-describe("tonight's leaders", () => {
-  it("is the player on the team with the most of the big number, with the supporting line", () => {
-    const board: TonightBoard = {
-      tallies: new Map([
-        ["H7-BRANDT", tally({ pass_yds: 140, pass_cmp: 9, pass_att: 14, rush_yds: 12, rush_att: 3 })],
-        ["H22-OKAFOR", tally({ rush_yds: 88, rush_att: 14, rush_td: 1, rec: 3, rec_yds: 31, tkl: 1 })],
-        ["H44-PRUETT", tally({ tkl: 6 })],
-        ["A9-LINDQVIST", tally({ pass_yds: 200, pass_cmp: 12, pass_att: 20 })],
-      ]),
-      reached: new Map(),
-    };
-    const boxes = tonightLeaders(board, ROSTER, "home");
-    expect(boxes.map((box) => [box.category, box.number, box.unit, box.support, box.name])).toEqual([
-      ["PASS", "140", "YDS", "9-14", "Brandt"],
-      ["RUSH", "88", "YDS", "14 car, 1 TD", "Okafor"],
-      ["REC", "31", "YDS", "3 rec", "Okafor"],
-      ["TKL", "6", "TKL", "", "Pruett"],
-    ]);
-    // The other side is its own.
-    expect(tonightLeaders(board, ROSTER, "away")[0]).toMatchObject({ number: "200", name: "Lindqvist" });
-  });
-
-  it("leaves the TD out when there is none", () => {
-    const board: TonightBoard = { tallies: new Map([["H22-OKAFOR", tally({ rush_yds: 40, rush_att: 6 })]]), reached: new Map() };
-    expect(tonightLeaders(board, ROSTER, "home")[1].support).toBe("6 car");
-  });
-
-  it("gives a tie to whoever reached it first", () => {
-    const board: TonightBoard = {
-      tallies: new Map([
-        ["H22-OKAFOR", tally({ tkl: 4 })],
-        ["H44-PRUETT", tally({ tkl: 4 })],
-      ]),
-      reached: new Map([
-        ["H22-OKAFOR", { tkl: 120 }],
-        ["H44-PRUETT", { tkl: 80 }],
-      ]),
-    };
-    expect(tonightLeaders(board, ROSTER, "home")[3].name).toBe("Pruett");
-    const later: TonightBoard = { ...board, reached: new Map([["H22-OKAFOR", { tkl: 60 }], ["H44-PRUETT", { tkl: 80 }]]) };
-    expect(tonightLeaders(later, ROSTER, "home")[3].name).toBe("Okafor");
-  });
-
-  it("marks a number with any estimated part with the cards' ~", () => {
-    const board: TonightBoard = {
-      tallies: new Map([["H7-BRANDT", tally({ pass_yds: 140, pass_cmp: 9, pass_att: 14 }, ["pass_yds", "pass_att"])]]),
-      reached: new Map(),
-    };
-    expect(tonightLeaders(board, ROSTER, "home")[0]).toMatchObject({ number: "~140", support: "~9-14" });
-  });
-
-  it("shows – and no name before anyone has a stat in a category", () => {
-    const empty: TonightBoard = { tallies: new Map(), reached: new Map() };
-    for (const box of tonightLeaders(empty, ROSTER, "home")) {
-      expect(box).toMatchObject({ number: NO_LEADER, support: "", name: null });
-    }
-  });
-
-  it("counts a player with a stat in the category even at zero yards", () => {
-    const board: TonightBoard = { tallies: new Map([["H22-OKAFOR", tally({ rush_att: 2, rush_yds: -3 })]]), reached: new Map() };
-    expect(tonightLeaders(board, ROSTER, "home")[1]).toMatchObject({ number: "-3", support: "2 car", name: "Okafor" });
-  });
-});
-
-describe("the season's leaders, for a game without live stats", () => {
+describe("the season's leaders", () => {
   it("come from the uploaded season stats, thousands with a comma", () => {
     const boxes = seasonLeaders(ROSTER, "home");
     expect(boxes.map((box) => [box.number, box.support, box.name])).toEqual([
@@ -206,6 +135,28 @@ describe("the season's leaders, for a game without live stats", () => {
       ["610", "40 rec", "Vanderkellen-Ruiz"],
       ["61", "", "Pruett"],
     ]);
+  });
+
+  it("leaves the TD out when there is none", () => {
+    const roster = [player("H22-OKAFOR", "home", "Okafor", { rush_yds: 40, rush_att: 6 })];
+    expect(seasonLeaders(roster, "home")[1].support).toBe("6 car");
+  });
+
+  it("gives a tie to roster order", () => {
+    const roster = [player("H22-OKAFOR", "home", "Okafor", { tkl: 4 }), player("H44-PRUETT", "home", "Pruett", { tkl: 4 })];
+    expect(seasonLeaders(roster, "home")[3].name).toBe("Okafor");
+    expect(seasonLeaders([...roster].reverse(), "home")[3].name).toBe("Pruett");
+  });
+
+  it("shows – and no name before anyone has a stat in a category", () => {
+    for (const box of seasonLeaders([player("H22-OKAFOR", "home", "Okafor")], "home")) {
+      expect(box).toMatchObject({ number: NO_LEADER, support: "", name: null });
+    }
+  });
+
+  it("counts a player with a stat in the category even at negative yards", () => {
+    const roster = [player("H22-OKAFOR", "home", "Okafor", { rush_att: 2, rush_yds: -3 })];
+    expect(seasonLeaders(roster, "home")[1]).toMatchObject({ number: "-3", support: "2 car", name: "Okafor" });
   });
 
   it("are left out for a sport without numbers", () => {
@@ -268,49 +219,8 @@ describe("basketball and volleyball season leaders", () => {
   });
 });
 
-describe("when a player reached their total", () => {
-  function play(seqStart: number, changes: Array<[string, string, number]>, status = "applied"): SessionPlay {
-    return {
-      status,
-      play: { seqStart },
-      changes: changes.map(([playerId, key, amount]) => ({ playerId, key, amount, estimated: false })),
-    } as unknown as SessionPlay;
-  }
-
-  it("is the line of the last counted play that changed it", () => {
-    const session: StatsSession = {
-      plays: [
-        play(10, [["H22-OKAFOR", "tkl", 1]]),
-        play(30, [["H44-PRUETT", "tkl", 1]]),
-        play(50, [["H22-OKAFOR", "rush_yds", 8], ["H22-OKAFOR", "rush_att", 1]]),
-        play(70, [["H44-PRUETT", "tkl", 1]], "discarded"),
-      ],
-      boothLines: [],
-    };
-    const reached = reachedOf(session);
-    expect(reached.get("H22-OKAFOR")).toEqual({ tkl: 10, rush_yds: 50 });
-    expect(reached.get("H44-PRUETT")).toEqual({ tkl: 30 });
-  });
-
-  it("takes a booth line's line when it set the total, and ignores a play it already counted", () => {
-    const session: StatsSession = {
-      plays: [play(10, [["H7-BRANDT", "pass_yds", 20]]), play(40, [["H7-BRANDT", "pass_yds", 15]])],
-      boothLines: [{ seq: 25, playerId: "H7-BRANDT", key: "pass_yds", value: 60, scope: "game", had: 20 } as never],
-    };
-    // 20 at line 10, the booth's 60 at line 25, then 75 at line 40.
-    expect(reachedOf(session).get("H7-BRANDT")).toEqual({ pass_yds: 40 });
-    const noLater: StatsSession = { ...session, plays: [session.plays[0]!] };
-    expect(reachedOf(noLater).get("H7-BRANDT")).toEqual({ pass_yds: 25 });
-  });
-
-  it("is in the order said, not the order read", () => {
-    const session: StatsSession = { plays: [play(50, [["H22-OKAFOR", "tkl", 1]]), play(20, [["H22-OKAFOR", "tkl", -1]])], boothLines: [] };
-    expect(reachedOf(session).get("H22-OKAFOR")).toEqual({ tkl: 50 });
-  });
-});
-
 // -----------------------------------------------------------------------------
-// The half's words, and the throttle
+// The half's words
 // -----------------------------------------------------------------------------
 
 describe("a half's schedule", () => {
@@ -340,36 +250,5 @@ describe("a half's schedule", () => {
   it("says there is none with no schedule saved", () => {
     expect(scheduleView(undefined, "2026-10-28")).toMatchObject({ hasSchedule: false, record: "", rows: [] });
     expect(NO_SCHEDULE_TEXT).toBe("No schedule. Add one on the team page.");
-  });
-});
-
-describe("the panel's throttle", () => {
-  it("runs at once, then at most once every 500ms, folding the pokes in between into one", () => {
-    vi.useFakeTimers();
-    try {
-      const run = vi.fn();
-      const throttle = createThrottle(run, 500, {
-        now: () => Date.now(),
-        setTimeout: (fn, ms) => setTimeout(fn, ms),
-        clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-      });
-      throttle.poke();
-      expect(run).toHaveBeenCalledTimes(1);
-      throttle.poke();
-      throttle.poke();
-      vi.advanceTimersByTime(499);
-      expect(run).toHaveBeenCalledTimes(1);
-      vi.advanceTimersByTime(1);
-      expect(run).toHaveBeenCalledTimes(2);
-      vi.advanceTimersByTime(600);
-      throttle.poke();
-      expect(run).toHaveBeenCalledTimes(3);
-      throttle.poke();
-      throttle.cancel();
-      vi.advanceTimersByTime(1000);
-      expect(run).toHaveBeenCalledTimes(3);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

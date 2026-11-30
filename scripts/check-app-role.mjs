@@ -441,13 +441,21 @@ try {
       ["23514"],
     );
 
-    console.log("• app_events: new names and the daily cap stamp (0007, 0009)");
+    console.log("• app_events: new names and the daily cap stamp (0007, 0009); live stats' names refused (0033)");
     const {
       rows: [{ received_at: receivedAt }],
     } = await app.query(
       `insert into app_events (owner_id, name, env, app_version, session_id, props)
-       values ($1, 'stats.play_discarded', 'preview', 'abc1234', gen_random_uuid(), '{}') returning received_at`,
+       values ($1, 'names.scoring_view', 'preview', 'abc1234', gen_random_uuid(), '{}') returning received_at`,
       [userId],
+    );
+    await expectRefused(
+      app,
+      "a live stats event after 0033",
+      `insert into app_events (owner_id, name, env, app_version, session_id, props)
+       values ($1, 'stats.play_discarded', 'preview', 'abc1234', gen_random_uuid(), '{}')`,
+      [userId],
+      ["23514"],
     );
     await app.query(
       `insert into app_events (owner_id, name, env, app_version, session_id)

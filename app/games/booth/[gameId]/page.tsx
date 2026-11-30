@@ -6,6 +6,7 @@ import { PageBody, Toolbar } from "@/components/ui/Toolbar";
 import { pageUser } from "@/lib/server/pageUser";
 import { guestGame } from "@/lib/server/repo/booth";
 import { UUID } from "@/lib/server/route";
+import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Booth game" };
 
@@ -34,8 +35,8 @@ export default async function BoothGame({ params, searchParams }: BoothGameProps
             </p>
           ) : !user.emailVerified ? (
             <p className="text-ink-2">
-              Confirm your email first: listening uses paid services, so StatCast needs to know the address is yours. Open the link
-              StatCast sent you, or use &ldquo;Send it again&rdquo; at the top of the page. This game waits for you here.
+              Confirm your email first: listening uses paid services, so {APP_NAME} needs to know the address is yours. Open the link
+              {APP_NAME} sent you, or use &ldquo;Send it again&rdquo; at the top of the page. This game waits for you here.
             </p>
           ) : (
             <BoothDraft game={game} autoStart={go === "1"} />

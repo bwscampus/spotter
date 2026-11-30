@@ -91,46 +91,10 @@ export function scoreBucket(score: number): (typeof SCORE_BUCKETS)[number] {
 }
 
 /**
- * The play types live stats reads (docs/V3_DEFINITION.md 8.2). Listed here
- * rather than imported, because the card path sends events and may not reach
- * lib/livestats/; a test holds the two lists equal.
- */
-export const STAT_PLAY_TYPES = [
-  "run",
-  "pass",
-  "sack",
-  "kickoff",
-  "punt",
-  "field_goal",
-  "extra_point",
-  "two_point",
-  "kneel",
-  "spike",
-  "penalty_only",
-  "other",
-] as const;
-
-/** How sure Claude was of a play, bucketed. */
-export const CONFIDENCE_BUCKETS = ["under_0_4", "0_4_to_0_8", "0_8_plus"] as const;
-
-export function confidenceBucket(confidence: number): (typeof CONFIDENCE_BUCKETS)[number] {
-  if (confidence >= 0.8) return "0_8_plus";
-  if (confidence >= 0.4) return "0_4_to_0_8";
-  return "under_0_4";
-}
-
-/** Why a stats call failed: every route guard, the sign-in gate, and what only the browser sees. */
-export const STATS_FAIL_CODES = [
-  ...EXTRACT_FAILURE_CODES,
-  "signed_out",
-  "not_approved",
-  "network",
-  "bad_response",
-] as const;
-
-/**
  * Every event in docs/V3_DEFINITION.md section 10.2. The check constraint on
  * app_events.name lists the same names; adding one here needs a migration too.
+ * The live stats events (stats.*) went on Nov 29 (0033): the constraint is
+ * NOT VALID because production keeps their old rows.
  */
 export const EVENT_NAMES = [
   "account.signed_up",
@@ -147,11 +111,6 @@ export const EVENT_NAMES = [
   "game.ended",
   "names.card_removed",
   "names.roster_refreshed",
-  "stats.play_applied",
-  "stats.play_undone",
-  "stats.play_discarded",
-  "stats.toggled",
-  "stats.call_failed",
   "onboarding.about_saved",
   "onboarding.about_skipped",
   "onboarding.step_done",
@@ -194,11 +153,6 @@ export const ENUM_PROPS: Partial<Record<EventName, Record<string, readonly strin
   "game.started": { sport: SPORTS },
   "names.card_removed": { key: REMOVAL_KEYS, cue: CARD_CUES, match: MATCH_KINDS, score_bucket: SCORE_BUCKETS },
   "names.scoring_view": { cue: SCORING_CUES, sport: SPORTS },
-  "stats.play_applied": { play_type: STAT_PLAY_TYPES, confidence_bucket: CONFIDENCE_BUCKETS },
-  "stats.play_undone": { play_type: STAT_PLAY_TYPES },
-  "stats.play_discarded": { play_type: STAT_PLAY_TYPES, confidence_bucket: CONFIDENCE_BUCKETS },
-  "stats.toggled": { state: ["on", "off"] },
-  "stats.call_failed": { code: STATS_FAIL_CODES },
   // game.mic_started, game.mic_stopped, names.roster_refreshed and game.ended are counts only.
   // onboarding.about_saved carries counts and one yes/no per kind of announcing; about_skipped and draft_deleted carry nothing else.
   "onboarding.step_done": { step: WALKTHROUGH_STEPS },

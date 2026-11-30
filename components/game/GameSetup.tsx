@@ -28,6 +28,7 @@ import { describeTeam, isSport, type TeamSummary } from "@/lib/rosters/types";
 import { useToday } from "@/lib/ui/useToday";
 import { todayIso } from "@/lib/stats/review";
 import { dayLabel, plural } from "@/lib/ui/format";
+import { APP_NAME } from "@/lib/brand";
 
 type Side = "away" | "home";
 /** Away first, which is the order a scoreboard reads and the order the live screen splits in. */
@@ -63,9 +64,8 @@ function openingPicks(rosters: TeamSummary[], initial: Record<Side, string | nul
 
 /**
  * Game setup: pick the away team and the home team, check what needs a look,
- * and Start. docs/V3_DEFINITION.md 7.1. main has no live stats (Nov 1): no
- * switch, no "Check each play" box and no Out tonight panel, and every game
- * starts with stats off.
+ * and Start. docs/V3_DEFINITION.md 7.1. There is no live stats (Nov 29,
+ * docs/SPEC.md section 13): every game starts with stats off.
  *
  * `initialPicks` comes from the URL, which is how adding a team or updating
  * stats comes back here with the teams already picked (lib/game/setupReturn.ts).
@@ -253,7 +253,7 @@ export function GameSetup({
     if (!loaded) return;
     setStarting(true);
     setError(null);
-    // main has no live stats (Nov 1): every game is names only.
+    // No live stats (docs/SPEC.md section 13): every game is names only.
     const statsEnabled = false;
     const started = await startGame({
       loaded,
@@ -657,14 +657,14 @@ function SetupScreen({
             </summary>
             <div className="flex flex-col gap-4 border-t border-line p-3">
               <p className="flex flex-wrap items-baseline gap-x-2">
-                <TextLink href={names}>Names StatCast is listening for, and ones that sound alike</TextLink>
+                <TextLink href={names}>Names {APP_NAME} is listening for, and ones that sound alike</TextLink>
                 <span className="text-[14px] text-muted">{namesSummary(loaded)}</span>
               </p>
 
               <div className="flex flex-col gap-2">
                 <span className={LABEL}>Wearing tonight</span>
                 <p className="text-muted">
-                  Say the color and a number, and StatCast knows the side: &quot;white 5&quot; shows that team&apos;s number 5.
+                  Say the color and a number, and {APP_NAME} knows the side: &quot;white 5&quot; shows that team&apos;s number 5.
                   The school name and the mascot already work this way.
                 </p>
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

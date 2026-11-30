@@ -12,8 +12,9 @@ import { createDraft, saveDraft } from "@/lib/game/draftApi";
 import { comingFriday, draftTitle, gameDay, type Draft, type DraftSide } from "@/lib/game/drafts";
 import { EMPTY_TEAM } from "@/lib/rosters/editor";
 import { MORE_SPORTS, sportOptions, startingSport } from "@/lib/rosters/sportOptions";
-import { describeTeam, isSport, type Sport, type TeamSummary } from "@/lib/rosters/types";
+import { describeTeam, isOffered, isSport, type Sport, type TeamSummary } from "@/lib/rosters/types";
 import { useToday } from "@/lib/ui/useToday";
+import { APP_NAME } from "@/lib/brand";
 
 /** The walkthrough's steps, in order, as analytics names them. */
 type Step = "date" | "away" | "home" | "done";
@@ -122,8 +123,8 @@ function DateStep({
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // One sport in About you is set without asking.
-  const askSport = mySports.length !== 1;
+  // One offered sport in About you is set without asking; a hidden one (Nov 29) never is.
+  const askSport = mySports.filter(isOffered).length !== 1;
 
   const create = async () => {
     if (!isSport(sport) || date < today) return;
@@ -232,7 +233,7 @@ function TeamStep({
         <div className="flex flex-col gap-1 rounded-[3px] border border-amber-line bg-amber-fill px-4 py-3 text-amber-text">
           <span className="font-semibold">Confirm your email first.</span>
           <span>
-            Reading a roster uses a paid service, so StatCast needs to know {email} is yours. Open the link we sent, or use
+            Reading a roster uses a paid service, so {APP_NAME} needs to know {email} is yours. Open the link we sent, or use
             &ldquo;Send it again&rdquo; at the top of the page, then come back here.
           </span>
         </div>

@@ -46,3 +46,22 @@ describe("an invited sign-up's one question", () => {
     }
   });
 });
+
+// Nov 29 (docs/SPEC.md section 1): five sports are offered, every other one is hidden.
+describe("the sports About you offers", () => {
+  const boxes = (html: string) => [...html.matchAll(/<input type="checkbox"[^>]*\/><span>([^<]+)<\/span>/g)].map((match) => match[1]);
+
+  it("are a box each for football, basketball, ice hockey, volleyball and baseball, and nothing to type into", () => {
+    const html = renderToStaticMarkup(createElement(AboutYou, { initial: { sports: [], roles: [] }, mode: "onboarding" }));
+    expect(boxes(html).slice(0, 5)).toEqual(["Football", "Basketball", "Ice hockey", "Volleyball", "Baseball"]);
+    for (const hidden of ["Soccer", "Softball", "Water polo", "Lacrosse"]) expect(html).not.toContain(`<span>${hidden}</span>`);
+    expect(html).not.toMatch(/role="combobox"/);
+  });
+
+  it("keep a hidden sport an account already has off the screen, ticked boxes only for offered ones", () => {
+    const html = renderToStaticMarkup(createElement(AboutYou, { initial: { sports: ["soccer", "football"], otherSports: ["Wrestling"], roles: [] }, mode: "settings" }));
+    expect(html).not.toContain("Soccer");
+    expect(html).not.toContain("Wrestling");
+    expect(html).toMatch(/checked=""[^>]*\/><span>Football<\/span>/);
+  });
+});

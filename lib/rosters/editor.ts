@@ -6,7 +6,7 @@ import { playerIdentity } from "./identity";
 import { defaultSpotMode, type PlayerReview } from "./reviewPlayers";
 import { spokenForms } from "./spokenForms";
 import { withoutSuffix } from "./suffix";
-import type { Gender, Level, PlayerFlag, RosterPlayer, Sport, SpotMode } from "./types";
+import { isOffered, type Gender, type Level, type PlayerFlag, type RosterPlayer, type Sport, type SpotMode } from "./types";
 
 // =============================================================================
 // The roster editor's state and every change to it, as plain functions so the
@@ -308,6 +308,8 @@ export function mergeTeam(draft: TeamDraft, found: Partial<Record<keyof TeamDraf
     const raw = found[field];
     // A colour only counts as one when it is a colour.
     const value = field === "color" ? normalizeHex(raw) : raw;
+    // A sport no screen offers (Nov 29, OFFERED_SPORTS) is never filled in from a read: the announcer picks one.
+    if (field === "sport" && typeof value === "string" && !isOffered(value.trim())) continue;
     if (next[field] === "" && typeof value === "string" && value.trim().length > 0) {
       (next as Record<keyof TeamDraft, string>)[field] = value.trim();
     }
