@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
-// Inputs and selects (docs/UI_STYLE.md): 40px, a real label, and an error as a
+// Inputs and selects (docs/legacy/UI_STYLE.md): 40px, a real label, and an error as a
 // red border plus one red line under it saying the cause and the fix.
 
 export const INPUT =

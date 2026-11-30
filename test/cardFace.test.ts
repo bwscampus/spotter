@@ -3,7 +3,7 @@ import { baseFontPx, BIG_LINE_SIZES, fitBigLine, HERO_WIDTH_EM, SMALL_GAP_EM, SM
 import { cardFace, splitRespelling, titleCase } from "@/lib/cards/cardFace";
 import { schoolCode, schoolCodes, sideLook, slabInk } from "@/lib/game/colors";
 
-// The card's text rules (docs/CARD_SPEC.md), all pure and all worked out when
+// The card's text rules (docs/legacy/CARD_SPEC.md), all pure and all worked out when
 // the game is built, never when a card is written. Made-up names throughout.
 
 describe("the slab's ink", () => {

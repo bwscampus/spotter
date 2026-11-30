@@ -32,7 +32,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /**
  * Every name list game setup used to print inline, as plain tables
- * (docs/UI_STYLE.md, A7), built from the same assembled game Start builds.
+ * (docs/legacy/UI_STYLE.md, A7), built from the same assembled game Start builds.
  */
 export function NamesTables({ game }: { game: Assembled }) {
   const entries = [...game.watchlist.entries].sort((a, b) =>

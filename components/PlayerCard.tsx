@@ -38,7 +38,7 @@ import { sideLook, type SideLook } from "@/lib/game/colors";
 import type { WatchlistPlayer } from "@/lib/watchlist";
 
 // =============================================================================
-// The spotting card (docs/CARD_SPEC.md): a wide strip. Left to right, the
+// The spotting card (docs/legacy/CARD_SPEC.md): a wide strip. Left to right, the
 // number in the team's colour, the name with the player's facts under it,
 // and a stats column with the season, every stat the player has, a column per group in rows, sized so none is cut off (Jed,
 // Oct 8; lib/cards/statLayout.ts). The newest player's card is the hero; the two

@@ -449,7 +449,7 @@ describe("the engine, every file in lib/matching/", () => {
 // writeCard and show(): the DOM writes on the hot path. Text,
 // hidden flags and a few style or attribute writes on elements that already
 // exist. No layout read, which would force the browser to lay the page out
-// mid-result, and no element created (docs/CARD_SPEC.md).
+// mid-result, and no element created (docs/legacy/CARD_SPEC.md).
 // =============================================================================
 
 /** The text of a top-level `export function name(` up to the next top-level function. */

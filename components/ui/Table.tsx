@@ -1,7 +1,7 @@
 import type { ReactNode, ThHTMLAttributes } from "react";
 
 // =============================================================================
-// Tables (docs/UI_STYLE.md): a 40px header, sticky while the page scrolls, with
+// Tables (docs/legacy/UI_STYLE.md): a 40px header, sticky while the page scrolls, with
 // a strong rule under it; 40px rows with a line under each and a hover, no
 // zebra. Text left, numbers right and mono.
 //

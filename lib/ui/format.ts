@@ -1,5 +1,5 @@
 // =============================================================================
-// How the dashboard writes dates, ages and durations (docs/UI_STYLE.md). Pure,
+// How the dashboard writes dates, ages and durations (docs/legacy/UI_STYLE.md). Pure,
 // so each shape is tested. Dates with a time are formatted in the browser,
 // because the server does not know the announcer's time zone.
 // =============================================================================

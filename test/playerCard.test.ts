@@ -9,7 +9,7 @@ import { MAX_STAT_SIZE_EM, MAX_STAT_SLOTS } from "@/lib/cards/statLayout";
 import { sideLooks } from "@/lib/game/colors";
 
 // =============================================================================
-// What a card says (docs/CARD_SPEC.md): one wide card, the hero at full size
+// What a card says (docs/legacy/CARD_SPEC.md): one wide card, the hero at full size
 // and the two older players at half size, all written by writeCard. It is the
 // hot path, so it is tested the way it runs: against elements it can only set
 // text, hidden and a few styles on. Vitest runs in node, so these are plain

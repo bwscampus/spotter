@@ -5,7 +5,7 @@ import { SITE_NAME } from "@/lib/ui/site";
 import { APP_NAME } from "@/lib/brand";
 
 // =============================================================================
-// The header (docs/UI_STYLE.md, A1). One header, identical on every screen but
+// The header (docs/legacy/UI_STYLE.md, A1). One header, identical on every screen but
 // the live one: the same items, in the same order and the same places, at
 // every width, signed in or signed out. It takes no
 // children and no page content. Its only inputs are which of the four links is

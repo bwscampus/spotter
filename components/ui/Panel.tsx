@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export const PANEL_HEADING = "text-[14px] font-semibold uppercase tracking-[0.04em] text-ink-2";
 
 /**
- * A panel (docs/UI_STYLE.md): a 1px border, a 40px head with the heading left
+ * A panel (docs/legacy/UI_STYLE.md): a 1px border, a 40px head with the heading left
  * and at most one link right, then the content.
  */
 export function Panel({

@@ -28,7 +28,7 @@ const STEPS = [
 
 /**
  * The public landing page. A signed-in visitor goes straight to Home.
- * docs/UI_STYLE.md: flat, the dashboard's tokens and type, no pictures. Made
+ * docs/legacy/UI_STYLE.md: flat, the dashboard's tokens and type, no pictures. Made
  * shorter on Nov 1: what it does, how to start, three steps, who it is for.
  */
 export default async function Landing() {

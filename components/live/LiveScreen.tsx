@@ -280,7 +280,7 @@ export function LiveScreen({
   };
 
   // How each side's number slabs look: its colour, the ink on it, and the
-  // away team's hatching and school code (docs/CARD_SPEC.md). Settled once
+  // away team's hatching and school code (docs/legacy/CARD_SPEC.md). Settled once
   // per game, so the hot path only passes an object along.
   const looks: SideLooks = useMemo(
     () =>

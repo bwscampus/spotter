@@ -1,7 +1,7 @@
 import type { FootballStatKey, FootballStats } from "./statKeys";
 
 // =============================================================================
-// A football card's stat lines, built from numbers. docs/CARD_SPEC.md and
+// A football card's stat lines, built from numbers. docs/legacy/CARD_SPEC.md and
 // docs/V3_DEFINITION.md 8.7.
 //
 // Pure: numbers in, items out.

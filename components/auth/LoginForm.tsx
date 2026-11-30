@@ -36,7 +36,7 @@ const HEADING: Record<Mode, string> = {
   forgot: "Reset your password",
 };
 
-/** The box every sign-in screen sits in (docs/UI_STYLE.md, A10). */
+/** The box every sign-in screen sits in (docs/legacy/UI_STYLE.md, A10). */
 export const AUTH_BOX = "flex w-full max-w-[380px] flex-col gap-3 rounded-[3px] border border-line bg-surface p-5";
 
 const ACTION: Record<Mode, string> = {

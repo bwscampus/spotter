@@ -12,7 +12,7 @@ import type { PlayerFlag, TeamSummary } from "@/lib/rosters/types";
 import { columnGroups } from "@/lib/stats/columnGroups";
 import { ageLabel, dayLabel, plural, runningLabel, shortDate } from "@/lib/ui/format";
 
-// The dashboard's pure pieces (docs/UI_STYLE.md). Made-up schools and players.
+// The dashboard's pure pieces (docs/legacy/UI_STYLE.md). Made-up schools and players.
 
 describe("how the dashboard writes things", () => {
   it("writes a date and time as Oct 3, 9:12 PM, in the time zone it is given", () => {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 // =============================================================================
-// The toolbar (docs/UI_STYLE.md): directly under the header on every page. The
+// The toolbar (docs/legacy/UI_STYLE.md): directly under the header on every page. The
 // page title, or a breadcrumb ending in it, on the left with anything that
 // describes the page; the page's actions on the right, the primary last.
 // =============================================================================

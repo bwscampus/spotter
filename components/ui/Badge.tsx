@@ -10,7 +10,7 @@ const TONES: Record<Tone, string> = {
 };
 
 /**
- * A badge (docs/UI_STYLE.md): 22px, 13px/600. `reason` is the full text: the
+ * A badge (docs/legacy/UI_STYLE.md): 22px, 13px/600. `reason` is the full text: the
  * tooltip, and read out to a screen reader after the short label.
  */
 export function Badge({ tone = "neutral", reason, children }: { tone?: Tone; reason?: string; children: ReactNode }) {

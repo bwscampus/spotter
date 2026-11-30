@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-// docs/UI_STYLE.md, A1: one header, identical on every screen. The same items,
+// docs/legacy/UI_STYLE.md, A1: one header, identical on every screen. The same items,
 // in the same order, whichever link is current, signed in or signed out. It
 // takes no children, so no page can add to it.
 
