@@ -1,3 +1,5 @@
+import { isBoardPlayer } from "@/lib/board/boardPlayer";
+import type { BoardPlayer } from "@/lib/board/types";
 import type { KeyedPlayer } from "@/lib/cards/playerKey";
 import { cleanSeasonNumbers } from "@/lib/cards/sportStats";
 import type { TeamCue } from "@/lib/matching/numbers";
@@ -84,6 +86,12 @@ export interface GameSnapshot {
    */
   statsRoster?: KeyedPlayer[];
   /**
+   * Every saved player as the live board draws them (lib/board), home first,
+   * spotting-off players included. Optional: a game built before the board
+   * still opens, and its board is drawn from the watchlist instead.
+   */
+  board?: BoardPlayer[];
+  /**
    * Players marked out tonight (Oct 11, Part 3), by playerId from the stats
    * roster: a hurt player the booth keeps talking about is never credited
    * with a play (rule R35). A fact about one night, so it lives here and never
@@ -146,10 +154,19 @@ export function parseSnapshot(raw: string | null): GameSnapshot | null {
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    return isSnapshot(parsed) ? withReadableSchedules(withReadableStatsRoster(parsed)) : null;
+    return isSnapshot(parsed) ? withReadableBoard(withReadableSchedules(withReadableStatsRoster(parsed))) : null;
   } catch {
     return null;
   }
+}
+
+/** A board that does not read is dropped, never the game: the board is then drawn from the watchlist. */
+function withReadableBoard(snapshot: GameSnapshot): GameSnapshot {
+  const board: unknown = snapshot.board;
+  if (board === undefined || (Array.isArray(board) && board.every(isBoardPlayer))) return snapshot;
+  const rest = { ...snapshot };
+  delete rest.board;
+  return rest;
 }
 
 /** The snapshot when this account may see it, else null: another account's open game is not this one's. */

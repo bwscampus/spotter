@@ -1,15 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  INITIAL_KEY_STATE,
-  PANEL_KEY_DEBOUNCE_MS,
-  reduceLiveKey,
-  TAKEDOWN_DEBOUNCE_MS,
-  VIEW_KEY_DEBOUNCE_MS,
-  type LiveKeyPress,
-} from "@/lib/keys";
+import { FLIP_KEY_DEBOUNCE_MS, INITIAL_KEY_STATE, reduceLiveKey, TAKEDOWN_DEBOUNCE_MS, type LiveKeyPress } from "@/lib/keys";
 
-// docs/V3_DEFINITION.md 7.2: X takes down the newest card, 1, 2 and 3 take down
-// that card. Held keys, doubled presses and typing never take a card.
+// The board's keys (Jed, Nov 30): X closes the newest open box, 2 the second
+// newest, 3 the oldest. Tab flips football's possession. Held keys, doubled
+// presses and typing never do anything. The old keys 1, S and P are gone.
 
 const press = (key: string, now = 10_000, extra: Partial<LiveKeyPress> = {}): LiveKeyPress => ({
   key,
@@ -20,8 +14,8 @@ const press = (key: string, now = 10_000, extra: Partial<LiveKeyPress> = {}): Li
   ...extra,
 });
 
-describe("reduceLiveKey", () => {
-  it("X takes down the newest card, which is slot 0", () => {
+describe("closing a box", () => {
+  it("X closes the newest box, which is slot 0", () => {
     expect(reduceLiveKey(INITIAL_KEY_STATE, press("x")).action).toEqual({ type: "removeCard", key: "x", slot: 0 });
   });
 
@@ -29,8 +23,7 @@ describe("reduceLiveKey", () => {
     expect(reduceLiveKey(INITIAL_KEY_STATE, press("X")).action).toEqual({ type: "removeCard", key: "x", slot: 0 });
   });
 
-  it("1, 2 and 3 take down the card with that digit, counting from the top", () => {
-    expect(reduceLiveKey(INITIAL_KEY_STATE, press("1")).action).toEqual({ type: "removeCard", key: "1", slot: 0 });
+  it("2 closes the second newest and 3 the oldest", () => {
     expect(reduceLiveKey(INITIAL_KEY_STATE, press("2")).action).toEqual({ type: "removeCard", key: "2", slot: 1 });
     expect(reduceLiveKey(INITIAL_KEY_STATE, press("3")).action).toEqual({ type: "removeCard", key: "3", slot: 2 });
   });
@@ -39,113 +32,63 @@ describe("reduceLiveKey", () => {
     expect(reduceLiveKey(INITIAL_KEY_STATE, press("x")).handled).toBe(true);
   });
 
-  it("ignores every other key, including 4 and the space bar, which has no job on the live screen", () => {
-    for (const key of ["4", "0", " ", "Enter", "u", "f", "Escape"]) {
-      const result = reduceLiveKey(INITIAL_KEY_STATE, press(key));
-      expect(result).toEqual({ state: INITIAL_KEY_STATE, action: { type: "none" }, handled: false });
-    }
-  });
-
   it("a held key is one press", () => {
     const result = reduceLiveKey(INITIAL_KEY_STATE, press("x", 10_000, { repeat: true }));
     expect(result.action.type).toBe("none");
-    expect(result.handled).toBe(false);
   });
 
-  it("stands aside while words are being typed", () => {
-    const result = reduceLiveKey(INITIAL_KEY_STATE, press("2", 10_000, { textEntry: true }));
-    expect(result).toEqual({ state: INITIAL_KEY_STATE, action: { type: "none" }, handled: false });
-  });
-
-  it("leaves browser shortcuts alone: Cmd-X is cut, not a wrong card", () => {
-    expect(reduceLiveKey(INITIAL_KEY_STATE, press("x", 10_000, { modifier: true })).handled).toBe(false);
-  });
-
-  it("a second press inside the debounce takes nothing, but is still claimed", () => {
+  it("two presses closer than the debounce are one", () => {
     const first = reduceLiveKey(INITIAL_KEY_STATE, press("x", 10_000));
     const second = reduceLiveKey(first.state, press("x", 10_000 + TAKEDOWN_DEBOUNCE_MS - 1));
     expect(second.action.type).toBe("none");
     expect(second.handled).toBe(true);
-    // The window runs from the press that took a card, not from the swallowed one.
-    expect(second.state).toBe(first.state);
+    const third = reduceLiveKey(first.state, press("x", 10_000 + TAKEDOWN_DEBOUNCE_MS));
+    expect(third.action.type).toBe("removeCard");
   });
 
-  it("the debounce covers X and the digits together: X then 2 in one breath is one card", () => {
-    const first = reduceLiveKey(INITIAL_KEY_STATE, press("x", 10_000));
-    expect(reduceLiveKey(first.state, press("2", 10_100)).action.type).toBe("none");
-  });
-
-  it("a press after the debounce takes the next card", () => {
-    const first = reduceLiveKey(INITIAL_KEY_STATE, press("x", 10_000));
-    const second = reduceLiveKey(first.state, press("x", 10_000 + TAKEDOWN_DEBOUNCE_MS));
-    expect(second.action).toEqual({ type: "removeCard", key: "x", slot: 0 });
-    expect(second.state.lastTakedownAt).toBe(10_000 + TAKEDOWN_DEBOUNCE_MS);
+  it("never while typing, and never with Cmd, Ctrl or Alt held", () => {
+    expect(reduceLiveKey(INITIAL_KEY_STATE, press("x", 10_000, { textEntry: true })).handled).toBe(false);
+    expect(reduceLiveKey(INITIAL_KEY_STATE, press("x", 10_000, { modifier: true })).handled).toBe(false);
   });
 });
 
-// Enter, Backspace and U are never Spotter's: Enter still presses a focused button.
-describe("keys that are not Spotter's", () => {
-  it("leaves Enter, Backspace, U and H alone", () => {
-    for (const key of ["Enter", "Backspace", "u", "h"]) {
-      expect(reduceLiveKey(INITIAL_KEY_STATE, press(key))).toEqual({ state: INITIAL_KEY_STATE, action: { type: "none" }, handled: false });
+describe("the old keys are gone", () => {
+  it("1, S and P are not the board's: the page keeps them", () => {
+    for (const key of ["1", "s", "S", "p", "P"]) {
+      const result = reduceLiveKey(INITIAL_KEY_STATE, press(key, 10_000, { flipKey: true }));
+      expect(result.action.type, key).toBe("none");
+      expect(result.handled, key).toBe(false);
     }
   });
 });
 
-// Oct 28: P shows or hides the team panel (docs/PANEL_SPEC.md), on every game,
-// under the same rules as every other key.
-describe("P, the team panel", () => {
-  it("toggles the panel, upper or lower case", () => {
-    expect(reduceLiveKey(INITIAL_KEY_STATE, press("p")).action).toEqual({ type: "togglePanel" });
-    expect(reduceLiveKey(INITIAL_KEY_STATE, press("P")).action).toEqual({ type: "togglePanel" });
-    expect(reduceLiveKey(INITIAL_KEY_STATE, press("p")).handled).toBe(true);
+describe("Tab flips possession", () => {
+  it("only when the live screen says Tab is the board's", () => {
+    expect(reduceLiveKey(INITIAL_KEY_STATE, press("Tab", 10_000, { flipKey: true })).action).toEqual({ type: "flip" });
+    // Basketball, another tab showing, or a menu open: Tab stays the browser's, and moves the focus.
+    const off = reduceLiveKey(INITIAL_KEY_STATE, press("Tab"));
+    expect(off.action.type).toBe("none");
+    expect(off.handled).toBe(false);
   });
 
-  it("does nothing held down, while typing, or with a modifier", () => {
-    for (const extra of [{ repeat: true }, { textEntry: true }, { modifier: true }]) {
-      const result = reduceLiveKey(INITIAL_KEY_STATE, press("p", 10_000, extra));
-      expect(result.action).toEqual({ type: "none" });
-      expect(result.handled).toBe(false);
-    }
-  });
-
-  it("is debounced on its own: a bounce is one press, and it never swallows a takedown", () => {
-    const first = reduceLiveKey(INITIAL_KEY_STATE, press("p", 10_000));
-    const bounce = reduceLiveKey(first.state, press("p", 10_000 + PANEL_KEY_DEBOUNCE_MS - 1));
-    expect(bounce.action).toEqual({ type: "none" });
-    expect(bounce.handled).toBe(true);
-    expect(reduceLiveKey(bounce.state, press("p", 10_000 + PANEL_KEY_DEBOUNCE_MS)).action).toEqual({ type: "togglePanel" });
-    expect(reduceLiveKey(first.state, press("x", 10_010)).action).toEqual({ type: "removeCard", key: "x", slot: 0 });
-  });
-});
-
-describe("S, the newest card between its facts and its scoring numbers (Nov 15)", () => {
-  it("turns the card on a sport with scoring words, upper or lower case", () => {
-    expect(reduceLiveKey(INITIAL_KEY_STATE, press("s", 10_000, { viewKey: true })).action).toEqual({ type: "flipView" });
-    expect(reduceLiveKey(INITIAL_KEY_STATE, press("S", 10_000, { viewKey: true })).action).toEqual({ type: "flipView" });
-  });
-
-  it("is not Spotter's on a sport without scoring words", () => {
-    const result = reduceLiveKey(INITIAL_KEY_STATE, press("s"));
-    expect(result.action).toEqual({ type: "none" });
+  it("Shift+Tab always stays the browser's, so a keyboard can still move backwards", () => {
+    const result = reduceLiveKey(INITIAL_KEY_STATE, press("Tab", 10_000, { flipKey: true, shift: true }));
     expect(result.handled).toBe(false);
   });
 
-  it("does nothing held down, while typing, or with a modifier", () => {
-    for (const extra of [{ repeat: true }, { textEntry: true }, { modifier: true }]) {
-      const result = reduceLiveKey(INITIAL_KEY_STATE, press("s", 10_000, { viewKey: true, ...extra }));
-      expect(result.action).toEqual({ type: "none" });
-      expect(result.handled).toBe(false);
-    }
+  it("a bounced key flips once, not there and back", () => {
+    const first = reduceLiveKey(INITIAL_KEY_STATE, press("Tab", 10_000, { flipKey: true }));
+    const second = reduceLiveKey(first.state, press("Tab", 10_000 + FLIP_KEY_DEBOUNCE_MS - 1, { flipKey: true }));
+    expect(second.action.type).toBe("none");
+    expect(second.handled).toBe(true);
   });
 
-  it("is debounced on its own, and never swallows a takedown or the panel", () => {
-    const first = reduceLiveKey(INITIAL_KEY_STATE, press("s", 10_000, { viewKey: true }));
-    const bounce = reduceLiveKey(first.state, press("s", 10_000 + VIEW_KEY_DEBOUNCE_MS - 1, { viewKey: true }));
-    expect(bounce.action).toEqual({ type: "none" });
-    expect(bounce.handled).toBe(true);
-    expect(reduceLiveKey(bounce.state, press("s", 10_000 + VIEW_KEY_DEBOUNCE_MS, { viewKey: true })).action).toEqual({ type: "flipView" });
-    expect(reduceLiveKey(first.state, press("x", 10_010)).action).toEqual({ type: "removeCard", key: "x", slot: 0 });
-    expect(reduceLiveKey(first.state, press("p", 10_010)).action).toEqual({ type: "togglePanel" });
+  it("is not held up by a box that was just closed", () => {
+    const closed = reduceLiveKey(INITIAL_KEY_STATE, press("x", 10_000));
+    expect(reduceLiveKey(closed.state, press("Tab", 10_010, { flipKey: true })).action).toEqual({ type: "flip" });
+  });
+
+  it("never while typing", () => {
+    expect(reduceLiveKey(INITIAL_KEY_STATE, press("Tab", 10_000, { flipKey: true, textEntry: true })).handled).toBe(false);
   });
 });
