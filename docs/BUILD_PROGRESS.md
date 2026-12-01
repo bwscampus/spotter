@@ -51,17 +51,20 @@ What was found: the engine (16 files in `lib/matching/`, `lib/deepgram/`, `lib/a
 
 ## Still open (ask Jed; don't decide)
 
-### Where the new spec (Dec 1) disagrees with CLAUDE.md, the code or the designs
+### Where the new spec (Dec 1) disagreed, and how it's settled
 
-CLAUDE.md says to tell Jed about every disagreement. None of these is decided here.
+Jed, Dec 1: **"Listen to spec always."** The spec wins over CLAUDE.md's product choices, the kept code and the designs. Each disagreement is settled that way:
 
-- **Sign-in.** The spec says Google or an emailed sign-in link, with "no password to forget". The kept server code and CLAUDE.md are Google or email and password (scrypt, lockout, reset links, and migrations 0016 and 0036).
-- **The designs.** The spec asks for liquid glass, clean animations, fewer boxes, and says "everything you have designed for me so far is overwhelming". `design/canvas/project/` and `docs/DESIGN_HANDOFF.md` are the Scorebook designs, which CLAUDE.md calls approved. Which wins on looks now?
-- **Dark mode.** The spec says no white-on-black, and a "Night booth" tone instead. The palette image (`docs/reference/palette/booth-azure.png`) lists "Charcoal: Dark mode".
-- **Safari.** The spec lets Safari users sign up if they pass the mic check. The old build sent Safari to "Use Chrome or Edge" because nobody had tested it.
-- **The live board.** The spec says it must replicate the paper boards, with storylines and schedule on the left. The only example board is the photo kept off GitHub.
-- **Event names.** The spec lists its own analytics events (for example `home_viewed`, `tile_opened`, `tile_closed_fast`). The database's `app_events_name_check` (migration 0033) allows today's list, so new names need a migration.
-- **Sections CLAUDE.md cites.** CLAUDE.md cites "SPEC section 12" (branches) and "SPEC section 13" (live stats from the voice are gone for good). The new spec has no numbered sections and covers neither. CLAUDE.md still states both rules.
+- **Sign-in:** Google or an emailed sign-in link, with no passwords. The old build's password code, lockout and reset links aren't carried into the new build. The migrations that hold them stay, as every migration does. How long a sign-in link lasts is still open.
+- **The designs:** the spec wins on looks too, with liquid glass, clean animations and as few boxes as possible. The Scorebook files in `design/canvas/project/` and `docs/DESIGN_HANDOFF.md` apply only where the spec is silent.
+- **Dark mode:** none, per the spec: no white-on-black, and a dimmer, warmer "Night booth" tone instead. The palette image's "Charcoal: Dark mode" swatch isn't used.
+- **Safari:** Safari users can sign up, but must pass the mic check. If it fails, they see "Use Chrome or Edge". Firefox and other browsers see that screen before sign-up.
+- **The live board:** a replica of the paper boards, with storylines and schedule on the left, team colours, bigger names and numbers, smaller stats, no animation, and tiles that never overlap.
+- **Event names:** the spec's list. Adding them is a new migration when analytics is built, and `app_events_name_check` goes back `NOT VALID`.
+- **CLAUDE.md's "SPEC section 12" (branches) and "section 13" (no live stats from the voice):** the spec says nothing on either, so CLAUDE.md's rules stand.
+
+### Still open in the spec itself
+
 - **The spec's own open decisions:**
   - a practice step before the first upload
   - Pro's price and game count
