@@ -65,3 +65,9 @@ score-*.json
 *SpotterTestSet*
 spotter-v3-log*
 *.manifest.json
+
+# Reference photos of real spotting boards name real players, many of them
+# minors. They stay on Jed's Mac and never go in this public repo; only the
+# folder's README is tracked.
+/docs/reference/boards/*
+!/docs/reference/boards/README.md
