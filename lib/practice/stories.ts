@@ -44,3 +44,43 @@ export const DEMO_STORIES: readonly BoardStory[] = [
     source: "Your note",
   },
 ];
+
+/** The same for the basketball practice teams (./basketballPlayers.ts). */
+export const DEMO_BASKETBALL_STORIES: readonly BoardStory[] = [
+  {
+    id: "demo-bvr5",
+    about: "A",
+    playerKey: "practice-bvr5",
+    headline: "Banks scored 33 vs Lakeview",
+    detail: "Season high. He averages 16.9.",
+    sentence: "Banks scored a season-high 33 against Lakeview and averages 16.9 points.",
+    source: "Valley Ridge stats, Nov 29",
+  },
+  {
+    id: "demo-bmv00",
+    about: "H",
+    playerKey: "practice-bmv00",
+    headline: "Villanueva averages 21.3 points",
+    detail: "Scored 38 vs Pinecrest. 86% at the line.",
+    sentence: "Villanueva averages 21.3 points, scored 38 against Pinecrest and shoots 86% at the line.",
+    source: "Mesa Verde stats, Nov 29",
+  },
+  {
+    id: "demo-bmv21",
+    about: "H",
+    playerKey: "practice-bmv21",
+    headline: "Mbatha leads league in rebounds",
+    detail: "10.6 a game.",
+    sentence: "Mbatha leads the league with 10.6 rebounds a game.",
+    source: "Mesa Verde stats, Nov 29",
+  },
+  {
+    id: "demo-bb-series",
+    about: "game",
+    playerKey: null,
+    headline: "Mesa Verde won the first meeting",
+    detail: "61-58 on Dec. 12.",
+    sentence: "Mesa Verde won the first meeting 61-58 on Dec. 12.",
+    source: "Your note",
+  },
+];
