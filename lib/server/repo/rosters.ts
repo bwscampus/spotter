@@ -31,9 +31,12 @@ export async function listRosters(ownerId: string): Promise<TeamSummary[]> {
     stats_as_of: string[] | null;
     has_stats: boolean;
     has_schedule: boolean;
+    color: string | null;
+    missing_pronunciations: number;
   }>(
-    `select r.id, r.school, r.mascot, r.sport, r.gender, r.level, r.season, r.updated_at,
+    `select r.id, r.school, r.mascot, r.sport, r.gender, r.level, r.season, r.updated_at, r.primary_color as color,
             (select count(*) from roster_players p where p.roster_id = r.id)::int as player_count,
+            (select count(*) from roster_players p where p.roster_id = r.id and cardinality(p.pronunciations) = 0)::int as missing_pronunciations,
             (select array_agg(p.stats_as_of::text) from roster_players p where p.roster_id = r.id) as stats_as_of,
             exists (
               select 1 from roster_players p
@@ -45,8 +48,9 @@ export async function listRosters(ownerId: string): Promise<TeamSummary[]> {
       order by r.school asc, r.season desc`,
     [ownerId],
   );
-  return rows.map(({ player_count, updated_at, stats_as_of, has_stats, has_schedule, ...roster }) => ({
+  return rows.map(({ player_count, updated_at, stats_as_of, has_stats, has_schedule, missing_pronunciations, ...roster }) => ({
     ...roster,
+    missingPronunciations: missing_pronunciations,
     updated_at: updated_at.toISOString(),
     playerCount: player_count,
     statsAsOf: newestAsOf(stats_as_of ?? []),
