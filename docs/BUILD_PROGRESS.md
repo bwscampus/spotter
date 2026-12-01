@@ -9,8 +9,8 @@
 | Phase 1: tokens and shared components | Merged (PR #63) |
 | Phase 2: GameBoard and LBox on the live pipeline | Merged (PR #64) |
 | Phase 3: website pages | Merged (PR #65) |
-| Phase 4: auth | In review (PR #66, CI green, not merged yet) |
-| Phase 5: onboarding (`/setup`) | In review (this PR, built on top of phase 4's branch) |
+| Phase 4: auth | Merged (PR #66) |
+| Phase 5: onboarding (`/setup`) | In review (this PR) |
 | Phase 6: Home | Not started. Waits for Jed's "next" |
 | Phases 7 to 10 | Not started |
 
