@@ -13,8 +13,8 @@ import { APP_NAME } from "@/lib/brand";
 
 export type GateCode = "signed_out" | "not_approved" | "approval_unavailable" | "email_not_verified";
 
-/** Said beside the 403 when an email and password account has not opened its confirmation link. */
-export const VERIFY_NOTE = `Confirm your email first. Open the link ${APP_NAME} sent you, or ask for a new one.`;
+/** Said beside the 403 when an account hasn't confirmed its email. Every Google or emailed-link sign-in confirms it, so only accounts from the old build can see this. */
+export const VERIFY_NOTE = `Confirm your email first: sign in to ${APP_NAME} with Google or an email link.`;
 export type Refusal = { ok: false; response: Response };
 export type Allowed = { ok: true; user: SessionUser };
 
@@ -89,10 +89,10 @@ export async function requireApprovedUser(): Promise<Allowed | Refusal> {
 
 /**
  * The full gate for anything that spends money (Production Standard AUTH-2):
- * signed in, not switched off, and holding a confirmed email address. An email
- * and password account that has not opened its confirmation link gets 403
- * email_not_verified and can use everything that costs nothing. Google accounts
- * are always confirmed. Fails closed like requireApprovedUser.
+ * signed in, not switched off, and holding a confirmed email address. A Google
+ * or emailed-link sign-in confirms it; an old-build password account that never
+ * did gets 403 email_not_verified until it signs in one of those ways, and can
+ * use everything that costs nothing. Fails closed like requireApprovedUser.
  */
 export async function requireVerifiedUser(): Promise<Allowed | Refusal> {
   const gate = await requireApprovedUser();

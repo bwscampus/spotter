@@ -30,7 +30,11 @@ export default defineRailway(() => {
       DATABASE_URL: preserve(),
       MIGRATION_DATABASE_URL: preserve(),
       APP_DB_PASSWORD: preserve(),
+      // Sign-in (Better Auth, Dec 1): the session-signing secret and Google's client.
+      BETTER_AUTH_SECRET: preserve(),
       GOOGLE_CLIENT_ID: preserve(),
+      GOOGLE_CLIENT_SECRET: preserve(),
+      // The old Google button's browser copy of the client id: no longer read (Dec 1), kept so a rollback finds it.
       NEXT_PUBLIC_GOOGLE_CLIENT_ID: preserve(),
       DEEPGRAM_API_KEY: preserve(),
       SENTRY_DSN: preserve(),
@@ -39,7 +43,7 @@ export default defineRailway(() => {
       // No longer read (Oct 8). Kept, not deleted, so rolling a deploy back still finds them.
       ANTHROPIC_API_KEY: preserve(),
       LIVE_STATS_PROVIDER: preserve(),
-      // Email/password sign-in: verification and reset emails through Resend, links to APP_URL.
+      // The sign-in link email through Resend, from EMAIL_FROM; APP_URL is Better Auth's base URL and the links' address.
       RESEND_API_KEY: preserve(),
       EMAIL_FROM: preserve(),
       APP_URL: preserve(),

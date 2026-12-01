@@ -4,6 +4,7 @@ import { Tile } from "@/components/ds/Boxes";
 import { Button, ButtonLink } from "@/components/ds/Button";
 import { BottomBar, TopBar } from "@/components/ds/Chrome";
 import { GlassAccent, GlassPanel } from "@/components/ds/Glass";
+import { GoogleMark } from "@/components/ds/GoogleMark";
 import { LineInput, SearchLine } from "@/components/ds/LineInput";
 import { Sparkline } from "@/components/ds/Signals";
 import { StaleWarning } from "@/components/ds/StaleWarning";
@@ -162,6 +163,12 @@ export default function StyleguidePage() {
             <Button variant="glass">Mic check</Button>
             <Button variant="quiet">Not now</Button>
             <Button disabled>Unavailable</Button>
+            <Button>
+              <span className="inline-flex size-7 items-center justify-center rounded-pill bg-white">
+                <GoogleMark className="size-4!" />
+              </span>
+              Continue with Google
+            </Button>
           </div>
         </Section>
 

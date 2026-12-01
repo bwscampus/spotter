@@ -18,14 +18,23 @@ function CurrentTabs() {
 function Account({ account }: { account: HeaderAccount }) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const [failed, setFailed] = useState(false);
   return (
     <AccountWindow
       initials={account.initials}
       email={account.email}
       signingOut={signingOut}
+      problem={failed ? "Sign out didn't go through. Try again." : undefined}
       onSignOut={async () => {
         setSigningOut(true);
-        await authClient.signOut();
+        setFailed(false);
+        const { error } = await authClient.signOut();
+        if (error) {
+          // Still signed in: say so instead of bouncing off the Sign-In screen.
+          setSigningOut(false);
+          setFailed(true);
+          return;
+        }
         router.replace(SIGN_IN_PATH);
         router.refresh();
       }}

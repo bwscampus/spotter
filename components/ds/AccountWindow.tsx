@@ -14,11 +14,14 @@ export function AccountWindow({
   email,
   onSignOut,
   signingOut = false,
+  problem,
 }: {
   initials: string;
   email: string;
   onSignOut: () => void;
   signingOut?: boolean;
+  /** Shown when Sign out didn't go through. */
+  problem?: string;
 }) {
   return (
     <Dialog.Root>
@@ -31,6 +34,11 @@ export function AccountWindow({
             Signed in as
             <span className="block font-medium [overflow-wrap:anywhere] text-ink">{email}</span>
           </Dialog.Description>
+          {problem ? (
+            <p role="alert" className="mt-4 text-danger">
+              {problem}
+            </p>
+          ) : null}
           <div className="mt-8 flex flex-wrap items-center justify-end gap-3">
             <Dialog.Close render={<Button variant="quiet" />}>Close</Dialog.Close>
             <Button variant="glass" onClick={onSignOut} disabled={signingOut}>
