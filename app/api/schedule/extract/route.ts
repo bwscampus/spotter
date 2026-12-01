@@ -21,7 +21,8 @@ import { todayIso } from "@/lib/stats/review";
 import { readFormBody } from "@/lib/usage/body";
 import { UsageMeter } from "@/lib/usage/prices";
 import { beginUsage, finishUsage } from "@/lib/server/usage";
-import { getScheduleTeam } from "@/lib/server/repo/schedule";
+import { readSentTeam, SENT_TEAM_FIELD } from "@/lib/upload/sentTeam";
+import { SENT_TEAM_BYTES } from "@/lib/upload/limits";
 import { APP_NAME } from "@/lib/brand";
 
 // One model call over a whole season's schedule.
@@ -30,9 +31,8 @@ export const maxDuration = 150;
 const NO_STORE = { "Cache-Control": "no-store" };
 
 /** The largest body any format can legitimately send. */
-const MAX_BODY_BYTES = Math.max(MAX_PDF_BYTES, MAX_IMAGES * MAX_IMAGE_BYTES) + MULTIPART_SLACK_BYTES;
+const MAX_BODY_BYTES = Math.max(MAX_PDF_BYTES, MAX_IMAGES * MAX_IMAGE_BYTES) + MULTIPART_SLACK_BYTES + SENT_TEAM_BYTES;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Reads a team's schedule (docs/V3_DEFINITION.md 6.7) from a paste, a PDF, an
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   const meter = new UsageMeter();
   let response: Response | null = null;
   try {
-    response = await readSchedule(request, gate.user.id, meter);
+    response = await readSchedule(request, meter);
     return response;
   } finally {
     const spent = meter.usage;
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
   }
 }
 
-async function readSchedule(request: Request, ownerId: string, meter: UsageMeter): Promise<Response> {
+async function readSchedule(request: Request, meter: UsageMeter): Promise<Response> {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) return fail("missing_key");
 
@@ -93,8 +93,9 @@ async function readSchedule(request: Request, ownerId: string, meter: UsageMeter
   if (body.kind !== "ok") return fail("unreadable_upload");
 
   const form = body.value;
-  const teamId = form.get("roster_id");
-  if (typeof teamId !== "string" || !UUID.test(teamId)) return fail("no_team");
+  // The team being uploaded (lib/upload/sentTeam.ts): nothing is saved yet when its schedule is read.
+  const team = readSentTeam(form.get(SENT_TEAM_FIELD));
+  if (!team) return fail("no_team");
   const sent = form.get("today");
   const today = typeof sent === "string" && isCalendarDate(sent) ? sent : todayIso();
 
@@ -120,15 +121,6 @@ async function readSchedule(request: Request, ownerId: string, meter: UsageMeter
   } else if (upload.format === "image") {
     pages = upload.images.length;
   }
-
-  let team: Awaited<ReturnType<typeof getScheduleTeam>>;
-  try {
-    team = await getScheduleTeam(ownerId, teamId);
-  } catch {
-    return fail("roster_unreadable", "Could not load this team. Check the connection and try again.");
-  }
-  // Gone, or another account's: the same answer either way.
-  if (!team) return fail("team_missing");
 
   const client = createOpenRouterClient(apiKey);
   const signal = AbortSignal.timeout(SCHEDULE_TIMEOUT_MS);

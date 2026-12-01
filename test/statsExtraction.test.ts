@@ -286,9 +286,18 @@ describe("reading football", () => {
 describe("mergeNumberReads", () => {
   it("keeps the first value if a key ever came back twice", () => {
     const merged = mergeNumberReads([
-      { kind: "numbers", blocks: [{ jersey: "8", last_name: "Mikail", stats: { gp: 5 } }], warnings: [] },
-      { kind: "numbers", blocks: [{ jersey: "#8", last_name: "B. Mikail", stats: { gp: 4, tkl: 2 } }], warnings: [] },
+      { kind: "numbers", blocks: [{ jersey: "8", last_name: "Mikail", stats: { gp: 5 } }], warnings: [], team: null },
+      { kind: "numbers", blocks: [{ jersey: "#8", last_name: "B. Mikail", stats: { gp: 4, tkl: 2 } }], warnings: [], team: null },
     ]);
     expect(merged.blocks).toEqual([{ jersey: "8", last_name: "Mikail", stats: { gp: 5, tkl: 2 } }]);
+  });
+
+  it("keeps the first team name any group read off the header", () => {
+    const merged = mergeNumberReads([
+      { kind: "numbers", blocks: [], warnings: [], team: null },
+      { kind: "numbers", blocks: [], warnings: [], team: "Harbor Prep JV Football" },
+      { kind: "numbers", blocks: [], warnings: [], team: "Harbor Prep" },
+    ]);
+    expect(merged.team).toBe("Harbor Prep JV Football");
   });
 });
