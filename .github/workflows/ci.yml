@@ -5,10 +5,11 @@ on:
   push:
     branches: [testrun2, main]
 
-# A newer push to the same branch or pull request cancels the run it replaces.
+# A newer push to a pull request cancels the run it replaces. Runs on testrun2
+# and main are never cancelled: Railway deploys a commit only once its run passes.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -38,6 +39,9 @@ jobs:
       APP_DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
       DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
       NEXT_TELEMETRY_DISABLED: "1"
+      # For the recorded-call browser tests (TECH_RULES rule 10). Server side only;
+      # empty on pull requests from forks, where those tests skip.
+      DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
