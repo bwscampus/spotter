@@ -20,12 +20,16 @@ const DAY_MS = 24 * HOUR_MS;
 /** Wrong-password counts nobody has touched in this many days (0036_signin_lockouts.sql). */
 const FORGET_LOCKOUTS_AFTER_DAYS = 2;
 
-/** Daily: shared game logs and crash reports past their keep dates, drafts never started, old lockout counts. */
+/** Daily: shared game logs and crash reports past their keep dates, drafts never started, old lockout counts, finished sign-in rows. */
 const DAILY: readonly string[] = [
   "select public.delete_expired_shared_logs()",
   "select public.delete_old_client_errors()",
   "select public.delete_stale_drafts()",
   `delete from signin_lockouts where last_failed_at < now() - make_interval(days => ${FORGET_LOCKOUTS_AFTER_DAYS})`,
+  // Sign-in (0039): ended sessions, used-up or expired link tokens, and rate-limit counts older than a day.
+  "delete from auth_sessions where expires_at < now()",
+  "delete from auth_verifications where expires_at < now()",
+  "delete from auth_rate_limits where last_request < (extract(epoch from now()) * 1000)::bigint - 86400000",
 ];
 
 /** Hourly: a booth guest's read of a host's rosters never outlives the night by much (0031_booth.sql). */

@@ -1,7 +1,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { APP_TABS, CREATE_GAME_PATH, FOOTER_LINKS, HOME_PATH, currentTab } from "@/lib/nav";
+import { config } from "@/proxy";
+import { APP_TABS, CREATE_GAME_PATH, FOOTER_LINKS, HOME_PATH, SIGNED_IN_PATHS, SIGN_IN_PATH, currentTab, needsSignIn, safeNext, signInHref } from "@/lib/nav";
 
 // The header's tabs and the bottom bar's links (SPEC, Home Screen and Bottom Bar).
 
@@ -36,4 +37,57 @@ describe("every link in the header and the bottom bar has a page", () => {
       expect(pageFileFor(href)).toBeDefined();
     },
   );
+});
+
+describe("the pages that need sign-in", () => {
+  it("are exactly the (app) folder's pages", () => {
+    const pages = readdirSync("app/(app)", { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => `/${d.name}`)
+      .sort();
+    expect([...SIGNED_IN_PATHS].sort()).toEqual(pages);
+  });
+
+  it("are each in proxy.ts's matcher, with everything below them", () => {
+    for (const path of SIGNED_IN_PATHS) {
+      expect(config.matcher).toContain(path);
+      expect(config.matcher).toContain(`${path}/:path*`);
+    }
+    expect(config.matcher).toContain(SIGN_IN_PATH);
+  });
+
+  it("cover pages below them, and not the public ones", () => {
+    expect(needsSignIn("/teams/abc")).toBe(true);
+    for (const path of ["/", "/privacy", "/sign-in", "/homework"]) expect(needsSignIn(path)).toBe(false);
+  });
+});
+
+describe("safeNext: where sign-in sends you back to", () => {
+  it("keeps a page of this site, with its query", () => {
+    expect(safeNext("/teams")).toBe("/teams");
+    expect(safeNext("/games?sort=date")).toBe("/games?sort=date");
+  });
+
+  it.each([
+    undefined,
+    null,
+    "",
+    "teams",
+    "//evil.example",
+    "/\\evil.example",
+    "https://evil.example/teams",
+    "/\tevil",
+    "javascript:alert(1)",
+    "/sign-in",
+    "/sign-in?next=/teams",
+    `/${"a".repeat(600)}`,
+  ])("sends %j to Home instead", (next) => {
+    expect(safeNext(next)).toBe(HOME_PATH);
+  });
+
+  it("builds the Sign-In address that brings you back", () => {
+    expect(signInHref("/teams?x=1")).toBe("/sign-in?next=%2Fteams%3Fx%3D1");
+    expect(signInHref(HOME_PATH)).toBe(SIGN_IN_PATH);
+    expect(signInHref("//evil.example")).toBe(SIGN_IN_PATH);
+  });
 });

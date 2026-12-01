@@ -1,12 +1,12 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 /**
  * The round account button in the header's top-right corner (SPEC, Home
- * header). It shows the person's initials. It opens nothing yet: the profile
- * window comes later (SPEC, Top-Right Corner Profile).
+ * header). It shows the person's initials. AccountWindow makes it open the
+ * account window; it takes a ref, so a dialog can use it as its trigger.
  */
-export function ProfileButton({ initials, className, type = "button", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { initials: string }) {
+export function ProfileButton({ initials, className, type = "button", ...props }: ComponentProps<"button"> & { initials: string }) {
   return (
     <button
       type={type}

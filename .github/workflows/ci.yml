@@ -39,6 +39,8 @@ jobs:
       APP_DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
       DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
       NEXT_TELEMETRY_DISABLED: "1"
+      # Better Auth's secret for CI's own throwaway accounts only: not a real secret.
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-not-used-anywhere-else
       # For the recorded-call browser tests (TECH_RULES rule 10). Server side only;
       # empty on pull requests from forks, where those tests skip.
       DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}

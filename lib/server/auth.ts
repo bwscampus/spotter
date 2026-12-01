@@ -1,9 +1,11 @@
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { cache } from "react";
 import type { Approval } from "@/lib/auth/approval";
 import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
+import { getAuth } from "./betterAuth";
+import { queryOne } from "./db";
 import { NO_STORE } from "./request";
-import { readSession, type SessionUser } from "./session";
+import type { SessionUser } from "./session";
 import { APP_NAME } from "@/lib/brand";
 
 // Who is asking, and what they may do. Identity always comes from the session
@@ -20,13 +22,34 @@ function refuse(status: number, code: GateCode | "not_found", error: string): Re
   return { ok: false, response: Response.json({ code, error }, { status, headers: NO_STORE }) };
 }
 
+type AccountRow = { approved: boolean; is_admin: boolean; onboarded: boolean };
+
+/** The signed-in user from Better Auth's session (0039), or null with no valid session. Throws when the database can't be reached. */
+export async function readSession(requestHeaders: Headers): Promise<SessionUser | null> {
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
+  if (!session) return null;
+  // What Better Auth doesn't know about: the off switch, admin, onboarding.
+  const account = await queryOne<AccountRow>("select approved, is_admin, onboarded_at is not null as onboarded from users where id = $1", [session.user.id]);
+  if (!account) return null;
+  return {
+    id: session.user.id,
+    email: session.user.email,
+    name: session.user.name || null,
+    approved: account.approved,
+    isAdmin: account.is_admin,
+    emailVerified: session.user.emailVerified === true,
+    signedInAt: new Date(session.session.createdAt),
+    onboarded: account.onboarded,
+  };
+}
+
 /** The session, or "unknown" when the database could not be asked. */
 async function sessionOrUnknown(): Promise<SessionUser | null | "unknown"> {
   // Outside the try: during a build this is how Next learns the page depends on
   // the request and must not be prerendered, and that signal must not be caught.
-  await cookies();
+  const requestHeaders = await headers();
   try {
-    return await readSession();
+    return await readSession(requestHeaders);
   } catch {
     return "unknown";
   }

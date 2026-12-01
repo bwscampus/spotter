@@ -12,8 +12,20 @@ The clean slate itself opens no gap. Checked by hand against the standard, becau
 - The cleanup timer still deletes expired shared logs.
 - No env var reaches the browser except `NEXT_PUBLIC_*`, and `.env.example` holds no value.
 
+**Sign-in (Dec 1, 2026)** moved to Better Auth (`lib/server/betterAuth.ts`, `0039_better_auth.sql`): Google, or a link emailed to the address, with no passwords. Checked by hand against the standard (no `production-standard` skill in this session):
+- Same answer for known and unknown addresses (`test/db/betterAuth.test.ts`).
+- Link tokens are stored as SHA-256 and work once.
+- No email ever goes in a URL: the form posts, and its buttons wait for the page to be ready (`e2e/signIn.spec.ts`).
+- Google accounts are found by `sub`. An email joins an account only when Google verified it.
+- Five links an hour per network, counted in the database on `X-Real-IP`.
+- The cookie is HttpOnly, `__Secure-` on https, SameSite=Lax and HMAC-signed.
+- Off-site `next` addresses are refused (`safeNext`, `test/nav.test.ts`).
+- Google's tokens are encrypted at rest.
+
 | Rule | Sev | Where | Gap | Status |
 |---|---|---|---|---|
+| DB-8 | Low | `auth_sessions` (`0039_better_auth.sql`) | Better Auth stores session tokens as they are, where the old build stored only their SHA-256. A copy of the table alone still can't sign anyone in: the cookie must carry the token's HMAC signature, made with `BETTER_AUTH_SECRET`, which the database never sees (`test/db/betterAuth.test.ts`, "a cookie it didn't sign"). A leak of the database *and* the secret together would be needed | Accepted: Better Auth's design (Dec 1) |
+| AUTH-3 | Low | `lib/server/betterAuth.ts` | Sign-in's rate limit (5 links an hour per network) is Better Auth's, stored in `auth_rate_limits`, so it survives deploys. Better Auth turns it on in production only, so local and CI runs aren't limited | Accepted (Dec 1) |
 | API-9 | Medium | `app/api/health/route.ts` | Health check did not ping the database | Fixed in `security/db-auth` |
 | DB-6 | High | Railway variables | Production must run the app as `app_rw_login`; the code refuses to start otherwise. Done on the old staging environment Oct 7 | Open until production's cutover |
 | OPS-5 | Medium | Railway | No staging environment: one branch and one environment by decision (Oct 7). Changes reach users as soon as `main` deploys; CI (unit, database and ownership tests) and a local run are the only test | Accepted: decision |

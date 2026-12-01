@@ -13,6 +13,7 @@
 | CI | Merged (PR #75, Dec 1): `.github/workflows/ci.yml` with one `ci` job, a pull request template. `main`'s ruleset still requires `check` and `db`, which no longer run. Neither Jed nor this Mac has admin access to change it, so before the launch merge into `main` an admin of the bwscampus organization has to switch it to `ci` |
 | Design system | In review (PR "Design system"): Jed picked direction A, "Clear booth" (Booth · Azure, Albert Sans light, glass), made more digestible with a shorter game panel. Tokens, Night booth, type scale, spacing, glass, motion presets and components; `/dev/styleguide` and a sample Home at `/dev/styleguide/home` |
 | Phase 2, app shell | In review (PR "App shell"): the header (name, Home/Teams/Games with the current one underlined, Create game, profile button) and the one-line bottom bar, on Home, Teams, Games, Privacy, Terms, Contact and About, all empty "Coming soon." pages. The landing page has the bottom bar only |
+| Phase 2, sign-in | In review (PR "Sign-in"): Better Auth with Google and an emailed link, the Sign-In screen, the gate on Home/Teams/Games with a return to the page asked for, the account window with Sign out, and migration 0039 |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -94,6 +95,11 @@ These were open before the clean slate and are still decisions, whatever the new
 - **Commitment** is a roster field in the spec and appears in no design.
 - **The new build's plan.** Phases, order and scope. Nothing gets built until Jed approves one.
 - **The profile button, dropdown or window (found Dec 1).** The spec's Home header says "drop-down account menu"; its "Top-Right Corner Profile" section says "No longer a dropdown" and describes a centred pop-up window. The later section is the one to build.
+- **Before the sign-in PR merges (Dec 1), Jed's steps:**
+  - In Railway (spotter, testrun2, spotter service, Variables): `BETTER_AUTH_SECRET` (from the clipboard), and check that `GOOGLE_CLIENT_SECRET` is there and `EMAIL_FROM` reads `StatCast <team@updates.thestatcast.com>`.
+  - In Google Cloud Console: add the redirect addresses `http://localhost:3000/api/auth/callback/google` and `https://spotter-testrun2.up.railway.app/api/auth/callback/google`.
+  - Say YES to migration 0039 running on testrun2's database, which the deploy does by itself.
+- **Jed's laptop has no `DATABASE_URL` in `.env.local` (found Dec 1).** The dev server can't reach the local database, so sign-in can't be tried on localhost until the line `DATABASE_URL=postgresql://postgres:postgres@localhost:55434/postgres` is added. Claude can't read the file to check.
 - **The bottom bar's name goes to Home (Dec 1).** Once sign-in exists, a signed-out visitor on Privacy who clicks it meets the sign-in gate. Revisit with sign-in.
 
 ## Jed's answers to the open questions
@@ -136,6 +142,13 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Social links (Dec 1) | Their space is kept empty until Jed sends them |
 | + | Placeholder pages (Dec 1) | The title and "Coming soon." |
 | + | Product name link (Dec 1) | Header and bottom bar both go to Home |
+| + | Sign-in email (Dec 1) | From StatCast <team@updates.thestatcast.com>; one button; links last 15 minutes |
+| + | Sessions (Dec 1) | 7 days, extended each day it's used |
+| + | Sign out (Dec 1) | The profile button opens a small window with the email and Sign out, until the full profile window |
+| + | Sign-In screen (Dec 1) | "Welcome to StatCast"; Continue with Google filled, then the email line and "Send me a sign-in link"; "Check your email" with Send it again and Use a different email; less space below "or" |
+| + | Browser check (Dec 1) | Comes later, with the mic check |
+| + | Old emailed links (Dec 1) | `/auth/verify` and `/reset-password` say passwords are gone, with a Sign in button |
+| + | Secrets (Dec 1) | A different BETTER_AUTH_SECRET per environment; Jed pastes testrun2's in Railway |
 | + | `foundation`'s extra commit | Carried into `testrun2` |
 | + | Design files | Committed to `design/canvas/project/` |
 | + | Phase 7 | Two PRs: 7a teams list and team page, 7b the upload |

@@ -1,18 +1,66 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { devPagesAllowed } from "@/lib/devPages";
+import { SIGN_IN_PATH, needsSignIn, safeNext, signInHref } from "@/lib/nav";
+import { readSession } from "@/lib/server/auth";
 
-// Runs before a route renders (Next 16's proxy, Node runtime). /dev pages (the
-// styleguide) are a building tool: on production they don't exist. A check
-// inside the page can't do this under Cache Components, because the page's
-// static shell is already sent with a 200 before it runs.
+// Runs before a route renders (Next 16's proxy, Node runtime). Pages are gated
+// here, not inside them: under Cache Components a page's static shell is sent
+// with a 200 before a check inside it could run (docs/DEV_NOTES.md, traps).
 //
-// The matcher is /dev only. Keep /api out of it: a proxy makes Next buffer, and
-// silently truncate, the request bodies it matches (docs/DEV_NOTES.md, traps).
-export function proxy() {
-  if (devPagesAllowed(process.env)) return NextResponse.next();
-  return new NextResponse("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+// - /dev (the styleguide): a building tool, so on production it doesn't exist.
+// - Signed-in pages: a visitor with no valid session goes to sign-in, then
+//   back to the page they asked for. The session is checked against the
+//   database, not just the cookie's presence.
+// - /sign-in, when already signed in: straight on to where they were going.
+//
+// The matcher never includes /api: a proxy makes Next buffer, and silently
+// truncate, the request bodies it matches (docs/DEV_NOTES.md, traps).
+
+const NO_STORE = { "Cache-Control": "no-store" };
+
+async function signedIn(request: NextRequest): Promise<boolean> {
+  try {
+    return (await readSession(request.headers)) !== null;
+  } catch {
+    // The database can't be asked: fail closed.
+    return false;
+  }
+}
+
+/**
+ * A 307 to a path on this site. Next's proxy needs an absolute address. Behind
+ * Railway, request.url's host is the container's localhost (docs/DEV_NOTES.md,
+ * traps), so the site's own APP_URL (required there, https) is the base; on a
+ * laptop without it, the request's origin.
+ */
+function redirect(request: NextRequest, path: string): NextResponse {
+  const base = process.env.APP_URL?.trim() || request.nextUrl.origin;
+  const response = NextResponse.redirect(new URL(path, base), 307);
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const { pathname, search } = request.nextUrl;
+
+  if (pathname === "/dev" || pathname.startsWith("/dev/")) {
+    if (devPagesAllowed(process.env)) return NextResponse.next();
+    return new NextResponse("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", ...NO_STORE } });
+  }
+
+  if (needsSignIn(pathname)) {
+    if (await signedIn(request)) return NextResponse.next();
+    return redirect(request, signInHref(`${pathname}${search}`));
+  }
+
+  if (pathname === SIGN_IN_PATH && (await signedIn(request))) {
+    return redirect(request, safeNext(request.nextUrl.searchParams.get("next")));
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/dev", "/dev/:path*"],
+  // Literal, as Next requires. Keep the signed-in paths equal to SIGNED_IN_PATHS (lib/nav.ts); test/nav.test.ts checks.
+  matcher: ["/dev", "/dev/:path*", "/home", "/home/:path*", "/teams", "/teams/:path*", "/games", "/games/:path*", "/sign-in"],
 };

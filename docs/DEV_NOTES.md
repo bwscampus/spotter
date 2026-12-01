@@ -7,11 +7,19 @@ How this repo is set up, and what has already gone wrong once. The rules are in 
 - **Next.js 16.4 (App Router, TypeScript strict)** with Next's new-app defaults: Cache Components, partial prefetching, and Tailwind 4 through Turbopack's CSS loader (`next.config.ts`; no PostCSS config). Read the guide in `node_modules/next/dist/docs/` before using a Next API (AGENTS.md).
   - With Cache Components, `export const dynamic` is not allowed. A route that must answer every request calls `await connection()` from `next/server` (`app/api/health/route.ts`).
 - **shadcn/ui** (`components.json`, style `base-nova`, on Base UI) puts components in `components/ui/`. Add them with `npx shadcn@latest add <name>`. Its `cn` helper is the `cn` package (shadcn's own), re-exported from `lib/utils.ts`.
-- **Routes:** `/` (a placeholder for the landing page, `app/(landing)`), `/home`, `/teams` and `/games` (`app/(app)`), `/privacy`, `/terms`, `/contact` and `/about` (`app/(site)`), all empty for now; each group's layout is a `PageFrame` (`components/shell/`). Link paths are in `lib/nav.ts`. Also `/api/health` (Railway's health check; it pings the database), `/api/deepgram/token` and `/api/deepgram/check-keyterms`. They are signed-in routes: the server half of sign-in (`lib/server/auth.ts`, `session.ts`) is kept, but there are no sign-in screens yet.
+- **Routes:** `/` (a placeholder for the landing page, `app/(landing)`), `/home`, `/teams` and `/games` (`app/(app)`, signed in only), `/privacy`, `/terms`, `/contact` and `/about` (`app/(site)`), `/sign-in`, `/auth/verify` and `/reset-password` (`app/(auth)`), all empty for now but sign-in; each group's layout is a `PageFrame` (`components/shell/`). Link paths are in `lib/nav.ts`. Also `/api/auth/*` (Better Auth), `/api/health` (Railway's health check; it pings the database), `/api/deepgram/token` and `/api/deepgram/check-keyterms`. They are signed-in routes: the server half of sign-in (`lib/server/auth.ts`, `session.ts`) is kept, but there are no sign-in screens yet.
 - **Database:** plain SQL in `db/migrations/`, applied by `scripts/migrate.mjs` (`npm run db:migrate`, and `npm start` runs it before `next start`). The `pg` driver, through `lib/server/db.ts`.
 - **Prettier** formats at 160 columns (`.prettierrc.json`). `.prettierignore` keeps it off the engine, which is held byte for byte, and off the design files, docs, migrations and Markdown. A hook runs it on every file Claude edits; `npm run format` does the whole repo.
 - **Railway** (`testrun2` environment): Railpack, build `npm run build`, start `npm run start`, health check `/api/health` (120 s), 0.5 vCPU and 500 MB. `lib/server/config.ts` refuses to start on Railway without `DATABASE_URL` (as `app_rw_login`, private host), both Google client IDs, `RESEND_API_KEY`, `EMAIL_FROM` and an https `APP_URL`.
 - The desktop app's Browser pane starts `npm run dev` on port 3000 from `.claude/launch.json`.
+
+## Sign-in
+
+- **Better Auth** (`lib/server/betterAuth.ts`, `getAuth()`): Google and an emailed link, on the existing `users` table plus `auth_sessions`, `auth_accounts`, `auth_verifications` and `auth_rate_limits` (`0039_better_auth.sql`). `lib/server/auth.ts` (`getViewer`, `requireUser` and the rest) reads its session.
+- **The gate** is `proxy.ts`: a signed-in path (`SIGNED_IN_PATHS` in `lib/nav.ts`, which must equal the `(app)` folders and the matcher; `test/nav.test.ts` checks) without a session goes to `/sign-in?next=…`. A new signed-in page means a new entry in both.
+- **Env:** `BETTER_AUTH_SECRET` (different per environment), `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL` (Better Auth's base URL: it must be the address the browser uses, or Better Auth refuses the origin).
+- **Without `RESEND_API_KEY`** the dev server prints the sign-in link in its log. The browser tests read links from `EMAIL_OUTBOX` (`e2e/helpers.ts`, `signIn`).
+- **Google** needs `<APP_URL>/api/auth/callback/google` in the OAuth client's "Authorized redirect URIs", for every environment.
 
 ## Design system
 
@@ -119,6 +127,11 @@ Many name files the clean slate removed (they are at `mvp-testrun2-final`); the 
 - **`liquid-glass-react` forces `font: 500 20px system-ui` and a text shadow on what it wraps,** and centres itself with `translate(-50%, -50%)`. `GlassAccent` resets the font and shadow and reserves the height; use it, not the library directly.
 - **Under Cache Components, `notFound()` inside a Suspense boundary can't make a 404:** the page's static shell has already gone out with a 200. Gate a whole route in `proxy.ts` (as `/dev` is), and keep `/api` out of its matcher.
 - **Cache Components refuses `new Date()` in a prerendered server component.** The bottom bar's year is the spec's fixed 2026.
+- **Next's proxy refuses a relative redirect** (`TypeError: Invalid URL`), and behind Railway the request's own host is localhost. `proxy.ts` builds the address from `APP_URL`.
+- **Better Auth checks the request's origin against `APP_URL`.** A server on another port (the browser tests' 3123) needs its own `APP_URL`, or every sign-in POST fails; `playwright.config.ts` sets it.
+- **With `generateId: "uuid"`, Better Auth leaves ids to Postgres**: every `auth_*` id column needs `default gen_random_uuid()`.
+- **A form clicked before React runs submits the browser's own way**, a GET with its fields in the URL. The sign-in form posts and keeps its buttons disabled until hydrated (`useSyncExternalStore`).
+- **PGlite can run a `test:db` file that makes its own database** if it starts empty, with `create role app_rw` first: its `create database` is a no-op, so everything lands in the one database. Run such files one at a time.
 - **Two players can share a surname and a number in one roster** (brothers across offense and defense). `playerIdentity` treats them as one, so never dedupe a single file's players by it.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.

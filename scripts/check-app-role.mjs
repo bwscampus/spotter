@@ -67,16 +67,10 @@ try {
     const stamp = Date.now();
     ({
       rows: [{ id: userId }],
-    } = await app.query(`insert into users (google_sub, email, name) values ($1, $2, 'Probe') returning id`, [
-      `probe-${stamp}`,
-      `probe-${stamp}@example.com`,
-    ]));
+    } = await app.query(`insert into users (google_sub, email, name) values ($1, $2, 'Probe') returning id`, [`probe-${stamp}`, `probe-${stamp}@example.com`]));
     ({
       rows: [{ id: otherId }],
-    } = await app.query(`insert into users (google_sub, email) values ($1, $2) returning id`, [
-      `probe-other-${stamp}`,
-      `probe-other-${stamp}@example.com`,
-    ]));
+    } = await app.query(`insert into users (google_sub, email) values ($1, $2) returning id`, [`probe-other-${stamp}`, `probe-other-${stamp}@example.com`]));
     expect(true, "insert users");
 
     const {
@@ -84,23 +78,43 @@ try {
     } = await app.query("update users set approved = true where id = $1 returning approved_at", [userId]);
     expect(approved.approved_at !== null, "approve a user (approved_at stamped)", "approved_at not stamped");
 
-    await app.query(
-      `insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + interval '30 days')`,
-      ["a".repeat(64), userId],
-    );
+    await app.query(`insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + interval '30 days')`, ["a".repeat(64), userId]);
     await app.query("delete from sessions where user_id = $1", [userId]);
     expect(true, "insert/delete sessions");
 
+    // Sign-in (0039): Better Auth's sessions, linked accounts, link tokens and rate limits.
+    await app.query(`insert into auth_sessions (id, token, user_id, expires_at) values (gen_random_uuid(), $1, $2, now() + interval '7 days')`, [
+      "probe-session-token-" + stamp,
+      userId,
+    ]);
+    await app.query(`insert into auth_accounts (id, account_id, provider_id, user_id) values (gen_random_uuid(), $1, 'google', $2)`, [
+      `probe-sub-${stamp}`,
+      userId,
+    ]);
+    await app.query(`insert into auth_verifications (id, identifier, value, expires_at) values (gen_random_uuid(), $1, '{}', now() + interval '15 minutes')`, [
+      `probe-${stamp}`,
+    ]);
+    await app.query(`insert into auth_rate_limits (id, key, count, last_request) values (gen_random_uuid(), $1, 1, 0)`, [`probe-${stamp}`]);
+    await app.query("update users set email_verified = true where id = $1", [userId]);
+    const {
+      rows: [stamped],
+    } = await app.query("select email_verified_at from users where id = $1", [userId]);
+    expect(stamped.email_verified_at !== null, "Better Auth's tables, and email_verified stamps email_verified_at", "email_verified_at not stamped");
+    await expectRefused(
+      app,
+      "a second link of the same Google account",
+      `insert into auth_accounts (id, account_id, provider_id, user_id) values (gen_random_uuid(), $1, 'google', $2)`,
+      [`probe-sub-${stamp}`, otherId],
+      ["23505"],
+    );
+
     const {
       rows: [{ id: rosterId }],
-    } = await app.query(
-      `select public.save_roster($1, $2::jsonb, $3::jsonb) as id`,
-      [
-        userId,
-        JSON.stringify({ school: "Probe High", sport: "football" }),
-        JSON.stringify([{ jersey: "22", last_name: "Langan", season_stats: { rush_att: 3, junk: "x" } }]),
-      ],
-    );
+    } = await app.query(`select public.save_roster($1, $2::jsonb, $3::jsonb) as id`, [
+      userId,
+      JSON.stringify({ school: "Probe High", sport: "football" }),
+      JSON.stringify([{ jersey: "22", last_name: "Langan", season_stats: { rush_att: 3, junk: "x" } }]),
+    ]);
     expect(Boolean(rosterId), "save_roster()", "save_roster() returned nothing");
 
     const {
@@ -128,10 +142,7 @@ try {
        values ($1, $2, 'Probe High', 'Other High', 'football') returning id`,
       [userId, rosterId],
     );
-    await app.query("insert into game_feedback (game_id, owner_id, rating, blockers) values ($1, $2, 4, '{slow}')", [
-      gameId,
-      userId,
-    ]);
+    await app.query("insert into game_feedback (game_id, owner_id, rating, blockers) values ($1, $2, 4, '{slow}')", [gameId, userId]);
     await app.query(
       `insert into app_events (owner_id, name, env, app_version, session_id, props)
        values ($1, 'game.started', 'preview', 'abc1234', gen_random_uuid(), '{}')`,
@@ -174,10 +185,7 @@ try {
     await app.query("select public.delete_stale_drafts()");
     const {
       rows: [{ stale }],
-    } = await app.query(
-      "select count(*)::int as stale from called_games where owner_id = $1 and status = 'draft' and game_date < current_date - 14",
-      [userId],
-    );
+    } = await app.query("select count(*)::int as stale from called_games where owner_id = $1 and status = 'draft' and game_date < current_date - 14", [userId]);
     expect(stale === 0, "delete_stale_drafts() removes drafts 15 days past", `delete_stale_drafts() left ${stale}`);
 
     console.log("• booth partners (0031)");
@@ -235,7 +243,9 @@ try {
       [hostGame.id, userId],
       ["23514"],
     );
-    await app.query(`update called_games set status = 'live', started_at = now(), home_school = 'Probe High', away_school = 'Other High' where id = $1`, [hostGame.id]);
+    await app.query(`update called_games set status = 'live', started_at = now(), home_school = 'Probe High', away_school = 'Other High' where id = $1`, [
+      hostGame.id,
+    ]);
     await app.query(`insert into booth_invites (game_id, owner_id, code) values ($1, $2, 'AB2C')`, [hostGame.id, userId]);
     await app.query(`update called_games set status = 'ended', ended_at = now() where id = $1`, [hostGame.id]);
     const { rowCount: invitesLeft } = await app.query("select 1 from booth_invites where game_id = $1", [hostGame.id]);
@@ -269,10 +279,7 @@ try {
     );
     const {
       rows: [{ id: quietGameId }],
-    } = await app.query(
-      `insert into called_games (owner_id, home_school, away_school) values ($1, 'Probe High', 'Other High') returning id`,
-      [userId],
-    );
+    } = await app.query(`insert into called_games (owner_id, home_school, away_school) values ($1, 'Probe High', 'Other High') returning id`, [userId]);
     await expectRefused(
       app,
       "feedback on another owner's game",
@@ -280,9 +287,7 @@ try {
       [quietGameId, otherId],
       ["23503"],
     );
-    await expectRefused(app, "the app making a user admin", "update users set is_admin = true where id = $1", [userId], [
-      "P0001",
-    ]);
+    await expectRefused(app, "the app making a user admin", "update users set is_admin = true where id = $1", [userId], ["P0001"]);
     await expectRefused(
       app,
       "the app creating an admin",
@@ -419,13 +424,7 @@ try {
       "set_schedule() replaces: saved twice, two games",
       `set_schedule() saved ${firstSave} then ${secondSave}, ${scheduleRows} rows`,
     );
-    await expectRefused(
-      app,
-      "set_schedule() for another owner's team",
-      "select public.set_schedule($1, $2, '[]'::jsonb)",
-      [otherId, wholeId],
-      ["P0001"],
-    );
+    await expectRefused(app, "set_schedule() for another owner's team", "select public.set_schedule($1, $2, '[]'::jsonb)", [otherId, wholeId], ["P0001"]);
     await expectRefused(
       app,
       "a game under another owner's team",
@@ -465,8 +464,7 @@ try {
     expect(receivedAt !== null, "insert the new event names (received_at stamped)", "received_at not stamped");
 
     console.log("• usage_begin / usage_finish (0009, 0017)");
-    const begin = async (owner, route) =>
-      (await app.query("select public.usage_begin($1, $2) as reply", [owner, route])).rows[0].reply;
+    const begin = async (owner, route) => (await app.query("select public.usage_begin($1, $2) as reply", [owner, route])).rows[0].reply;
     const reserved = await begin(userId, "roster_import");
     expect(
       reserved.ok === true && typeof reserved.id === "string" && typeof reserved.nonce === "string",
@@ -521,8 +519,7 @@ try {
     expect(true, "insert usage");
 
     console.log("• shared game logs (0008)");
-    const share = (owner) =>
-      app.query("select public.share_game_log($1, 'football', true, 2, 10, 1, false, 'H4sI') as id", [owner]);
+    const share = (owner) => app.query("select public.share_game_log($1, 'football', true, 2, 10, 1, false, 'H4sI') as id", [owner]);
     const {
       rows: [{ id: sharedId }],
     } = await share(userId);
@@ -543,10 +540,9 @@ try {
       [otherId],
       ["23514"],
     );
-    await app.query(
-      "insert into shared_game_logs (scrub_version, records, log_gz_b64, owner_hash) values (2, 1, 'x', public.shared_log_owner_hash($1))",
-      [otherId],
-    );
+    await app.query("insert into shared_game_logs (scrub_version, records, log_gz_b64, owner_hash) values (2, 1, 'x', public.shared_log_owner_hash($1))", [
+      otherId,
+    ]);
     await app.query("select public.delete_expired_shared_logs()");
     expect(true, "insert shared_game_logs; delete_expired_shared_logs()");
 
@@ -567,12 +563,7 @@ try {
     );
     await expectRefused(app, "accept_upload_terms() signed out", "select public.accept_upload_terms(null)", [], ["42501"]);
     const recordError = async (owner, env) =>
-      (
-        await app.query("select public.record_client_error($1, $2, 'abc1234', '/teams', 'TypeError', 'x is undefined', 'd1') as ok", [
-          owner,
-          env,
-        ])
-      ).rows[0].ok;
+      (await app.query("select public.record_client_error($1, $2, 'abc1234', '/teams', 'TypeError', 'x is undefined', 'd1') as ok", [owner, env])).rows[0].ok;
     expect(
       (await recordError(userId, "production")) === true &&
         (await recordError(userId, "staging")) === false &&
@@ -595,10 +586,10 @@ try {
     const {
       rows: [{ id: passwordUser }],
     } = await app.query(`insert into users (email, password_hash) values ($1, 'scrypt$probe') returning id`, [passwordEmail]);
-    await app.query(
-      `insert into email_tokens (token_hash, user_id, purpose, expires_at) values ($1, $2, 'reset', now() + interval '1 hour')`,
-      ["b".repeat(64), passwordUser],
-    );
+    await app.query(`insert into email_tokens (token_hash, user_id, purpose, expires_at) values ($1, $2, 'reset', now() + interval '1 hour')`, [
+      "b".repeat(64),
+      passwordUser,
+    ]);
     const {
       rows: [used],
     } = await app.query("update email_tokens set used_at = now() where token_hash = $1 and used_at is null returning user_id", ["b".repeat(64)]);
@@ -614,8 +605,20 @@ try {
 
     console.log("• sign-up source (0035) and the sign-in pause (0036)");
     await app.query("update users set signup_source = 'demo', signup_utm_source = 'newsletter_1' where id = $1", [passwordUser]);
-    await expectRefused(app, "a sign-up source that is not on the list", "update users set signup_source = 'somewhere' where id = $1", [passwordUser], ["23514"]);
-    await expectRefused(app, "a campaign word that is not a plain code", "update users set signup_utm_source = 'Dana <d@example.com>' where id = $1", [passwordUser], ["23514"]);
+    await expectRefused(
+      app,
+      "a sign-up source that is not on the list",
+      "update users set signup_source = 'somewhere' where id = $1",
+      [passwordUser],
+      ["23514"],
+    );
+    await expectRefused(
+      app,
+      "a campaign word that is not a plain code",
+      "update users set signup_utm_source = 'Dana <d@example.com>' where id = $1",
+      [passwordUser],
+      ["23514"],
+    );
     const probeHash = "c".repeat(64);
     await app.query("insert into signin_lockouts (email_hash, failures) values ($1, 1)", [probeHash]);
     const {
@@ -623,7 +626,13 @@ try {
     } = await app.query("update signin_lockouts set failures = failures + 1 where email_hash = $1 returning failures", [probeHash]);
     await app.query("delete from signin_lockouts where email_hash = $1", [probeHash]);
     expect(counted?.failures === 2, "the app counts and clears wrong password tries", "signin_lockouts update failed");
-    await expectRefused(app, "a lockout keyed by an address instead of its hash", "insert into signin_lockouts (email_hash, failures) values ('coach@example.com', 1)", [], ["23514"]);
+    await expectRefused(
+      app,
+      "a lockout keyed by an address instead of its hash",
+      "insert into signin_lockouts (email_hash, failures) values ('coach@example.com', 1)",
+      [],
+      ["23514"],
+    );
 
     console.log("• setup choices (0037)");
     const {
@@ -633,7 +642,13 @@ try {
       [passwordUser],
     );
     expect(chosen?.football_template === "F2", "the app saves setup choices on its own account", "setup choices update failed");
-    await expectRefused(app, "a football template from basketball's list", "update users set football_template = 'B1' where id = $1", [passwordUser], ["23514"]);
+    await expectRefused(
+      app,
+      "a football template from basketball's list",
+      "update users set football_template = 'B1' where id = $1",
+      [passwordUser],
+      ["23514"],
+    );
     await expectRefused(app, "a home side that is not left or right", "update users set court_home_side = 'middle' where id = $1", [passwordUser], ["23514"]);
 
     console.log("• About you (0023)");
@@ -659,7 +674,11 @@ try {
       rows: [hockeyRow],
     } = await app.query("select r.sport, p.season_stats from rosters r join roster_players p on p.roster_id = r.id where r.id = $1", [hockeyId]);
     expect(
-      hockeyRow?.sport === "ice_hockey" && hockeyRow.season_stats?.h_saves === 123 && hockeyRow.season_stats?.h_minutes === 179.5 && hockeyRow.season_stats?.h_plus_minus === -1 && hockeyRow.season_stats?.nope === undefined,
+      hockeyRow?.sport === "ice_hockey" &&
+        hockeyRow.season_stats?.h_saves === 123 &&
+        hockeyRow.season_stats?.h_minutes === 179.5 &&
+        hockeyRow.season_stats?.h_plus_minus === -1 &&
+        hockeyRow.season_stats?.nope === undefined,
       "the app saves an ice hockey team and keeps its numbers, dropping unknown keys (0027)",
       `ice hockey save read back ${JSON.stringify(hockeyRow)}`,
     );
@@ -669,7 +688,9 @@ try {
     } = await app.query(`select public.save_roster($1, $2::jsonb, $3::jsonb) as id`, [
       passwordUser,
       JSON.stringify({ school: "Probe United", sport: "soccer" }),
-      JSON.stringify([{ jersey: "1", last_name: "Keeper", position: "GK", season_stats: { gp: 12, s_saves: 59, s_minutes: 960.5, s_shutouts: 5, h_goals: 3 } }]),
+      JSON.stringify([
+        { jersey: "1", last_name: "Keeper", position: "GK", season_stats: { gp: 12, s_saves: 59, s_minutes: 960.5, s_shutouts: 5, h_goals: 3 } },
+      ]),
     ]);
     const {
       rows: [soccerRow],
@@ -679,17 +700,41 @@ try {
       "the app saves a soccer team's numbers (0028)",
       `soccer save read back ${JSON.stringify(soccerRow)}`,
     );
-    await expectRefused(app, "a kind of announcing that is not on the list", "update users set announcer_roles = array['coach'] where id = $1", [passwordUser], ["23514"]);
+    await expectRefused(
+      app,
+      "a kind of announcing that is not on the list",
+      "update users set announcer_roles = array['coach'] where id = $1",
+      [passwordUser],
+      ["23514"],
+    );
     await app.query("update users set other_sports = array['Wrestling', 'Curling'] where id = $1", [passwordUser]);
     expect(true, "the app saves sports typed under Other (0026)");
-    await expectRefused(app, "a typed sport over 40 characters", "update users set other_sports = array[repeat('x', 41)] where id = $1", [passwordUser], ["23514"]);
-    await expectRefused(app, "more than ten typed sports", "update users set other_sports = array_fill('Golf'::text, array[11]) where id = $1", [passwordUser], ["23514"]);
+    await expectRefused(
+      app,
+      "a typed sport over 40 characters",
+      "update users set other_sports = array[repeat('x', 41)] where id = $1",
+      [passwordUser],
+      ["23514"],
+    );
+    await expectRefused(
+      app,
+      "more than ten typed sports",
+      "update users set other_sports = array_fill('Golf'::text, array[11]) where id = $1",
+      [passwordUser],
+      ["23514"],
+    );
 
     console.log("• the off switch and delete_my_account (0011, 0013)");
     await app.query("update users set approved = false where id = $1", [otherId]);
     const off = await begin(otherId, "deepgram_token");
     expect(off.code === "not_approved", "usage_begin() refuses a switched-off account", `usage_begin() said ${JSON.stringify(off)}`);
-    await expectRefused(app, "share_game_log() for a switched-off account", "select public.share_game_log($1, null, false, 2, 1, 0, false, 'x')", [otherId], ["42501"]);
+    await expectRefused(
+      app,
+      "share_game_log() for a switched-off account",
+      "select public.share_game_log($1, null, false, 2, 1, 0, false, 'x')",
+      [otherId],
+      ["42501"],
+    );
     await app.query("update users set approved = true where id = $1", [otherId]);
     await begin(otherId, "livestats");
     await share(otherId);
@@ -709,9 +754,7 @@ try {
       [otherId, userId],
     );
     expect(
-      left.other_users + left.other_rosters + left.other_usage + left.other_errors + left.other_logs === 0 &&
-        left.my_logs === 5 &&
-        left.my_rosters === 2,
+      left.other_users + left.other_rosters + left.other_usage + left.other_errors + left.other_logs === 0 && left.my_logs === 5 && left.my_rosters === 2,
       "delete_my_account() removes that account and its shared logs, and nobody else's",
       `after delete_my_account(): ${JSON.stringify(left)}`,
     );
