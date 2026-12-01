@@ -1,0 +1,23 @@
+# The engine is held byte for byte by test/fixtures/g1-v3.sha256: never reformat it.
+lib/matching/
+lib/deepgram/
+lib/audio/
+public/pcm-capture-worklet.js
+test/fixtures/
+
+# Not ours to format, or not code.
+design/
+docs/
+db/migrations/
+test/parked/
+e2e/fixtures/
+components/ui/
+package-lock.json
+.claude/worktrees/
+.next/
+playwright-report/
+test-results/
+blob-report/
+
+# Prose: wrapped by hand.
+*.md

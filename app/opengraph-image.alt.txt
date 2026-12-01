@@ -1,1 +1,0 @@
-StatCast: a sample player card with the jersey number, the name as it is said, and season stats.

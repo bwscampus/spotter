@@ -1,15 +1,12 @@
 # Third-party notices
 
-Spotter ships these packages to the browser under licenses other than MIT. Everything else it ships is MIT.
+The packages StatCast ships keep their own licenses. As of the clean slate (Dec 1, 2026), nothing sent to the browser needs a notice here: the browser code is React, Next.js, Base UI, shadcn's `cn`, `class-variance-authority`, lucide icons and the engine's two matching libraries (`double-metaphone`, `fastest-levenshtein`), under MIT, ISC or Apache-2.0, and none of them ships a NOTICE file.
 
-| Package | License | Source | How Spotter uses it |
-|---|---|---|---|
-| heic-to | LGPL-3.0 | https://github.com/hoppergee/heic-to | Loaded only when an iPhone photo (HEIC) is dropped on an import, to turn it into a JPEG in the browser. It is not modified, and it is loaded as its own file, so it can be replaced. |
+The two entries this file used to hold went with the code that used them:
 
-Not legal advice: a lawyer should confirm what LGPL-3.0 asks of a web app that serves the library to browsers.
+- `heic-to` (LGPL-3.0), which turned iPhone photos into JPEGs during an upload. Add its row back if the rebuild uses it again.
+- The SecLists common-password list (MIT), which the password check used.
 
-## Data
+On the server only, Next.js's image optimizer can load `sharp`, whose `libvips` binary is LGPL-3.0-or-later. It is loaded as its own unmodified library, as Next.js ships it.
 
-| Data | License | Source | How Spotter uses it |
-|---|---|---|---|
-| SecLists `Passwords/Common-Credentials/10k-most-common.txt` (part of it) | MIT, Copyright (c) 2018 Daniel Miessler | https://github.com/danielmiessler/SecLists | On the server only (`lib/server/commonPasswords.ts`): a new password on the list is refused at sign-up and reset. |
+Not legal advice: a lawyer should confirm what these licenses ask of a web app.

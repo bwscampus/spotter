@@ -4,6 +4,14 @@ Measured against the class Production Standard (the `production-standard` skill)
 
 Most rows are planned work for a later change set (`docs/technical-design.md` section 8), listed now so nothing is forgotten.
 
+**The clean slate (Dec 1, 2026)** removed most of the code these rows name; it is at the tag `mvp-testrun2-final`. Rows about files still here still apply: `app/api/health/route.ts`, `lib/securityHeaders.ts`, `lib/server/auth.ts`, `session.ts`, `usage.ts`, `housekeeping.ts`, the Deepgram routes and `db/migrations/`. Every other row is a requirement the rebuild has to meet again when it adds that part back, and its status is that of the old code.
+
+The clean slate itself opens no gap. Checked by hand against the standard, because the `production-standard` skill isn't installed in this session:
+- The only routes are the health check and the two Deepgram routes, all kept unchanged except that the health check calls `connection()` instead of `export const dynamic`.
+- The security headers and the startup config check still run.
+- The cleanup timer still deletes expired shared logs.
+- No env var reaches the browser except `NEXT_PUBLIC_*`, and `.env.example` holds no value.
+
 | Rule | Sev | Where | Gap | Status |
 |---|---|---|---|---|
 | API-9 | Medium | `app/api/health/route.ts` | Health check did not ping the database | Fixed in `security/db-auth` |

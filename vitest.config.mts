@@ -9,8 +9,12 @@ export default defineConfig({
   },
   test: {
     include: ["test/**/*.test.ts"],
-    // Needs a database: npm run test:db.
-    exclude: ["test/db/**"],
+    exclude: [
+      // Needs a database: npm run test:db.
+      "test/db/**",
+      // Engine tests waiting to be rewritten against the new build (test/parked/README.md).
+      "test/parked/**",
+    ],
     environment: "node",
   },
 });

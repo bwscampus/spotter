@@ -44,7 +44,7 @@ Add what the app's role must be able to do, and what it must be refused, to `scr
 - Run them against a real Postgres (CLAUDE.md, "Local database"):
 
   ```bash
-  npm run migrate && npm run migrate   # the second run is a no-op
+  npm run db:migrate && npm run db:migrate   # the second run is a no-op
   node scripts/check-app-role.mjs
   npm run test:db
   npm run check && npm run build

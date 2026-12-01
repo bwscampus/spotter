@@ -1,196 +1,130 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
 
 :root {
-  color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
 }
 
-/*
- * The dashboard's design tokens (docs/legacy/UI_STYLE.md). Components use these, never
- * raw hex. Amber is warnings, red is errors and destructive actions, green is
- * "ok", accent is the one primary button and links. Nothing else has colour.
- * The live stage has its own colours and font (docs/legacy/CARD_SPEC.md).
- */
-@theme {
-  --color-ink: #14171a;
-  --color-ink-2: #3d444c;
-  --color-muted: #5b636c;
-  --color-disabled: #9aa1a9;
-  --color-line: #d9dce0;
-  --color-line-strong: #b8bdc4;
-  --color-cell-line: #e6e8eb;
-  --color-surface: #ffffff;
-  --color-surface-2: #f5f6f7;
-  /* An outlined button's hover. */
-  --color-press: #f0f2f4;
-  --color-accent: #0b4f9e;
-  --color-accent-hover: #083a75;
-  --color-amber-text: #8a4b00;
-  --color-amber-dot: #d98a00;
-  --color-amber-fill: #fff4d6;
-  --color-amber-line: #e8c27a;
-  --color-red: #b42318;
-  --color-red-fill: #feeceb;
-  --color-red-line: #f1b5af;
-  --color-green: #1a7f37;
-  --color-green-fill: #e7f5eb;
-  --color-green-line: #a9d8b5;
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
 }
 
-/* IBM Plex, served from Spotter's own build by next/font (components/appFont.ts). */
-@theme inline {
-  --font-ui: var(--font-plex-sans), system-ui, sans-serif;
-  --font-num: var(--font-plex-mono), ui-monospace, monospace;
-}
-
-/*
- * Every dashboard screen: the header and the page under it. Not the live
- * screen, which keeps its own look, and not the stage, which has its own font.
- */
-.dash {
-  font-family: var(--font-ui);
-  font-size: 16px;
-  line-height: 1.4;
-  color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.dash :focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
-}
-
-/* An editable cell shows its focus inside the cell, so neighbours never overlap it. */
-.dash .cell:focus-visible {
-  outline-offset: -2px;
-}
-
-/*
- * =============================================================================
- * The new look, "Scorebook" (docs/DESIGN_HANDOFF.md). Every new screen uses
- * these tokens, all named sb-, so they sit beside the old dashboard tokens
- * above until the last old screen is replaced (build phase 10).
- *
- * Paper and ink, one stamp red for primary buttons and errors, one
- * highlighter yellow for "look here". Square corners, 2px ink borders and a
- * hard offset shadow. Team colours are data from each team, never tokens.
- *
- * "static" makes every token a CSS variable even before a class uses it, so
- * the board can read them from plain styles.
- * =============================================================================
- */
-@theme static {
-  --color-sb-paper: #f3efe6;
-  /* The toolbar under the header, and an outline button's hover. */
-  --color-sb-paper-2: #fbf8f1;
-  --color-sb-ink: #1a1917;
-  /* Body text that is one step quieter than ink. */
-  --color-sb-ink-2: #3b372f;
-  /* Hints, breadcrumbs and small labels. Still 4.5:1 or better on paper. */
-  --color-sb-ink-3: #5c564b;
-  /* The line between table rows. */
-  --color-sb-rule: #d9d4c7;
-  /* Skeleton bars and a disabled field's fill. */
-  --color-sb-rule-2: #e7e1d3;
-  /* A disabled field's border. */
-  --color-sb-rule-3: #8e8a80;
-  --color-sb-stamp: #b3261e;
-  --color-sb-stamp-dark: #951c15;
-  /* Behind the error summary at the top of a form. */
-  --color-sb-stamp-fill: #fbeae8;
-  --color-sb-highlighter: #ffe97a;
-  --color-sb-warn: #b54708;
-  --color-sb-warn-fill: #fff4db;
-  --color-sb-ok: #3f6b2f;
-  /* The live board: its own near-black, its quieter text, and the status dots. */
-  --color-sb-board: #111111;
-  --color-sb-board-2: #3d3d3d;
-  --color-sb-dot-live: #e0342b;
-  --color-sb-dot-wait: #d98e04;
-  --color-sb-dot-off: #8a8f98;
-
-  --shadow-sb-hard: 6px 6px 0 var(--color-sb-ink);
-  --shadow-sb-modal: 8px 8px 0 var(--color-sb-ink);
-  --shadow-sb-toast: 4px 4px 0 rgb(26 25 23 / 0.3);
-
-  /* A toast's 200 ms fade in. Reduced motion turns it off (below). */
-  --animate-sb-fade: sb-fade 200ms ease-out;
-
-  @keyframes sb-fade {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-/* The four faces, all served from our own build by next/font (components/appFont.ts). */
-@theme inline {
-  --font-sb-sans: var(--font-plex-sans), system-ui, sans-serif;
-  --font-sb-cond: var(--font-plex-cond), var(--font-plex-sans), system-ui, sans-serif;
-  --font-sb-mono: var(--font-plex-mono), ui-monospace, monospace;
-  /* Everything on the board is Atkinson Hyperlegible Next. */
-  --font-sb-board: var(--font-atkinson), system-ui, sans-serif;
-}
-
-/* Every new screen sits inside one .sb wrapper. So do the modal and the toasts. */
-.sb {
-  font-family: var(--font-sb-sans);
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--color-sb-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-/*
- * Keyboard focus: the design's highlighter ring, with an ink ring outside it.
- * Yellow alone can't be seen on paper, so the ink ring is what makes the focus
- * visible on every background. .sb-ring-within is for a control whose real
- * input is hidden (the segmented control's radio buttons).
- */
-.sb :focus-visible,
-.sb .sb-ring-within:has(:focus-visible) {
-  outline: 3px solid var(--color-sb-highlighter);
-  outline-offset: 0;
-  box-shadow: 0 0 0 5px var(--color-sb-ink);
-}
-
-/* Motion is 150 to 250 ms ease-out, and none at all for people who ask for less. */
-@media (prefers-reduced-motion: reduce) {
-  .sb,
-  .sb *,
-  .sb *::before,
-  .sb *::after {
-    transition: none !important;
-    animation: none !important;
+  body {
+    @apply bg-background text-foreground;
   }
-}
-
-/*
- * Website sections rise into place as they scroll into view (220 ms).
- * components/site/RiseOnScroll.tsx adds .sb-rise-on to the page only when
- * motion is welcome, so without it (no JavaScript, or reduced motion) every
- * section is simply there. Never used inside the live board.
- */
-.sb-rise-on .sb [data-rise] {
-  opacity: 0;
-  transform: translateY(12px);
-  transition:
-    opacity 220ms ease-out,
-    transform 220ms ease-out;
-}
-.sb-rise-on .sb [data-rise].sb-risen {
-  opacity: 1;
-  transform: none;
-}
-
-/*
- * A page in the new look draws its own header (components/layout/Page.tsx).
- * Most are known by their address (lib/ui/nav.ts), but "page not found" can
- * be any address, so the old header also steps aside whenever a new-look page
- * frame is on the page.
- */
-body:has([data-new-look]) [data-old-chrome] {
-  display: none;
+  html {
+    @apply font-sans;
+  }
 }

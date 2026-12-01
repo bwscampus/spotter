@@ -49,23 +49,19 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run migrate
-      - run: npm run migrate
+      - run: npm run db:migrate
+      - run: npm run db:migrate
       - run: node scripts/check-app-role.mjs
       # API-1: every route that takes an id, as another account, against the real database.
       - run: npm run test:db
         env:
           DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
 
-  # End-to-end (docs/SPEC.md section 12): Chromium with a fake microphone plays
-  # e2e/fixtures/practice-call.wav into the live screen, through the real
-  # Deepgram stream, and checks which cards go up. Optional for now: it is not
-  # a required check, a failure does not fail the run, and it runs only when
-  # the repository has a DEEPGRAM_API_KEY secret (pull requests from forks
-  # never get one).
+  # Browser tests (Playwright, Chromium with a fake microphone) against a
+  # migrated Postgres. The clean slate's smoke tests need no Deepgram key; the
+  # secret is passed through for the live-audio tests the rebuild adds back.
   e2e:
     runs-on: ubuntu-latest
-    continue-on-error: true
     services:
       postgres:
         image: postgres:18
@@ -77,32 +73,22 @@ jobs:
           --health-cmd pg_isready --health-interval 5s
           --health-timeout 5s --health-retries 10
     env:
-      HAS_DEEPGRAM_KEY: ${{ secrets.DEEPGRAM_API_KEY != '' }}
       MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/spotter
       APP_DB_PASSWORD: ci-app-password
       DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
       DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
     steps:
-      - name: Say why it is skipped
-        if: env.HAS_DEEPGRAM_KEY != 'true'
-        run: echo "No DEEPGRAM_API_KEY secret in this repository, so the e2e test does not run."
       - uses: actions/checkout@v7
-        if: env.HAS_DEEPGRAM_KEY == 'true'
       - uses: actions/setup-node@v7
-        if: env.HAS_DEEPGRAM_KEY == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-        if: env.HAS_DEEPGRAM_KEY == 'true'
-      - run: npm run migrate
-        if: env.HAS_DEEPGRAM_KEY == 'true'
+      - run: npm run db:migrate
       - run: npx playwright install --with-deps chromium
-        if: env.HAS_DEEPGRAM_KEY == 'true'
       - run: npm run test:e2e
-        if: env.HAS_DEEPGRAM_KEY == 'true'
       - uses: actions/upload-artifact@v4
-        if: env.HAS_DEEPGRAM_KEY == 'true' && failure()
+        if: failure()
         with:
           name: playwright-report
           path: |
