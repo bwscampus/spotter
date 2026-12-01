@@ -63,3 +63,100 @@
 .dash .cell:focus-visible {
   outline-offset: -2px;
 }
+
+/*
+ * =============================================================================
+ * The new look, "Scorebook" (docs/DESIGN_HANDOFF.md). Every new screen uses
+ * these tokens, all named sb-, so they sit beside the old dashboard tokens
+ * above until the last old screen is replaced (build phase 10).
+ *
+ * Paper and ink, one stamp red for primary buttons and errors, one
+ * highlighter yellow for "look here". Square corners, 2px ink borders and a
+ * hard offset shadow. Team colours are data from each team, never tokens.
+ *
+ * "static" makes every token a CSS variable even before a class uses it, so
+ * the board can read them from plain styles.
+ * =============================================================================
+ */
+@theme static {
+  --color-sb-paper: #f3efe6;
+  /* The toolbar under the header, and an outline button's hover. */
+  --color-sb-paper-2: #fbf8f1;
+  --color-sb-ink: #1a1917;
+  /* Body text that is one step quieter than ink. */
+  --color-sb-ink-2: #3b372f;
+  /* Hints, breadcrumbs and small labels. Still 4.5:1 or better on paper. */
+  --color-sb-ink-3: #5c564b;
+  /* The line between table rows. */
+  --color-sb-rule: #d9d4c7;
+  /* Skeleton bars and a disabled field's fill. */
+  --color-sb-rule-2: #e7e1d3;
+  /* A disabled field's border. */
+  --color-sb-rule-3: #8e8a80;
+  --color-sb-stamp: #b3261e;
+  --color-sb-stamp-dark: #951c15;
+  /* Behind the error summary at the top of a form. */
+  --color-sb-stamp-fill: #fbeae8;
+  --color-sb-highlighter: #ffe97a;
+  --color-sb-warn: #b54708;
+  --color-sb-warn-fill: #fff4db;
+  --color-sb-ok: #3f6b2f;
+
+  --shadow-sb-hard: 6px 6px 0 var(--color-sb-ink);
+  --shadow-sb-modal: 8px 8px 0 var(--color-sb-ink);
+  --shadow-sb-toast: 4px 4px 0 rgb(26 25 23 / 0.3);
+
+  /* A toast's 200 ms fade in. Reduced motion turns it off (below). */
+  --animate-sb-fade: sb-fade 200ms ease-out;
+
+  @keyframes sb-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* The four faces, all served from our own build by next/font (components/appFont.ts). */
+@theme inline {
+  --font-sb-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-sb-cond: var(--font-plex-cond), var(--font-plex-sans), system-ui, sans-serif;
+  --font-sb-mono: var(--font-plex-mono), ui-monospace, monospace;
+  /* Everything on the board is Atkinson Hyperlegible Next. */
+  --font-sb-board: var(--font-atkinson), system-ui, sans-serif;
+}
+
+/* Every new screen sits inside one .sb wrapper. So do the modal and the toasts. */
+.sb {
+  font-family: var(--font-sb-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-sb-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Keyboard focus: the design's highlighter ring, with an ink ring outside it.
+ * Yellow alone can't be seen on paper, so the ink ring is what makes the focus
+ * visible on every background. .sb-ring-within is for a control whose real
+ * input is hidden (the segmented control's radio buttons).
+ */
+.sb :focus-visible,
+.sb .sb-ring-within:has(:focus-visible) {
+  outline: 3px solid var(--color-sb-highlighter);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--color-sb-ink);
+}
+
+/* Motion is 150 to 250 ms ease-out, and none at all for people who ask for less. */
+@media (prefers-reduced-motion: reduce) {
+  .sb,
+  .sb *,
+  .sb *::before,
+  .sb *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
