@@ -134,6 +134,10 @@ describe("which link is current", () => {
   it("has no header on the live screen", () => {
     expect(placeFor("/live").header).toBe(false);
   });
+
+  it("stays off the pages rebuilt in the new look, which draw their own header", () => {
+    expect(placeFor("/dev/components").header).toBe(false);
+  });
 });
 
 describe("no page feeds the header", () => {
@@ -149,6 +153,11 @@ describe("no page feeds the header", () => {
     const uses: string[] = [];
     for (const file of [...sources("app"), ...sources("components")]) {
       const text = readFileSync(file, "utf8");
+      // The new look has a SiteHeader of its own (components/layout/SiteHeader). This rule is
+      // about the old one, so only the old file itself and the files that import it are checked.
+      const isOldHeader = file === join("components", "SiteHeader.tsx");
+      const importsOldHeader = /from "@\/components\/SiteHeader"/.test(text) || (!file.startsWith(join("components", "layout")) && /from "\.{1,2}\/SiteHeader"/.test(text));
+      if (!isOldHeader && !importsOldHeader) continue;
       for (const match of text.matchAll(/<SiteHeader\b([^>]*?)(\/?)>/g)) {
         uses.push(file);
         expect(match[2], `${file} opens <SiteHeader> with children`).toBe("/");

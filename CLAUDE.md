@@ -70,6 +70,14 @@ There is no staging; CI and a local run are the test. Either:
 
 `npm run test:db` makes throwaway databases as the owner, so set `MIGRATION_DATABASE_URL` too.
 
+## The new look (build phase 1 on)
+
+- New screens use only the `sb-` tokens in `app/globals.css` and the shared components in `components/ds/` and `components/layout/`, inside one `.sb` wrapper (`AppPage` or `SitePage`). No raw hex in a component, except a team's own colour, which is data.
+- Real `button`, `a`, `input` and `label` elements; contrast 4.5:1 or better; everything clickable at least 44px tall; motion 150 to 250 ms, off with reduced motion. `test/designSystem.test.ts` and `e2e/components.spec.ts` hold these.
+- Nothing inside the live board ever animates.
+- `/dev/components` (admins only) shows every shared component. Add a new one there when you make it.
+- Screenshots for a PR: `SCREENSHOTS=phase-N npm run test:e2e -- screenshots` (`e2e/screenshots.spec.ts`).
+
 ## Claude Code setup (`.claude/`)
 
 - `settings.json`: env files are denied to Read. The Stop hook runs `npm run typecheck && npm run lint` (full tests stay in the checks above and CI). The PreToolUse hook `.claude/hooks/protect-ported.sh` refuses edits under `lib/matching/`, `lib/deepgram/` and `lib/audio/`.
@@ -88,5 +96,9 @@ There is no staging; CI and a local run are the test. Either:
 - **A redirect from a route handler uses a relative `Location`**: behind Railway, `request.url` is `https://localhost:<PORT>/...`.
 - **Catching every error in the session check hides Next's own signal.** `lib/server/auth.ts` reads cookies outside its `try`.
 - **A markup test that looks for "disabled" matches Tailwind's `disabled:` classes.** Match ` disabled=""`.
+- **Two links with the same `key` in one list make the dev server reload the page forever.** Key a list of links by something unique, not by `href` alone.
+- **`transition-colors` also fades the outline**, so a focus ring fades in. The new buttons use `transition-[background-color,color]`.
+- **Tailwind leaves out a theme variable no class uses.** The new look's tokens are in `@theme static`, so every `--color-sb-*` exists for plain styles too.
+- **Port 55433 may already hold another session's PGlite.** Start your own on another port and pass both database URLs on the command line.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.

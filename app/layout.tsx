@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { plexMono, plexSans } from "@/components/appFont";
+import { boardFont, plexCondensed, plexMono, plexSans } from "@/components/appFont";
 import { ViewerStamp } from "@/components/auth/BrowserData";
 import { ErrorReporter } from "@/components/ErrorReporter";
 import { SiteChrome } from "@/components/SiteChrome";
@@ -55,7 +55,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   ]);
 
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} h-full bg-white antialiased`}>
+    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} ${plexCondensed.variable} ${boardFont.variable} h-full bg-white antialiased`}>
       <body className="min-h-full bg-white text-black">
         {/* Who this browser's open game and logs belong to, before any page reads them (audit M3). */}
         <ViewerStamp userId={viewerId} />
