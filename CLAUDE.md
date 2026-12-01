@@ -6,7 +6,7 @@ StatCast is an announcer's spotting board on screen: rosters, stats and storylin
 
 ## Where things live
 
-- **`docs/SPEC.md`**: what the product does and how it looks. It always wins (Jed: "Listen to spec always"). Its images are in `docs/reference/`; photos of real boards stay on Jed's Mac (`docs/reference/boards/README.md`).
+- **`docs/SPEC.md`**: what the product does and how it looks. It always wins (Jed: "Listen to spec always"), but tell Jed about every disagreement you find with older material or code. Its images are in `docs/reference/`; photos of real boards stay on Jed's Mac (`docs/reference/boards/README.md`).
 - **`docs/TECH_RULES.md`**: the non-negotiable technical rules. A change that breaks one doesn't merge. If a spec line would break one, ask Jed first.
 - **`docs/DECISIONS.md`**: the dated log of technical decisions, one line each with the reason.
 - **`docs/BUILD_PROGRESS.md`**: where the build is and Jed's product answers. Update it in every PR.

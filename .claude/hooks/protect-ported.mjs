@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PreToolUse hook for Edit|Write (.claude/settings.json): refuses any edit under
+// PreToolUse hook for Edit|Write|MultiEdit (.claude/settings.json): refuses any edit under
 // lib/matching/, lib/deepgram/ or lib/audio/. Those folders are V2's proven
 // engine, ported byte for byte and held to test/fixtures/g1-v3.sha256 (G1), and
 // docs/TECH_RULES.md keeps them: never change the matcher's scoring or
