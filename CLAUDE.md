@@ -10,7 +10,8 @@ StatCast is an announcer's spotting board on screen: rosters, stats and storylin
 - **`docs/TECH_RULES.md`**: the non-negotiable technical rules. A change that breaks one doesn't merge. If a spec line would break one, ask Jed first.
 - **`docs/DECISIONS.md`**: the dated log of technical decisions, one line each with the reason.
 - **`docs/BUILD_PROGRESS.md`**: where the build is and Jed's product answers. Update it in every PR.
-- **`docs/DEV_NOTES.md`**: the app's setup, the local and testrun2 databases, Claude Code's hooks, and traps this project already fell into. Read it before you start.
+- **`/dev/styleguide`**: every design token and component (`components/ds/`). Build screens only from these.
+- **`docs/DEV_NOTES.md`**: the app's setup, the design system, the local and testrun2 databases, Claude Code's hooks, and traps this project already fell into. Read it before you start.
 - **Older material:** the Scorebook designs (`design/canvas/project/`, `docs/DESIGN_HANDOFF.md`) apply only where the spec is silent. `docs/LEGACY_NOTES.md` is history. The old `testrun2` is the tag `mvp-testrun2-final`.
 
 ## Scripts

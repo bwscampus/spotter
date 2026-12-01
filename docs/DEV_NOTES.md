@@ -13,6 +13,22 @@ How this repo is set up, and what has already gone wrong once. The rules are in 
 - **Railway** (`testrun2` environment): Railpack, build `npm run build`, start `npm run start`, health check `/api/health` (120 s), 0.5 vCPU and 500 MB. `lib/server/config.ts` refuses to start on Railway without `DATABASE_URL` (as `app_rw_login`, private host), both Google client IDs, `RESEND_API_KEY`, `EMAIL_FROM` and an https `APP_URL`.
 - The desktop app's Browser pane starts `npm run dev` on port 3000 from `.claude/launch.json`.
 
+## Design system
+
+- **Direction A, "Clear booth"** (Jed, Dec 1): Booth · Azure, Albert Sans light, generous space, glass. See it all at `/dev/styleguide`, and a whole screen at `/dev/styleguide/home`. Both show under `next dev` and on testrun2 only (`proxy.ts`, `lib/devPages.ts`).
+- **Tokens:** `app/globals.css` (the `--sc-*` variables, per mode), mirrored in `lib/design/tokens.ts`. Use the Tailwind names: `bg-page`, `bg-surface`, `text-ink`, `text-slate`, `border-rule` (quiet lines), `border-edge` (edges of controls, 3:1), `bg-azure`, `text-azure`, `bg-signal` (fill only), `text-warning`, `text-danger`. Text sizes: `text-body` (18), `text-lead`, `text-title`, `text-heading`, `text-display`, `text-hero`. Space: `px-gutter`, `mt-block`, `mt-section`. Corners: `rounded-pill`, `rounded-glass`, `rounded-tile`.
+- **Night booth:** `data-mode="night"` on `<html>`. Every token changes with it, so a component never checks the mode.
+- **Components:** `components/ds/`.
+  - `Button`, `ButtonLink`: primary, glass and quiet. One primary per area.
+  - `LineInput`, `SearchLine`: lines, not boxes.
+  - `Switch`, `NavTabs` (page links), `LineTabs` (a group of toggle buttons, like the time period; not ARIA tabs).
+  - `Tile`, `UploadRow`: the only boxes.
+  - `GlassPanel` (frosted) and `GlassAccent` (liquid, a few hero spots only).
+  - `Sparkline`, `StaleWarning` (its own file: hover, focus and Escape), `TopBar`, `BottomBar`, `MotionRoot`.
+  - `GlassAccent` measures its column and content itself: give it no sizes.
+  - New shared components go in `components/ds/` and on the styleguide.
+- **Motion:** `lib/motion/presets.ts` inside `<MotionRoot>`. Never on the live board: `test/motionBoundary.test.ts` and the `[data-live-board]` CSS guard hold that. Give the board's root `data-live-board`.
+
 ## Parked tests
 
 `test/parked/` holds nine engine tests that went through code the clean slate removed (the game builder, the old board and mic screens). They aren't run. Rewrite each against the new build when what it needs exists again, and move it back into `test/` (`test/parked/README.md`).
@@ -98,6 +114,10 @@ Many name files the clean slate removed (they are at `mvp-testrun2-final`); the 
 - **The database's `current_date` is UTC, the browser's "today" is local.** Test data with dates must be made in local time (`e2e/session.ts` `localDay`).
 - **Port 55433 may already hold another session's PGlite.** Start your own on another port and pass both database URLs on the command line.
 - **Prettier must never touch the engine.** A reformatted `lib/matching/` file fails G1. `.prettierignore` keeps Prettier off it; keep those lines there.
+- **`liquid-glass-react` uses the class name `glass` on its own element.** A utility called `glass` paints over the liquid effect and turns it grey. Ours are `frosted` and `frosted-strong`; never add a `glass` class.
+- **`liquid-glass-react` forces `font: 500 20px system-ui` and a text shadow on what it wraps,** and centres itself with `translate(-50%, -50%)`. `GlassAccent` resets the font and shadow and reserves the height; use it, not the library directly.
+- **Under Cache Components, `notFound()` inside a Suspense boundary can't make a 404:** the page's static shell has already gone out with a 200. Gate a whole route in `proxy.ts` (as `/dev` is), and keep `/api` out of its matcher.
+- **Cache Components refuses `new Date()` in a prerendered server component.** The bottom bar's year is the spec's fixed 2026.
 - **Two players can share a surname and a number in one roster** (brothers across offense and defense). `playerIdentity` treats them as one, so never dedupe a single file's players by it.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.
