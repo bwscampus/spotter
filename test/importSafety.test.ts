@@ -199,13 +199,17 @@ describe("M12: a failed read is never an empty team", () => {
     expect(db.statements[0].params).toEqual([OWNER]);
   });
 
-  it("shows the error and no editor on the team page and the teams page", () => {
+  it("shows the error and no editor where a team is edited, and never 'No teams yet' on the teams page", () => {
+    // The editor moved to /teams/[id]/upload (build phase 7a); it is the page that could save an empty team.
+    const editor = readFileSync("app/teams/[id]/upload/page.tsx", "utf8");
+    expect(editor).toContain("loadRosterState");
+    expect(editor).toContain("TEAM_LOAD_ERROR");
+    // The team page only reads; a failed read throws to the error page, so it can never show an empty team.
     const team = readFileSync("app/teams/[id]/page.tsx", "utf8");
-    expect(team).toContain("loadRosterState");
-    expect(team).toContain("TEAM_LOAD_ERROR");
-    const teams = readFileSync("app/teams/page.tsx", "utf8");
-    expect(teams).toContain("loadTeamList");
-    expect(teams).toContain("TEAMS_LOAD_ERROR");
+    expect(team).not.toMatch(/catch|\?\? \[\]/);
+    const teams = readFileSync("app/teams/(list)/page.tsx", "utf8");
+    expect(teams).toContain("Couldn&apos;t load your teams.");
+    expect(teams).toMatch(/read\.ok \? \(\s*<TeamsList/);
   });
 });
 
