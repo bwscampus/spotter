@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { sha256Hex } from "@/lib/auth/googleNonce";
+import { readSignupOrigin, type SignupOrigin } from "@/lib/auth/signupSource";
 import { withTransaction, type Queryable } from "@/lib/server/db";
 import { GoogleTokenError, verifyGoogleIdToken, type GoogleIdentity } from "@/lib/server/google";
 import { takeToken, tooManyRequests } from "@/lib/server/rateLimit";
@@ -66,7 +67,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const outcome = await withTransaction((client) => signInGoogleUser(client, identity));
+    // Saved only if this sign-in makes the account (0035).
+    const origin = readSignupOrigin(body);
+    const outcome = await withTransaction((client) => signInGoogleUser(client, identity, origin));
     if (outcome === "account_conflict") {
       console.warn("auth.google: refused account_conflict");
       return fail(409, "account_conflict", `This email already belongs to another ${APP_NAME} account. Sign in the way you did before.`);
@@ -97,7 +100,7 @@ type Outcome = { id: string; created: boolean } | "account_conflict";
  *    joined: two Google identities are two people until Spotter is told otherwise.
  * 3. Otherwise a new account, confirmed, since Google confirmed the address.
  */
-async function signInGoogleUser(client: Queryable, identity: GoogleIdentity): Promise<Outcome> {
+async function signInGoogleUser(client: Queryable, identity: GoogleIdentity, origin: SignupOrigin): Promise<Outcome> {
   const { sub, email, name } = identity;
   let outcome: Outcome;
 
@@ -137,8 +140,9 @@ async function signInGoogleUser(client: Queryable, identity: GoogleIdentity): Pr
       outcome = { id: existing.id, created: false };
     } else {
       const { rows } = await client.query<{ id: string }>(
-        "insert into users (google_sub, email, name, email_verified_at) values ($1, $2, $3, now()) returning id",
-        [sub, email, name],
+        `insert into users (google_sub, email, name, email_verified_at, signup_source, signup_utm_source, signup_utm_medium, signup_utm_campaign)
+         values ($1, $2, $3, now(), $4, $5, $6, $7) returning id`,
+        [sub, email, name, origin.source, origin.utmSource, origin.utmMedium, origin.utmCampaign],
       );
       outcome = { id: rows[0].id, created: true };
     }

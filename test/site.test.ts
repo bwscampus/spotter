@@ -322,9 +322,13 @@ describe("who may open what", () => {
     for (const path of ["/home", "/teams", "/games", "/settings", "/setup/try", "/demo-private"]) expect(isPublicPath(path), path).toBe(false);
   });
 
-  it("forwards /sign-up and /sign-in to today's sign-in page until phase 4 builds them", () => {
+  it("forwards the old /login to the new sign-in screens, the particular cases first", () => {
     const config = readFileSync("next.config.ts", "utf8");
-    expect(config).toMatch(/source: "\/sign-up", destination: "\/login\?mode=signup"/);
-    expect(config).toMatch(/source: "\/sign-in", destination: "\/login"/);
+    const signUp = config.indexOf('key: "mode", value: "signup" }], destination: "/sign-up"');
+    const expired = config.indexOf('key: "error", value: "recovery" }], destination: "/forgot-password?expired=1"');
+    const plain = config.indexOf('{ source: "/login", destination: "/sign-in"');
+    expect(signUp).toBeGreaterThan(-1);
+    expect(expired).toBeGreaterThan(signUp);
+    expect(plain).toBeGreaterThan(expired);
   });
 });

@@ -85,9 +85,11 @@ describe("the chrome around every page", () => {
     expect(chrome("/teams", EMAIL)).toBe(header("teams", EMAIL));
   });
 
-  it("puts the header in its signed-out state on sign in and reset password, whoever is signed in", () => {
-    expect(items(chrome("/login", null))).toEqual(items(header(null, null)));
-    expect(chrome("/reset-password", EMAIL)).not.toContain(EMAIL);
+  it("draws nothing on the sign-in screens, which have their own header (build phase 4)", () => {
+    for (const path of ["/sign-in", "/sign-up", "/forgot-password", "/check-email", "/reset-password", "/auth/verify"]) {
+      expect(chrome(path, null), path).toBe("");
+      expect(chrome(path, EMAIL), path).toBe("");
+    }
   });
 
   it("draws nothing on the public website, signed in or not: those pages have their own header (build phase 3)", () => {
@@ -120,11 +122,6 @@ describe("which link is current", () => {
     expect(placeFor("/teams/abc/cards").current).toBe("teams");
     expect(placeFor("/games").current).toBe("past-games");
     expect(placeFor("/games/").current).toBe("past-games");
-  });
-
-  it("is none on sign in and reset password, which show the signed-out header", () => {
-    expect(placeFor("/login")).toEqual({ header: true, signedOut: true, current: null });
-    expect(placeFor("/reset-password")).toEqual({ header: true, signedOut: true, current: null });
   });
 
 

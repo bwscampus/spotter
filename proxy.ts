@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { SIGN_IN_PATH } from "@/lib/auth/paths";
 import { isPublicPath } from "@/lib/publicPaths";
 import { SESSION_COOKIE } from "@/lib/server/sessionCookie";
 
 // Next 16's request interception file, formerly middleware.ts. Sends a visitor
-// with no session cookie to /login, except on the public pages. It never
+// with no session cookie to /sign-in, except on the public pages. It never
 // touches the database: pages check the session itself (lib/server/auth.ts),
 // and a database blip must not throw an announcer off the live screen, which
 // runs from what the browser already holds.
@@ -11,7 +12,7 @@ import { SESSION_COOKIE } from "@/lib/server/sessionCookie";
 export function proxy(request: NextRequest) {
   if (request.cookies.has(SESSION_COOKIE) || isPublicPath(request.nextUrl.pathname)) return NextResponse.next();
   const url = request.nextUrl.clone();
-  url.pathname = "/login";
+  url.pathname = SIGN_IN_PATH;
   url.search = "";
   return NextResponse.redirect(url);
 }

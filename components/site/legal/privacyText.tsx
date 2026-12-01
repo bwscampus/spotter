@@ -37,7 +37,8 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
     title: "What we collect",
     body: ["Only what the product needs to work."],
     list: [
-      "Account: your email address, and either a password (stored only as a scrambled hash, never the password itself) or the name and account id Google gives us when you sign in with Google. When the account was made and last signed in, and when you agreed to the upload terms.",
+      "Account: your email address, and either a password (stored only as a scrambled hash, never the password itself) or the name and account id Google gives us when you sign in with Google. When the account was made and last signed in, and when you agreed to the upload terms. Which page of this website you signed up from, and a campaign code if the link you followed carried one.",
+      "Wrong password tries: a count kept against a scrambled form (a hash) of the address that was typed, never the address itself. Five in a row pause password sign-in for that address for 15 minutes. The count is deleted when the address signs in, and within a few days if it doesn't.",
       "Team data you approve: school, mascot and team color, and for each player their name, number, position, grade, height, weight, how the name is said, the ways the speech service has written it, short facts you add, season stats, and the team's schedule.",
       "Settings, such as the kinds of announcing you do.",
       "For each game you call: when it started, how long the microphone was on, and counts such as how many boxes opened. Not what was said.",

@@ -6,8 +6,13 @@ const PUBLIC_EXACT = ["/", "/robots.txt", "/sitemap.xml"];
 // /join and /booth-partner (Nov 15): an invite opened while signed out says so and offers sign-in, coming back after.
 // /use-chrome (build phase 2): where the live board sends a browser it does not run in. It shows nothing private.
 // /how-it-works and /demo (build phase 3): the new website. The demo runs on made-up teams and the browser's own speech recognition.
+// /sign-in, /sign-up, /forgot-password and /check-email (build phase 4): the sign-in screens. /login only forwards to them.
 const PUBLIC_PREFIXES = [
   "/login",
+  "/sign-in",
+  "/sign-up",
+  "/forgot-password",
+  "/check-email",
   "/auth",
   "/reset-password",
   "/privacy",

@@ -52,10 +52,10 @@ describe("hashPassword (AUTH-1)", () => {
 });
 
 describe("passwordProblem (AUTH-1)", () => {
-  it("asks for at least 8 characters", () => {
-    expect(MIN_PASSWORD_LENGTH).toBe(8);
-    expect(passwordProblem("x7#kQ2m")?.code).toBe("weak_password");
-    expect(passwordProblem("x7#kQ2mz")).toBeNull();
+  it("asks a new password for at least 10 characters (Jed, Nov 30)", () => {
+    expect(MIN_PASSWORD_LENGTH).toBe(10);
+    expect(passwordProblem("x7#kQ2mz!")).toEqual({ code: "weak_password", error: "Too short. Use at least 10 characters." });
+    expect(passwordProblem("x7#kQ2mz!4")).toBeNull();
   });
 
   it("refuses past 200 characters", () => {
@@ -66,7 +66,8 @@ describe("passwordProblem (AUTH-1)", () => {
 
   it("refuses the most common passwords, whatever their case", () => {
     expect(COMMON_PASSWORDS.size).toBeGreaterThan(1000);
-    expect(passwordProblem("password")?.error).toMatch(/common/);
+    // A common one long enough to pass the length rule is still refused, and told why.
+    expect(passwordProblem("qwertyuiop")?.error).toMatch(/common/);
     expect(passwordProblem("PASSWORD1")?.code).toBe("weak_password");
     expect(passwordProblem("12345678")?.code).toBe("weak_password");
     expect(passwordProblem("qwertyuiop")?.code).toBe("weak_password");

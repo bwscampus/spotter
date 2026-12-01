@@ -36,19 +36,19 @@ describe("the session check in front of every page", () => {
     }
   });
 
-  it("sends a request with no session cookie to /login, dropping the query", () => {
-    expect(location(proxy(request("/teams", false)))).toBe("https://thespottingboard.com/login");
-    expect(location(proxy(request("/games/new?away=abc&home=def", false)))).toBe("https://thespottingboard.com/login");
+  it("sends a request with no session cookie to /sign-in, dropping the query", () => {
+    expect(location(proxy(request("/teams", false)))).toBe("https://thespottingboard.com/sign-in");
+    expect(location(proxy(request("/games/new?away=abc&home=def", false)))).toBe("https://thespottingboard.com/sign-in");
   });
 
   it("does not take another cookie for the session", () => {
     const headers = new Headers({ cookie: "sb-project-auth-token=whatever" });
     const forged = new NextRequest(new URL("/live", "https://thespottingboard.com"), { headers });
-    expect(location(proxy(forged))).toBe("https://thespottingboard.com/login");
+    expect(location(proxy(forged))).toBe("https://thespottingboard.com/sign-in");
   });
 
   it("serves the public pages to anyone", () => {
-    for (const path of ["/", "/privacy", "/terms", "/contact", "/login", "/robots.txt", "/sitemap.xml", "/reset-password", "/auth/verify"]) {
+    for (const path of ["/", "/privacy", "/terms", "/contact", "/login", "/sign-in", "/sign-up", "/forgot-password", "/check-email", "/robots.txt", "/sitemap.xml", "/reset-password", "/auth/verify"]) {
       expect(location(proxy(request(path, false))), path).toBeNull();
     }
   });

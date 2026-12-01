@@ -612,6 +612,19 @@ try {
       ["23505"],
     );
 
+    console.log("• sign-up source (0035) and the sign-in pause (0036)");
+    await app.query("update users set signup_source = 'demo', signup_utm_source = 'newsletter_1' where id = $1", [passwordUser]);
+    await expectRefused(app, "a sign-up source that is not on the list", "update users set signup_source = 'somewhere' where id = $1", [passwordUser], ["23514"]);
+    await expectRefused(app, "a campaign word that is not a plain code", "update users set signup_utm_source = 'Dana <d@example.com>' where id = $1", [passwordUser], ["23514"]);
+    const probeHash = "c".repeat(64);
+    await app.query("insert into signin_lockouts (email_hash, failures) values ($1, 1)", [probeHash]);
+    const {
+      rows: [counted],
+    } = await app.query("update signin_lockouts set failures = failures + 1 where email_hash = $1 returning failures", [probeHash]);
+    await app.query("delete from signin_lockouts where email_hash = $1", [probeHash]);
+    expect(counted?.failures === 2, "the app counts and clears wrong password tries", "signin_lockouts update failed");
+    await expectRefused(app, "a lockout keyed by an address instead of its hash", "insert into signin_lockouts (email_hash, failures) values ('coach@example.com', 1)", [], ["23514"]);
+
     console.log("• About you (0023)");
     const {
       rows: [about],

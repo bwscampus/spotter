@@ -31,11 +31,13 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["unpdf"],
   async redirects() {
     return [
-      // The new website's buttons go to /sign-up and /sign-in, which build
-      // phase 4 creates. Until then they forward to today's /login, and the
-      // address keeps its ?from= word. Temporary: phase 4 removes both.
-      { source: "/sign-up", destination: "/login?mode=signup", permanent: false },
-      { source: "/sign-in", destination: "/login", permanent: false },
+      // The old sign-in page, /login, became /sign-in and /sign-up (build
+      // phase 4). Old bookmarks and links keep working, and whatever else the
+      // address carried (a booth invite to go back to) rides along. The more
+      // particular rules come first: the first that matches wins.
+      { source: "/login", has: [{ type: "query", key: "mode", value: "signup" }], destination: "/sign-up", permanent: false },
+      { source: "/login", has: [{ type: "query", key: "error", value: "recovery" }], destination: "/forgot-password?expired=1", permanent: false },
+      { source: "/login", destination: "/sign-in", permanent: false },
     ];
   },
   async headers() {

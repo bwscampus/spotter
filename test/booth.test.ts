@@ -94,7 +94,8 @@ describe("where a sign-in goes back to", () => {
     expect(isPublicPath(`/join/${TOKEN}x`)).toBe(true);
     expect(isPublicPath(`/booth-partner/${TOKEN}x`)).toBe(true);
     expect(isPublicPath("/games/booth/x")).toBe(false);
-    expect(loginHref("/join", "signup")).toBe("/login?next=%2Fjoin&mode=signup");
+    expect(loginHref("/join", "signup")).toBe("/sign-up?next=%2Fjoin");
+    expect(loginHref("/join")).toBe("/sign-in?next=%2Fjoin");
   });
 });
 

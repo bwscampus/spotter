@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { track } from "@/lib/analytics/track";
 import { api } from "@/lib/apiClient";
 import { markBoothSignUp } from "@/lib/auth/next";
+import { signupOriginBody, type SignupOrigin } from "@/lib/auth/signupSource";
 import { HOME_PATH } from "@/lib/ui/nav";
 import { APP_NAME } from "@/lib/brand";
 
@@ -19,7 +20,6 @@ const BUTTON: google.accounts.id.GsiButtonConfiguration = {
   type: "standard",
   theme: "outline",
   size: "large",
-  text: "continue_with",
   shape: "rectangular",
   logo_alignment: "center",
 };
@@ -32,8 +32,12 @@ const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 let warnedMissingClientId = false;
 
 /**
- * Google's own "Sign in with Google" button, plus One Tap. Sign-in is Google
- * only (docs/technical-design.md section 4). Renders nothing without a client ID.
+ * Google's own button, plus One Tap, and the "OR WITH EMAIL" line under it.
+ * Renders nothing without a client ID.
+ *
+ * Google draws the button itself, inside its own frame, and its rules don't
+ * allow another look. So it is Google's button in the new card, not the
+ * design's drawing of one, and it is 40px tall, the tallest Google offers.
  *
  * The server hands out a nonce (GET /api/auth/nonce keeps the raw value in an
  * HttpOnly cookie and gives the page its hash). Google writes that hash into
@@ -43,10 +47,16 @@ let warnedMissingClientId = false;
 export function GoogleSignIn({
   onError,
   next = null,
+  words = "continue_with",
+  origin,
 }: {
   onError: (message: string | null) => void;
   /** Booth partners (Nov 15): the join step to go back to instead of Home. */
   next?: string | null;
+  /** "Continue with Google" on Sign in, "Sign up with Google" on Create account. */
+  words?: "continue_with" | "signup_with";
+  /** Which page brought the visitor here, saved if this makes the account (lib/auth/signupSource.ts). */
+  origin?: SignupOrigin;
 }) {
   const router = useRouter();
   const slot = useRef<HTMLDivElement>(null);
@@ -94,6 +104,7 @@ export function GoogleSignIn({
     parent.replaceChildren();
     google.accounts.id.renderButton(parent, {
       ...BUTTON,
+      text: words,
       width: Math.min(MAX_BUTTON_WIDTH, Math.max(200, Math.floor(parent.clientWidth))),
     });
     // This button is only shown to someone signed out.
@@ -106,7 +117,10 @@ export function GoogleSignIn({
       onError("Google did not complete the sign-in. Try again.");
       return;
     }
-    const signedIn = await api<{ ok: true; created: boolean }>("POST", "/api/auth/google", { credential: response.credential });
+    const signedIn = await api<{ ok: true; created: boolean }>("POST", "/api/auth/google", {
+      credential: response.credential,
+      ...(origin ? signupOriginBody(origin) : {}),
+    });
     if (!signedIn.ok) {
       // The code only, never the token.
       console.warn(`[Spotter] Google sign-in was refused (${signedIn.code ?? signedIn.status}).`);
@@ -126,11 +140,11 @@ export function GoogleSignIn({
   return (
     <>
       <Script src={GSI_SRC} strategy="afterInteractive" onReady={() => void initialize()} />
-      <div ref={slot} className="flex h-10 w-full justify-center" />
-      <div className="my-3 flex items-center gap-3">
-        <span className="h-px flex-1 bg-line" />
-        <span className="text-[14px] text-muted">or</span>
-        <span className="h-px flex-1 bg-line" />
+      <div ref={slot} className="mt-[22px] flex h-10 w-full justify-center" />
+      <div className="mt-5 mb-1 flex items-center gap-3 font-sb-mono text-[13px] font-medium text-sb-ink-3">
+        <span className="h-px flex-1 bg-sb-ink" />
+        OR WITH EMAIL
+        <span className="h-px flex-1 bg-sb-ink" />
       </div>
     </>
   );

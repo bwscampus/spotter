@@ -11,5 +11,5 @@ import { endSession } from "@/lib/server/session";
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return forbidden();
   await endSession();
-  return new Response(null, { status: 303, headers: { Location: "/login", "Cache-Control": "no-store" } });
+  return new Response(null, { status: 303, headers: { Location: "/sign-in", "Cache-Control": "no-store" } });
 }

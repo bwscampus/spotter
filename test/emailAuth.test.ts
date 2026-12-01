@@ -46,12 +46,16 @@ type UserRow = {
   email_verified_at: Date | null;
   approved: boolean;
   name: string | null;
+  signup_source?: string | null;
+  signup_utm_source?: string | null;
 };
 type TokenRow = { user_id: string; purpose: string; expires_at: number; used_at: Date | null };
 
 let users: Map<string, UserRow>;
 let tokens: Map<string, TokenRow>;
 let sessions: Map<string, { user_id: string; expires_at: number }>;
+/** signin_lockouts, by the address's hash. Times are milliseconds. */
+let lockouts: Map<string, { failures: number; last: number; lockedUntil: number | null }>;
 let failDatabase = false;
 
 const byEmail = (email: string) => [...users.values()].find((u) => u.email.toLowerCase() === email.toLowerCase());
@@ -111,10 +115,29 @@ function answer(text: string, p: unknown[]): unknown[] {
     return [];
   }
 
+  // The pause after wrong passwords (lib/server/lockout.ts).
+  if (sql.startsWith("select ceil(extract(epoch from (locked_until - now()))) as seconds from signin_lockouts")) {
+    const row = lockouts.get(p[0] as string);
+    return row?.lockedUntil && row.lockedUntil > Date.now() ? [{ seconds: Math.ceil((row.lockedUntil - Date.now()) / 1000) }] : [];
+  }
+  if (sql.startsWith("insert into signin_lockouts")) {
+    const [hash, max, minutes] = p as [string, number, number];
+    const before = lockouts.get(hash);
+    const stale = !before || before.last < Date.now() - minutes * 60_000;
+    const failures = stale ? 1 : before.failures + 1;
+    const lockedUntil = failures >= max ? Date.now() + minutes * 60_000 : null;
+    lockouts.set(hash, { failures, last: Date.now(), lockedUntil });
+    return [{ failures, seconds: lockedUntil ? Math.ceil((lockedUntil - Date.now()) / 1000) : null }];
+  }
+  if (sql.startsWith("delete from signin_lockouts where email_hash = $1")) {
+    lockouts.delete(p[0] as string);
+    return [];
+  }
+
   // Users: email and password.
-  if (sql.startsWith("insert into users (email, password_hash, approved)")) {
+  if (sql.startsWith("insert into users (email, password_hash, approved, signup_source")) {
     if (byEmail(p[0] as string)) return [];
-    return [{ id: addUser({ email: p[0] as string, password_hash: p[1] as string }).id }];
+    return [{ id: addUser({ email: p[0] as string, password_hash: p[1] as string, signup_source: p[2] as string, signup_utm_source: p[3] as string | null }).id }];
   }
   if (sql.startsWith("select id, password_hash from users where lower(email) = $1")) {
     const u = byEmail(p[0] as string);
@@ -129,7 +152,7 @@ function answer(text: string, p: unknown[]): unknown[] {
     const u = users.get(p[0] as string)!;
     u.password_hash = p[1] as string;
     u.email_verified_at ??= now;
-    return [];
+    return [{ email: u.email }];
   }
   if (sql.startsWith("update users set email_verified_at = coalesce")) {
     users.get(p[0] as string)!.email_verified_at ??= now;
@@ -161,7 +184,7 @@ function answer(text: string, p: unknown[]): unknown[] {
     return [];
   }
   if (sql.startsWith("insert into users (google_sub")) {
-    return [{ id: addUser({ google_sub: p[0] as string, email: p[1] as string, name: p[2] as string, email_verified_at: now }).id }];
+    return [{ id: addUser({ google_sub: p[0] as string, email: p[1] as string, name: p[2] as string, email_verified_at: now, signup_source: p[3] as string }).id }];
   }
   throw new Error(`The model does not know: ${sql}`);
 }
@@ -206,6 +229,7 @@ beforeEach(() => {
   users = new Map();
   tokens = new Map();
   sessions = new Map();
+  lockouts = new Map();
   failDatabase = false;
   sent = [];
   logs = [];
@@ -259,6 +283,23 @@ describe("POST /api/auth/signup", () => {
     expect(tokens.has(hashToken(token))).toBe(true);
     expect([...tokens.keys()]).not.toContain(token);
     expect(tokens.get(hashToken(token))).toMatchObject({ purpose: "verify", user_id: user.id });
+    // Nothing said where it came from, so it is "direct".
+    expect(user.signup_source).toBe("direct");
+  });
+
+  it("saves which page brought the account in, as a word from the list and plain campaign codes only (0035)", async () => {
+    await signUp(post("signup", { email: EMAIL, password: PASSWORD, from: "demo", utm_source: "Newsletter_1", utm_medium: "<script>" }));
+    expect(byEmail(EMAIL)).toMatchObject({ signup_source: "demo", signup_utm_source: "newsletter_1" });
+    await signUp(post("signup", { email: "other@example.com", password: PASSWORD, from: "coach.jed@example.com" }));
+    expect(byEmail("other@example.com")!.signup_source).toBe("direct");
+  });
+
+  it("asks a new password for 10 characters", async () => {
+    expect(await read(await signUp(post("signup", { email: EMAIL, password: "ninechars" })))).toMatchObject({
+      status: 400,
+      body: { code: "weak_password", error: "Too short. Use at least 10 characters." },
+    });
+    expect((await signUp(post("signup", { email: EMAIL, password: "ten chars!" }))).status).toBe(200);
   });
 
   it("answers an address that already has an account exactly as a new one, and tells that inbox instead (AUTH-7)", async () => {
@@ -333,10 +374,64 @@ describe("POST /api/auth/signin", () => {
     const wrong = await read(await signIn(post("signin", { email: EMAIL, password: "Not The Password 1" })));
     const unknown = await read(await signIn(post("signin", { email: "nobody@example.com", password: PASSWORD })));
     const googleOnly = await read(await signIn(post("signin", { email: "google@example.com", password: PASSWORD })));
-    expect(wrong).toEqual({ status: 401, body: { code: "invalid_credentials", error: "That email and password do not match an account." } });
+    expect(wrong).toEqual({ status: 401, body: { code: "invalid_credentials", error: "That password doesn't match.", triesLeft: 4 } });
     expect(unknown).toEqual(wrong);
     expect(googleOnly).toEqual(wrong);
     expect(jar.store.has(SESSION_COOKIE)).toBe(false);
+  });
+
+  it("still signs in with a password shorter than a new one must be: only new passwords need 10", async () => {
+    addUser({ email: "old@example.com", password_hash: await hashPassword("eight ch") });
+    expect((await signIn(post("signin", { email: "old@example.com", password: "eight ch" }))).status).toBe(200);
+  });
+
+  it("counts down the tries, then pauses that address for 15 minutes, right password or not", async () => {
+    const guess = (password: string, ip = IP) => signIn(post("signin", { email: EMAIL, password }, { "x-real-ip": ip })).then(read);
+    for (const left of [4, 3, 2, 1]) expect((await guess("Not The Password 1")).body.triesLeft).toBe(left);
+    const fifth = await guess("Not The Password 1");
+    expect(fifth.status).toBe(429);
+    expect(fifth.body).toMatchObject({ code: "locked", retryAfterSeconds: 900 });
+    // Paused: the right password is not even checked, from this network or another.
+    const right = await guess(PASSWORD, "10.1.1.1");
+    expect(right.status).toBe(429);
+    expect(right.body.code).toBe("locked");
+    expect(jar.store.has(SESSION_COOKIE)).toBe(false);
+  });
+
+  it("pauses an address with no account in exactly the same way, so the pause says nothing about who has one", async () => {
+    const guess = (email: string) => signIn(post("signin", { email, password: "Not The Password 1" })).then(read);
+    const real: unknown[] = [];
+    const none: unknown[] = [];
+    for (let i = 0; i < 6; i++) real.push(await guess(EMAIL));
+    resetRateLimits();
+    for (let i = 0; i < 6; i++) none.push(await guess("nobody@example.com"));
+    expect(none).toEqual(real);
+  });
+
+  it("forgets the wrong tries once the right password gets in", async () => {
+    for (let i = 0; i < 3; i++) await signIn(post("signin", { email: EMAIL, password: "Not The Password 1" }));
+    expect((await signIn(post("signin", { email: EMAIL, password: PASSWORD }))).status).toBe(200);
+    expect(lockouts.size).toBe(0);
+    expect((await read(await signIn(post("signin", { email: EMAIL, password: "Not The Password 1" })))).body.triesLeft).toBe(4);
+  });
+
+  it("lets the pause run out by itself, and starts the count again", async () => {
+    for (let i = 0; i < 5; i++) await signIn(post("signin", { email: EMAIL, password: "Not The Password 1" }));
+    const row = [...lockouts.values()][0];
+    row.lockedUntil = Date.now() - 1000;
+    row.last = Date.now() - 16 * 60_000;
+    expect((await read(await signIn(post("signin", { email: EMAIL, password: "Not The Password 1" })))).body.triesLeft).toBe(4);
+    expect((await signIn(post("signin", { email: EMAIL, password: PASSWORD }))).status).toBe(200);
+  });
+
+  it("never pauses a reset: a paused address can still set a new password and sign in with it", async () => {
+    for (let i = 0; i < 5; i++) await signIn(post("signin", { email: EMAIL, password: "Not The Password 1" }));
+    expect((await forgotPassword(post("forgot-password", { email: EMAIL }))).status).toBe(200);
+    const token = linkToken(EMAIL, "/reset-password");
+    expect((await resetPassword(post("reset-password", { token, password: "A Brand New Password" }))).status).toBe(200);
+    expect(lockouts.size).toBe(0);
+    jar = fakeCookieJar();
+    expect((await signIn(post("signin", { email: EMAIL, password: "A Brand New Password" }))).status).toBe(200);
   });
 
   it("rate-limits by IP and by address with 429 (AUTH-3)", async () => {
@@ -353,7 +448,7 @@ describe("POST /api/auth/signin", () => {
 });
 
 describe("POST /api/auth/forgot-password", () => {
-  it("emails a one-hour reset link to an account, and answers an unknown address identically (AUTH-7)", async () => {
+  it("emails a 30-minute reset link to an account, and answers an unknown address identically (AUTH-7)", async () => {
     const user = addUser({ email: EMAIL, password_hash: await hashPassword(PASSWORD) });
     const known = await read(await forgotPassword(post("forgot-password", { email: EMAIL })));
     const unknown = await read(await forgotPassword(post("forgot-password", { email: "nobody@example.com" })));
@@ -364,8 +459,9 @@ describe("POST /api/auth/forgot-password", () => {
     const token = linkToken(EMAIL, "/reset-password");
     const row = tokens.get(hashToken(token))!;
     expect(row).toMatchObject({ purpose: "reset", user_id: user.id, used_at: null });
-    expect(row.expires_at - Date.now()).toBeLessThanOrEqual(60 * 60_000);
-    expect(row.expires_at - Date.now()).toBeGreaterThan(59 * 60_000);
+    expect(row.expires_at - Date.now()).toBeLessThanOrEqual(30 * 60_000);
+    expect(row.expires_at - Date.now()).toBeGreaterThan(29 * 60_000);
+    expect(sent[0].text).toContain("it works for 30 minutes, once");
   });
 
   it("still answers 200 when the database is down", async () => {
@@ -614,7 +710,7 @@ describe("POST /api/auth/google with an email and password account at the same a
 
   it("makes a new, confirmed account when the address is new", async () => {
     expect(await googleIn()).toEqual({ status: 200, body: { ok: true, created: true } });
-    expect(byEmail(EMAIL)).toMatchObject({ google_sub: "g-owner", email_verified_at: expect.any(Date) });
+    expect(byEmail(EMAIL)).toMatchObject({ google_sub: "g-owner", email_verified_at: expect.any(Date), signup_source: "direct" });
   });
 });
 

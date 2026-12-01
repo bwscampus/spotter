@@ -1,5 +1,6 @@
 import { withTransaction } from "@/lib/server/db";
 import { consumeEmailToken, isTokenShaped, retireEmailTokens } from "@/lib/server/emailTokens";
+import { clearWrongTries } from "@/lib/server/lockout";
 import { hashPassword, passwordProblem } from "@/lib/server/password";
 import { takeToken, tooManyRequests } from "@/lib/server/rateLimit";
 import { clientIp, forbidden, isSameOrigin } from "@/lib/server/request";
@@ -38,11 +39,14 @@ export async function POST(request: Request) {
     const done = await withTransaction(async (client) => {
       const userId = await consumeEmailToken(token, "reset", client);
       if (!userId) return false;
-      await client.query(
+      const { rows } = await client.query<{ email: string }>(
         `update users set password_hash = $2, email_verified_at = coalesce(email_verified_at, now()), last_sign_in_at = now()
-          where id = $1`,
+          where id = $1
+          returning email`,
         [userId, passwordHash],
       );
+      // Whoever was guessing the old password is no reason to keep the owner out of the new one.
+      if (rows[0]) await clearWrongTries(rows[0].email, client);
       // Any other reset email still in the inbox stops working too.
       await retireEmailTokens(userId, "reset", client);
       // AUTH-5: whoever else was signed in, including whoever knew the old password, is out.
