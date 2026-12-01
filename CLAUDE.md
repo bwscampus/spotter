@@ -59,6 +59,8 @@ This project follows the class Production Standard (the `production-standard` sk
 - Known gaps and their status live in `docs/SECURITY-GAPS.md`. Update it when you fix or find one.
 - **Identity comes from the session, never the request body.** Every query that takes an id from the request also filters by the signed-in owner, and a foreign id is a 404. Owner data goes only through the owner-scoped repos in `lib/server/repo/`, which take the owner's id first.
 - **Sign-in is Google or email and password.** Google accounts are found by Google's `sub`, never by email alone; an email joins a Google identity to a password account only when Google has verified that email. Passwords are scrypt (`lib/server/password.ts`), emailed links are stored as SHA-256 only, and an email and password account must open its confirmation link before anything that spends money (`requireVerifiedUser()`).
+- **Sign-in never says who has an account.** A wrong password, an unknown address and a Google-only account get the same answer; sign-up and "forgot password" answer the same either way. Five wrong tries pause password sign-in for that address for 15 minutes (`lib/server/lockout.ts`), counted by a hash of the address whether or not it has an account. Never add a message, a status code or a timing that tells the two apart. New passwords need 10 characters; reset links last 30 minutes and confirmation links 24 hours. The screens' words for these come from the same numbers, and `test/authScreens.test.ts` holds them together.
+- **The sign-in screens are `/sign-in`, `/sign-up`, `/forgot-password` and `/check-email`** (`components/auth/`, one `AuthCard`). Emailed links land on `/auth/verify` and `/reset-password`, which never move. `/login` only forwards. An email address never goes in a URL: "Check your email" reads it from the tab's own storage (`lib/auth/checkEmail.ts`).
 
 ## Local database
 
@@ -108,6 +110,9 @@ There is no staging; CI and a local run are the test. Either:
 - **The dev server reads `.env.local`, so a browser test that submits a form can send a real email.** `playwright.config.ts` starts the server with an empty `RESEND_API_KEY`. Keep it.
 - **Next adds its own `role="alert"` element to every page**, and a section named by its heading answers to `getByLabel`. In a browser test, find an error by its text and a field with `{ exact: true }`.
 - **The lint rule about refs treats a whole object as a ref if one of its fields is one.** Take the ref out first (`const { boardRef, ...demo } = useDemoBoard()`), then pass the rest.
+- **`router.refresh()` puts back an address changed with `history.replaceState`.** To take a token out of the address bar on a page that then refreshes, use `router.replace(pathname)`.
+- **A redirect in `next.config.ts` keeps the old address's query and adds its own**, so `/login?error=recovery` lands on `/forgot-password?error=recovery&expired=1`. Read the one parameter you need; don't match the whole address.
+- **`email_tokens` refuses a link that ends before it was made.** A test's "expired" link needs `created_at` in the past too.
 - **Port 55433 may already hold another session's PGlite.** Start your own on another port and pass both database URLs on the command line.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.

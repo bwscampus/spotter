@@ -8,9 +8,10 @@
 | Step 0: housekeeping and docs | Merged (PR #62) |
 | Phase 1: tokens and shared components | Merged (PR #63) |
 | Phase 2: GameBoard and LBox on the live pipeline | Merged (PR #64) |
-| Phase 3: website pages | In review (this PR) |
-| Phase 4: auth | Not started. Waits for Jed's "next" |
-| Phases 5 to 10 | Not started |
+| Phase 3: website pages | Merged (PR #65) |
+| Phase 4: auth | In review (this PR) |
+| Phase 5: onboarding (`/setup`) | Not started. Waits for Jed's "next" |
+| Phases 6 to 10 | Not started |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files for the phase it is on.
 
@@ -24,6 +25,10 @@ A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HAN
 - **What the shared game log keeps.** The handoff's copy says "player names replaced by numbers". The code (`lib/log/scrub.ts`) keeps last names, because a missed name can't be found without them, and replaces first names and school names with tags. The privacy policy says what the code does. The Recap and Settings copy (phases 9 and 10) need Jed's choice: change the words, or change what the log keeps.
 - **Contact details.** The designs show `hello@` and `privacy@` at a placeholder domain. The pages use the one address the code already has (`CONTACT_EMAIL` in `lib/ui/site.ts`) for both. The reply time on Contact stays `[PLACEHOLDER: response time]`.
 - **"Coming soon" sports.** The design's home page lists soccer, softball, lacrosse and water polo as coming soon. The spec says those are hidden and offers nothing about when, so the sentence is left out.
+- **"You already have an account" on sign-up (W-SignUp-Exists) is not built**, on purpose. Saying it would let anyone type an address and learn whether it has an account, which the security standard forbids (AUTH-7) and today's sign-up is written to prevent. Instead everyone goes to "Check your email", and an address that already has an account gets an email saying so. Jed can overrule this; it is a real trade between friendliness and privacy.
+- **Sign-up still gives a careful observer a way to tell a new address from one that has an account**, as it did before this rebuild: a new address is signed in at once (a cookie is set) and its email takes a moment to send; an existing one gets neither. It is limited to five tries an hour per network and recorded as a Low gap (`docs/SECURITY-GAPS.md`, AUTH-7). Closing it fully means a new account is not signed in until it opens its confirmation link, which changes today's "look around while you wait". Jed to decide.
+- **Google's button is Google's own**, not the design's drawing of one: Google draws it in its own frame and doesn't allow another look. It is 40px tall, the tallest Google offers, so it is the one control under 44px.
+- **A wrong address at sign-up can't be fixed by the person**: the account already exists under the typo. "Check your email" says to write to us. Changing an account's email is not in any design.
 - **A test message may have been emailed** to the contact address on Nov 30 while the contact form's screenshots were first taken (from "coach@example.com", about a roster photo). Whether it went depends on `.env.local` having an email key, which I can't read. The browser tests now start the server with no email provider, so it can't happen again.
 - **Commitment** is a roster field in the spec and appears in no design.
 
@@ -204,9 +209,28 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 ### Phase 4: auth
 - **Create:** `/sign-in`, `/sign-up`, `/forgot-password`, `/check-email`; restyle `/reset-password` and `/auth/verify` in place (emailed links keep working). One `AuthCard` component for all modes and errors.
 - **Rules (Jed):** 5 wrong tries, then a 15-minute lockout; reset links 30 minutes; new passwords 10+ characters (existing shorter ones still sign in). Confirmation links stay 24 hours.
-- **Migration 0036:** `signin_lockouts`, keyed by a hash of the email so unknown emails behave like real ones. Google sign-in and password reset are never locked.
-- **Redirects:** `/login` → `/sign-in`, `/login?mode=signup` → `/sign-up`. Sign-up goes to `/setup`, sign-in to `/home`.
+- **Migration 0035:** sign-up source (moved here from phase 3). **Migration 0036:** `signin_lockouts`, keyed by a hash of the email so unknown emails behave like real ones. Google sign-in and password reset are never locked.
+- **Redirects:** `/login` → `/sign-in`, `/login?mode=signup` → `/sign-up`. Sign-up goes to `/setup` (once phase 5 builds it), sign-in to `/home`.
 - **Playwright:** one test per error state.
+
+**Built (phase 4 PR):**
+- **Six screens in one card** (`components/auth/AuthCard.tsx`): `/sign-in`, `/sign-up`, `/forgot-password`, `/check-email`, and the two pages emailed links land on, `/reset-password` and `/auth/verify`, restyled where they are. The old `/login` page, `LoginForm`, `ResetPasswordForm` and `SignIn` are deleted.
+- **The pause after wrong passwords** (`lib/server/lockout.ts`, migration `0036_signin_lockouts.sql`): five wrong tries in a row pause password sign-in for that address for 15 minutes. The screen says how many tries are left, then counts down. It counts by a hash of the address whether or not the address has an account, so neither the count nor the pause says who has one. Google sign-in and password reset are never paused, and a reset or a right password clears the count.
+- **New passwords need 10 characters** (sign-up and reset). A shorter one set before still signs in. **Reset links last 30 minutes** (they were an hour); confirmation links still last 24 hours, and each screen says its own.
+- **Where an account came from** (migration `0035_signup_source.sql`, `lib/auth/signupSource.ts`): the word on the "Try it free" link (`landing`, `how`, `demo`, `header`, `not_found`, `booth`, or `direct`) and any campaign codes on the sign-up address, saved once on the account. Codes only: a word from the list, and campaign words of letters, digits, dot, dash and underscore.
+- **"Check your email"** gets the address from this tab's own storage, never from the address bar. Resend waits a minute.
+- **`/login` forwards** to `/sign-in`; `/login?mode=signup` to `/sign-up`; `/login?error=recovery` to `/forgot-password?expired=1`. A booth invite's `next` rides along. Everything that used to send people to `/login` now sends them to `/sign-in`, including the "you already have an account" email.
+- **The "Confirm your email" strip** across the top is in the new look, and stays off "Check your email" and the confirm page.
+- **Tests:** `test/authScreens.test.ts` (17: the screens' words and numbers are the server's), `test/emailAuth.test.ts` (the pause, 10 characters, 30 minutes, sign-up source through the routes), `test/db/authRules.test.ts` (7, the SQL on a real database), `e2e/auth.spec.ts` (14, one per state). Screenshots: `SCREENSHOTS=phase-4 npm run test:e2e -- screenshots`.
+
+**Where phase 4 differs from the design files, and why:**
+- **No "account exists" state**, and **Google's own button** (both in "Still open").
+- **"About 15 minutes" is gone** from the sign-up card (Jed's decision). It says "Free while we launch."
+- **Check your email says 24 hours for a new account** and 30 minutes for a reset; the design said 30 for both.
+- **After sign-up, "Continue for now"** lets a new account in before the address is confirmed, as today: uploads and the live board wait for the confirmation.
+- **The list beside the card** says "First names and schools taken out" for game logs (what the code does), and shows the contact address the code has.
+- **Sign-up goes on to Home**, which sends a new account to today's `/onboarding`. Phase 5 builds `/setup` and points it there.
+- **UTM codes are saved only when they are on the sign-up address itself.** A visitor who lands on the home page with campaign codes and then clicks "Try it free" keeps the page word (`landing`) but not the codes. Carrying them would mean storing them in the visitor's browser; not built.
 
 ### Phase 5: onboarding (`/setup`)
 - **Create:** `/setup/about`, `/setup/template`, `/setup/try` (shell around phase 2's practice board), `/setup/done`.
