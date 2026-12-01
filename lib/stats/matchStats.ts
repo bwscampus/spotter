@@ -44,7 +44,7 @@ export interface StatsMatchResult<B extends BlockIdentity = LineBlock> {
  * leading initial goes first: a stats sheet prints "T. Wright" for the roster's
  * Wright, and that is the same player, not a name worth questioning.
  */
-function fold(name: string): string {
+export function fold(name: string): string {
   return name
     .normalize("NFD")
     .replace(/\p{M}/gu, "")

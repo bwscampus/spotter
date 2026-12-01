@@ -2,17 +2,14 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { UploadTermsProvider } from "@/components/auth/UploadTerms";
-import { RosterEditor, STATS_SAVE_ROSTER_FIRST } from "@/components/rosters/RosterEditor";
-import { compareTeams, StatsCell } from "@/components/rosters/TeamsTable";
-import { ScheduleSection } from "@/components/schedule/ScheduleSection";
+import { UploadFlow, type UploadFlowProps } from "@/components/teams/upload/UploadFlow";
 import { EMPTY_TEAM, hasSeasonStats, savedRow, withSeasonStats, type SavedSeason, type TeamDraft } from "@/lib/rosters/editor";
-import type { RosterPlayer, TeamSummary } from "@/lib/rosters/types";
+import type { RosterPlayer } from "@/lib/rosters/types";
 import { fromSaveGame, toSaveGame, type ScheduleGame } from "@/lib/schedule/types";
 
-// The team page (Jed, Oct 29): three import boxes in one row, the stats and
-// the schedule checked and saved right there, Other info behind the toolbar,
-// and Yes/No for stats and a schedule on the Teams list and each player.
-// Made-up schools and players.
+// Adding or updating a team (build phase 7b, design: T-Upload): the first
+// step's words and controls, and the rules the old team page's tests held
+// that the new upload still uses. Made-up schools and players.
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined, replace: () => undefined, refresh: () => undefined }) }));
 
@@ -44,165 +41,43 @@ const game = (date: string, opponent: string, teamScore: number | null, opponent
   league: false,
 });
 
-function renderNew(): string {
-  return renderToStaticMarkup(createElement(RosterEditor, { initial: { id: null, team: EMPTY_TEAM, players: [] } }));
-}
-
-function renderSaved(schedule: ScheduleGame[] | null = []): string {
+function render(props: Partial<UploadFlowProps> = {}): string {
+  const all: UploadFlowProps = { rosterId: null, team: { ...EMPTY_TEAM, sport: "football" }, players: [], savedGames: null, back: null, ...props };
   return renderToStaticMarkup(
-    createElement(RosterEditor, {
-      initial: {
-        id: TEAM_ID,
-        team,
-        players: [
-          { player: player("4", "Ardent"), season: numbers({ rec: 12, rec_yds: 180 }) },
-          { player: player("11", "Brask"), season: null },
-        ],
-      },
-      schedule,
-    }),
+    createElement(UploadTermsProvider, { accepted: true } as ComponentProps<typeof UploadTermsProvider>, createElement(UploadFlow, all)),
   );
 }
 
-/** The Choose files button inside the box titled `title`, and whether it is off. */
-function boxIsShut(html: string, title: string): boolean {
-  const start = html.indexOf(`>${title}</p>`);
-  expect(start).toBeGreaterThan(-1);
-  const box = html.slice(start, html.indexOf("Import pasted text", start));
-  // The attribute, not the "disabled:" Tailwind classes every button carries.
-  return /<button[^>]* disabled=""[^>]*>Choose files/.test(box);
-}
-
-describe("a new team", () => {
-  it("opens on the roster box alone, big, and says stats and the schedule come after the save (Nov 1)", () => {
-    const html = renderNew();
-    expect(html).toContain('data-testid="import-row"');
-    expect(html).toContain(">Roster</p>");
-    expect(html).not.toContain(">Season stats</p>");
-    expect(html).not.toContain(">Schedule</p>");
-    expect(html).toContain("Season stats and the schedule can be added here once the team is saved.");
-    // Big, and not folded: there is nothing else to do on a new team yet.
-    expect(html).not.toContain('data-testid="import-bar"');
-    expect(html).not.toMatch(/<button[^>]*aria-expanded[^>]*>Import</);
+describe("the upload's first step", () => {
+  it("asks for the school and sport, takes files or a paste, and says the files aren't kept", () => {
+    const html = render();
+    expect(html).toContain(">Add a team</h1>");
+    expect(html).toMatch(/<label[^>]*for="up-school"[^>]*>School<\/label>/);
+    expect(html).toMatch(/<label[^>]*for="up-sport"[^>]*>Sport<\/label>/);
+    expect(html).toContain("Drop a roster, stats or schedule: PDF, photo, spreadsheet or pasted text.");
+    expect(html).toContain("UP TO 20 MB EACH · 10 FILES MAX");
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*multiple=""/);
+    expect(html).toContain("Files are read, then deleted. We never store them.");
+    expect(html).toContain("Or paste a table");
+    expect(html).toContain("WHAT WE PULL OUT");
+    expect(html).toMatch(/<button[^>]*>Read files<\/button>/);
   });
 
-  it("takes a roster, and has no schedule section until the team is saved", () => {
-    const html = renderNew();
-    expect(boxIsShut(html, "Roster")).toBe(false);
-    expect(html).not.toContain('data-testid="schedule-line"');
+  it("shows the four steps, with Drop the current one", () => {
+    const html = render();
+    expect(html).toMatch(/<li aria-current="step"[^>]*>.*Drop<\/li>/);
+    for (const step of ["Reading", "Review", "Saved"]) expect(html).toContain(step);
   });
 
-  it("asks the upload consent once", () => {
-    const html = renderToStaticMarkup(
-      createElement(
-        UploadTermsProvider,
-        // children arrives as the third argument; the cast only satisfies the prop type.
-        { accepted: false } as ComponentProps<typeof UploadTermsProvider>,
-        createElement(RosterEditor, { initial: { id: null, team: EMPTY_TEAM, players: [] } }),
-      ),
-    );
-    expect(html.split("I have the right to use this roster, stats sheet or schedule").length - 1).toBe(1);
+  it("names the team being updated, and Cancel goes back to it", () => {
+    const html = render({ rosterId: TEAM_ID, team, players: [{ player: player("4", "Ardent"), season: null }], savedGames: 9 });
+    expect(html).toContain(">Update Harborview</h1>");
+    expect(html).toContain(`href="/teams/${TEAM_ID}"`);
+    expect(html).toContain('value="Harborview"');
   });
 });
 
-describe("a team with a roster", () => {
-  it("folds the three boxes to one bar, with Import in the toolbar", () => {
-    const html = renderSaved();
-    expect(html).toContain('data-testid="import-bar"');
-    expect(html).toContain("A roster, season stats or a schedule.");
-    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Import<\/button>/);
-    // Folded, the boxes stay mounted (a read in flight still lands), only hidden.
-    expect(html).toMatch(/<div hidden="">\s*<div class="[^"]*lg:grid-cols-3/);
-  });
-
-  it("has no Season stats or Schedule link in the toolbar, and Add other info in their place", () => {
-    const html = renderSaved();
-    expect(html).not.toContain(`href="/teams/${TEAM_ID}/stats"`);
-    expect(html).not.toContain(`href="/teams/${TEAM_ID}/schedule"`);
-    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Add other info<\/button>/);
-    expect(html).toContain(`href="/teams/${TEAM_ID}/cards"`);
-  });
-
-  it("shows no Other info box until Add other info opens it", () => {
-    const html = renderSaved();
-    expect(html).not.toContain("StatCast writes storylines for the players it mentions");
-    expect(html).not.toContain("Drop the file here");
-  });
-
-  it("opens the stats box once the roster is saved, and the schedule box", () => {
-    const html = renderSaved();
-    expect(boxIsShut(html, "Season stats")).toBe(false);
-    expect(boxIsShut(html, "Schedule")).toBe(false);
-    expect(html).not.toContain(STATS_SAVE_ROSTER_FIRST);
-    expect(html).toContain("type the games in");
-  });
-
-  it("says Yes or No for each player's season stats", () => {
-    const html = renderSaved();
-    expect(html).toMatch(/>Stats<\/th>/);
-    const ardent = html.slice(html.indexOf('value="Ardent"'));
-    const brask = html.slice(html.indexOf('value="Brask"'));
-    expect(ardent.slice(0, ardent.indexOf("</tr>"))).toMatch(/<span>Yes<\/span>/);
-    expect(brask.slice(0, brask.indexOf("</tr>"))).toMatch(/<span class="text-muted">No<\/span>/);
-  });
-
-  it("shows the saved schedule as one line with Edit", () => {
-    const html = renderSaved([game("2026-09-04", "Millbrook", 21, 14), game("2026-09-11", "Castellan Prep", 7, 10)]);
-    expect(html).toContain('data-testid="schedule-line"');
-    expect(html).toContain("2 games");
-    expect(html).toContain("1-1");
-    expect(html).toMatch(/<button[^>]*>Edit<\/button>/);
-  });
-
-  it("says there is no schedule yet, and how to add one", () => {
-    const html = renderSaved([]);
-    expect(html).toContain("None yet. Drop one in the Schedule box");
-  });
-
-  it("says when the schedule could not be read, and shuts its box", () => {
-    const html = renderSaved(null);
-    expect(html).toContain("Couldn&#x27;t load this team&#x27;s schedule.");
-    expect(boxIsShut(html, "Schedule")).toBe(true);
-  });
-});
-
-describe("the schedule section", () => {
-  it("opens on what was read, with its own Save", () => {
-    const html = renderToStaticMarkup(
-      createElement(ScheduleSection, {
-        teamId: TEAM_ID,
-        saved: [],
-        start: {
-          mode: "read",
-          source: "schedule.pdf",
-          body: {
-            route: "text",
-            format: "pdf",
-            games: [
-              { key: "g1", date: "2026-09-04", opponent: "Millbrook", site: "H", teamScore: "21", opponentScore: "14", league: false, flags: [] },
-            ],
-            warnings: ["One game was listed twice."],
-          },
-        },
-        onSaved: () => undefined,
-        onClose: () => undefined,
-      }),
-    );
-    expect(html).toContain('data-testid="schedule-review"');
-    expect(html).toContain("schedule.pdf");
-    expect(html).toContain("One game was listed twice.");
-    expect(html).toMatch(/<button[^>]*>Save schedule<\/button>/);
-    expect(html).toMatch(/<button[^>]*>Discard<\/button>/);
-  });
-
-  it("opens on one empty row to type the games in", () => {
-    const html = renderToStaticMarkup(
-      createElement(ScheduleSection, { teamId: TEAM_ID, saved: [], start: { mode: "type" }, onSaved: () => undefined, onClose: () => undefined }),
-    );
-    expect(html).toContain('data-testid="schedule-review"');
-    expect(html).toContain("1 game");
-  });
-
+describe("the schedule", () => {
   it("turns a saved game back into the game the panel reads", () => {
     const saved = game("2026-10-02", "Millbrook", null, null);
     expect(fromSaveGame(toSaveGame(saved))).toEqual(saved);
@@ -226,48 +101,5 @@ describe("a player's season stats", () => {
     // Nothing in the roster changed, so neither row is marked edited.
     expect(next.map((row) => row.edited)).toEqual(rows.map((row) => row.edited));
     expect(next.map((row) => row.key)).toEqual(rows.map((row) => row.key));
-  });
-});
-
-describe("the Teams list", () => {
-  const summary = (extra: Partial<TeamSummary>): TeamSummary => ({
-    id: "t",
-    school: "Harborview",
-    mascot: "Gulls",
-    sport: "football",
-    gender: null,
-    level: "varsity",
-    season: "26-27",
-    updated_at: "2026-10-01T00:00:00Z",
-    playerCount: 40,
-    statsAsOf: null,
-    hasStats: false,
-    hasSchedule: false,
-    ...extra,
-  });
-
-  it("says Yes with the as-of date, the age badge once a week old, or No", () => {
-    const fresh = renderToStaticMarkup(createElement(StatsCell, { team: summary({ hasStats: true, statsAsOf: "2026-10-27" }), today: "2026-10-29" }));
-    expect(fresh).toContain("<span>Yes</span>");
-    expect(fresh).toContain("· Oct 27");
-    expect(fresh).not.toContain("d old");
-    const stale = renderToStaticMarkup(createElement(StatsCell, { team: summary({ hasStats: true, statsAsOf: "2026-10-20" }), today: "2026-10-29" }));
-    expect(stale).toContain("· Oct 20");
-    expect(stale).toContain("9 d old");
-    // Stats with no as-of date are still stats.
-    expect(renderToStaticMarkup(createElement(StatsCell, { team: summary({ hasStats: true }), today: "2026-10-29" }))).toBe(
-      '<span class="inline-flex items-center gap-2"><span>Yes</span></span>',
-    );
-    expect(renderToStaticMarkup(createElement(StatsCell, { team: summary({}), today: "2026-10-29" }))).toContain(">No<");
-  });
-
-  it("sorts the teams with stats or a schedule first", () => {
-    const teams = [
-      summary({ id: "none" }),
-      summary({ id: "old", hasStats: true, statsAsOf: "2026-09-01", hasSchedule: true }),
-      summary({ id: "new", hasStats: true, statsAsOf: "2026-10-20" }),
-    ];
-    expect([...teams].sort((a, b) => compareTeams("stats", a, b)).map((t) => t.id)).toEqual(["old", "new", "none"]);
-    expect([...teams].sort((a, b) => compareTeams("schedule", a, b)).map((t) => t.id)[0]).toBe("old");
   });
 });

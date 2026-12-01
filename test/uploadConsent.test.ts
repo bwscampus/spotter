@@ -26,7 +26,8 @@ vi.mock("@/lib/server/db", () => ({
 }));
 
 import { UploadTermsProvider } from "@/components/auth/UploadTerms";
-import { RosterImport } from "@/components/rosters/RosterImport";
+import { UploadFlow } from "@/components/teams/upload/UploadFlow";
+import { EMPTY_TEAM } from "@/lib/rosters/editor";
 import { POST as acceptTerms } from "@/app/api/upload-terms/route";
 import { DELETE as deleteMe } from "@/app/api/me/route";
 import { hashPassword } from "@/lib/server/password";
@@ -49,25 +50,25 @@ function render(accepted: boolean): string {
       UploadTermsProvider,
       // children arrives as the third argument; the cast only satisfies the prop type.
       { accepted } as ComponentProps<typeof UploadTermsProvider>,
-      createElement(RosterImport, { onImported: () => undefined, open: true }),
+      createElement(UploadFlow, { rosterId: null, team: { ...EMPTY_TEAM, sport: "football" }, players: [], savedGames: null, back: null }),
     ),
   );
 }
 
 describe("the upload consent", () => {
-  it("asks before the first import, with every import button off until it is ticked", () => {
+  it("asks before the first upload, with Read off until it is ticked", () => {
     const html = render(false);
     expect(html).toContain(CONSENT);
     expect(html).toMatch(/<input type="checkbox"/);
     expect(html).toMatch(/href="\/terms"/);
-    expect(html).toMatch(/<button[^>]* disabled=""[^>]*>Choose files/);
-    expect(html).toMatch(/<textarea[^>]* disabled=""/);
+    expect(html).toMatch(/<button[^>]* disabled=""[^>]*>Read files/);
   });
 
   it("is gone once given", () => {
     const html = render(true);
     expect(html).not.toContain(CONSENT);
-    expect(html).not.toMatch(/<button[^>]* disabled=""[^>]*>Choose files/);
+    expect(html).toMatch(/<button[^>]*>Read files/);
+    expect(html).not.toMatch(/<button[^>]* disabled=""[^>]*>Read files/);
   });
 });
 
