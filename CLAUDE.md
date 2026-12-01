@@ -42,7 +42,7 @@ A PR is done only when all four pass, the `reviewer` agent finds no gaps against
 - **Keys stay server side.** `DEEPGRAM_API_KEY`, `OPENROUTER_API_KEY`, `RESEND_API_KEY` and the database URLs are read only in server code. The browser gets only a short-lived Deepgram token, and only `NEXT_PUBLIC_*` values reach it.
 - **AI calls go only to providers that keep nothing.** Every OpenRouter request sends `provider: { zdr: true, data_collection: "deny", require_parameters: true }` (`lib/ai/openrouter.ts`). Rosters name minors. Never relax it, and send no `temperature`.
 - **Never store an uploaded file.** No disk, no object storage, no logging of file contents or extracted text. Parse in memory and drop it. Errors and events carry codes and counts, never roster content.
-- **The browser game log stays in the browser**, except through the user's own Download and the scrubbed shared copy (`lib/log/scrub.ts`). The shared copy is opt-in and off by default (decided Nov 30). The code still defaults it on until build phase 3 flips it; don't add anything that relies on the old default. Audio is never kept, and goes nowhere but Deepgram's live stream.
+- **The browser game log stays in the browser**, except through the user's own Download and the scrubbed shared copy (`lib/log/scrub.ts`). The shared copy is opt-in and off by default (migration 0034): never add anything that turns it on without the announcer asking. It keeps last names and takes out first names and schools, and the privacy policy says exactly that. Audio is never kept, and goes nowhere but Deepgram's live stream.
 - **Analytics carry codes and counts only:** never player names, jersey numbers, heard words, transcripts or file contents. A string prop survives only if its value is declared in `ENUM_PROPS` (`lib/analytics/events.ts`).
 - **Schema changes are SQL files in `db/migrations/` only**, numbered after the last one, applied by `scripts/migrate.mjs` on deploy. Never edit an old migration or change a production schema by hand. Keep `users` and `sessions`, and drop no old table until a week after launch, so `v1` can still run. Use the `new-migration` skill.
   - **`app_events_name_check` is `NOT VALID`** (0033): production keeps old `stats.*` rows from the removed live stats. Any future migration that changes it must also add it back `NOT VALID`, or it fails on those rows. It must equal `EVENT_NAMES` exactly; a test compares them.
@@ -77,6 +77,8 @@ There is no staging; CI and a local run are the test. Either:
 - Nothing inside the live board ever animates, and nothing on it is smaller than 18px. `e2e/board.spec.ts` holds both.
 - The live board is `/games/[id]/live`; `/setup/try` is the same board with the made-up practice game (`lib/practice/`), which keeps no log and counts nothing. Keys: X closes the newest box, 2 the second newest, 3 the oldest, Tab flips possession (`lib/keys.ts`).
 - `/dev/components` (admins only) shows every shared component. Add a new one there when you make it.
+- The public website is `components/site/` inside `SitePage`. Its words are promises: every claim about audio, files or the game log must be true in the code, and `test/site.test.ts` holds the ones made so far. The legal pages' words are in `components/site/legal/`; change them in the same PR as the code they describe.
+- The website's demo board uses the browser's own speech recognition (`lib/demo/webSpeech.ts`) and the real matcher. It must never import the Deepgram stream, the mic hook, storage, analytics or any `/api/` route.
 - Screenshots for a PR: `SCREENSHOTS=phase-N npm run test:e2e -- screenshots` (`e2e/screenshots.spec.ts`).
 
 ## Claude Code setup (`.claude/`)
@@ -103,6 +105,9 @@ There is no staging; CI and a local run are the test. Either:
 - **A stale `.next/dev/cache` makes the dev server reload the page forever** ("HMR hash mismatch") after source edits between Playwright runs. `playwright.config.ts` clears it before starting the server.
 - **An open box covers its neighbours**, so a Playwright `click()` on a covered box waits forever. The board tests tap with `dispatchEvent("click")`.
 - **"Number fourteen" opens #14 and #40** when a roster has both: the matcher shows both when "teen" and "ty" sound alike. Write expectations from that.
+- **The dev server reads `.env.local`, so a browser test that submits a form can send a real email.** `playwright.config.ts` starts the server with an empty `RESEND_API_KEY`. Keep it.
+- **Next adds its own `role="alert"` element to every page**, and a section named by its heading answers to `getByLabel`. In a browser test, find an error by its text and a field with `{ exact: true }`.
+- **The lint rule about refs treats a whole object as a ref if one of its fields is one.** Take the ref out first (`const { boardRef, ...demo } = useDemoBoard()`), then pass the rest.
 - **Port 55433 may already hold another session's PGlite.** Start your own on another port and pass both database URLs on the command line.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.
