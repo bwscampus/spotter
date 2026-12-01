@@ -24,8 +24,8 @@ How this repo is set up, and what has already gone wrong once. The rules are in 
   - `Switch`, `NavTabs` (page links), `LineTabs` (a group of toggle buttons, like the time period; not ARIA tabs).
   - `Tile`, `UploadRow`: the only boxes.
   - `GlassPanel` (frosted) and `GlassAccent` (liquid, a few hero spots only).
-  - `Sparkline`, `StaleWarning` (its own file: hover, focus and Escape), `TopBar`, `BottomBar`, `ProfileButton`, `Placeholder`, `MotionRoot`.
-  - The app's header is `components/shell/AppHeader.tsx` (TopBar, NavTabs, Create game, ProfileButton); pages get it through `PageFrame`.
+  - `Sparkline`, `StaleWarning` (its own file: hover, focus and Escape), `TopBar`, `BottomBar`, `ProfileButton`, `MotionRoot`.
+  - The app's header is `components/shell/AppHeader.tsx` (TopBar, NavTabs, Create game, ProfileButton); pages get it through `PageFrame`. Empty pages use `components/shell/Placeholder.tsx`.
   - `GlassAccent` measures its column and content itself: give it no sizes.
   - New shared components go in `components/ds/` and on the styleguide.
 - **Motion:** `lib/motion/presets.ts` inside `<MotionRoot>`. Never on the live board: `test/motionBoundary.test.ts` and the `[data-live-board]` CSS guard hold that. Give the board's root `data-live-board`.
