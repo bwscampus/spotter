@@ -9,9 +9,10 @@
 | Phase 1: tokens and shared components | Merged (PR #63) |
 | Phase 2: GameBoard and LBox on the live pipeline | Merged (PR #64) |
 | Phase 3: website pages | Merged (PR #65) |
-| Phase 4: auth | In review (this PR) |
-| Phase 5: onboarding (`/setup`) | Not started. Waits for Jed's "next" |
-| Phases 6 to 10 | Not started |
+| Phase 4: auth | In review (PR #66, CI green, not merged yet) |
+| Phase 5: onboarding (`/setup`) | In review (this PR, built on top of phase 4's branch) |
+| Phase 6: Home | Not started. Waits for Jed's "next" |
+| Phases 7 to 10 | Not started |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files for the phase it is on.
 
@@ -25,6 +26,9 @@ A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HAN
 - **What the shared game log keeps.** The handoff's copy says "player names replaced by numbers". The code (`lib/log/scrub.ts`) keeps last names, because a missed name can't be found without them, and replaces first names and school names with tags. The privacy policy says what the code does. The Recap and Settings copy (phases 9 and 10) need Jed's choice: change the words, or change what the log keeps.
 - **Contact details.** The designs show `hello@` and `privacy@` at a placeholder domain. The pages use the one address the code already has (`CONTACT_EMAIL` in `lib/ui/site.ts`) for both. The reply time on Contact stays `[PLACEHOLDER: response time]`.
 - **"Coming soon" sports.** The design's home page lists soccer, softball, lacrosse and water polo as coming soon. The spec says those are hidden and offers nothing about when, so the sentence is left out.
+- **Google sign-in on `testrun2` (found Dec 1).** The button draws, but Google refuses the sign-in before anything reaches our server: its own request comes back 403 on `https://spotter-testrun2.up.railway.app` and not on `thestatcast.com`, with the same client ID on both. That is what Google does when a web address is not on the client's list. **Jed's to do:** in Google Cloud Console, APIs & Services, Credentials, open the OAuth client and add `https://spotter-testrun2.up.railway.app` under "Authorized JavaScript origins". No code change. If sign-in then says "not available right now", the `testrun2` environment is missing `GOOGLE_CLIENT_ID` (the server's copy of the same ID).
+- **The board seat and the screen-size calibration are not columns yet.** Migration 0037 was planned to hold them. The seat still comes from the kinds of announcing picked in setup (`lib/board/seat.ts`), and calibration has no screen until Settings (phase 10), so both wait for that phase rather than sit unused.
+- **`/onboarding/game` (the old "Set up your next game" walk-through) is still there.** The old Home and Games pages link to it. It goes when Home is rebuilt (phase 6) and Games (phase 8).
 - **"You already have an account" on sign-up (W-SignUp-Exists) is not built**, on purpose. Saying it would let anyone type an address and learn whether it has an account, which the security standard forbids (AUTH-7) and today's sign-up is written to prevent. Instead everyone goes to "Check your email", and an address that already has an account gets an email saying so. Jed can overrule this; it is a real trade between friendliness and privacy.
 - **Sign-up still gives a careful observer a way to tell a new address from one that has an account**, as it did before this rebuild: a new address is signed in at once (a cookie is set) and its email takes a moment to send; an existing one gets neither. It is limited to five tries an hour per network and recorded as a Low gap (`docs/SECURITY-GAPS.md`, AUTH-7). Closing it fully means a new account is not signed in until it opens its confirmation link, which changes today's "look around while you wait". Jed to decide.
 - **Google's button is Google's own**, not the design's drawing of one: Google draws it in its own frame and doesn't allow another look. It is 40px tall, the tallest Google offers, so it is the one control under 44px.
@@ -234,9 +238,30 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 
 ### Phase 5: onboarding (`/setup`)
 - **Create:** `/setup/about`, `/setup/template`, `/setup/try` (shell around phase 2's practice board), `/setup/done`.
-- **Migration 0037:** user settings: seat, default template per sport, basketball home side (default **right**), calibration.
-- **Redirects:** `/onboarding`, `/onboarding/game` → `/setup`. **Delete:** `components/onboarding/`.
+- **Migration 0037:** setup's choices: the name to use, the default template for football and basketball, basketball's home side (default **right**). The seat and calibration columns wait for Settings (phase 10).
+- **Redirects:** `/onboarding` → `/setup`. `/onboarding/game` and `components/onboarding/` go with the screens that still use them (phases 6, 8 and 10).
 - The five sports in SPEC section 1 can be picked; the rest are "coming soon".
+
+**Built (phase 5 PR):**
+- **Four steps** at `/setup/about`, `/setup/template`, `/setup/try` and `/setup/done`, in one frame (`components/setup/SetupFrame.tsx`) with the progress across the top. `/setup` goes to the first. A new account's first page is `/setup` (it was `/onboarding`, which now forwards there).
+- **About you:** a name, the five launch sports, the "coming soon" sports (tapping one is saved, so we know what to build next), one more sport typed in, and the five seats. Continue needs at least one of the five sports; Skip for now goes on with nothing said. Either one marks setup as started, so the account isn't sent back.
+- **Template:** three boards for football and three for basketball, a tab per sport picked, and the real board beside them drawn in the one chosen, on made-up teams. An account that picked only ice hockey, volleyball or baseball is told its board is the number lookup.
+- **Try it:** the practice board from phase 2, now under setup's bar, in the sport and template just chosen. Basketball has its own made-up teams (Valley Ridge at Mesa Verde, `lib/practice/basketballPlayers.ts`).
+- **Done:** what was chosen, "Add your first team" and "Go to Home". No game is made here.
+- **Migration `0037_setup_choices.sql`:** `display_name`, `football_template`, `basketball_template`, `court_home_side` (right by default) on `users`. `PATCH /api/me/profile` saves them: the session's own account only, four allowed keys, each from a short list.
+- **The live board now uses the account's own template and home side** (`/games/[id]/live`), so the choice in setup is real.
+- **Deleted:** `app/onboarding/page.tsx`. `components/onboarding/AboutYou.tsx` stays: Settings and the booth join still use it until phases 10 and 8.
+- **Tests:** `test/setup.test.ts` (20), `test/db/setup.test.ts` (5), `e2e/setup.spec.ts` (7). Screenshots: `SCREENSHOTS=phase-5 npm run test:e2e -- screenshots`.
+
+**Where phase 5 differs from the design files, and why:**
+- **Five sports can be picked, not three.** The design lists volleyball and baseball as coming soon; the spec offers them (conflict 9). Water polo joins the coming-soon list, as the spec has it.
+- **"Another sport?" is a typed box** under the coming-soon chips: the spec asks for "Other" free text and the design has none.
+- **The seats are the five kinds of announcing** (as the database has them), mapped to the board's three seats.
+- **The practice board is 18px**, like the live board, not the design's 16px.
+- **The Done page's BROWSER row says which browser this really is**, and says to switch if the live board won't run in it. The design always said "Chrome on a laptop · OK".
+- **"That's it. Set up your real game."** is what the practice rail says when three names are open, in setup too, where the button under it reads "Finish setup".
+- **In Safari, Firefox or on a phone, the Try it step says practice needs Chrome or Edge on a laptop** and offers Finish setup, instead of sending the visitor to `/use-chrome` mid-setup. The live board's own pages still send them there.
+- **Setup can be opened again** by an account that has finished it (the address still works). Settings is where changes are meant to be made from phase 10.
 
 ### Phase 6: Home (`/home`)
 - New-user checklist + "What you need on game night"; returning view (next game with prep status, upcoming, teams, last game). **Delete:** `CurrentGame`, `NextGame`, `HomeTeams`.
