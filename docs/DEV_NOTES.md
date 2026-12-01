@@ -35,7 +35,7 @@ There is no staging; CI and a local run are the test.
   - `.env.local` points `DATABASE_URL` and `MIGRATION_DATABASE_URL` at `postgresql://postgres:postgres@localhost:55434/postgres`, which holds no secret.
   - To wipe it: stop it, delete `data`, start it again, then `npm run db:migrate`.
   - Migrate applies every migration, then stops at the app role step ("tuple concurrently deleted", a PGlite quirk).
-  - PGlite holds one database only, so it can't run `scripts/check-app-role.mjs` or `test/db/draftMigration.test.ts`. CI's Postgres 18 job runs both.
+  - PGlite holds one database only, so it can't run `scripts/check-app-role.mjs` or `test/db/draftMigration.test.ts`. CI's `ci` job runs both, on Postgres 18.
 - **A session's own throwaway database:** an in-memory PGlite (`npm i @electric-sql/pglite@0.3 @electric-sql/pglite-socket@0.0.22` in a scratch folder, served with `new PGLiteSocketServer({ db: await PGlite.create(), port, host: "127.0.0.1", maxConnections: 20 })`). Use a port other than 55434, which may be Jed's, and pass both database URLs on the command line.
 - **Docker:** `docker run -d --name spotter-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=spotter -p 55432:5432 postgres:18`, then `MIGRATION_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/spotter APP_DB_PASSWORD=local npm run db:migrate`, and `DATABASE_URL=postgresql://app_rw_login:local@localhost:55432/spotter` for `test:db`, `dev` and `test:e2e`.
 - **Don't use the Railway project `spotter-dev`** (Jed, Dec 1). It has no public address, and its Postgres presents a self-signed certificate, which `scripts/ssl.mjs` refuses.

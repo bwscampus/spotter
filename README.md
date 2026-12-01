@@ -29,7 +29,7 @@ npm run dev
 | `npm run db:migrate` | Applies `db/migrations/*.sql` in order with `scripts/migrate.mjs` |
 | `npm run format` | Prettier, 160 columns; never touches the engine |
 
-CI runs the checks, the tests and the build on every push to `main` or `testrun2` and on every pull request, plus `npm audit`, a database job (migrations twice, the app role check and `test:db` on Postgres 18), and the browser tests.
+CI is one job, `ci` (`.github/workflows/ci.yml`), on every pull request and every push to `testrun2` or `main`. It runs `npm ci`, the shipped-package audit, `check`, `test`, migrations twice with the app role check, then `test:db` on a Postgres 18 service, `build`, and `test:e2e` with Playwright's Chromium. The `main` ruleset and Railway's deploys wait for it.
 
 ## Branches and deploys
 
