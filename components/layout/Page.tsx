@@ -43,7 +43,7 @@ export function AppPage({
   children: ReactNode;
 }) {
   return (
-    <div className="sb relative flex min-h-screen flex-col bg-sb-paper">
+    <div data-new-look="" className="sb relative flex min-h-screen flex-col bg-sb-paper">
       <SkipLink />
       <AppHeader active={active} showNew={showNew} userName={userName} />
       <OfflineBanner />
@@ -55,11 +55,29 @@ export function AppPage({
   );
 }
 
-export function SitePage({ active = null, children }: { active?: SiteNavKey | null; children: ReactNode }) {
+export function SitePage({
+  active = null,
+  stickyHeader = false,
+  signedIn = false,
+  children,
+}: {
+  active?: SiteNavKey | null;
+  /** Someone with an account is reading this page (the page reads that itself, with getViewerId). */
+  signedIn?: boolean;
+  /** Long pages (Home, How it works, the legal pages) keep the header in view while they scroll. */
+  stickyHeader?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="sb relative flex min-h-screen flex-col bg-sb-paper">
+    <div data-new-look="" className="sb relative flex min-h-screen flex-col bg-sb-paper">
       <SkipLink />
-      <SiteHeader active={active} />
+      {stickyHeader ? (
+        <div className="sticky top-0 z-30">
+          <SiteHeader active={active} signedIn={signedIn} />
+        </div>
+      ) : (
+        <SiteHeader active={active} signedIn={signedIn} />
+      )}
       <main id={MAIN_ID} className="flex-1">
         {children}
       </main>

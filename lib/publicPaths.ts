@@ -5,7 +5,20 @@
 const PUBLIC_EXACT = ["/", "/robots.txt", "/sitemap.xml"];
 // /join and /booth-partner (Nov 15): an invite opened while signed out says so and offers sign-in, coming back after.
 // /use-chrome (build phase 2): where the live board sends a browser it does not run in. It shows nothing private.
-const PUBLIC_PREFIXES = ["/login", "/auth", "/reset-password", "/privacy", "/terms", "/contact", "/join", "/booth-partner", "/use-chrome"];
+// /how-it-works and /demo (build phase 3): the new website. The demo runs on made-up teams and the browser's own speech recognition.
+const PUBLIC_PREFIXES = [
+  "/login",
+  "/auth",
+  "/reset-password",
+  "/privacy",
+  "/terms",
+  "/contact",
+  "/join",
+  "/booth-partner",
+  "/use-chrome",
+  "/how-it-works",
+  "/demo",
+];
 
 export function isPublicPath(pathname: string): boolean {
   if (PUBLIC_EXACT.includes(pathname)) return true;

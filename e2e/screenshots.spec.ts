@@ -21,6 +21,10 @@ interface Shot {
   phone?: boolean;
   /** Something to do before the picture, such as opening a modal. */
   before?: (page: import("@playwright/test").Page) => Promise<void>;
+  /** The public website, seen by a visitor who isn't signed in (the home page sends a signed-in one to their own Home). */
+  visitor?: boolean;
+  /** Take the whole page even though `before` did something. */
+  full?: boolean;
 }
 
 const SHOTS: Record<string, Shot[]> = {
@@ -94,6 +98,51 @@ SHOTS["phase-2"] = [
   { name: "use-chrome", path: "/use-chrome", phone: true },
 ];
 
+SHOTS["phase-3"] = [
+  { name: "home", path: "/", phone: true, visitor: true },
+  { name: "how-it-works", path: "/how-it-works", phone: true, visitor: true },
+  { name: "demo", path: "/demo", phone: true, visitor: true },
+  {
+    name: "demo-two-open",
+    path: "/demo",
+    visitor: true,
+    before: async (page) => {
+      await page.getByRole("button", { name: "Castellano", exact: true }).click();
+      await page.getByRole("button", { name: "Okonkwo", exact: true }).click();
+    },
+  },
+  { name: "contact", path: "/contact", phone: true, visitor: true },
+  {
+    name: "contact-error",
+    path: "/contact",
+    phone: true,
+    visitor: true,
+    full: true,
+    before: async (page) => {
+      await page.getByLabel("Message", { exact: true }).fill("The Harbor Prep roster photo read 00 as 0.");
+      await page.getByRole("button", { name: "Send message" }).click();
+      await expect(page.getByText("Fix this to continue:")).toBeVisible();
+    },
+  },
+  {
+    name: "contact-sent",
+    path: "/contact",
+    phone: true,
+    visitor: true,
+    full: true,
+    before: async (page) => {
+      await page.getByLabel("Email", { exact: true }).fill("coach@example.com");
+      await page.getByLabel("Message", { exact: true }).fill("The Harbor Prep roster photo read 00 as 0.");
+      await page.getByRole("button", { name: "Send message" }).click();
+      await expect(page.getByText("Got it. Thanks.")).toBeVisible();
+    },
+  },
+  { name: "privacy", path: "/privacy", phone: true, visitor: true },
+  { name: "terms", path: "/terms", phone: true, visitor: true },
+  // Signed in: a visitor who isn't is sent to sign in before any address that isn't public.
+  { name: "not-found", path: "/no-such-page", phone: true },
+];
+
 const phase = process.env.SCREENSHOTS ?? "";
 const missing = missingForPracticeCall();
 test.skip(!SHOTS[phase], "Skipped: set SCREENSHOTS to a phase (see the top of this file) to take screenshots.");
@@ -113,7 +162,9 @@ for (const shot of SHOTS[phase] ?? []) {
   test(`screenshot: ${shot.name}`, async ({ page, context, baseURL }) => {
     const folder = `docs/screens/${phase}`;
     mkdirSync(folder, { recursive: true });
-    await admin.signIn(context, baseURL!);
+    if (!shot.visitor) await admin.signIn(context, baseURL!);
+    // The website's sections rise in as they scroll into view. A picture of the whole page needs them all there.
+    if (shot.visitor) await page.emulateMedia({ reducedMotion: "reduce" });
 
     const sizes = [{ width: 1440, height: 900, suffix: "1440" }, ...(shot.phone ? [{ width: 390, height: 844, suffix: "390" }] : [])];
     for (const size of sizes) {
@@ -126,7 +177,7 @@ for (const shot of SHOTS[phase] ?? []) {
       // Let a toast finish fading in and a delayed skeleton appear, so the picture is of the settled page.
       await page.waitForTimeout(500);
       // A page with something opened over it is taken as the window shows it; the rest in full.
-      await page.screenshot({ path: `${folder}/${shot.name}-${size.suffix}.png`, fullPage: !shot.before });
+      await page.screenshot({ path: `${folder}/${shot.name}-${size.suffix}.png`, fullPage: shot.full || !shot.before });
     }
   });
 }

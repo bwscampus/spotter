@@ -29,6 +29,15 @@ const nextConfig: NextConfig = {
   // unpdf bundles its own serverless build of PDF.js. Leaving it to the bundler
   // works, but keeping it external avoids Turbopack rewriting the inlined worker.
   serverExternalPackages: ["unpdf"],
+  async redirects() {
+    return [
+      // The new website's buttons go to /sign-up and /sign-in, which build
+      // phase 4 creates. Until then they forward to today's /login, and the
+      // address keeps its ?from= word. Temporary: phase 4 removes both.
+      { source: "/sign-up", destination: "/login?mode=signup", permanent: false },
+      { source: "/sign-in", destination: "/login", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

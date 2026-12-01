@@ -1,80 +1,68 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ButtonLink } from "@/components/ui/Button";
-import { PublicFooter } from "@/components/PublicFooter";
+import { SitePage } from "@/components/layout/Page";
+import { HomeDemo } from "@/components/site/HomeDemo";
+import { Hero } from "@/components/site/home/Hero";
+import { HowSteps } from "@/components/site/home/HowSteps";
+import { Pronunciations, Storylines } from "@/components/site/home/NamesAndStories";
+import { Faq, FounderNote, WhatYouNeed } from "@/components/site/home/NeedNoteFaq";
+import { TaleOfTheTape } from "@/components/site/home/TaleOfTheTape";
+import { TemplatePicker } from "@/components/site/home/TemplatePicker";
+import { ClosingPanel, SiteColumn } from "@/components/site/parts";
+import { RiseOnScroll } from "@/components/site/RiseOnScroll";
 import { getViewerId } from "@/lib/auth/viewer";
 import { HOME_PATH } from "@/lib/ui/nav";
-import { SITE_NAME, TAGLINE } from "@/lib/ui/site";
-import { APP_NAME } from "@/lib/brand";
+import { HEADLINE, SITE_NAME } from "@/lib/ui/site";
 
 export const metadata: Metadata = {
-  title: { absolute: `${SITE_NAME}: Announcing Sports, Easily` },
+  title: { absolute: `${SITE_NAME}: ${HEADLINE}` },
 };
 
-const STEPS = [
-  {
-    title: "Save both teams' rosters",
-    body: `From any PDF, photo, spreadsheet or pasted list. ${APP_NAME} reads the names and numbers, and you check them.`,
-  },
-  {
-    title: "Open it in the booth",
-    body: "Chrome on a laptop, with a microphone that hears you. Run a sound check on the names first.",
-  },
-  {
-    title: "Call the game",
-    body: "Say a player's name, or a number with a cue like \"number 22\", and their card is on screen.",
-  },
-];
+// The space between the page's sections: more on a wide screen.
+const GAP = "pt-[clamp(80px,9vw,128px)]";
 
-/**
- * The public landing page. A signed-in visitor goes straight to Home.
- * docs/legacy/UI_STYLE.md: flat, the dashboard's tokens and type, no pictures. Made
- * shorter on Nov 1: what it does, how to start, three steps, who it is for.
- */
+/** The public home page (design: W-Home). A signed-in visitor goes straight to their own Home. */
 export default async function Landing() {
   if ((await getViewerId()) !== null) redirect(HOME_PATH);
 
   return (
-    <div className="dash flex min-h-[calc(100dvh-40px)] flex-col bg-surface">
-      <main className="mx-auto flex w-full max-w-[960px] flex-col gap-10 px-4 py-10 sm:py-16">
-        <section className="flex flex-col gap-4">
-          <h1 className="text-[36px] font-bold leading-tight text-ink sm:text-[52px]">{SITE_NAME}</h1>
-          <p className="max-w-[640px] text-[20px] leading-relaxed text-ink sm:text-[22px]">{TAGLINE}</p>
-          <div className="flex flex-wrap items-center gap-2 pt-2">
-            <ButtonLink variant="primary" href="/login?mode=signup" className="h-10 px-5 text-[18px]">
-              Create account
-            </ButtonLink>
-            <ButtonLink href="/login" className="h-10 px-5 text-[18px]">
-              Sign in
-            </ButtonLink>
-          </div>
-          <p className="flex items-center gap-2 text-[16px] text-ink-2">
-            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-amber-dot" />
-            Needs Chrome on a laptop or desktop with a microphone.
+    <SitePage active="home" stickyHeader>
+      <RiseOnScroll />
+      <SiteColumn>
+        <section className="pt-[clamp(40px,5vw,72px)]">
+          <Hero />
+          <HomeDemo />
+          <p className="mt-2.5 mb-0 font-sb-mono text-[13px] leading-normal text-sb-ink-3">
+            The real live board: both teams, offense on top. Say a name and his box opens on the spot, with his storyline highlighted. Boxes never slide or
+            fade. On a phone, scroll the board sideways; it&apos;s built for a laptop.
           </p>
         </section>
-
-        <section aria-labelledby="how" className="flex flex-col gap-3">
-          <h2 id="how" className="text-[14px] font-semibold uppercase tracking-[0.04em] text-ink-2">
-            How it works
-          </h2>
-          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {STEPS.map((step, index) => (
-              <li key={step.title} className="flex flex-col gap-1 rounded-[3px] border border-line bg-surface p-4">
-                <span className="font-num text-[14px] text-muted">{index + 1}</span>
-                <span className="text-[18px] font-semibold text-ink">{step.title}</span>
-                <span className="text-[16px] leading-relaxed text-ink-2">{step.body}</span>
-              </li>
-            ))}
-          </ol>
+        <section id="how" className={GAP}>
+          <TaleOfTheTape />
+          <HowSteps />
         </section>
-
-        <p className="max-w-[720px] text-[18px] leading-relaxed text-ink-2">
-          For announcers at high school games, on the PA or on a stream: football, basketball, ice hockey, volleyball and
-          baseball.
-        </p>
-      </main>
-      <PublicFooter />
-    </div>
+        <section className={GAP}>
+          <Pronunciations />
+        </section>
+        <section className={GAP}>
+          <Storylines />
+        </section>
+        <section id="templates" className={GAP}>
+          <TemplatePicker />
+        </section>
+        <section id="need" className={GAP}>
+          <WhatYouNeed />
+        </section>
+        <section className={GAP}>
+          <FounderNote />
+        </section>
+        <section id="faq" className={`${GAP} scroll-mt-20`}>
+          <Faq />
+        </section>
+        <section id="get" className={`${GAP} pb-[clamp(56px,6vw,88px)]`}>
+          <ClosingPanel title="Your next game already has a roster." line="Turn it into a board tonight." from="landing" />
+        </section>
+      </SiteColumn>
+    </SitePage>
   );
 }

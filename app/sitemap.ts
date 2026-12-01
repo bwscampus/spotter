@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { PUBLIC_PAGES, SITE_URL } from "@/lib/ui/site";
 
-/** The four public pages. Everything else needs an account. */
+/** The public pages. Everything else needs an account. */
 export default function sitemap(): MetadataRoute.Sitemap {
   return PUBLIC_PAGES.map((path) => ({
     url: path === "/" ? SITE_URL : `${SITE_URL}${path}`,
