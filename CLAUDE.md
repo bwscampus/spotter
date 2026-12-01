@@ -84,7 +84,8 @@ There is no staging; CI and a local run are the test. Either:
 - Setup is `/setup/about`, `/template`, `/try` and `/done` (`components/setup/`, rules in `lib/setup/choices.ts`). A new account is sent there once (`lib/server/pageUser.ts`). What it saves lives on `users` (migration 0037) and goes through `PATCH /api/me/profile`, which takes four keys and nothing else.
 - The practice game is made-up teams in football or basketball (`lib/practice/`). `SampleBoard` (`components/setup/`) is the real board as an `inert` picture; inside it `--board-target: 0px` lets buttons keep the picture's scale. Nowhere else may a board button be under 44px.
 - Home (`/home`) is a checklist until the account calls its first game, then the next game and the rest (`components/home/`, rules in `lib/home/home.ts`). Its Start makes the game in this browser and opens the mic check.
-- Teams are `/teams` and `/teams/[id]` with Roster, Stats, Schedule and Games tabs as `?tab=` (`components/teams/`, rules in `lib/teams/`). A pronunciation typed on the Roster tab saves through `PATCH /api/rosters/[id]/players/[playerId]`, which takes one key. The old editor sits at `/teams/[id]/upload` until phase 7b replaces it.
+- Teams are `/teams` and `/teams/[id]` with Roster, Stats, Schedule and Games tabs as `?tab=` (`components/teams/`, rules in `lib/teams/`). A pronunciation typed on the Roster tab saves through `PATCH /api/rosters/[id]/players/[playerId]`, which takes one key.
+- Adding or updating a team is the four-step upload at `/teams/new` and `/teams/[id]/upload` (`components/teams/upload/`, rules in `lib/upload/`). Every file is read before anything is saved: the stats and schedule readers take the team being uploaded (`lib/upload/sentTeam.ts`), and the browser tests answer the three reading routes with made-up replies (`e2e/uploadFakes.ts`), never the AI reader. `test/upload.test.ts` fails if the upload gains a file write or a log line that could carry content.
 - Screenshots for a PR: `SCREENSHOTS=phase-N npm run test:e2e -- screenshots` (`e2e/screenshots.spec.ts`).
 
 ## Claude Code setup (`.claude/`)
@@ -122,5 +123,7 @@ There is no staging; CI and a local run are the test. Either:
 - **A screen-reader-only label inside a scrolling table can widen the whole page**: an absolutely placed element escapes a scroll box that isn't positioned. Give the scroll box `relative`.
 - **The database's `current_date` is UTC, the browser's "today" is local.** Test data with dates must be made in local time (`e2e/session.ts` `localDay`).
 - **Port 55433 may already hold another session's PGlite.** Start your own on another port and pass both database URLs on the command line.
+- **The repo has no Prettier config**, so `npx prettier` wraps at 80 columns. The code is written about 160 wide: pass `--print-width 160`, or don't run it.
+- **Two players can share a surname and a number in one roster** (brothers across offense and defense). `playerIdentity` treats them as one, so never dedupe a single file's players by it.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.

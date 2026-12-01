@@ -12,8 +12,9 @@
 | Phase 4: auth | Merged (PR #66) |
 | Phase 5: onboarding (`/setup`) | Merged (PR #67) |
 | Phase 6: Home | Merged (PR #68) |
-| Phase 7a: teams list and team page | In review (this PR) |
-| Phase 7b: the four-step upload | Not started. Waits for Jed's "next" |
+| Phase 7a: teams list and team page | Merged (PR #69) |
+| Phase 7b: the four-step upload | In review (this PR) |
+| Phase 8: games | Not started. Waits for Jed's "next" |
 | Phases 8 to 10 | Not started |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files for the phase it is on.
@@ -322,6 +323,43 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 - **The sport filter lists only the sports the account has teams in**, not a fixed All / Football / Basketball / Ice hockey: a sport with no teams would only ever show "No teams match".
 - **"Unmatched names" isn't a Needs-a-look tag**: stats that matched no player aren't kept after the upload. 7b's flags panel shows them while uploading.
 
+**Jed's answers for 7b (Dec 1):**
+- **What each file is:** guessed from its name ("HP_stats.xlsx" is stats, "schedule" or "results" a schedule, anything else a roster), with a Roster / Stats / Schedule picker on each file to change it. No extra AI call.
+- **"Add it as Mesa Verde"** on the different-team alert is left out for now: the alert offers "Remove that file" and "It's Harbor Prep, use it". The other team is added with "Add the other team" after saving.
+- **The matcher's other safety checks** (names that sound like everyday words, look-alike names, linemen) are applied quietly, as before, with nothing to click. Names the reader wasn't sure of show as a fifth check.
+
+**Built (phase 7b PR):**
+- **`/teams/new` and `/teams/[id]/upload`** (`components/teams/upload/`, rules in `lib/upload/`), in four steps:
+  - **Drop:** school, sport, up to 10 files of up to 20 MB each, or a pasted table. Each file shows its type, size and what it holds. A file over 20 MB, or one nothing here reads (an old .xls, a Word file), is refused before anything is sent. The upload consent (audit M5) is asked here until the account has given it.
+  - **Reading:** the files are read one after another, rosters first, then stats (matched against the rosters just read), then schedules, with three phases and a bar that moves by files done. Cancel goes back. A file that fails sends the announcer back to Drop with the design's message and the reader's reason; the files that did read aren't read (or paid for) again.
+  - **Review:** every player in an editable table (number, names, pronunciation, position, grade, height, Starter), with All / Needs a look / No pronunciation, and the checks panel: NOT ON ROSTER (with the likely match, "Add as a new player", "Leave him out"), SAME NUMBER, NO STATS, TEAM NAME (a JV sheet on a varsity team), CHECK NAMES (fifth, above) and SCHEDULE (rows with no date or opponent, left out). A sheet that looks like another team's is held back above the table until it's removed or used. Saving with checks open is allowed.
+  - **Saved:** the team in its colour, players, with stats, pronunciations and games on the schedule, and Add the other team, Back to game (from game setup) and View team.
+- **Updating a team** starts from its saved players. A stats sheet or a schedule can come alone. A new roster keeps every saved player's pronunciations, spotting setting, starter tick and stats (the old editor dropped the stats); a new stats sheet replaces the old numbers.
+- **Stats and the roster save together**: the numbers ride on each player in the one `save_roster` call, so the old "save the roster, then read the stats again" step is gone. A schedule saves just after, to the team the save made.
+- **The stats and schedule readers take the team being uploaded** (`lib/upload/sentTeam.ts`) instead of a saved team's id, so a sheet is read before anything is saved. The stats reader now also reads the team name the sheet's header prints, for TEAM NAME and the different-team alert.
+- **Migration 0038:** `roster_players.starter`, saved by `save_roster`, carried to the board, which marks starters and lists them first (it used the stat leaders before, and still does when nobody is ticked).
+- **PDFs up to 20 MB** (was 10). The 10-page cap and the $8-a-day cap stay.
+- **Redirects:** `/teams/[id]/stats` → `/teams/[id]/upload` (game setup's "Update stats" goes there), `/teams/[id]/schedule` → `?tab=schedule`, `/onboarding/game` → `/home`.
+- **Deleted:** the old team editor and everything only it used: `components/rosters/` (RosterEditor, ImportPanel, RosterImport, TeamImports, PlayerTable, StorylineImport, TeamColor, TeamsTable, DeleteTeamButton, LoadError, useUnsavedGuard), `components/stats/`, `components/schedule/`, `components/onboarding/GameWalkthrough.tsx`, `app/onboarding/game`, `app/teams/[id]/stats`, `app/teams/[id]/schedule`. `/api/storylines/extract` stays for phase 8's "Add from my notes".
+- **"Files are read, then deleted":** `test/upload.test.ts` fails if the upload's routes or browser code gain a file write, a storage write, or a log line that could carry content.
+- **Tests:** `test/upload.test.ts` (23), `test/statsRoute.test.ts` (3), starters in `test/db/teams.test.ts`, `e2e/upload.spec.ts` (4; the reading routes answer with made-up replies, `e2e/uploadFakes.ts`, so no test calls the AI reader). Screenshots: `SCREENSHOTS=phase-7b npm run test:e2e -- screenshots`.
+
+**Where phase 7b differs from the design files, and why:**
+- **A kind picker on each file** (Jed's answer above), and on the paste once something is pasted.
+- **The upload consent** sits above Read until it's given: the design leaves it out, and the account must agree before its first upload (audit M5).
+- **Every cell can be typed in**, as the design's "Click any cell to edit" says, not just the number and pronunciation the mockup draws as boxes.
+- **Two more checks:** CHECK NAMES and SCHEDULE (above).
+- **No embedded side panel yet.** The flow is built to sit in game setup's panel; phase 8 puts it there.
+- **An old Excel file (.xls) is taken but refused with "Save it as .xlsx or CSV"**: the design's list accepts it, but nothing in the browser can read that format.
+- **"Back to files" keeps the table.** Reading again with the same roster files keeps every edit; with other roster files the table is rebuilt and the pronunciations and starter ticks typed so far carry over by surname and number. Files already read aren't read (or paid for) again.
+- **"ABOUT 20 SECONDS"** is worked out from the number of files (about 7 seconds each), and the bar moves by files done, not by time.
+
+**Lost with the old editor, for Jed to decide where they go:**
+- **Changing a team's colour by hand.** The colour now comes only from the roster read (the crest, or the school's colours). No screen in the designs edits it.
+- **Facts under a player's name** ("Committed to Fresno State") are kept on every save but can't be typed anywhere until phase 8's storylines.
+- **Typing a schedule by hand, and fixing a schedule row.** A schedule now only comes from a file; rows that can't be read are left out and listed.
+- **The "Other info" import** goes with the editor; phase 8 brings it back as "Add from my notes".
+
 ### Phase 8: games
 - **Create:** `/games/new`, `/games`, `/games/join`, `/games/join/[code]`, `/games/[id]/storylines`, `/games/[id]/preview`; `lib/storylines/` (pure functions with unit tests: milestones, leaders, streaks, recent form, series and common opponents, season highs, ranking, the 8-word limit, sources; top 5 pinned, up to 8 on the board); print stylesheet for the sheet.
 - **"Add from my notes"** in Storylines review (Jed): today's AI "Other info" import is kept. The announcer pastes notes, `/api/storylines/extract` suggests storylines, each tagged "Your note", and the announcer approves them one by one. The 8-word limit applies on approval. It keeps today's spend cap and no-retention AI settings.
@@ -414,6 +452,10 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 | + | Live-board keys | X, Tab, and 2 and 3 stay; 1, S and P go |
 | + | `foundation`'s extra commit | Carried into `testrun2` |
 | + | Design files | Committed to `design/canvas/project/` |
+| + | Phase 7 | Two PRs: 7a teams list and team page, 7b the upload |
+| + | Upload file kinds | Guessed from the name, with a picker to change |
+| + | "Add it as Mesa Verde" | Left out for now |
+| + | Matcher safety checks on upload | Applied quietly; misread names are a fifth check |
 
 ## Verification (every phase)
 

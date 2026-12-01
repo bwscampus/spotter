@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { missingForPracticeCall } from "../playwright.config";
 import { makeAccount, seedAccount, type TestAccount } from "./session";
+import { fakeReaders, ROSTER_READ, SCHEDULE_READ, STATS_READ, statsRead } from "./uploadFakes";
 
 // =============================================================================
 // Screenshots for a pull request (docs/BUILD_PROGRESS.md: every changed screen
@@ -343,6 +344,71 @@ SHOTS["phase-7"] = [
       await teamTab("")(page);
       await page.getByRole("button", { name: "Delete team" }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
+    },
+  },
+];
+
+// Phase 7b (the upload). The reading routes answer with made-up replies (e2e/uploadFakes.ts).
+const csvFile = (name: string) => ({ name, mimeType: "text/csv", buffer: Buffer.from("No,Name\n10,Julien Moreau\n") });
+const startUpload = async (page: import("@playwright/test").Page, files = [csvFile("HP_roster_2026.csv"), csvFile("HP_stats.csv"), csvFile("HP_schedule.csv")]) => {
+  const consent = page.getByText(/I have the right to use this roster/);
+  if (await consent.count()) await consent.click();
+  await page.getByLabel("School", { exact: true }).fill("Harbor Prep");
+  await page.getByLabel("Sport", { exact: true }).selectOption("football");
+  await page.locator("#up-file").setInputFiles(files);
+};
+const readAll = async (page: import("@playwright/test").Page, replies: Parameters<typeof fakeReaders>[1] = { roster: ROSTER_READ, stats: STATS_READ, schedule: SCHEDULE_READ }) => {
+  await fakeReaders(page, replies);
+  await startUpload(page);
+  await page.getByRole("button", { name: "Read 3 files" }).click();
+  await expect(page.getByText(/^Harbor Prep · Football/)).toBeVisible();
+};
+
+SHOTS["phase-7b"] = [
+  { name: "upload-drop", path: "/teams/new", full: true, before: async () => {} },
+  { name: "upload-files", path: "/teams/new", full: true, before: async (page) => startUpload(page) },
+  {
+    name: "upload-err-toobig",
+    path: "/teams/new",
+    full: true,
+    before: async (page) => {
+      await startUpload(page, [csvFile("HP_roster_2026.csv"), { name: "HP_film_notes.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(21 * 1024 * 1024) }]);
+      await page.getByRole("button", { name: "Read 2 files" }).click();
+      await expect(page.getByText("HP_film_notes.pdf is 21 MB.")).toBeVisible();
+    },
+  },
+  {
+    name: "upload-reading",
+    path: "/teams/new",
+    before: async (page) => {
+      await fakeReaders(page, { roster: ROSTER_READ, stats: STATS_READ, schedule: SCHEDULE_READ }, 60_000);
+      await startUpload(page);
+      await page.getByRole("button", { name: "Read 3 files" }).click();
+      await expect(page.getByText("READING 3 FILES")).toBeVisible();
+    },
+  },
+  { name: "upload-review", path: "/teams/new", before: async (page) => readAll(page) },
+  {
+    name: "upload-review-wrongteam",
+    path: "/teams/new",
+    before: async (page) =>
+      readAll(page, {
+        roster: ROSTER_READ,
+        stats: statsRead("Mesa Verde Football", [
+          { jersey: "3", last_name: "Villanueva", stats: { rush_yds: 900 } },
+          { jersey: "4", last_name: "Mbatha", stats: { rush_yds: 300 } },
+          { jersey: "8", last_name: "Okafor", stats: { rec: 22 } },
+        ]),
+        schedule: SCHEDULE_READ,
+      }),
+  },
+  {
+    name: "upload-saved",
+    path: "/teams/new",
+    before: async (page) => {
+      await readAll(page);
+      await page.getByRole("button", { name: /^Save team/ }).click();
+      await expect(page.getByText("Team saved.")).toBeVisible();
     },
   },
 ];
