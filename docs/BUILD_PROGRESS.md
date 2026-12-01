@@ -5,7 +5,9 @@
 | Step | Status |
 |---|---|
 | Nov 30 plan, phases 1 to 7b | Merged (PRs #62 to #70), then replaced by the clean slate. All of it is at the tag `mvp-testrun2-final` (`3fa8cda`) |
-| Clean slate | In review (this PR): everything but the keep list removed; a fresh Next.js 16 app with Tailwind, shadcn/ui, Vitest, Playwright, ESLint and Prettier |
+| Clean slate | Merged (PR #71, Dec 1): everything but the keep list removed; a fresh Next.js 16 app with Tailwind, shadcn/ui, Vitest, Playwright, ESLint and Prettier |
+| testrun2's database | Wiped Dec 1 on Jed's YES: `admin` and `public` dropped, all 35 migrations re-applied, 0 accounts. Production untouched |
+| Local database | A persistent PGlite on Jed's Mac (CLAUDE.md, Local database); spotter-dev not used (Jed, Dec 1) |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -66,7 +68,6 @@ These were open before the clean slate and are still decisions, whatever the new
 - **A wrong address at sign-up can't be fixed by the person**: the account already exists under the typo. "Check your email" says to write to us. Changing an account's email is not in any design.
 - **Commitment** is a roster field in the spec and appears in no design.
 - **The new build's plan.** Phases, order and scope. Nothing gets built until Jed approves one.
-- **The `testrun2` database already holds data** from phases 1 to 7b (accounts, teams). The clean slate drops no table and changes no migration, so it's all still there.
 
 ## Jed's answers to the open questions
 

@@ -66,7 +66,7 @@ These hold for the new build even where the code they name is gone. The files na
 - **Analytics carry codes and counts only:** never player names, jersey numbers, heard words, transcripts or file contents. A string prop survives only if its value is declared in `ENUM_PROPS` (`lib/analytics/events.ts`).
 - **Schema changes are SQL files in `db/migrations/` only**, numbered after the last one, applied by `scripts/migrate.mjs` on deploy. Never edit an old migration or change a production schema by hand. Keep `users` and `sessions`, and drop no old table until a week after launch, so `v1` can still run. Use the `new-migration` skill.
   - **`app_events_name_check` is `NOT VALID`** (0033): production keeps old `stats.*` rows from the removed live stats. Any future migration that changes it must also add it back `NOT VALID`, or it fails on those rows. It must equal the app's list of event names exactly, and a test must compare them.
-  - There is no `0032` here: testrun2's database applied a `0032_signup_source.sql` from commits reset away on Nov 29.
+  - There is no `0032`: the number went to a `0032_signup_source.sql` from commits reset away on Nov 29. testrun2's database had applied it until its Dec 1 wipe, and `main` never had it. Don't reuse the number.
 - **Secrets live in Railway's variables and in `.env.local`.** Never commit an env file, and never read one, by any tool: `.env.example` is the only one that may be opened. Never ask anyone to paste a key into a session.
 - **Live stats from the announcer's voice is gone for good** (SPEC section 13). Live stats will only ever come from an official feed.
 - **Verify before claiming.** A feature is not done because it typechecks. Run it, look at it, and say plainly what you did not verify.
@@ -84,14 +84,32 @@ This project follows the class Production Standard (the `production-standard` sk
 
 ## Local database
 
-There is no staging; CI and a local run are the test. Either:
+There is no staging; CI and a local run are the test.
 
+- **Jed's Mac (no Docker): a persistent PGlite** in `~/spotter-local-db/`, outside the repo (Dec 1).
+  - Start it with `node ~/spotter-local-db/serve.mjs` before `npm run dev` or `npm run test:e2e`. It serves `127.0.0.1:55434` and keeps its data in `~/spotter-local-db/data`.
+  - `.env.local` points `DATABASE_URL` and `MIGRATION_DATABASE_URL` at `postgresql://postgres:postgres@localhost:55434/postgres`, which holds no secret.
+  - To wipe it: stop it, delete `data`, start it again, then `npm run db:migrate`.
+  - Migrate applies every migration, then stops at the app role step ("tuple concurrently deleted", a PGlite quirk).
+  - PGlite holds one database only, so it can't run `scripts/check-app-role.mjs` or `test/db/draftMigration.test.ts`. CI's Postgres 18 job runs both.
+- **A session's own throwaway database:** an in-memory PGlite (`npm i @electric-sql/pglite@0.3 @electric-sql/pglite-socket@0.0.22` in a scratch folder, served with `new PGLiteSocketServer({ db: await PGlite.create(), port, host: "127.0.0.1", maxConnections: 20 })`). Use a port other than 55434, which may be Jed's, and pass both database URLs on the command line.
 - **Docker:** `docker run -d --name spotter-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=spotter -p 55432:5432 postgres:18`, then `MIGRATION_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/spotter APP_DB_PASSWORD=local npm run db:migrate`, and `DATABASE_URL=postgresql://app_rw_login:local@localhost:55432/spotter` for `test:db`, `dev` and `test:e2e`.
-- **No Docker (Jed's Mac): PGlite**, an in-memory Postgres, installed outside the repo (`npm i @electric-sql/pglite@0.3 @electric-sql/pglite-socket@0.0.22` in a scratch folder) and served with `new PGLiteSocketServer({ db: await PGlite.create(), port: 55433, host: "127.0.0.1", maxConnections: 20 })`. Then `MIGRATION_DATABASE_URL=postgresql://postgres:postgres@localhost:55433/postgres APP_DB_PASSWORD=local npm run db:migrate` applies every migration and stops at the app role step ("tuple concurrently deleted", a PGlite quirk), and `DATABASE_URL` set to the same superuser URL runs `test:db`, `dev` and `test:e2e`. It can't run `scripts/check-app-role.mjs` or `test/db/draftMigration.test.ts` (one database only); CI's Postgres 18 job runs both.
-- A Railway project `spotter-dev` exists, but its Postgres presents a self-signed certificate, which `scripts/ssl.mjs` refuses, and it has no `DATABASE_PUBLIC_URL`. Don't use it without asking Jed.
+- **Don't use the Railway project `spotter-dev`** (Jed, Dec 1). It has no public address, and its Postgres presents a self-signed certificate, which `scripts/ssl.mjs` refuses.
 
 `npm run test:db` makes throwaway databases as the owner, so set `MIGRATION_DATABASE_URL` too.
 
+### testrun2's database
+
+testrun2's Postgres has no public address: it is reachable only from inside Railway, on `postgres.railway.internal`. To run SQL or migrations there, run the command inside testrun2's app with the Railway CLI:
+
+```bash
+railway ssh -p 0cf6dedf-4e5a-4396-a2a0-f8ef34d88fb0 -e testrun2 -s spotter -- sh -c "cd /app && npm run db:migrate"
+```
+
+- The container already holds the database URLs, so no secret reaches the Mac.
+- Before anything that changes data, print `RAILWAY_ENVIRONMENT_NAME` and the database's `pg_control_system().system_identifier` (testrun2's is `7695089524351545403`), show Jed, and wait for his YES.
+- Never pass production's environment.
+- On Dec 1, Jed had testrun2's `admin` and `public` schemas dropped and every migration re-applied, leaving 0 accounts.
 
 ## Claude Code setup (`.claude/`)
 
