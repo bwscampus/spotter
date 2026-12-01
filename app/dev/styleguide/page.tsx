@@ -5,7 +5,8 @@ import { Button, ButtonLink } from "@/components/ds/Button";
 import { BottomBar, TopBar } from "@/components/ds/Chrome";
 import { GlassAccent, GlassPanel } from "@/components/ds/Glass";
 import { LineInput, SearchLine } from "@/components/ds/LineInput";
-import { Sparkline, StaleWarning } from "@/components/ds/Signals";
+import { Sparkline } from "@/components/ds/Signals";
+import { StaleWarning } from "@/components/ds/StaleWarning";
 import { NavTabs } from "@/components/ds/Tabs";
 import { colorTokens, contrast, onAzure, radii, spacing, typeScale } from "@/lib/design/tokens";
 import { transitions } from "@/lib/motion/presets";
@@ -25,7 +26,7 @@ const typeClass: Record<(typeof typeScale)[number]["token"], string> = {
 export const metadata: Metadata = { title: "Styleguide: StatCast" };
 
 // Every token and component of the design system, in one place. Local and testrun2
-// only (app/dev/layout.tsx). Fake data only.
+// only (proxy.ts answers 404 on production). Fake data only.
 
 function Section({ id, title, children, note }: { id: string; title: string; note?: ReactNode; children: ReactNode }) {
   return (
@@ -138,7 +139,7 @@ export default function StyleguidePage() {
               <p className="text-title">Frosted panel</p>
               <p className="mt-2 text-slate">The frosted utility: blur, a soft white fill and a light edge.</p>
             </GlassPanel>
-            <GlassAccent height={150} contentWidth="min(520px, calc(100vw - 4rem))">
+            <GlassAccent>
               <div className="px-8 py-7">
                 <p className="text-title">Liquid glass accent</p>
                 <p className="mt-2 text-slate">Bends the light behind it in Chrome and Edge.</p>

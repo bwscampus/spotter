@@ -26,7 +26,13 @@ for (const shot of SHOTS) {
     ] as const) {
       await page.setViewportSize({ width, height });
       await page.goto(shot.path);
-      if (shot.night) await page.evaluate(() => (document.documentElement.dataset.mode = "night"));
+      if (shot.night) {
+        // The styleguide has its own mode switch, which would reset a mode set from outside; use it.
+        const toggle = page.getByRole("button", { name: "Night booth" });
+        if (await toggle.count()) await toggle.click();
+        else await page.evaluate(() => (document.documentElement.dataset.mode = "night"));
+        await page.waitForFunction(() => document.documentElement.dataset.mode === "night");
+      }
       await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
       await page.waitForTimeout(800);
       await page.screenshot({ path: `${dir}/${shot.file}-${width}.png` });

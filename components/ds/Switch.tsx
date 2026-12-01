@@ -16,7 +16,7 @@ export function Switch({ label, checked, onChange, className }: { label: string;
       <span
         className={cn(
           "relative inline-flex h-7 w-12 shrink-0 items-center rounded-pill transition-[background-color] duration-200",
-          checked ? "bg-azure" : "bg-rule",
+          checked ? "bg-azure" : "bg-edge",
         )}
       >
         <span

@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { devPagesAllowed } from "@/lib/devPages";
 
 // Runs before a route renders (Next 16's proxy, Node runtime). /dev pages (the
@@ -8,7 +8,7 @@ import { devPagesAllowed } from "@/lib/devPages";
 //
 // The matcher is /dev only. Keep /api out of it: a proxy makes Next buffer, and
 // silently truncate, the request bodies it matches (docs/DEV_NOTES.md, traps).
-export function proxy(_request: NextRequest) {
+export function proxy() {
   if (devPagesAllowed(process.env)) return NextResponse.next();
   return new NextResponse("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 }

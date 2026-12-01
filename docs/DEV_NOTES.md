@@ -15,16 +15,17 @@ How this repo is set up, and what has already gone wrong once. The rules are in 
 
 ## Design system
 
-- **Direction A, "Clear booth"** (Jed, Dec 1): Booth · Azure, Albert Sans light, generous space, glass. See it all at `/dev/styleguide`, and a whole screen at `/dev/styleguide/home`. Both are on a laptop and testrun2, never production.
-- **Tokens:** `app/globals.css` (the `--sc-*` variables, per mode), mirrored in `lib/design/tokens.ts`. Use the Tailwind names: `bg-page`, `bg-surface`, `text-ink`, `text-slate`, `border-rule`, `bg-azure`, `text-azure`, `bg-signal` (fill only), `text-warning`, `text-danger`. Text sizes: `text-body` (18), `text-lead`, `text-title`, `text-heading`, `text-display`, `text-hero`. Space: `px-gutter`, `mt-block`, `mt-section`. Corners: `rounded-pill`, `rounded-glass`, `rounded-tile`.
+- **Direction A, "Clear booth"** (Jed, Dec 1): Booth · Azure, Albert Sans light, generous space, glass. See it all at `/dev/styleguide`, and a whole screen at `/dev/styleguide/home`. Both show under `next dev` and on testrun2 only (`proxy.ts`, `lib/devPages.ts`).
+- **Tokens:** `app/globals.css` (the `--sc-*` variables, per mode), mirrored in `lib/design/tokens.ts`. Use the Tailwind names: `bg-page`, `bg-surface`, `text-ink`, `text-slate`, `border-rule` (quiet lines), `border-edge` (edges of controls, 3:1), `bg-azure`, `text-azure`, `bg-signal` (fill only), `text-warning`, `text-danger`. Text sizes: `text-body` (18), `text-lead`, `text-title`, `text-heading`, `text-display`, `text-hero`. Space: `px-gutter`, `mt-block`, `mt-section`. Corners: `rounded-pill`, `rounded-glass`, `rounded-tile`.
 - **Night booth:** `data-mode="night"` on `<html>`. Every token changes with it, so a component never checks the mode.
 - **Components:** `components/ds/`.
   - `Button`, `ButtonLink`: primary, glass and quiet. One primary per area.
   - `LineInput`, `SearchLine`: lines, not boxes.
-  - `Switch`, `NavTabs`, `LineTabs`.
+  - `Switch`, `NavTabs` (page links), `LineTabs` (a group of toggle buttons, like the time period; not ARIA tabs).
   - `Tile`, `UploadRow`: the only boxes.
   - `GlassPanel` (frosted) and `GlassAccent` (liquid, a few hero spots only).
-  - `Sparkline`, `StaleWarning`, `TopBar`, `BottomBar`, `MotionRoot`.
+  - `Sparkline`, `StaleWarning` (its own file: hover, focus and Escape), `TopBar`, `BottomBar`, `MotionRoot`.
+  - `GlassAccent` measures its column and content itself: give it no sizes.
   - New shared components go in `components/ds/` and on the styleguide.
 - **Motion:** `lib/motion/presets.ts` inside `<MotionRoot>`. Never on the live board: `test/motionBoundary.test.ts` and the `[data-live-board]` CSS guard hold that. Give the board's root `data-live-board`.
 

@@ -24,9 +24,14 @@ describe("liquid glass", () => {
 });
 
 describe("/dev pages", () => {
-  it("show on a laptop and on testrun2, never on production", () => {
-    expect(devPagesAllowed({})).toBe(true);
-    expect(devPagesAllowed({ RAILWAY_ENVIRONMENT_NAME: "testrun2" })).toBe(true);
-    expect(devPagesAllowed({ RAILWAY_ENVIRONMENT_NAME: "production" })).toBe(false);
+  it("show while developing and on testrun2", () => {
+    expect(devPagesAllowed({ NODE_ENV: "development" })).toBe(true);
+    expect(devPagesAllowed({ NODE_ENV: "production", RAILWAY_ENVIRONMENT_NAME: "testrun2" })).toBe(true);
+  });
+
+  it("stay hidden on production, and wherever the environment can't be told", () => {
+    expect(devPagesAllowed({ NODE_ENV: "production", RAILWAY_ENVIRONMENT_NAME: "production" })).toBe(false);
+    expect(devPagesAllowed({ NODE_ENV: "production" })).toBe(false);
+    expect(devPagesAllowed({})).toBe(false);
   });
 });

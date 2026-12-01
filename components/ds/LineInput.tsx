@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 // Inputs and search are lines, not boxes (SPEC). The line turns deep azure and
 // thickens on focus, which is the keyboard focus mark too.
 const field =
-  "w-full border-0 border-b border-rule bg-transparent py-3 text-body text-ink placeholder:text-slate focus:border-azure focus:shadow-[0_1px_0_0_var(--sc-azure)] focus-visible:outline-none aria-invalid:border-danger";
+  "w-full border-0 border-b border-edge bg-transparent py-3 text-body text-ink placeholder:text-slate focus:border-azure focus:shadow-[0_1px_0_0_var(--sc-azure)] focus-visible:outline-none aria-invalid:border-danger";
 
 export function LineInput({
   label,

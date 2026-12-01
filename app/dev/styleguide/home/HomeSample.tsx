@@ -30,8 +30,10 @@ export function HomeSample() {
       />
 
       <main className="mx-auto w-full max-w-[1040px] flex-1 px-gutter pt-block pb-section">
+        {/* The page's name comes first for screen readers; the game panel (an h2) is above the welcome. */}
+        <h1 className="sr-only">Home</h1>
         <section aria-label="Your next game">
-          <GlassAccent height={196} contentWidth="min(976px, calc(100vw - 4rem))">
+          <GlassAccent>
             <div className="px-10 py-7">
               <p className="text-slate">
                 {sampleGame.when}. {sampleGame.sport}. {sampleGame.partner}.
@@ -51,7 +53,7 @@ export function HomeSample() {
         </section>
 
         <section className="mt-section text-center">
-          <h1 className="text-hero font-light">Welcome back, {sampleUser.firstName}.</h1>
+          <h2 className="text-hero font-light">Welcome back, {sampleUser.firstName}.</h2>
           <div className="mt-10 flex justify-center gap-3">
             <Button variant="glass">New team</Button>
             <Button variant="glass">New game</Button>

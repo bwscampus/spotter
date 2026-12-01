@@ -25,7 +25,7 @@ export function UploadRow({
   return (
     <div
       data-dragging={dragging || undefined}
-      className="flex items-center gap-5 rounded-tile border border-dashed border-rule bg-surface/70 px-6 py-5 transition-[border-color,background-color] duration-200 data-dragging:border-azure data-dragging:bg-azure-50"
+      className="flex items-center gap-5 rounded-tile border border-dashed border-edge bg-surface/70 px-6 py-5 transition-[border-color,background-color] duration-200 data-dragging:border-azure data-dragging:bg-azure-50"
     >
       <Upload aria-hidden="true" className="size-6 shrink-0 text-azure" />
       <div className="min-w-0 flex-1">

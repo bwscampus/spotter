@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { colorTokens, contrast, onAzure, textPairs, tokenValue, type Mode } from "@/lib/design/tokens";
+import { colorTokens, contrast, edgePairs, onAzure, textPairs, tokenValue, type Mode } from "@/lib/design/tokens";
 
 // The design system's promises (docs/TECH_RULES.md, SPEC general rules), held in code:
 // - lib/design/tokens.ts matches app/globals.css, in both modes;
@@ -35,6 +35,13 @@ describe("colour tokens", () => {
     },
   );
 
+  it.each(edgePairs.flatMap(([edge, bg]) => (["light", "night"] as const).map((mode) => [edge, bg, mode] as const)))(
+    "control %s on %s in %s reaches 3:1",
+    (edge, bg, mode) => {
+      expect(contrast(tokenValue(edge, mode), tokenValue(bg, mode))).toBeGreaterThanOrEqual(3);
+    },
+  );
+
   it.each(["light", "night"] as const)("white text on deep azure reaches 4.5:1 in %s, pressed or not", (mode) => {
     expect(contrast(onAzure, tokenValue("azure", mode))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(onAzure, tokenValue("azure-hover", mode))).toBeGreaterThanOrEqual(4.5);
@@ -54,8 +61,8 @@ describe("type never goes under 18px", () => {
     for (const [name, px] of sizes) expect(px, `--text-${name}`).toBeGreaterThanOrEqual(18);
   });
 
-  // Our code only: components/ui is shadcn's, restyled through the tokens.
-  const SOURCES = ["app", "components/ds", "lib"];
+  // All our code. A shadcn component added later is scanned too (shadcn's own sizes go under 18px).
+  const SOURCES = ["app", "components", "lib"];
   const walk = (dir: string): string[] =>
     readdirSync(join(ROOT, dir)).flatMap((name) => {
       const path = join(dir, name);

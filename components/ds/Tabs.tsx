@@ -25,29 +25,16 @@ export function NavTabs({ items, current, label }: { items: { label: string; hre
   );
 }
 
-/** A choice within the page, like the analytics time period. */
-export function LineTabs<T extends string>({
-  options,
-  value,
-  onChange,
-  label,
-}: {
-  options: readonly T[];
-  value: T;
-  onChange: (next: T) => void;
-  label: string;
-}) {
+/**
+ * A choice within the page, like the analytics time period: a group of toggle
+ * buttons drawn as underlined words. Not ARIA tabs: it filters a view, it
+ * doesn't switch panels.
+ */
+export function LineTabs<T extends string>({ options, value, onChange, label }: { options: readonly T[]; value: T; onChange: (next: T) => void; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="flex gap-6">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-x-6">
       {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          role="tab"
-          aria-selected={option === value}
-          onClick={() => onChange(option)}
-          className={cn(tab, option === value ? on : off)}
-        >
+        <button key={option} type="button" aria-pressed={option === value} onClick={() => onChange(option)} className={cn(tab, option === value ? on : off)}>
           {option}
         </button>
       ))}

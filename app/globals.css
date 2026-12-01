@@ -23,7 +23,8 @@
   --sc-surface: #ffffff; /* Surface: tiles, the upload row, menus */
   --sc-ink: #0e1116; /* Text, 18.9:1 on page */
   --sc-slate: #323a46; /* Secondary text, 11.5:1 on page */
-  --sc-rule: #c4cbd6; /* Lines: inputs, rows, dividers */
+  --sc-rule: #c4cbd6; /* Quiet lines: rows, dividers, tile borders */
+  --sc-edge: #7d8797; /* Edges of controls: inputs, switches, the upload row. 3:1 or better */
   --sc-azure: #0763a6; /* Deep azure: buttons and links, 6.3:1 */
   --sc-azure-hover: #055188;
   --sc-on-azure: #ffffff;
@@ -45,6 +46,7 @@
   --sc-ink: #1d1912;
   --sc-slate: #463e31;
   --sc-rule: #c3b6a2;
+  --sc-edge: #80745f;
   --sc-azure: #0a5a94;
   --sc-azure-hover: #084a7a;
   --sc-on-azure: #ffffff;
@@ -111,15 +113,13 @@
   --color-ink: var(--sc-ink);
   --color-slate: var(--sc-slate);
   --color-rule: var(--sc-rule);
+  --color-edge: var(--sc-edge);
   --color-azure: var(--sc-azure);
   --color-azure-hover: var(--sc-azure-hover);
   --color-on-azure: var(--sc-on-azure);
   --color-signal: var(--sc-signal);
   --color-warning: var(--sc-warning);
   --color-danger: var(--sc-danger);
-  --color-glass: var(--sc-glass-fill);
-  --color-glass-strong: var(--sc-glass-fill-strong);
-  --color-glass-edge: var(--sc-glass-edge);
 
   /* shadcn/ui's names, pointed at the same tokens, so added components match. */
   --color-background: var(--sc-page);
@@ -169,6 +169,16 @@
   .frosted,
   .frosted-strong {
     background: var(--sc-surface);
+  }
+}
+
+/* Reduce transparency: glass becomes a plain surface. */
+@media (prefers-reduced-transparency: reduce) {
+  .frosted,
+  .frosted-strong {
+    background: var(--sc-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

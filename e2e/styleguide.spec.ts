@@ -56,8 +56,18 @@ test("Night booth is dimmer and warmer, and keeps dark text on a light page", as
       ink: getComputedStyle(document.querySelector("h1")!).color,
     }));
   expect(await colours()).toEqual({ mode: "light", page: "rgb(245, 247, 250)", ink: "rgb(14, 17, 22)" });
-  await page.getByRole("tab", { name: "Night booth" }).click();
+  await page.getByRole("button", { name: "Night booth" }).click();
   expect(await colours()).toEqual({ mode: "night", page: "rgb(230, 222, 209)", ink: "rgb(29, 25, 18)" });
+});
+
+test("the stale warning says its days on focus, and Escape hides it", async ({ page }) => {
+  await page.goto("/dev/styleguide");
+  const warning = page.getByRole("button", { name: "12 days. May not be up-to-date." });
+  const tip = page.locator('[role="tooltip"]', { hasText: "12 days. May not be up-to-date." });
+  await warning.focus();
+  await expect(tip).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCSS("opacity", "0");
 });
 
 test("inputs and search are lines, not boxes", async ({ page }) => {
@@ -76,7 +86,8 @@ test("the sample Home uses the system: the next game first, then the welcome, th
   await page.goto("/dev/styleguide/home");
   const game = page.getByRole("region", { name: "Your next game" });
   await expect(game.getByRole("heading", { name: "Harbor Point Mariners vs. Linden Grove Lions" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Dana." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeAttached();
+  await expect(page.getByRole("heading", { level: 2, name: "Welcome back, Dana." })).toBeVisible();
   const order = await page.evaluate(() => ["Your next game", "Welcome back", "Your activity"].map((t) => document.body.innerText.indexOf(t)));
   expect(order[0]).toBeLessThan(order[1]);
   expect(order[1]).toBeLessThan(order[2]);
@@ -85,8 +96,8 @@ test("the sample Home uses the system: the next game first, then the welcome, th
   await expect(game.getByRole("button", { name: "Start game" })).toHaveClass(/bg-azure/);
   for (const name of ["Mic check", "Test board", "Invite"]) await expect(game.getByRole("button", { name })).not.toHaveClass(/bg-azure/);
 
-  await page.getByRole("tab", { name: "6m" }).click();
-  await expect(page.getByRole("tab", { name: "6m" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "6m" }).click();
+  await expect(page.getByRole("button", { name: "6m" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("switch", { name: "Reminder emails" }).click();
   await expect(page.getByRole("switch", { name: "Reminder emails" })).toHaveAttribute("aria-checked", "false");
 

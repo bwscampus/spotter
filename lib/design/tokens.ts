@@ -11,7 +11,8 @@ export const colorTokens: ColorToken[] = [
   { name: "surface", label: "Surface", use: "Tiles, the upload row, menus", light: "#ffffff", night: "#f0e9de" },
   { name: "ink", label: "Ink", use: "Text", light: "#0e1116", night: "#1d1912" },
   { name: "slate", label: "Slate", use: "Secondary text", light: "#323a46", night: "#463e31" },
-  { name: "rule", label: "Rule", use: "Lines: inputs, rows, dividers", light: "#c4cbd6", night: "#c3b6a2", fillOnly: true },
+  { name: "rule", label: "Rule", use: "Quiet lines: rows, dividers, tile borders", light: "#c4cbd6", night: "#c3b6a2", fillOnly: true },
+  { name: "edge", label: "Edge", use: "Edges of controls: inputs, switches, the upload row", light: "#7d8797", night: "#80745f", fillOnly: true },
   { name: "azure", label: "Deep azure", use: "Buttons and links", light: "#0763a6", night: "#0a5a94" },
   { name: "azure-hover", label: "Deep azure, pressed", use: "Hover on azure buttons", light: "#055188", night: "#084a7a" },
   { name: "signal", label: "Signal azure", use: "Live, focus, graphs. Fill only, never text", light: "#1e9bf0", night: "#1e9bf0", fillOnly: true },
@@ -31,6 +32,12 @@ export const textPairs: [text: string, background: string][] = [
   ["warning", "surface"],
   ["danger", "page"],
   ["danger", "surface"],
+];
+
+/** Edges of controls against what they sit on: 3:1 (WCAG 1.4.11), in both modes. */
+export const edgePairs: [edge: string, background: string][] = [
+  ["edge", "page"],
+  ["edge", "surface"],
 ];
 
 export const onAzure = "#ffffff";
