@@ -10,7 +10,7 @@
 | Local database | A persistent PGlite on Jed's Mac (CLAUDE.md, Local database); spotter-dev not used (Jed, Dec 1) |
 | The spec | Replaced Dec 1 (PR "Add the spec") by Jed's "Announcing Website Vision" doc and its research report. Its images are in `docs/reference/`; the board photo stays on Jed's Mac (real players' names) |
 | Rules and workflow | Merged (PR #74, Dec 1): `docs/TECH_RULES.md`, `docs/DECISIONS.md`, `docs/DEV_NOTES.md`, a short CLAUDE.md with Jed's seven-step routine, Prettier and check hooks, and the `spec-reviewer` agent |
-| CI | In review (PR "CI: one job"): `.github/workflows/ci.yml` with one `ci` job, a pull request template. **Jed's to-do:** in GitHub, switch `main`'s ruleset to require `ci` instead of `check` and `db` |
+| CI | In review (PR "CI: one job"): `.github/workflows/ci.yml` with one `ci` job, a pull request template. `main`'s ruleset still requires `check` and `db`, which no longer run. Neither Jed nor this Mac has admin access to change it, so before the launch merge into `main` an admin of the bwscampus organization has to switch it to `ci` |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
