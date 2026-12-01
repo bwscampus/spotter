@@ -77,9 +77,9 @@ async function saveTeam(request: APIRequestContext, baseURL: string, team: Pract
   return body.id;
 }
 
-/** The surname on a shown card, by size. */
-function shownNames(page: Page, size: "hero" | "small") {
-  return page.locator(`[data-testid="spotted-names"] article[data-card="card"][data-size="${size}"]:not([hidden]) [data-card="plain"]`);
+/** The open boxes on the board: the newest one, or the older ones. Hidden layers and closed boxes don't count. */
+function openBoxes(page: Page, which: "newest" | "older") {
+  return page.locator(`[data-testid="game-board"] [data-overlay][data-newest="${which === "newest"}"]:visible`);
 }
 
 test("a practice call puts up the cards of the players it names", async ({ page, context, baseURL }) => {
@@ -97,23 +97,37 @@ test("a practice call puts up the cards of the players it names", async ({ page,
   await expect(start).toBeEnabled();
   await start.click();
 
-  await page.waitForURL("**/live");
-  await expect(page.getByTestId("first-card-hint")).toBeVisible();
-  const listen = page.getByRole("switch", { name: /Start listening/ });
+  await page.waitForURL("**/games/*/live");
+  await expect(page.getByTestId("board-status")).toHaveText("Not listening");
+  // No box is open before anything is said.
+  await expect(openBoxes(page, "newest")).toHaveCount(0);
+  const listen = page.getByTestId("game-board").getByRole("button", { name: "Start listening" }).first();
   await expect(listen).toBeEnabled();
   // The fake microphone starts the recording when the mic opens, with three
   // seconds of silence first, for the socket to connect.
   await listen.click();
-  await expect(page.getByRole("switch", { name: /Stop listening/ })).toBeVisible();
+  await expect(page.getByTestId("game-board").getByRole("button", { name: "Stop listening" })).toBeVisible();
 
-  // "Castellano", then "Whitford", then "number fourteen": the newest is the
-  // hero, the two before sit under it, newest first.
-  await expect(shownNames(page, "hero")).toHaveText(EXPECTED.hero, { timeout: 90_000 });
-  await expect(shownNames(page, "small")).toHaveText([...EXPECTED.older]);
+  // "Castellano", then "Whitford", then "number fourteen": the newest box is
+  // highlighted, and the two before it stay open.
+  await expect(openBoxes(page, "newest")).toHaveCount(1, { timeout: 90_000 });
+  await expect(openBoxes(page, "newest")).toContainText(EXPECTED.hero.toUpperCase(), { timeout: 90_000 });
+  await expect(openBoxes(page, "older")).toHaveCount(EXPECTED.older.length);
+  for (const name of EXPECTED.older) await expect(openBoxes(page, "older").filter({ hasText: name.toUpperCase() })).toHaveCount(1);
   // Nobody the call never named.
-  for (const player of [...AWAY.players, ...HOME.players]) {
-    if (player.last_name === EXPECTED.hero || (EXPECTED.older as readonly string[]).includes(player.last_name)) continue;
-    await expect(page.locator('[data-testid="spotted-names"]')).not.toContainText(player.last_name);
-  }
-  await page.screenshot({ path: "test-results/practice-call-cards.png" });
+  const open = page.locator('[data-testid="game-board"] [data-overlay]:visible');
+  await expect(open).toHaveCount(1 + EXPECTED.older.length);
+  await page.screenshot({ path: "test-results/practice-call-board.png" });
+
+  // The mic check for the same game: three names from its rosters, never moving on by itself.
+  const gameId = new URL(page.url()).pathname.split("/")[2];
+  await page.goto(`/games/${gameId}/mic-check`);
+  await expect(page.getByRole("heading", { level: 1, name: "Mic check" })).toBeVisible();
+  await expect(page.getByText("SAY THIS NAME")).toBeVisible();
+  await expect(page.getByText("1 OF 3")).toBeVisible();
+  await page.getByRole("button", { name: "Next name" }).click();
+  await expect(page.getByText("2 OF 3")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Go full screen and start" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start in this window" })).toHaveAttribute("href", `/games/${gameId}/live`);
+  if (process.env.SCREENSHOTS === "phase-2") await page.screenshot({ path: "docs/screens/phase-2/mic-check-1440.png" });
 });

@@ -43,13 +43,15 @@ export function isTextEntry(target: EventTarget | null): boolean {
 // Enter and Backspace are never Spotter's, so Enter still presses a focused
 // button.
 //
-// P shows or hides the team panel (Oct 28, docs/PANEL_SPEC.md) on every game,
-// under the same rules: one press however long it is held, nothing while
-// typing, and its own debounce.
+// The new board's keys (Jed, Nov 30, docs/SPEC.md section 7): X closes the
+// newest open box, 2 the second newest and 3 the oldest. Tab flips which team
+// has the ball, in football only. The old screen's other keys are gone: 1 only
+// repeated X, S swapped scoring and regular stats (an open box now shows both),
+// and P opened the team panel (the Roster and Schedule tabs replace it).
 //
-// S turns the newest card between its facts and its scoring numbers (Nov 15),
-// for when the scoring word was missed or was not one. Only on a sport with
-// scoring words (lib/cards/scoringKeywords.ts); on any other it is not Spotter's.
+// Tab is also how a keyboard moves between controls. So it is only the
+// board's while the live screen says so (`flipKey`): a football game, the
+// Board tab showing, and no menu or dialog open over it.
 // =============================================================================
 
 // =============================================================================
@@ -65,40 +67,35 @@ export function isTextEntry(target: EventTarget | null): boolean {
  */
 export const TAKEDOWN_DEBOUNCE_MS = 300;
 
-/** The same, for P: a bounced key never shows the panel and hides it again. */
-export const PANEL_KEY_DEBOUNCE_MS = 300;
-
-/** The same, for S: a bounced key never turns a card to scoring and straight back. */
-export const VIEW_KEY_DEBOUNCE_MS = 300;
+/** The same, for Tab: a bounced key never flips the ball and straight back. */
+export const FLIP_KEY_DEBOUNCE_MS = 300;
 
 // =============================================================================
 
-/** The keys that take a card down. X is the newest; the digits count from the top. */
+/**
+ * Every key a removal has ever been counted under. "1" is kept in the type
+ * because games called before the new board have removals counted by it, but
+ * the board no longer answers it.
+ */
 export const REMOVAL_KEYS = ["x", "1", "2", "3"] as const;
 export type RemovalKey = (typeof REMOVAL_KEYS)[number];
 
-/** Which slot each key takes down, counting from the top: 0 is the newest. */
-const SLOT_FOR_KEY: Record<RemovalKey, number> = { x: 0, "1": 0, "2": 1, "3": 2 };
+/** The keys the board answers, and which open box each closes: 0 is the newest. */
+const SLOT_FOR_KEY: Partial<Record<RemovalKey, number>> = { x: 0, "2": 1, "3": 2 };
 
-/** The key that shows or hides the team panel. Lowercase, as the reducer compares it. */
-export const PANEL_KEY = "p";
-
-/** The key that turns the newest card between facts and scoring. Lowercase, as the reducer compares it. */
-export const VIEW_KEY = "s";
+/** The key that flips football's possession. Lowercase, as the reducer compares it. */
+export const FLIP_KEY = "tab";
 
 export interface LiveKeyState {
   /** When a card last came off, so a key sent twice does not take two. */
   lastTakedownAt: number;
-  /** When the panel was last shown or hidden. */
-  lastPanelKeyAt: number;
-  /** When the newest card was last turned between facts and scoring. */
-  lastViewKeyAt: number;
+  /** When the possession was last flipped by key. */
+  lastFlipKeyAt: number;
 }
 
 export const INITIAL_KEY_STATE: LiveKeyState = {
   lastTakedownAt: Number.NEGATIVE_INFINITY,
-  lastPanelKeyAt: Number.NEGATIVE_INFINITY,
-  lastViewKeyAt: Number.NEGATIVE_INFINITY,
+  lastFlipKeyAt: Number.NEGATIVE_INFINITY,
 };
 
 /** One keydown, reduced to what the decision needs. */
@@ -112,14 +109,15 @@ export interface LiveKeyPress {
   textEntry: boolean;
   /** Date.now() at the press. */
   now: number;
-  /** This game's sport has scoring words, so S is Spotter's. */
-  viewKey?: boolean;
+  /** Tab is the board's right now: football, the Board tab showing, nothing open over it. */
+  flipKey?: boolean;
+  /** Shift was held. Shift+Tab always stays the browser's, so a keyboard can still move backwards. */
+  shift?: boolean;
 }
 
 export type LiveKeyAction =
   | { type: "removeCard"; key: RemovalKey; slot: number }
-  | { type: "togglePanel" }
-  | { type: "flipView" }
+  | { type: "flip" }
   | { type: "none" };
 
 export interface LiveKeyResult {
@@ -131,8 +129,9 @@ export interface LiveKeyResult {
 
 const NOTHING: LiveKeyAction = { type: "none" };
 
+/** A key the board closes a box with: X, 2 or 3. */
 function isRemovalKey(key: string): key is RemovalKey {
-  return (REMOVAL_KEYS as readonly string[]).includes(key);
+  return Object.hasOwn(SLOT_FOR_KEY, key);
 }
 
 export function reduceLiveKey(state: LiveKeyState, press: LiveKeyPress): LiveKeyResult {
@@ -146,14 +145,9 @@ export function reduceLiveKey(state: LiveKeyState, press: LiveKeyPress): LiveKey
   // Caps lock or Shift sends "X", which means the same thing.
   const key = press.key.toLowerCase();
 
-  if (key === PANEL_KEY) {
-    if (press.now - state.lastPanelKeyAt < PANEL_KEY_DEBOUNCE_MS) return { state, action: NOTHING, handled: true };
-    return { state: { ...state, lastPanelKeyAt: press.now }, action: { type: "togglePanel" }, handled: true };
-  }
-
-  if (press.viewKey && key === VIEW_KEY) {
-    if (press.now - state.lastViewKeyAt < VIEW_KEY_DEBOUNCE_MS) return { state, action: NOTHING, handled: true };
-    return { state: { ...state, lastViewKeyAt: press.now }, action: { type: "flipView" }, handled: true };
+  if (press.flipKey && !press.shift && key === FLIP_KEY) {
+    if (press.now - state.lastFlipKeyAt < FLIP_KEY_DEBOUNCE_MS) return { state, action: NOTHING, handled: true };
+    return { state: { ...state, lastFlipKeyAt: press.now }, action: { type: "flip" }, handled: true };
   }
 
   if (!isRemovalKey(key)) return { state, action: NOTHING, handled: false };
@@ -163,7 +157,7 @@ export function reduceLiveKey(state: LiveKeyState, press: LiveKeyPress): LiveKey
   }
   return {
     state: { ...state, lastTakedownAt: press.now },
-    action: { type: "removeCard", key, slot: SLOT_FOR_KEY[key] },
+    action: { type: "removeCard", key, slot: SLOT_FOR_KEY[key] ?? 0 },
     handled: true,
   };
 }

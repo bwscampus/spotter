@@ -1,68 +1,91 @@
 import { readFileSync } from "node:fs";
-import { createElement } from "react";
+import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { BarMenu } from "@/components/live/BarMenu";
-import { ConnectionStatus } from "@/components/live/ConnectionStatus";
-import { applyResult, EMPTY_TRANSCRIPT, TranscriptLine } from "@/components/live/TranscriptLine";
+import { describe, expect, it, vi } from "vitest";
+import { BoardTopBar, type BoardStatus } from "@/components/board/BoardTopBar";
 
-// The live screen's two bars (Jed, Oct 3): every control in one thin bar at
-// the top, the cards' stage under it, and at the bottom the raw transcript.
-// Made-up names only.
+// The board's top bar (build phase 2, design: GameBoard): one row with the
+// listening status, the game, four tabs, Flip possession, the listen button,
+// Full screen, the Game menu and End game. Made-up schools.
 
-const LIVE_SCREEN = readFileSync(new URL("../components/live/LiveScreen.tsx", import.meta.url), "utf8");
-
-/** The live screen's game layout, from the top bar to the end of the bottom one. */
-const layout = LIVE_SCREEN.slice(LIVE_SCREEN.indexOf("{/* Every control"));
-const top = layout.slice(0, layout.indexOf("</header>"));
-const bottom = layout.slice(layout.indexOf("<footer "), layout.indexOf("</footer>"));
-
-describe("the live screen's layout", () => {
-  it("has every control in the top bar, above the cards", () => {
-    for (const control of ["<ListenButton", "<ConnectionStatus", "<LevelMeter", 'label="Audio"', "<RefreshRosters", "End game", 'label="⋯"']) {
-      expect(top, control).toContain(control);
-    }
-    expect(layout.indexOf("</header>")).toBeLessThan(layout.indexOf("<NameDisplay"));
-  });
-
-  it("has one bar at the bottom, below the cards: the transcript", () => {
-    expect(LIVE_SCREEN.match(/<footer /g)).toHaveLength(1);
-    expect(layout.indexOf("<footer ")).toBeGreaterThan(layout.indexOf("<NameDisplay"));
-    expect(bottom.indexOf("<TranscriptLine")).toBeGreaterThan(-1);
-    expect(bottom).not.toMatch(/<ListenButton|<BarMenu|End game/);
-  });
-
-  it("has no recent names, no Log panel and nothing of live stats", () => {
-    expect(LIVE_SCREEN).not.toContain("RecentMatches");
-    expect(LIVE_SCREEN).not.toContain("LogPanel");
-    expect(LIVE_SCREEN).not.toMatch(/statsPanel|statsMenu|statsLatest|LiveStatsBridge/);
-  });
+vi.mock("next/font/google", () => {
+  const face = () => ({ className: "font", variable: "--font", style: { fontFamily: "font" } });
+  return { IBM_Plex_Sans: face, IBM_Plex_Mono: face, IBM_Plex_Sans_Condensed: face, Atkinson_Hyperlegible_Next: face };
 });
 
-describe("the bar's pieces", () => {
-  it("a menu shows only its button until it is opened, with a dot when something inside needs a look", () => {
-    const html = renderToStaticMarkup(createElement(BarMenu, { label: "Audio", title: "Audio settings", warn: true }, "inside"));
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).not.toContain("inside");
-    expect(html).toContain("bg-amber-500");
+function bar(extra: Partial<Parameters<typeof BoardTopBar>[0]> = {}): string {
+  return renderToStaticMarkup(
+    h(BoardTopBar, {
+      status: "idle" as BoardStatus,
+      title: "Valley Ridge at Harbor Prep",
+      practice: false,
+      tab: "board",
+      onTab: () => {},
+      canFlip: true,
+      onFlip: () => {},
+      listening: false,
+      listenDisabled: false,
+      onListen: () => {},
+      isFullScreen: false,
+      onFullScreen: () => {},
+      onEndGame: () => {},
+      menuOpen: false,
+      onMenuOpen: () => {},
+      menu: "the menu",
+      ...extra,
+    }),
+  );
+}
+
+describe("the board's top bar", () => {
+  it("says whether it is listening, in words", () => {
+    expect(bar({ status: "idle" })).toContain("Not listening");
+    expect(bar({ status: "listening", listening: true })).toContain("Listening");
+    expect(bar({ status: "reconnecting" })).toContain("Reconnecting");
   });
 
-  it("the speech recognition status is a dot and a word, with the detail on hover", () => {
-    const html = renderToStaticMarkup(
-      createElement(ConnectionStatus, { state: { status: "open" } as never, micOn: true, hasApiKey: true }),
-    );
-    expect(html).toContain(">LIVE<");
-    expect(html).toContain('title="Speech recognition: Hearing you"');
+  it("has the four tabs, with Board picked", () => {
+    const html = bar();
+    for (const tab of ["Board", "Roster", "Schedule", "Notes"]) expect(html).toContain(`>${tab}</button>`);
+    expect(html).toMatch(/id="board-tab-board" aria-selected="true"/);
   });
 
-  it("the transcript keeps more words, two lines' worth, newest last, read from the left", () => {
-    let transcript = EMPTY_TRANSCRIPT;
-    for (let i = 0; i < 120; i++) transcript = applyResult(transcript, `word${i}`, true);
-    expect(transcript.final.length).toBeGreaterThan(300);
-    expect(transcript.final.endsWith("word119")).toBe(true);
-    const html = renderToStaticMarkup(createElement(TranscriptLine, { transcript }));
-    expect(html).toContain("h-10");
-    expect(html).toContain("word119");
-    expect(html).not.toContain("text-right");
+  it("the listen button says what pressing it does", () => {
+    expect(bar({ listening: false })).toContain("Start listening");
+    expect(bar({ listening: true })).toContain("Stop listening");
+    expect(bar({ listenDisabled: true })).toMatch(/aria-pressed="false" disabled=""/);
+  });
+
+  it("Full screen is a labeled button, and says Exit once in it", () => {
+    expect(bar({ isFullScreen: false })).toContain("Full screen");
+    expect(bar({ isFullScreen: true })).toContain("Exit full screen");
+  });
+
+  it("offers Flip possession only where there is a possession to flip", () => {
+    expect(bar({ canFlip: true })).toContain("Flip possession");
+    expect(bar({ canFlip: false })).not.toContain("Flip possession");
+  });
+
+  it("has End game and the Game menu, and no End game in practice", () => {
+    const html = bar();
+    expect(html).toContain(">End game</button>");
+    expect(html).toMatch(/aria-expanded="false" aria-haspopup="true"[^>]*>Game/);
+    expect(html).not.toContain("the menu");
+    expect(bar({ menuOpen: true })).toContain("the menu");
+    const practice = bar({ practice: true, onEndGame: undefined });
+    expect(practice).toContain("PRACTICE");
+    expect(practice).not.toContain("End game");
+  });
+
+  it("is real buttons throughout", () => {
+    const html = bar();
+    expect(html).not.toMatch(/<div[^>]*onclick/i);
+    expect((html.match(/<button type="button"/g) ?? []).length).toBeGreaterThanOrEqual(8);
+  });
+
+  it("stays on one row: the title is the part that shortens", () => {
+    const source = readFileSync("components/board/BoardTopBar.tsx", "utf8");
+    expect(source).not.toContain("flex-wrap items-center gap-x");
+    expect(source).toContain("min-w-0 flex-shrink truncate");
   });
 });

@@ -50,8 +50,11 @@ export function Tabs<T extends string>({
   tabs,
   value,
   onChange,
+  tabClass = TAB,
 }: {
   label: string;
+  /** The live board passes its own em-sized class, so its tabs scale with the board. */
+  tabClass?: string;
   /** A short unique word for this tab set, used to build the ids. */
   idBase: string;
   tabs: ReadonlyArray<TabItem<T>>;
@@ -91,7 +94,7 @@ export function Tabs<T extends string>({
             aria-controls={panelId(idBase, tab.id)}
             // Only the current tab is in the Tab order; the arrows reach the rest.
             tabIndex={current ? 0 : -1}
-            className={`${TAB} ${lineFor(current)}`}
+            className={`${tabClass} ${lineFor(current)}`}
             onClick={() => onChange(tab.id)}
           >
             {tab.label}

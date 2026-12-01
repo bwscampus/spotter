@@ -1,25 +1,36 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { BoothControls } from "@/components/booth/BoothControls";
 import { BoothStatus } from "@/components/booth/BoothStatus";
 import { LiveScreen } from "@/components/live/LiveScreen";
-import { TeamPanel } from "@/components/panel/TeamPanel";
+import type { Seat } from "@/lib/board/types";
 import { BoothLink } from "@/lib/booth/link";
-import { getGameSnapshot, getServerGameSnapshot, subscribeGameSnapshot } from "@/lib/game/snapshot";
+import { getGameSnapshot, getServerGameSnapshot, readGameSnapshot, subscribeGameSnapshot } from "@/lib/game/snapshot";
+import { useLiveGate } from "./useLiveGate";
 
 // =============================================================================
-// The live screen's composition root. It builds the team panel
-// (docs/PANEL_SPEC.md) and hands it to the live screen, which shows or hides
-// it. The panel shows the season leaders.
+// The live screen's composition root, at /games/[id]/live.
 //
-// Booth partners (Nov 15): it also opens the game's live connection to the
-// other laptops in its booth (lib/booth/link.ts) and hands the live screen the
-// bridge, the top bar's dot and the host's ⋯ menu section. The card path never
-// imports the network side.
+// Booth partners (Nov 15): it opens the game's live connection to the other
+// laptops in its booth (lib/booth/link.ts) and hands the live screen the
+// bridge, a status line and the host's controls for the Game menu. The card
+// path never imports the network side.
+//
+// The game itself lives in this browser (lib/game/snapshot.ts), so the address
+// only has to agree with it: another game's address goes to the game that is
+// open here, and with none open the live screen sends you home.
 // =============================================================================
 
-export function LiveNamesGame({ hasApiKey }: { hasApiKey: boolean }) {
+/** Where a game's live board is. */
+export function liveHref(gameId: string): string {
+  return `/games/${encodeURIComponent(gameId)}/live`;
+}
+
+export function LiveNamesGame({ hasApiKey, gameId, seat }: { hasApiKey: boolean; gameId: string; seat: Seat }) {
+  const router = useRouter();
+  const allowed = useLiveGate();
   const game = useSyncExternalStore(subscribeGameSnapshot, getGameSnapshot, getServerGameSnapshot);
   const boothId = game?.booth?.gameId ?? null;
   const boothRole = game?.booth?.role ?? null;
@@ -31,10 +42,18 @@ export function LiveNamesGame({ hasApiKey }: { hasApiKey: boolean }) {
     return () => booth.stop();
   }, [booth]);
 
+  // The address names one game and this browser has another open: go to the open one.
+  useEffect(() => {
+    const open = readGameSnapshot();
+    if (open && open.gameId !== gameId) router.replace(liveHref(open.gameId));
+  }, [gameId, router]);
+
+  if (!allowed) return null;
+
   return (
     <LiveScreen
       hasApiKey={hasApiKey}
-      panel={game ? <TeamPanel home={game.home} away={game.away} sport={game.sport} roster={game.statsRoster} /> : undefined}
+      seat={seat}
       booth={booth ?? undefined}
       boothStatus={booth ? <BoothStatus booth={booth} /> : undefined}
       boothMenu={booth && boothRole === "host" ? <BoothControls gameId={booth.gameId} /> : undefined}

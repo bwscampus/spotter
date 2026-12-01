@@ -31,11 +31,13 @@ import type { WatchlistEntry, WatchlistPlayer } from "@/lib/watchlist";
 /** The same player from two mics within this long is one card. */
 export const DEDUPE_MS = 3_000;
 
-export type CardSource = "local" | BoothSlot;
+/** Where a card on this screen came from: this mic, a partner's mic, or a tap on the board (build phase 2). */
+export type CardSource = "local" | BoothSlot | "tap";
 
 interface RemoteCard {
   player: WatchlistPlayer;
-  from: BoothSlot;
+  /** A partner's slot, or "tap": a box the announcer opened by hand is kept here too, so one list decides what is up. */
+  from: BoothSlot | "tap";
   /** When it went up on this screen, by this laptop's own clock. */
   at: number;
   view: CardView;
@@ -65,7 +67,7 @@ export interface PartnerStep {
   notes: BoothNote[];
 }
 
-export type TakeDown = { engineSlot: number } | { remote: WatchlistPlayer; from: BoothSlot } | null;
+export type TakeDown = { engineSlot: number } | { remote: WatchlistPlayer; from: BoothSlot } | { tap: WatchlistPlayer } | null;
 
 const NOTHING: EngineStep = { changed: false, up: [], down: [], notes: [] };
 
@@ -118,7 +120,8 @@ export class BoothScreen {
   views<T extends ReadonlyMap<WatchlistPlayer, CardView> | undefined>(cue: T): T | Map<WatchlistPlayer, CardView> {
     if (this.remote.length === 0) return cue;
     const views = new Map<WatchlistPlayer, CardView>(cue ?? []);
-    for (const card of this.remote) if (this.sources.get(card.player) === card.from) views.set(card.player, card.view);
+    // A tapped box keeps whatever view this mic's scoring words gave its player.
+    for (const card of this.remote) if (card.from !== "tap" && this.sources.get(card.player) === card.from) views.set(card.player, card.view);
     return views;
   }
 
@@ -159,7 +162,9 @@ export class BoothScreen {
       }
       // Named now: new on the list, or a match row named him again.
       if (was !== -1 && !fired.has(player)) continue;
-      const partner = this.remote.find((card) => card.player === player);
+      const shown = this.remote.find((card) => card.player === player);
+      // A box opened by tap is not a partner's call: this mic naming him simply takes the box over.
+      const partner = shown && shown.from !== "tap" ? { at: shown.at, from: shown.from } : undefined;
       if (partner && now - partner.at < DEDUPE_MS) {
         // A partner put this player up a moment ago: one card, where it already is.
         this.localAt.set(player, partner.at);
@@ -169,7 +174,7 @@ export class BoothScreen {
       this.localAt.set(player, now);
       this.lastUp.set(player, now);
       // This mic named him again: his card is this mic's now, at the front.
-      if (partner) this.remote = this.remote.filter((card) => card.player !== player);
+      if (shown) this.remote = this.remote.filter((card) => card.player !== player);
       const hiddenAt = this.hidden.get(player);
       if (hiddenAt !== undefined && now - hiddenAt >= DEDUPE_MS) this.hidden.delete(player);
       up.push(player);
@@ -249,6 +254,18 @@ export class BoothScreen {
    * A key took down the card in this slot. A card from this mic goes to the
    * engine, at the engine's own slot; a partner's card comes down here only.
    */
+  /**
+   * The announcer tapped a player's box (build phase 2): it opens as the
+   * newest, exactly where a named player's would. Tapping one already open
+   * moves it to newest. Never sent to the partners and never logged as a
+   * match: a tap is this screen's own business.
+   */
+  fromTap(player: WatchlistPlayer, now: number): void {
+    this.remote = [{ player, from: "tap", at: now, view: "facts" }, ...this.remote.filter((card) => card.player !== player)];
+    this.hidden.delete(player);
+    this.place();
+  }
+
   takeDown(slot: number, now: number): TakeDown {
     const player = this.screen[slot];
     if (!player) return null;
@@ -261,7 +278,7 @@ export class BoothScreen {
     // This mic heard him too: keep him down until the engine lets go, or names him again later.
     if (this.engine.includes(player)) this.hidden.set(player, now);
     this.place();
-    return { remote: player, from: source };
+    return source === "tap" ? { tap: player } : { remote: player, from: source };
   }
 
   /** Works out the screen from the engine's list and the partners' cards. */

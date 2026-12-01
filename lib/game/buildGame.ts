@@ -1,3 +1,5 @@
+import { toBoardPlayer } from "@/lib/board/boardPlayer";
+import type { BoardPlayer } from "@/lib/board/types";
 import { callRateFor, teamGamesPlayed } from "@/lib/cards/callRate";
 import { toCardPlayer } from "@/lib/cards/cardPlayer";
 import { keyedRoster, playerKey, type KeyedPlayer, remapIds } from "@/lib/cards/playerKey";
@@ -146,6 +148,12 @@ export interface LoadedGame {
    * each load it once. Absent where a caller built the game without it.
    */
   schedules?: { home: ScheduleGame[]; away: ScheduleGame[] };
+  /**
+   * Every saved player as the live board draws them, home first, players with
+   * spotting off included: a lineman nobody listens for still has a box.
+   * Absent where a caller built the game without it.
+   */
+  board?: BoardPlayer[];
 }
 
 export interface GameChoices {
@@ -228,6 +236,7 @@ export function assembleGame(
     }
   }
 
+  const board: BoardPlayer[] = [];
   const pick = (roster: GameRosterRow, side: "H" | "A"): GamePlayer[] => {
     const rows = rowsOf(roster);
     // Season numbers are football's, basketball's and volleyball's (Nov 2), so
@@ -243,18 +252,23 @@ export function assembleGame(
       const mode = hiddenTonight ? "off" : isSpotMode(row.spot_mode) ? row.spot_mode : "normal";
       const bench = teamHasStats && mode === "normal" && !hasSeasonStats(row) && firesOnAWord(row);
       if (bench) benchExactOnly.push({ side, name: row.last_name });
-      return {
+      const card = {
         // toCardPlayer is the one place that decides what a card says, so the
         // cards preview and the live screen cannot drift apart.
         ...toCardPlayer(row, sport, side),
+        priority: numbers ? callRateFor(numbers, sheets[index], games) : 0,
+        // Which saved row, so a booth partner's card event can name him without a name (Nov 15).
+        ...(row.id ? { rosterId: row.id } : {}),
+      };
+      // The live board has a box for everyone, a player with spotting off included.
+      board.push(toBoardPlayer(card, mode !== "off"));
+      return {
+        ...card,
         // Built again here rather than read back, so a change to how forms are
         // made reaches every saved roster without a re-save.
         spoken_forms: spokenForms(row.last_name, row.pronunciations, row.heard_as ?? []),
         spot_mode: bench ? "exact_only" : mode,
-        priority: numbers ? callRateFor(numbers, sheets[index], games) : 0,
         ...(hasSeasonStats(row) ? { hasStats: true } : {}),
-        // Which saved row, so a booth partner's card event can name him without a name (Nov 15).
-        ...(row.id ? { rosterId: row.id } : {}),
       };
     });
   };
@@ -313,6 +327,7 @@ export function assembleGame(
     home: side(home, homePlayers),
     away: side(away, awayPlayers),
     statsRoster,
+    board,
     hidden: [...hidden],
     benchExactOnly: [...benchExactOnly.filter((b) => b.side === "A"), ...benchExactOnly.filter((b) => b.side === "H")],
     sport,
@@ -462,6 +477,7 @@ export function buildSnapshot(loaded: LoadedGame, choices: GameChoices): GameSna
     statsEnabled: Boolean(choices.statsEnabled) && (choices.sport !== undefined ? choices.sport : loaded.sport) === "football",
     statsAuto: Boolean(choices.statsAuto),
     statsRoster: loaded.statsRoster,
+    ...(loaded.board ? { board: loaded.board } : {}),
     // Only ids on tonight's stats roster: a refresh may have changed one.
     ...(choices.out && choices.out.length > 0 ? { out: choices.out.filter((id) => loaded.statsRoster.some((player) => player.playerId === id)) } : {}),
     // Hidden tonight is what the game was built with, so a refresh can hide them again.

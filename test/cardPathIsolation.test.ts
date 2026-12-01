@@ -25,8 +25,18 @@ const CARD_PATH = [
   "lib/matching/resolveJersey.ts",
   "lib/matching/jerseySound.ts",
   "lib/matching/matchLog.ts",
-  "components/NameDisplay.tsx",
-  "components/PlayerCard.tsx",
+  // Build phase 2: the board. What opens a box (the writer), the box itself,
+  // and the pure logic that decides where every box goes.
+  "components/board/boardWriter.ts",
+  "components/board/GameBoard.tsx",
+  "components/board/BoardHalves.tsx",
+  "components/board/LBox.tsx",
+  "lib/board/flip.ts",
+  "lib/board/layout.ts",
+  "lib/board/positions.ts",
+  "lib/board/boardPlayer.ts",
+  "lib/board/boardGame.ts",
+  "lib/board/teamColor.ts",
   "lib/rosters/buildWatchlist.ts",
   "lib/watchlist.ts",
   // The card's text, held to the card path's rule: lib/cards/ imports
@@ -37,16 +47,12 @@ const CARD_PATH = [
   "lib/cards/statKeys.ts",
   "lib/cards/playerKey.ts",
   "lib/cards/cardFace.ts",
-  "lib/cards/bigLine.ts",
-  // Nov 15: the facts box, and the scoring words and scoring row.
+  // Nov 15: the scoring words and scoring row.
   "lib/cards/factLayout.ts",
   "lib/cards/scoringKeywords.ts",
-  // The card's look: slab colours, ink and school codes; the stage's font;
-  // and the canvas measure that fits each big line before a card goes up.
+  // Which ink reads on a team's colour.
   "lib/game/colors.ts",
-  "components/stageFont.ts",
-  "components/measureBigLine.ts",
-  // The live screen: the socket, handleResults, and the direct DOM writes.
+  // The live screen: the socket, handleResults, and the hand-off to the board.
   "components/live/LiveScreen.tsx",
   "lib/afterPaint.ts",
   // Nov 15: what a scoring word said beside a name turns a card to. Synchronous, no storage.
@@ -229,15 +235,13 @@ describe("the card path", () => {
  */
 const COMPOSITION_ROOT = "components/game/LiveNamesGame.tsx";
 
-const OFF_LIMITS_TO_PANEL_ROOTS = ["lib/matching/", "components/NameDisplay.tsx", "components/PlayerCard.tsx", "components/live/", "lib/deepgram/"];
-
 describe("the composition root", () => {
   it("meets the live screen in exactly one place, which adds nothing but the wiring", () => {
     const imports = importsOf(COMPOSITION_ROOT);
     expect(imports).toContain("@/components/live/LiveScreen");
-    // The engine, the cards and the matcher are the live screen's business, never this file's.
-    expect(imports.filter((specifier) => /matching\/|NameDisplay|PlayerCard|deepgram\//.test(specifier))).toEqual([]);
-    const importers = [...reachable(["app/live/page.tsx"], () => false)]
+    // The engine, the board and the matcher are the live screen's business, never this file's.
+    expect(imports.filter((specifier) => /matching\/|components\/board|deepgram\//.test(specifier))).toEqual([]);
+    const importers = [...reachable(["app/games/[id]/live/page.tsx"], () => false)]
       .filter(([, importer]) => importer !== "(root)")
       .filter(([path]) => path === LIVE_SCREEN)
       .map(([, importer]) => importer);
@@ -246,50 +250,28 @@ describe("the composition root", () => {
 });
 
 // =============================================================================
-// The team panel (Oct 28, docs/PANEL_SPEC.md): its own component, never
-// imported by the card path (FORBIDDEN above), and reaching nothing that puts
-// a card up. It is built in the composition root and handed to the live
-// screen, which only shows or hides it.
+// The board's logic (build phase 2): pure, like lib/cards/. Players in, a
+// layout out. Nothing in lib/board/ may reach the network, storage or the page.
 // =============================================================================
 
-const PANEL = [
-  ...readdirSync(join(ROOT, "components/panel"))
-    .filter((file) => /\.tsx?$/.test(file))
-    .map((file) => `components/panel/${file}`),
-  ...readdirSync(join(ROOT, "lib/panel"))
-    .filter((file) => file.endsWith(".ts"))
-    .map((file) => `lib/panel/${file}`),
-];
+const BOARD_LOGIC = readdirSync(join(ROOT, "lib/board"))
+  .filter((file) => file.endsWith(".ts"))
+  .map((file) => `lib/board/${file}`);
 
-const OFF_LIMITS_TO_PANEL = [...OFF_LIMITS_TO_PANEL_ROOTS, "lib/replay/"];
-
-function offLimitsToPanel(path: string): boolean {
-  return OFF_LIMITS_TO_PANEL.some((prefix) => path.startsWith(prefix));
-}
-
-describe("the team panel", () => {
+describe("the board's logic", () => {
   it("has files to check", () => {
-    expect(PANEL).toContain("components/panel/TeamPanel.tsx");
-    expect(PANEL).toContain("lib/panel/leaders.ts");
+    expect(BOARD_LOGIC).toContain("lib/board/layout.ts");
+    expect(BOARD_LOGIC).toContain("lib/board/flip.ts");
   });
 
-  it("reaches neither the cards, the engine nor the live screen", () => {
-    const leaks = [...reachable(PANEL, offLimitsToPanel)]
-      .filter(([path]) => offLimitsToPanel(path))
-      .map(([path, importer]) => `${importer} -> ${path}`);
-    expect(leaks).toEqual([]);
+  it("never fetches, waits, touches storage or the page", () => {
+    for (const path of BOARD_LOGIC) expect(source(path), path).not.toMatch(/\bfetch\(|\bawait\b|\basync\b|localStorage|sessionStorage|indexedDB|document\./);
   });
 
-  it("never calls show() or runs the engine, by name either", () => {
-    for (const path of PANEL) expect(source(path), path).not.toMatch(/\.show\(|\.restat\(|SpotterEngine|scanWords/);
-  });
-
-  it("is built in the composition root and nowhere else, and the live screen only shows it", () => {
-    const importers = [...reachable(["app/live/page.tsx"], () => false)]
-      .filter(([path, importer]) => path === "components/panel/TeamPanel.tsx" && importer !== "(root)")
-      .map(([, importer]) => importer);
-    expect(importers).toEqual([COMPOSITION_ROOT]);
-    expect(importsOf(LIVE_SCREEN).filter((specifier) => specifier.includes("panel/") && !specifier.includes("lib/panel/layout"))).toEqual([]);
+  it("imports no component and nothing from the server", () => {
+    for (const path of BOARD_LOGIC) {
+      expect(importsOf(path).filter((specifier) => /components\/|lib\/server\//.test(specifier)), path).toEqual([]);
+    }
   });
 });
 
@@ -446,74 +428,62 @@ describe("the engine, every file in lib/matching/", () => {
 });
 
 // =============================================================================
-// writeCard and show(): the DOM writes on the hot path. Text,
-// hidden flags and a few style or attribute writes on elements that already
-// exist. No layout read, which would force the browser to lay the page out
-// mid-result, and no element created (docs/legacy/CARD_SPEC.md).
+// The board writer: the DOM writes on the hot path. Hidden flags, data-
+// attributes and a few style writes on elements that already exist. No layout
+// read, which would force the browser to lay the page out mid-result, and no
+// element created. Every box and overlay is drawn before the mic turns on.
 // =============================================================================
 
-/** The text of a top-level `export function name(` up to the next top-level function. */
-function exported(path: string, name: string): string {
-  const text = source(path);
-  const start = text.indexOf(`export function ${name}(`);
-  expect(start, `${name} not found in ${path}`).toBeGreaterThan(-1);
-  const end = text.indexOf("\nfunction ", start + 1);
-  const next = text.indexOf("\nexport function ", start + 1);
-  const stop = [end, next].filter((index) => index > -1).sort((a, b) => a - b)[0];
-  return text.slice(start, stop);
-}
-
-/** The body of a method in NameDisplay's handle, up to the next one. */
-function handleMethod(name: string): string {
-  const text = source("components/NameDisplay.tsx");
-  const start = text.indexOf(`      ${name}(`);
-  expect(start, `${name} not found in NameDisplay`).toBeGreaterThan(-1);
-  const end = text.indexOf("\n      },\n", start);
-  return text.slice(start, end);
-}
+const WRITER = "components/board/boardWriter.ts";
 
 const LAYOUT_READ =
   /getBoundingClientRect|getClientRects|offset(Width|Height|Top|Left)|client(Width|Height|Top|Left)|scroll(Width|Height|Top|Left)|getComputedStyle|innerText|measureText/;
 const MAKES_ELEMENTS = /createElement|cloneNode|innerHTML|outerHTML|insertAdjacent|appendChild|append\(|prepend\(|replaceChildren|insertBefore/;
 
-describe("the card writes", () => {
-  const writers = [
-    ...["writeCard", "writeBigLine", "writeFacts", "writeStatLines", "writeLine", "writeItem", "writeSlab"].map((name) => ({
-      name,
-      body: ["writeLine", "writeItem", "writeSlab"].includes(name) ? privateFunction(name) : exported("components/PlayerCard.tsx", name),
-    })),
-    { name: "show", body: handleMethod("show") },
-    // Nov 15: a scoring word heard after the name rewrites the card in place.
-    { name: "turnCard", body: handleMethod("turnCard") },
-  ];
+/** The text of one method of the writer, up to the next method. */
+function writerMethod(name: string): string {
+  const text = source(WRITER);
+  const start = text.search(new RegExp(`\\n  (private )?${name}\\(`));
+  expect(start, `${name} not found in the board writer`).toBeGreaterThan(-1);
+  const end = text.indexOf("\n  }\n", start);
+  return text.slice(start, end);
+}
 
-  function privateFunction(name: string): string {
-    const text = source("components/PlayerCard.tsx");
-    const start = text.indexOf(`function ${name}(`);
-    expect(start, `${name} not found`).toBeGreaterThan(-1);
-    const end = text.indexOf("\n}\n", start);
-    return text.slice(start, end);
-  }
-
-  for (const { name, body } of writers) {
-    it(`${name} reads no layout and creates no element`, () => {
-      expect(body.length).toBeGreaterThan(40);
-      expect(body).not.toMatch(LAYOUT_READ);
-      expect(body).not.toMatch(MAKES_ELEMENTS);
-      expect(body).not.toMatch(/\bawait\b|\basync\b|localStorage|sessionStorage|indexedDB|fetch\(/);
-    });
-  }
-
-  it("show runs no fit: the card's size never depends on what it says", () => {
-    expect(source("components/NameDisplay.tsx")).not.toMatch(/fitCards|getBoundingClientRect/);
+describe("the board writes", () => {
+  it("the whole writer reads no layout, creates no element, and never waits or stores", () => {
+    const text = source(WRITER);
+    expect(text).not.toMatch(LAYOUT_READ);
+    expect(text).not.toMatch(MAKES_ELEMENTS);
+    expect(text).not.toMatch(/\bawait\b|\basync\b|localStorage|sessionStorage|indexedDB|fetch\(/);
+    // No React in it at all: nothing here can ask for a render.
+    expect(importsOf(WRITER).filter((specifier) => /^react/.test(specifier))).toEqual([]);
   });
 
-  it("turnCard writes facts through the same exported function the cards use", () => {
-    expect(handleMethod("turnCard")).toMatch(/writeFacts\(/);
-    expect(exported("components/PlayerCard.tsx", "writeCard")).toMatch(/writeFacts\(/);
+  it("looks the page up only once, when it is made: never while opening a box", () => {
+    for (const name of ["show", "turn", "flip", "paint", "spotFor", "onBoard", "turnOver", "showLayer", "tickPractice", "writePractice"]) {
+      expect(writerMethod(name), name).not.toMatch(/querySelector|getElementById|getElementsBy/);
+    }
   });
 
-  it("writeCard writes stat lines through the exported writer", () => {
-    expect(exported("components/PlayerCard.tsx", "writeCard")).toMatch(/writeStatLines\(/);
+  it("the box draws its overlay hidden and ready, so opening it draws nothing", () => {
+    const box = source("components/board/LBox.tsx");
+    expect(box).toContain('data-overlay=""');
+    expect(box).toContain("hidden={floating}");
+    // Both name styles and both line orders are already there; the writer only picks one.
+    expect(box).toContain("group-data-[dupe=true]:hidden");
+    expect(box).toContain("group-data-[view=scoring]:hidden");
+    expect(box).not.toMatch(LAYOUT_READ);
+    expect(box).not.toMatch(/useState|useEffect/);
+  });
+
+  it("the live screen hands the board keys, and the board hands them to the writer", () => {
+    expect(source(LIVE_SCREEN)).toContain("boardRef.current?.show(keys, viewOf, namedKeys);");
+    expect(source("components/board/GameBoard.tsx")).toContain("show: (keys, views, named) => writer.current?.show(keys, views, named),");
+  });
+
+  it("nothing inside the board animates: no transition, animation or pulse class in any board file", () => {
+    for (const file of readdirSync(join(ROOT, "components/board"))) {
+      expect(source(`components/board/${file}`), file).not.toMatch(/\btransition-|\btransition:|\banimate-|\banimation:|\bduration-\d|@keyframes/);
+    }
   });
 });

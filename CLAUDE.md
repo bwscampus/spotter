@@ -36,7 +36,7 @@ A PR is done only when all four pass, the `reviewer` agent finds no gaps against
 
 ## Rules that do not bend
 
-- **The live path stays synchronous.** Mic, then Deepgram, then the matcher in the browser, then the screen. The function that handles Deepgram results and everything in `SpotterEngine.process` must not gain an `await`, a fetch or a storage call. Everything a game needs is built before the mic turns on. Cards are direct DOM writes, not React renders. `test/cardPathIsolation.test.ts` holds this.
+- **The live path stays synchronous.** Mic, then Deepgram, then the matcher in the browser, then the screen. The function that handles Deepgram results and everything in `SpotterEngine.process` must not gain an `await`, a fetch or a storage call. Everything a game needs is built before the mic turns on. Opening a box is a direct DOM write, not a React render: every box is drawn hidden before the mic turns on (`components/board/GameBoard.tsx`) and `components/board/boardWriter.ts` only flips `hidden` and `data-` attributes. `test/cardPathIsolation.test.ts` holds this.
 - **The matcher is untouched.** Never edit `lib/matching/matcher.ts` scoring or thresholds; import its functions. Numbers have their own knobs in the TUNING blocks of `lib/matching/numbers.ts` and `resolveJersey.ts`. A PreToolUse hook refuses edits under `lib/matching/`, `lib/deepgram/` and `lib/audio/`.
 - **A bare number never fires.** A number reaches the screen only with a cue beside it: "number", a surname, or a team. Scores, clocks, downs and stats are vetoes in `numbers.ts`.
 - **Keys stay server side.** `DEEPGRAM_API_KEY`, `OPENROUTER_API_KEY`, `RESEND_API_KEY` and the database URLs are read only in server code. The browser gets only a short-lived Deepgram token, and only `NEXT_PUBLIC_*` values reach it.
@@ -74,7 +74,8 @@ There is no staging; CI and a local run are the test. Either:
 
 - New screens use only the `sb-` tokens in `app/globals.css` and the shared components in `components/ds/` and `components/layout/`, inside one `.sb` wrapper (`AppPage` or `SitePage`). No raw hex in a component, except a team's own colour, which is data.
 - Real `button`, `a`, `input` and `label` elements; contrast 4.5:1 or better; everything clickable at least 44px tall; motion 150 to 250 ms, off with reduced motion. `test/designSystem.test.ts` and `e2e/components.spec.ts` hold these.
-- Nothing inside the live board ever animates.
+- Nothing inside the live board ever animates, and nothing on it is smaller than 18px. `e2e/board.spec.ts` holds both.
+- The live board is `/games/[id]/live`; `/setup/try` is the same board with the made-up practice game (`lib/practice/`), which keeps no log and counts nothing. Keys: X closes the newest box, 2 the second newest, 3 the oldest, Tab flips possession (`lib/keys.ts`).
 - `/dev/components` (admins only) shows every shared component. Add a new one there when you make it.
 - Screenshots for a PR: `SCREENSHOTS=phase-N npm run test:e2e -- screenshots` (`e2e/screenshots.spec.ts`).
 
@@ -99,6 +100,9 @@ There is no staging; CI and a local run are the test. Either:
 - **Two links with the same `key` in one list make the dev server reload the page forever.** Key a list of links by something unique, not by `href` alone.
 - **`transition-colors` also fades the outline**, so a focus ring fades in. The new buttons use `transition-[background-color,color]`.
 - **Tailwind leaves out a theme variable no class uses.** The new look's tokens are in `@theme static`, so every `--color-sb-*` exists for plain styles too.
+- **A stale `.next/dev/cache` makes the dev server reload the page forever** ("HMR hash mismatch") after source edits between Playwright runs. `playwright.config.ts` clears it before starting the server.
+- **An open box covers its neighbours**, so a Playwright `click()` on a covered box waits forever. The board tests tap with `dispatchEvent("click")`.
+- **"Number fourteen" opens #14 and #40** when a roster has both: the matcher shows both when "teen" and "ty" sound alike. Write expectations from that.
 - **Port 55433 may already hold another session's PGlite.** Start your own on another port and pass both database URLs on the command line.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.

@@ -101,6 +101,12 @@
   --color-sb-warn: #b54708;
   --color-sb-warn-fill: #fff4db;
   --color-sb-ok: #3f6b2f;
+  /* The live board: its own near-black, its quieter text, and the status dots. */
+  --color-sb-board: #111111;
+  --color-sb-board-2: #3d3d3d;
+  --color-sb-dot-live: #e0342b;
+  --color-sb-dot-wait: #d98e04;
+  --color-sb-dot-off: #8a8f98;
 
   --shadow-sb-hard: 6px 6px 0 var(--color-sb-ink);
   --shadow-sb-modal: 8px 8px 0 var(--color-sb-ink);

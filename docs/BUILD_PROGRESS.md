@@ -6,15 +6,19 @@
 |---|---|
 | Plan | Approved by Jed, Nov 30, 2026, with three changes (all folded in below) |
 | Step 0: housekeeping and docs | Merged (PR #62) |
-| Phase 1: tokens and shared components | In review (this PR) |
-| Phase 2: GameBoard and LBox on the live pipeline | Not started. Waits for Jed's "next" |
-| Phases 3 to 10 | Not started |
+| Phase 1: tokens and shared components | Merged (PR #63) |
+| Phase 2: GameBoard and LBox on the live pipeline | In review (this PR) |
+| Phase 3: website pages | Not started. Waits for Jed's "next" |
+| Phases 4 to 10 | Not started |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files for the phase it is on.
 
 ## Still open (ask Jed; don't decide)
 
-- **Safari.** Whether Deepgram capture works there; tested in phase 2.
+- **Safari.** Not tested: nothing in this session can drive Safari, and the browser tests run Chromium only. So Safari and Firefox are still sent to `/use-chrome` for the live board and the mic check, and that page carries a `[PLACEHOLDER: TESTING]` line. Someone has to call a practice game in Safari by hand before the block comes off.
+- **Board text size.** The board draws at 18px (the handoff's number). The calibration default Jed chose (378px for 10 cm, read from 3 ft) works out to about 23px. Which one a new account starts at is settled in phase 10 with the calibration page.
+- **The old sound check saved "heard as" spellings** for names the mic got wrong. The new three-name mic check doesn't. Phase 8 (which replaces the old sound check page) needs Jed's answer: keep that, or drop it.
+- **A guest in a booth has no "Leave booth" button** on the new board, and partner alerts say "A booth partner" because the booth doesn't carry names. Both come with the booth screens in phase 8.
 - **Founder facts on the website** ("About 2½ hours a game for our founder", the founder note and name).
 - **Commitment** is a roster field in the spec and appears in no design.
 
@@ -110,12 +114,41 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 | Transcript line | Thin footer line |
 | End game | Its own top-bar button |
 | End-game feedback card | Stays until phase 9 moves it to the recap |
-| Share-log toggle | Moves to the recap (phase 9); default flips in phase 3 |
+| Share-log toggle | In the Game menu for now; moves to the recap (phase 9); default flips in phase 3 |
 | Key S (swap scoring and regular stats) | Not needed: both always show |
 | Keys 2 and 3 | Kept: close the second-newest and the oldest open box, as a wrong match, like today |
 | Keys 1 and P | Removed: 1 only repeated X; P's team panel is replaced by the tabs |
 | Team panel | Roster and Schedule tabs |
 | Full screen | New labeled button (did not exist) |
+
+**Built (phase 2 PR):**
+- **The board.** `components/board/GameBoard.tsx` draws every box, every open overlay, both football possession layers and the corner pop-ups once, hidden, before the mic turns on. `components/board/boardWriter.ts` is the only thing that runs when a name is heard: it flips `hidden` and a few `data-` attributes on elements it found at the start. It never asks React to draw, never waits, never reads storage or the network.
+- **How it plugs in.** `components/live/LiveScreen.tsx` still has `handleResults` (this mic) and `handleRemote` (a partner's mic) with the same shape. Where they used to call the old card stage they call the board. `test/cardPathIsolation.test.ts` holds the same bans on the new files.
+- **Pure rules, each with unit tests (`test/board.test.ts`):** `lib/board/layout.ts` (F1 F2 F3 B1 B2 B3 and the number-order fallback), `flip.ts` (three names in a row), `alerts.ts` (which alert wins), `positions.ts`, `seat.ts`, `boardPlayer.ts`, `boardGame.ts`, `teamColor.ts`.
+- **Routes.** `/games/[id]/live` (the board), `/games/[id]/mic-check` (three names, optional), `/setup/try` (the practice game: Valley Ridge at Harbor Prep, made-up players), `/use-chrome`. `/live` now sends you to the running game's board, or to Games.
+- **Keys.** X closes the newest box, 2 the second newest, 3 the oldest (the second one when only two are open), Tab flips possession. 1, S and P do nothing. On a football board Tab is the flip key, so a keyboard moves between the board's controls backwards with Shift+Tab; Tab is the browser's again on the other tabs and while the Game menu is open.
+- **Taps** go through the same list as voices (`BoothScreen.fromTap`), so "three open, a fourth closes the oldest" lives in one place.
+- **Deleted:** `components/NameDisplay.tsx`, `components/panel/`, `components/live/` ConnectionStatus, ListenButton, BarMenu, MissingKeyBanner, PanelSwitch and StageRow, `lib/panel/` fit, fits and layout, `lib/game/panelSetting.ts`. Every `animate-pulse` on the live screen is gone.
+- **Tests:** `test/board.test.ts` (38), `e2e/board.spec.ts` (12: taps, three open, X and 2, old keys dead, Tab, same surname, no animation, nothing under 18px, full screen, practice ticks, a recorded call opening boxes and flipping the ball, Safari sent to `/use-chrome`), and `e2e/practice-game.spec.ts` re-pointed at the new board with the same recording. Screenshots: `SCREENSHOTS=phase-2 npm run test:e2e -- screenshots` writes `docs/screens/phase-2/`.
+
+**Not done in phase 2, and where it goes:**
+- **Sheet mode** (the printable version of the board) is **not built**. It was on the phase 2 list. It only appears on the preview page, so it is built with that page in phase 8.
+- **Safari** is untested (see "Still open").
+- **No "before" screenshot** of the old live screen was taken before it was replaced. The old screen can be seen on `v1`.
+- **Kept on purpose, deleted later:** `components/PlayerCard.tsx` and the card sizing in `lib/cards/` (the old Cards preview still uses them until phase 7); `lib/panel/leaders.ts`, `view.ts`, `types.ts` (the storyline engine in phase 8 starts from them); `app/games/sound-check/` (its redirect comes with the games screens in phase 8).
+- **Old-look pieces still showing:** the mic controls inside the Game menu (their text is smaller than the board's 18px), and the end-of-game feedback card (phase 9 moves it to the recap).
+- **Alert copy is general where the handoff names things:** "Rosters updated." rather than which roster and which player, and "A booth partner" rather than a name. The booth and the refresh don't carry those yet (phase 8).
+- **The storylines rail is empty for real games** until phase 8. A player's first fact shows as a red tag in his open box, and every fact is in the Notes tab.
+- **The `production-standard` skill is not installed in this session**, so it wasn't run. Phase 2 adds no route handler, no database change and no new env var; the new pages read the game through the owner-scoped repos already there.
+
+**Where phase 2 differs from the design files, and why:**
+- **Top bar** has an End game button and a Game menu (Jed's decision). To keep it on one row at 1440, the game's title shortens with "…".
+- **Corner pop-ups.** A named player who isn't on the units showing opens in the board's top-right corner. The third such name in a row flips the ball (Jed's decision; the design flips at once).
+- **An open box can cover its neighbours** (the design's overlay is wider than a box). The newest is always on top. The spec says an open box "never covers another open box"; open boxes can still overlap when they sit side by side. Flagged for Jed.
+- **At 18px on a 1440 x 900 screen, a full football board (F1) is a little taller than the window** when an alert strip is showing. The board area scrolls; nothing shrinks.
+- **Key caps and the alert icon** are 18px (15px in the design), to keep the 18px floor.
+- **The practice progress bar** doesn't animate; it is a count ("2 of 3 opened").
+- **"Number fourteen" opens #14 and #40.** That is the untouched matcher showing both when "teen" and "ty" sound alike. The practice rosters have both numbers.
 
 ### Phase 3: website pages
 - **Create:** `/` (new Home), `/how-it-works`, `/demo`, `/contact` (form + `POST /api/contact`, rate limited, sent through Resend), `/privacy` and `/terms` (one `LegalPage` template, sticky contents), new `not-found`. `lib/demo/webSpeech.ts`: a small adapter that turns browser speech text into the same matcher input; nothing from it touches Deepgram. Tap-only fallback. Phone: the laptop-width board with sideways scroll.

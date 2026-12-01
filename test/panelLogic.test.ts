@@ -1,114 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { KeyedPlayer } from "@/lib/cards/playerKey";
-import { fitCategory, fitText, numberPx, type PanelMeasure } from "@/lib/panel/fit";
-import { panelFits } from "@/lib/panel/fits";
-import { LEADER_NAME_WIDTH_PX, OPPONENT_WIDTH_PX, rowsThatFit } from "@/lib/panel/layout";
 import { hasLeaders, NO_LEADER, seasonLeaders } from "@/lib/panel/leaders";
 import { NO_SCHEDULE_TEXT, scheduleView, streakLine } from "@/lib/panel/view";
 import type { ScheduleGame } from "@/lib/schedule/types";
 
 // =============================================================================
-// The team panel's pure parts (docs/PANEL_SPEC.md): how many games fit a half,
-// how a name steps down and wraps without being cut, who leads each box, and
-// the half's words.
+// What is kept of the old team panel's logic (build phase 2): who leads each
+// category, and a team's schedule in words. The panel itself is gone (the
+// board's Roster and Schedule tabs replace it); the storyline engine reads these.
 // Every player and school here is made up.
 // =============================================================================
-
-/** A stand-in for the canvas: every character 0.6em wide, a bold one a little wider. */
-const measure: PanelMeasure = (text, weight, px) => [...text].length * px * (weight >= 700 ? 0.6 : 0.55);
-
-describe("how many games fit a half", () => {
-  it("is what is left of the half's fixed height, in 21px rows", () => {
-    // 14+14 padding, a 60px band, 10, an 18px label, 4+18 for the streak, then 10 and 102 for the leaders.
-    expect(rowsThatFit(445, { leaders: true })).toBe(9);
-    expect(rowsThatFit(445, { leaders: false })).toBe(14);
-    expect(rowsThatFit(270, { leaders: true })).toBe(0);
-    expect(rowsThatFit(0, { leaders: true })).toBe(0);
-  });
-
-  it("depends on the height alone, never on what the rows say", () => {
-    expect(rowsThatFit(500, { leaders: true })).toBe(rowsThatFit(500, { leaders: true }));
-    expect(rowsThatFit(250 + 21 * 3, { leaders: true })).toBe(3);
-    expect(rowsThatFit(250 + 21 * 3 - 1, { leaders: true })).toBe(2);
-  });
-});
-
-describe("a leader's name", () => {
-  const options = { widthPx: LEADER_NAME_WIDTH_PX, maxPx: 15, minPx: 10, weight: 700, wrap: true };
-
-  it("stays at 15px when it fits", () => {
-    expect(fitText("Brandt", measure, options)).toEqual({ px: 15, lines: ["Brandt"], overflow: false });
-  });
-
-  it("steps down 1px at a time until it fits", () => {
-    const fit = fitText("Castellanos", measure, options);
-    expect(fit.px).toBe(13);
-    expect(fit.lines).toEqual(["Castellanos"]);
-  });
-
-  it("below 10px wraps at its hyphen, and is never cut", () => {
-    const fit = fitText("Vanderkellen-Ruiz", measure, options);
-    expect(fit).toEqual({ px: 10, lines: ["Vanderkellen-", "Ruiz"], overflow: false });
-    for (const line of fit.lines) expect(measure(line, 700, fit.px)).toBeLessThanOrEqual(LEADER_NAME_WIDTH_PX);
-    expect(fit.lines.join("")).toBe("Vanderkellen-Ruiz");
-  });
-
-  it("with no hyphen or space, wraps onto two lines and keeps every letter", () => {
-    const fit = fitText("Vanderkellenruizson", measure, options);
-    expect(fit.px).toBe(10);
-    expect(fit.lines).toHaveLength(2);
-    expect(fit.lines.join("")).toBe("Vanderkellenruizson");
-    for (const line of fit.lines) expect(measure(line, 700, 10)).toBeLessThanOrEqual(LEADER_NAME_WIDTH_PX);
-  });
-
-  it("wraps at a space when it has one", () => {
-    expect(fitText("Van Der Kellenberg", measure, options).lines).toEqual(["Van Der", "Kellenberg"]);
-  });
-
-  it("an opponent, whose row cannot wrap, steps down and only then ends in an ellipsis", () => {
-    const row = { widthPx: OPPONENT_WIDTH_PX, maxPx: 14, minPx: 10, weight: 600, wrap: false };
-    expect(fitText("Harlow Ridge", measure, row)).toEqual({ px: 14, lines: ["Harlow Ridge"], overflow: false });
-    expect(fitText("Saint Bartholomew of the Valley Prep", measure, row).overflow).toBe(true);
-  });
-
-  it("is fitted once for every surname on both rosters", () => {
-    const fits = panelFits(
-      { roster: ROSTER, away: { school: "Kettle Creek", view: scheduleView([], null) }, home: { school: "Delmar", view: scheduleView([], null) } },
-      measure,
-    );
-    expect([...fits.names.keys()]).toEqual(["Brandt", "Okafor", "Vanderkellen-Ruiz", "Pruett", "Lindqvist"]);
-    expect(fits.names.get("Vanderkellen-Ruiz")!.lines).toEqual(["Vanderkellen-", "Ruiz"]);
-  });
-});
-
-describe("a leader's category line", () => {
-  const options = { widthPx: LEADER_NAME_WIDTH_PX, maxPx: 11, minPx: 9, twoLineMaxPx: 10 };
-
-  it("stays one line at 11px when it fits", () => {
-    expect(fitCategory("REC · 3 rec", measure, options)).toEqual({ px: 11, lines: ["REC · 3 rec"], overflow: false });
-  });
-
-  it("steps down for bigger numbers", () => {
-    const fit = fitCategory("RUSH · 140 car", measure, options);
-    expect(fit).toEqual({ px: 10, lines: ["RUSH · 140 car"], overflow: false });
-  });
-
-  it("breaks after its comma when even 9px is too wide, and every line fits", () => {
-    const fit = fitCategory("RUSH · 140 car, 11 TD", measure, options);
-    expect(fit.lines).toEqual(["RUSH · 140 car,", "11 TD"]);
-    expect(fit.px).toBeLessThanOrEqual(10);
-    for (const line of fit.lines) expect(measure(line, 700, fit.px)).toBeLessThanOrEqual(LEADER_NAME_WIDTH_PX);
-  });
-});
-
-describe("a big number", () => {
-  it("steps down until it fits the 58px column", () => {
-    const advances = new Map([..."0123456789,-~–"].map((char) => [char, 60]));
-    expect(numberPx("212", advances, 58, 26, 14)).toBe(26);
-    expect(numberPx("2,431", advances, 58, 26, 14)).toBe(19);
-    expect(numberPx("212", null, 58, 26, 14)).toBe(26);
-  });
-});
 
 // -----------------------------------------------------------------------------
 // The leaders

@@ -46,7 +46,10 @@ const SIGNED_OUT_PATHS = ["/login", "/reset-password"];
  * its own header (components/layout), so the old one stays away. Every build
  * phase adds its routes here until the old header is deleted.
  */
-const NEW_LOOK_PATHS = ["/dev"];
+const NEW_LOOK_PATHS = ["/dev", "/setup", "/use-chrome"];
+
+/** The live board and the mic check, which sit under a game's own address. */
+const NEW_LOOK_GAME_PAGE = /^\/games\/[^/]+\/(live|mic-check)$/;
 const PUBLIC_PATHS = ["/privacy", "/terms", "/contact"];
 
 function under(path: string, base: string): boolean {
@@ -57,7 +60,7 @@ export function placeFor(pathname: string | null): Place {
   const path = (pathname || "/").replace(/\/+$/, "") || "/";
   const place = (current: NavKey | null): Place => ({ header: true, signedOut: false, public: false, current });
   if (under(path, "/live")) return { header: false, signedOut: false, public: false, current: null };
-  if (NEW_LOOK_PATHS.some((base) => under(path, base))) return { header: false, signedOut: false, public: false, current: null };
+  if (NEW_LOOK_PATHS.some((base) => under(path, base)) || NEW_LOOK_GAME_PAGE.test(path)) return { header: false, signedOut: false, public: false, current: null };
   if (SIGNED_OUT_PATHS.some((base) => under(path, base))) return { header: true, signedOut: true, public: false, current: null };
   if (path === "/" || PUBLIC_PATHS.some((base) => under(path, base))) {
     return { header: true, signedOut: false, public: true, current: null };
