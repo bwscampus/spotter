@@ -8,7 +8,8 @@ import { COMMON_PASSWORDS } from "./commonPasswords";
 // TUNING: what a password must be, and what hashing one costs.
 // =============================================================================
 
-export const MIN_PASSWORD_LENGTH = 8;
+/** For a new password (Jed, Nov 30). A shorter one set before then still signs in: sign-in never checks length. */
+export const MIN_PASSWORD_LENGTH = 10;
 /** Long enough for any passphrase, short enough that hashing one is cheap. */
 export const MAX_PASSWORD_LENGTH = 200;
 /**
@@ -77,7 +78,7 @@ export type PasswordProblem = { code: "weak_password"; error: string };
 /** Why a new password is refused, or null when it will do. */
 export function passwordProblem(password: unknown): PasswordProblem | null {
   if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
-    return { code: "weak_password", error: `Passwords need at least ${MIN_PASSWORD_LENGTH} characters.` };
+    return { code: "weak_password", error: `Too short. Use at least ${MIN_PASSWORD_LENGTH} characters.` };
   }
   if (password.length > MAX_PASSWORD_LENGTH) {
     return { code: "weak_password", error: `Passwords can be at most ${MAX_PASSWORD_LENGTH} characters.` };

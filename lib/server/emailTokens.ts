@@ -11,7 +11,7 @@ import { hashToken, newSessionToken } from "./session";
 export type TokenPurpose = "verify" | "reset";
 
 /** How long each kind of link works. */
-export const TOKEN_TTL_MINUTES: Record<TokenPurpose, number> = { verify: 24 * 60, reset: 60 };
+export const TOKEN_TTL_MINUTES: Record<TokenPurpose, number> = { verify: 24 * 60, reset: 30 };
 
 /** Where each kind of link lands. */
 const LANDING: Record<TokenPurpose, string> = { verify: "/auth/verify", reset: "/reset-password" };

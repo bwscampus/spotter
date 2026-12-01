@@ -1,4 +1,5 @@
 import type { ClientErrorReport } from "@/lib/errors/clean";
+import { deleteOldLockouts } from "@/lib/server/lockout";
 import { cleanOtherSports, cleanRoles, cleanSports, normalizeAbout, type About } from "@/lib/onboarding/about";
 import { SPORT_LABELS } from "@/lib/rosters/types";
 import { query, queryOne } from "../db";
@@ -100,4 +101,6 @@ export async function deleteExpired(): Promise<void> {
   await query("select public.delete_old_client_errors()");
   // Draft games never started, 14 days past their date (0025_draft_games.sql).
   await query("select public.delete_stale_drafts()");
+  // Wrong password counts nobody has touched in days (0036_signin_lockouts.sql).
+  await deleteOldLockouts();
 }

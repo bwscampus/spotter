@@ -7,7 +7,7 @@ export const ONBOARDING_PATH = "/onboarding";
 
 /**
  * The signed-in user for a page that reads their data. No session goes to
- * /login; a database outage throws, which shows the error page rather than an
+ * /sign-in; a database outage throws, which shows the error page rather than an
  * empty list that looks like lost data.
  *
  * An account that has not answered or skipped "About you" yet goes to
@@ -20,7 +20,7 @@ export const ONBOARDING_PATH = "/onboarding";
  */
 export async function pageUser(options: { onboarding?: "skip" } = {}): Promise<SessionUser> {
   const viewer = await getViewer();
-  if (viewer.status === "signed_out") redirect("/login");
+  if (viewer.status === "signed_out") redirect("/sign-in");
   if (viewer.status === "unknown" || !viewer.user) throw new Error("Could not check your account just now. Try again in a moment.");
   if (viewer.user.onboarded === false && options.onboarding !== "skip") redirect(ONBOARDING_PATH);
   return viewer.user;

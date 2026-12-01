@@ -1,3 +1,4 @@
+import { readSignupOrigin } from "@/lib/auth/signupSource";
 import { withTransaction } from "@/lib/server/db";
 import { appOrigin, sendEmail, signupNoticeMessage } from "@/lib/server/email";
 import { sendTokenEmail } from "@/lib/server/emailTokens";
@@ -37,6 +38,8 @@ export async function POST(request: Request) {
   const weak = passwordProblem(body.password);
   if (weak) return failure(400, weak.code, weak.error);
   const password = body.password as string;
+  // Which page brought them in (0035): a word from a short list and campaign codes, checked again here.
+  const origin = readSignupOrigin(read.body);
 
   try {
     // Hashed before the lookup, so an address that exists costs the same time as one that does not.
@@ -44,10 +47,11 @@ export async function POST(request: Request) {
     const created = await withTransaction(async (client) => {
       // The unique index on lower(email) decides, so two sign-ups at once cannot both win.
       const { rows } = await client.query<{ id: string }>(
-        `insert into users (email, password_hash, approved) values ($1, $2, true)
+        `insert into users (email, password_hash, approved, signup_source, signup_utm_source, signup_utm_medium, signup_utm_campaign)
+         values ($1, $2, true, $3, $4, $5, $6)
          on conflict ((lower(email))) do nothing
          returning id`,
-        [email, passwordHash],
+        [email, passwordHash, origin.source, origin.utmSource, origin.utmMedium, origin.utmCampaign],
       );
       const user = rows[0];
       if (user) await createSession(user.id, client);

@@ -121,7 +121,7 @@ export function resetPasswordMessage(to: string, link: string, minutes: number):
 
 /** Sent instead of a second account, so sign-up answers the same either way (AUTH-7). */
 export function signupNoticeMessage(to: string, origin: string): EmailMessage {
-  const login = `${origin}/login`;
+  const login = `${origin}/sign-in`;
   return {
     kind: "signup_notice",
     to,

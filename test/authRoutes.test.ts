@@ -59,7 +59,8 @@ describe("POST /api/auth/google", () => {
     expect(await response.json()).toEqual({ ok: true, created: true });
     expect(verifyGoogleIdToken).toHaveBeenCalledWith("jwt", { clientId: "client-id", nonce: await sha256Hex("raw-nonce") });
     const insert = db.statements.find((s) => s.text.includes("insert into users"));
-    expect(insert?.params).toEqual(["g-123", "a@example.com", "A"]);
+    // The identity, then where the account came from (0035): nothing said, so "direct" and no campaign words.
+    expect(insert?.params).toEqual(["g-123", "a@example.com", "A", "direct", null, null, null]);
     // Google verified the address, so the new account starts confirmed (AUTH-2).
     expect(insert?.text).toContain("email_verified_at");
     // Found by sub first, never by email alone.
