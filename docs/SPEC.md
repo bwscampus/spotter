@@ -1,245 +1,473 @@
-# Product Spec: the next version (working name: Boothwise)
+**Announcing Website Vision**  
+General Rules/Guides:  
+The goal of this website is for people to use it, and for that we need one thing to be prevalent: usability. At no point should the user ever have to wonder where to go next, and they can’t be sucked into too many rabbit holes/places they can’t get out of. From the landing page to the sign-in to the live screen, everything needs to be digestible and not overwhelming. This means empty space/elbow room, easy to understand UX and clean UI, and a clear articulation of what to do at each point (without being tacky). We also need clean, not over-the-top animations that add to user experience.  
+We will use very clean animations, an appealing color scheme, and liquid glass based off of Apple wherever possible. Nothing should ever be cut off and users should never be overwhelmed. That is the key thing. Everything you have designed for me so far is overwhelming. Don’t do that here.  
+Ask me literally every question. I do not care how small it is. I am non-technical, so I will not understand the nitty-gritty, and I trust you to choose the simplest, industry-standard option that gets the job done. For product decisions, every question goes to me. Literally everything. Assume essentially nothing.  
+As I said before, we want people to use this website, so we want them on the website and to incentivize them to send it to others. Tab 2 of this document includes a research report on website design to maximize users, so go off of that.  
+\[Product Name\]: TBD  
+———————————————————————————————————————  
+Landing Screen (scrollytelling)
 
-Status: draft for Jed's approval, Nov 29, 2026; updated Nov 30 with the decisions Jed made while approving the build plan (`docs/BUILD_PROGRESS.md`). Owner of every decision: Jed Sandler.
-Where this spec doesn't answer a question, stop and ask Jed. Don't decide.
-Final visual design comes from the approved designs in `design/canvas/project/*.dc.html`, with `docs/DESIGN_HANDOFF.md` describing how each screen behaves. Where a design file and the handoff disagree, the design file wins on looks and the handoff on behavior. Where either disagrees with this spec about what something does, this spec wins.
+* Initial animation: A beautiful sunset (pink, orange, dark blue sky). A [headset](https://www.americanmusical.com/p/audio-technica-bphs1-broadcast-stereo-headset?srsltid=AY6E963kSHcFI7r59wFirvL7UByMDyKABPq6CVnb7ZIsPP8wjMiwum4O) comes in well-animated (the user doesn’t even notice it enters), and slowly the camera moves down, showing a football field with teams warming up (a picture–not video). Then, the user is in a broadcast booth looking out onto the field, with the same sky. The teams warming up are in light blue and red/white uniforms, but it is a bit of a blur looking outside onto the field. The reveal of the booth also needs to be seamless; you barely notice it appears. Then, you see the prep board screen on a computer (next to the headset). It all should look realistic and majestic.  
+  * Part two: a slide right to a high school basketball stadium. Same high-quality and seamless animations. Now, it’s a basketball screen, but the vibe is the same. Repeat for ice hockey, volleyball, and baseball, and it is a loop. 4 seconds on screen per sport.  
+* Text: After the initial animation (not the loop, just getting to the football press box) completes, black text should come on screen (well animated) (in a thin, sans serif font) (the initial screen should be set so that black text reads well. Everything comes in slightly after the other.  
+  * Header text: Centered. Should say: “Say the name. See the stories.”  
+  * Subheader: Just below, smaller and thinner. Should say: “\[Product Name\] provides you with voice-activated stats and storylines in your personalized spotting board.  
+  * Box: See a demo with an arrow that animates down to the video. On a phone: the demo still works, and the sign-up button reads "Send to my laptop." They sign up with Google or an email link, and we email them "Continue on your laptop" so they land right where they left off. Also a Copy link button.  
+  * To the right of the box: Sign in/create an account  
+* Video: **WILL INPUT SOON**  
+* Under the demo, one short line: "Your files are read to build your board, then deleted. Audio is processed live and never stored." It links to a plain-English Privacy page.  
+* Table Comparing Paper to \[Product Name\]
 
-The product name isn't final (pending a USPTO check). Code uses one constant, `APP_NAME` in `lib/brand.ts`, so renaming is a one-line change. Until then the app keeps showing "StatCast".
 
----
+|  | The Old Way (Paper) | \[Product Name\] |
+| :---- | :---- | :---- |
+| Preparation | Painstaking hours of cramming notes onto a small board | Upload information and \[Product Name\] quickly organizes it into a virtual board |
+| In-Game Stats | A rushed search for information | The player’s tile is automatically highlighted so you can easily find it |
+| Changes | Scribbling over information becomes unreadable | Easily edit a player on your screen |
 
-## 1. What we're building
+* How it works. The text in this picture is perfect, BUT NOTHING FROM THE UI/FORMATTING. I just think the text is good.
 
-An announcer's spotting board that lives on screen. Before the game, the announcer uploads rosters and stats and gets a full board plus storylines. During the game, the whole board stays on screen. When the announcer says a player's name, that player's tile expands to show more. Storylines are the biggest text on the screen.
+![How it works: Upload rosters and stats, Check the names, Call the game (keep the text, not the look)](reference/website/how-it-works.png)
 
-- **Users:** high school and small-college (NAIA, D-III, D-II at most) play-by-play, color and PA announcers, often working alone, on a 13 to 15 inch laptop about 2 to 3 feet away.
-- **Launch:** mid-December 2026. The five sports offered are **football, basketball, ice hockey, volleyball and baseball** (code ids `football`, `basketball`, `ice_hockey`, `volleyball`, `baseball`). Football and basketball get the full new board, templates, stat lines and storylines first. Hockey, volleyball and baseball keep working at least as well as today, and get their own templates after launch. Every other sport (soccer, softball, water polo, lacrosse, other) is hidden. Its code may stay in the repo, but no screen offers it.
-- **North-star metric:** announcers who call a second full game with it. Signups don't count.
-- **Not at launch:** billing, the print PDF, learned layouts, web-researched storylines, live stats. See section 14 for phases. (The board's sheet view does print from the browser's print dialog at launch.)
+* For the visuals, use a short GIF of each action (the uploading one can be generic).  
+  * Very simple: just uploading the file, typing in a pronunciation, and a card enlarging as if it was highlighted  
+* Upload your own template  
+  * Subtext saying: Upload files of your previous prep boards, and \[Product Name\] will use that model to build its digital versions. If you don’t want to use your own template, choose from one of our preset options.  
+  * For the picture on the right, I’d like a GIF in which there is one prep board, but it looks like that board is compiled from many other small ones (32 \- 4x8). It should almost look like a collage of prep board formats. Only 8 formats, each occupies four of the boxes at a time. They switch automatically at different times (as in one box switches at a time). They should be overlapping naturally, like a collage (can even be ripped or something like that for the borders). Don’t make it overwhelming in terms of time. They should always form one cohesive prep board (like if the user screenshotted it, it could theoretically make sense).  
+* “Never butcher a name again” and “Storylines, not just stats” are good-text wise, but they will have updated pictures.  
+* Your next game already has a prep board.  
+  * Subtext: Upload information now.  
+  * Same type of button as above to use it.  
+  * Free while we launch. It will be free forever to the first 12 users.  
+* Bottom Bar
 
-## 2. One website (no installable app)
+———————————————————————————————————————  
+Bottom Bar
 
-Decided Nov 30: this is a website, not an installable app. There's no "install" step, no install banner, no manifest prompts and no "Get the app" anywhere.
+* This remains constant throughout the website, no matter the screen (except on the live screen \- then it goes away).  
+* One simple small strip that should look like this, but all on one line:
 
-- **Public pages (no sign-in):** Home, How it works, Demo, Privacy, Terms, Contact, Sign in / Sign up. Calls to action read "Try it free" or "Start free", never "Get the app".
-- **Signed-in pages:** Home, Teams, Games, Settings, and the live board. They all run in a normal browser tab.
-- **Full screen replaces the app window.** The live board has a prominent Full Screen button (the browser Fullscreen API), which hides the tabs and address bar. It's offered in the mic check before every game, and the board keeps working if the announcer leaves full screen.
-- **Supported browsers:** Chrome and Edge on a laptop. Safari only if Deepgram audio capture is confirmed to work there; otherwise Safari users see a "Use Chrome or Edge" screen.
+| \[Product Name\]        Privacy  Terms  Contact  About      Social Media Links (will give to you at some point)                  \[Product Name\] 2026 (when incorporated, copyrighted, this will change) |
+| :---- |
 
-## 3. Accounts and onboarding
+———————————————————————————————————————  
+Sign-In Screen
 
-- **Sign-in:** Google, or email and password. This is today's code, kept as is.
-- **Onboarding:** keep it as short as possible, in this order:
-  1. Two questions: which sports you call, and what kind of announcer you are (PA, TV play-by-play, TV color, radio play-by-play, radio color). Spell it "color". Football, basketball, ice hockey, volleyball and baseball can be picked. Other sports are listed as "coming soon" (with "Other" free text), and the answers are saved so we know what to build next.
-  2. Pick a default board template (section 6). Uploading your own board comes in phase 2.
-  3. Practice game (section 7).
-  4. Done: a short summary, then Home. No draft is created here; the Home checklist leads to the first team and the first game.
-- **Age:** accounts are for people 13 and older.
-- After onboarding, Home shows a checklist until the first real game is called: Try it, Add both teams, Call your first game.
+* Centered and simple.  
+* Uses either Google or an email sign-in link (a one-time link we email them, so there is no password to forget).  
+* Browser check: Chrome and Edge work. Safari users can sign up but must pass the mic check first. Firefox and other browsers see a friendly "Use Chrome or Edge" screen with download links, before sign-up.  
+* Not much to say other than that. Use the go-to background.
 
-## 4. Teams and uploads
+———————————————————————————————————————  
+User Onboarding  
+This is key. So far, every user onboarding thing you have created has been way too cluttered and complicated. The name of the game is streamlined, digestible, understandable. Here is what we will do. For each thing, there is a not now button.
 
-- A team is a school plus a sport, with its roster, season stats and schedule. Teams are private per announcer.
-- **Uploads:** PDF, screenshot or photo, Excel or CSV, or pasted text, up to 10 files at a time and 20 MB each. AI reads the file into structured data. The file itself is never stored: it's parsed in memory and dropped.
-- **Roster fields:** jersey number (keep "00" and "0" distinct), first name, last name, position, grade, height, starter flag (if known), pronunciation (only if a source gives it), commitment (only if a source gives it).
-- **Basketball stat fields:** GP, PPG, RPG, APG, 3PM (season or per game), FT%, FG%, season high.
-- **Football stat fields:**
-  - passing: C-Att, yards, TD, INT, rating
-  - rushing: carries, yards, TD, average, long, 100-yard games
-  - receiving: catches, yards, TD, average, long
-  - defense: tackles, TFL, sacks, INT, pass breakups, fumbles recovered and forced
-  - kicking: PAT, FG with long, kickoffs and touchbacks
-  - punting: punts, average, long, inside the 20
-  - returns: KR and PR count, yards and long
-  - linemen: pancakes, if listed
-- **For every stat field:** if it's missing from the source, leave it blank. Never estimate.
-- **Schedule:** date, opponent, score, home/away/neutral, league game yes/no.
-- **Pronunciations:**
-  - Respelling style: hyphenated syllables with the stressed syllable in caps ("mar-TEE-nez").
-  - Never invent a pronunciation. Show one only if it came from an upload or the announcer typed it.
-  - In prep, every player without a pronunciation gets a one-tap "Add pronunciation" field. The announcer types it once, and it's saved for that player across all future games.
-  - Open decision: whether AI may suggest pronunciations for the announcer to confirm. Not at launch.
-- **Validation shown to the announcer:** names that appear in stats but not on the roster, duplicate jersey numbers, and players with no stats.
-- Editing a roster during a live game updates the live board right away. This is today's behavior; keep it.
+* Initial screen. Just input name and sports. Name should be a text line, that you click on, not a text box. Then, sports. Users should pick which sports by selecting text boxes. Dotted lines and slightly more translucent for the ones we don’t have yet. Also, include an “other” box. Under sports, one small row for the kind of announcer: PA, Play-by-play, or Color. Sports you can pick: Football, Basketball, Ice hockey, Volleyball and Baseball. Dotted "coming soon": Soccer, Softball, Lacrosse and Water polo, plus Other. Their answers tell us what to build next.
 
-## 5. Games
+*If the user was invited, then everything below (and sports) are dropped. Again, if they were invited to a game, then we only need their name*
 
-- A game is two teams, a date and time, a site, and a sport. Games can be saved as **drafts** before they start.
-- Starting a game opens the live screen.
-- Ending a game opens the post-game screen.
-- Drafts older than 14 days past their date are cleaned up, as today.
+* Screen \#2. How you heard about \[Product Name\]. Options:  
+  * Another announcer.  
+  * Search Engine.  
+    * Follow up: Which search engine?  
+  * AI  
+    * Follow up: Which AI?  
+  * Social Media  
+    * Follow up: Which social media?  
+  * Other  
+    * Follow up: Which other?  
+* Screen \#3. Roster upload to create a team. Big text saying “Upload Your First Roster to Get Started” on the left. On the right, a dropbox. That is it. As soon as a file is dropped, Sonnet 5.5 reads it and builds the first board automatically, so the user sees a board within moments with a "Looks right?" check. Under the box: "Your files are read to build your board, then deleted." **OPEN DECISION: add a practice step (reading sample names out loud) before the upload? The research says seeing it work early matters.**
 
-## 6. Board templates
+———————————————————————————————————————  
+Home Screen  
+Your current home screen is too robotic and very unclear. We want users to perfectly understand what is happening.
 
-A board template decides how players are grouped, ordered and shown, both on screen and later on paper. Each announcer picks one per sport. In phase 2 they can also upload their own board and have it learned (section 13).
+* Header: \[Product Name\] in the top-left. Then, three tabs: Home, Teams, and Games. Also a create game to the right of that. Whichever tab is selected has an underline under it. In the top-right corner, one of those drop-down account menus (more to come on that).  
+* Home: A rotating message (Welcome Back, \[User First Name\] etc.) center aligned. Under that, buttons to create a new team, create a new game, or view games in a row. Below that, some analytics: Games created, games called, tiles shown, teams created; all available over the time periods 1w, 1m, 6m, 1y, YTD, or all time, with one month being the default. Use fun, simple graphs (like just a linear piecewise function) that is very clean and NOT OVER THE TOP. Don’t make the analytics overwhelming or robotic. If there are scheduled games, they go at the very top (with the mic check, test board, invite, and start game buttons).  
+* First-game checklist (only until the first game is called): Account created (already checked), Roster uploaded (checked once it is), Create your first game, Do a mic check, Invite a booth partner. Only mark items done that the user really did.  
+* Teams: Very simple. Each team gets a row. Rows are separated by an underline. Include team name (mascot – very important that we get that), color (the team’s color should appear when the user hovers over the team’s row–the team name should turn that color. Other than that, don’t show color), players three yes/nos (roster, stats, schedule), games called, and last updated. I know that’s a lot, so you need to make it look clean. Sort by last updated, and for any info (roster, stats, schedule) that is more than eight days old, include a little warning (this should just be an orange warning sign, and when the user hovers over it, it should say the number of days and just “may not be up-to-date”) When a user clicks on a team, it should go to that team’s individual screen. Allow sorting by any of those and a search bar at the top (not on the header, but above the rows, and it is a line, not a box. In general, I am on a mission to avoid boxes \[except tiles\] on this site). Delete button.  
+* Games: Similar to teams in row structure and search/sort. Include these columns: date, teams, partner? (Y/N), and final score. Scheduled games should be above (like in a separate tableish thing) from completed games. Delete button. Most importantly, there is the obvious create game button at the top of this screen that is fairly large and obvious.
 
-### Default templates (research done; mockups come before they're built)
+———————————————————————————————————————  
+Scheduled Games  
+This is going to be a focus of this version. It will have all of the same columns in the games section besides final score, with these additional buttons in the rows section: mic check, test board, invite, and start game. All are self-explanatory except the test board, which just allows the user to see the board and talk into the mic without starting the game. Each scheduled game shows its tip-off time and a toggle for reminder emails. Invite gives a link the user can text or email (see Booth Partner Invite).  
+———————————————————————————————————————  
+Individual Team Section  
+This was another flaw of the current version. It is mind-numbingly confusing. Here is what we will do.
 
-**Basketball**
-- **B1, Number lookup (the default):** both teams side by side, every player in strict jersey order ("00" before "0"), starters marked with a filled number block instead of being moved to the top. This is the standard for basketball, because any of about 15 players can check in at any dead ball, so the board works as a number lookup.
-- **B2, Starters first:** the five starters as larger tiles at the top of each team, the bench in jersey order below.
-- **B3, Compact grid:** equal tiles in a grid, jersey order. Built for 13-inch screens and big rosters.
+* Header: Currently, there is a subheader that has some links and the name. We are totally getting rid of it. At the top left corner (below the general header), the team name and year will be written in relatively large font.   
+* Upload: OUR UPLOAD SYSTEM SUCKS. I DON'T EVEN UNDERSTAND IT, AND I BUILT THE WEBSITE. When a team is created, the user is automatically prompted to upload a roster. Of course, there are like a million words on this screen that need to go. Once the roster is in and the team screen exists, there will be one upload box. Just one. It is going to be Sonnet 5.5’s job to figure out what is what. I believe in it. The upload box does get to be a box, but it is a row.  
+* Grid: Below that is a grid. This contains players. Columns for \#, year, ht/wt, stats, storylines, and a delete button. Very easy to read and editable with just a click, undo redo arrows above it.
 
-**Football**
-- **F1, Position boxes (the default):** one box per position group, linemen at the top, starters first and then backups, each group in jersey order. Offense of the team with the ball on top, the other team's defense below. This is Jed's own board.
-  - Without a depth chart, starters are the statistical leaders at each position.
-  - Starters get full tiles; backups sit in a compact row under them.
-  - A position with no stats at all (often the offensive line) shows its rostered players in jersey order.
-- **F2, Formation:** offense drawn in formation positions (QB, backs, receivers, line) and defense in its alignment, the classic network style.
-- **F3, Number order:** every player in jersey number order, with position shown on the tile. Popular with PA announcers.
+—————————————————————————————————————  
+Create Game  
+This is also a landfill of text at the moment.
 
-Each template defines: grouping, order within groups, which fields show at rest, which fields show when expanded, and the print layout (phase 2).
+* There is a home team and away team dropdown, similar to now. However, we are making it a search bar (bar-not box) that auto-populates with that user’s created team. In between the home and away bars, there is a small button with a stadium icon that is neutral site, which the user can see when they hover over.  
+* Once they do that, three buttons appear: mic check, schedule game, and start game. That is it. We are done with the jersey color thing. Scheduling a game also asks for the tip-off time (one question). That time powers the reminder emails.  
+* Below that, if players have the exact same name, list it, but not overwhelmingly. Why don’t we just have a “same/similar names” section where we do that? It will give priority based on team, unit, and if those don’t help instantly, better stats.
 
-## 7. The live screen
+—————————————————————————————————————  
+Top-Right Corner Profile  
+No longer a dropdown. Users click it, and a pop-up window in the browser comes up, center aligned. A bit like how Claude’s website does that. Includes sections on profile info, analytics, personalization, and subscription. Personalization is uploading your board, light mode and a dimmer, warmer "Night booth" tone (still dark text on a light page, no white-on-black), etc.  
+Notifications: turn the reminder and recap emails on or off. Subscription: shows the user's plan and, for early users, their free-forever status. No price is shown yet.  
+—————————————————————————————————————  
+Live Screen  
+The most important thing, and it’s not really close. This is the product. Quick note: whatever the “no words are coming through” time amount is, triple it. It happens a lot to me during games when I take short breaks. 
 
-### Rules that never bend (from tested research and past games)
-- **No animation.** Tiles appear and expand instantly. Nothing slides or fades. (Animation is welcome on the website and on prep screens, but never here.)
-- **Nothing changes size once shown.** An expanded tile keeps its size while its numbers update in place.
-- **Everything scales from one base font size**, set from a calibration screen (stretch a box to 100 mm against a ruler) and the announcer's seat distance.
-- **The live path stays synchronous.** Mic, then Deepgram, then the matcher in the browser, then the board. Nothing on that path may `await`, fetch or touch storage. Everything the game needs is loaded before the mic turns on.
-- **No clicks needed during play.** Listening starts and stops with one button. The keys are **X** (collapse the newest expanded tile when the match was wrong), **2** and **3** (collapse the second-newest and the oldest expanded tile the same way, kept from today's screen), and, for football, **Tab** (flip which team's offense is on top). Today's other keys are gone (decided Nov 30): 1 did the same as X, S swapped scoring and regular stats, and P opened the team panel.
-- **The computer must not sleep.** Keep today's screen wake lock.
+* Top bar, From left to right: Turn on mic, Sound levels, …, end game  
+  * …: This should include audio and “refresh info.”  
+* Bottom bar: Literally just a transcript of what is being said.  
+* Screen Itself: This needs to be just like the board. One of the tabs on this doc has every example of a board i can find, and the screen literally needs to be a replica of these. The MVP has some weird spaced out boxes, but we’re getting rid of that. The only change is storylines and schedule on the left bar. Also, we can make the names and numbers bigger and the stats a bit smaller. But it literally just has to be the prep boards with team colors. It will be tough, but it will be great. Rules for this screen: no animation (tiles appear and expand instantly; animations and liquid glass are for every other screen). Keep a visible "Listening" light, let every tile also open with a tap, prefer missing a name over opening the wrong player, and keep a one-key way to close the newest tile. The "no words coming through" timeout is 75 seconds (triple today's 25).
 
-### Layout (13 to 15 inch laptop, landscape)
-- **Top bar (slim):** listening status, game title ("Away at Home"), tabs (Board, Roster, Schedule, Notes), the possession flip (football), Start/Stop listening, and a prominent Full Screen button. Also an End game button (it asks first, then opens the post-game screen) and one Game menu holding the mic picker, booth controls and Refresh rosters.
-- **Footer:** one thin line showing the last words heard.
-- **Storyline column (left, about 22% of the width):** pinned storylines, the largest text on the screen. This is a product rule, not a look: a headline is never smaller than the pronunciation on an expanded tile. Up to 8 can be pinned. If they don't all fit at that size, the column shows as many as fit and a "+N more" line. Headlines are never shrunk to fit.
-- **The board (the rest):**
-  - **Basketball:** both teams side by side. Home on the right by default; a setting swaps it to match where the benches sit from the announcer's seat.
-  - **Football:** offense of the team with the ball on top, the other team's defense below. The board flips automatically after three names in a row that aren't on either unit showing. The first two of those open as pop-ups stacked in the board's top-right corner, never over the storyline column. Tab flips it manually.
+—————————————————————————————————————  
+**Mic Check**  
+Before the browser asks for the mic, show our own short screen: "\[Product Name\] listens for player names so it can open the right tile. Audio is processed live and never stored." One button: "Turn on my mic." Only after that tap does Chrome or Edge show its own mic prompt. Then show a large level meter, a plain status ("Listening" or "Not listening"), and three names from the user's own roster to say out loud, each getting a check when it matches. If a name misses, a "Teach it this name" field appears right there. The Full Screen button lives here too. If the mic is blocked, show step-by-step pictures for Chrome, Edge and Safari. Safari users must pass this check to continue. If it fails, they see "Use Chrome or Edge" with download links. Firefox and other browsers see that screen before sign-up.
 
-### Tiles at rest
-- **Pronunciation is the biggest text on the tile.** If there's no pronunciation, the LAST name in caps takes that spot.
-- Under it: first and last name.
-- Beside it: jersey number in the team's color band. Starters get a filled number block; everyone else gets an outlined one.
-- No stats at rest.
+**Post-Game Screen**  
+When the user ends a game they see a short recap (names said most, tiles shown, and names it missed with a one-tap "Fix pronunciation") and one big button: "Set up your next game." Under it, two small links: Print board and Invite a partner for next game. No rating or feedback box in version 1\. The same recap goes out by email the next morning.
 
-### When a name is said
-- The matcher fires (today's matching engine, unchanged) and that tile **expands in place to about 3x its size**, growing toward the center of the screen. It never covers another expanded tile or the storyline column.
-- The expanded tile shows, in this order:
-  1. pronunciation (biggest)
-  2. first and last name
-  3. position · grade · height
-  4. stat line 1 (basketball: PPG · RPG · APG)
-  5. stat line 2 (basketball: 3PM · FT% · season high)
-  6. a storyline tag, if this player has a pinned storyline
-- **Football stat lines depend on the player's role.** Up to 3 lines, written the way they're said. Zero values are left out ("0 TD" never shows).
+**Booth Partner Invite**  
+The Invite button on a scheduled game gives a link the user can text or email (they choose; we never send from their contacts). The partner lands on a page that says who invited them and for which game, signs in with Google or an email link, enters only their name (everything else in onboarding is skipped, as above) and opens straight into that game with their own mic. The partner seat is always free. The "partner?" column in Games turns to Y once the partner joins. Ask for the partner at two moments: right after a passing mic check ("Calling with a partner? Give them their own mic, free") and on the post-game screen.
 
-  | Role | Line 1 | Line 2 | Line 3 |
-  | --- | --- | --- | --- |
-  | QB | C-Att, yds | TD · INT · rating | Rush: car-yds, TD |
-  | RB | car, yds, TD | avg · long · 100-yd games | Rec: rec-yds |
-  | WR / TE | rec, yds, TD | avg · long | KR or PR if he returns |
-  | Defense | tackles · TFL | sacks, INT, PBU, FR, FF (those he has) | |
-  | OL | pancakes (if listed) | | |
-  | K | PAT x/y · FG x/y (long) | KO · touchbacks | |
-  | P | punts, avg | long · inside 20 | |
-  | Returner | KR n-yds (avg) | PR n-yds (avg) | KR long / PR long |
-- Up to **3 tiles expanded** at once. The newest has the accent outline and is highlighted so it's easy to find. A 4th name collapses the oldest.
-- The named player's storyline is **highlighted in the storyline column**. Nothing new pops up.
-- Saying the same name again while the tile is already expanded doesn't change anything.
-- Players who share a surname: today's matcher behavior (show both) carries over.
-- Existing triggers carry over: scoring words before a name ("bucket," "three," "touchdown," "goal") lead that tile's stat lines with scoring stats. An expanded tile always shows both its scoring and its regular lines; the scoring word only changes which comes first.
-- **"Already said" tracker:** when the transcript shows the announcer has said a stat line or storyline, it dims. Phase 2.
+**Emails**  
+Sent only for scheduled games with a tip-off time. The day before: "Your board for Friday vs. Central is ready." About 90 minutes before tip-off: "Tonight vs. Central. Do a 30-second mic check when you get to the press box." The morning after: the recap with a Set up your next game button. Each email names the real opponent and time, and has one button. All are on by default, with an unsubscribe link and a toggle in Profile under Notifications. Off-season: at most one email a month, plus one when the season is about to start. Sign-in links and partner invites are separate, always sent when asked for.
 
-### Practice mode
-- The same live screen with two sample teams of made-up players and a short list of names to read aloud. It's used in onboarding, and it's what the demo video records.
+**Print and Sharing**  
+Print a clean board (8.5 x 11 or 11 x 17\) and a one-page partner sheet (roster plus pinned storylines) from the browser's print window. Printouts carry a small footer line, "Made with \[Product Name\]," which Pro can remove.
 
-## 8. Storylines
+**Free vs. Pay-Per-Game vs. Pro (my recommendation; nothing is charged in version 1\)**  
+Rule: never lock or interrupt anything in the middle of a game. Limits apply when a game is started, and prep power features are what Pro adds.  
+Always free: the demo, an account, teams, uploads and the automatic board build, preset templates, practice, test board, mic check, printing (with the footer line), and the booth partner seat.  
+Free trial: the first 2 full games, no card, with everything in Pay-Per-Game.  
+Free forever for the first 12 users: everything, including Pro.  
+Pay-Per-Game, \$5 a game: starting a live game uses one game pass. Includes the live board, storylines, partner seat, recap and game log download.  
+Pro, \$24 a month: 12 live games a month, then \$2 each **(confirm these numbers)**. Adds the prep power features: upload your own template (learned from your old boards), researched storylines (later phase), no footer line on printouts, and full past-game history.  
+**OPEN DECISION:** your landing page promotes "Upload your own template." Putting it behind Pro would sit oddly with that, so you may prefer to let everyone upload one template and keep unlimited templates for Pro.  
+Pricing shown to visitors: "Free while we launch." No price anywhere yet, no countdowns, no "only X spots left." Profile \> Subscription shows the user's plan and, for early users, their free-forever status.
 
-### At launch: facts computed in code only (no AI, no web)
-These are computed from the uploads, so they can't be made up:
-- **Milestones within reach:** a player near a round number, such as 57 yards from 1,000 on the season (football) or 12 points from 1,000 career points (basketball). Career milestones only if career totals were uploaded.
-- **Team leaders:** the scoring, rushing, passing, tackles and sacks leaders (football), or the scoring, rebounding and assists leaders (basketball), with their numbers.
-- **Streaks:** a team's win or loss streak, from its schedule.
-- **Recent form:** last 3 games' points per game against the season average, for a team or for its top scorer.
-- **Series and common opponents:** an earlier meeting this season, and results against shared opponents, from the two schedules.
-- **Season highs.**
+**Backend and Payments (my picks, nothing you need to do now)**  
+Payments: Stripe Checkout to buy game passes or Pro, and Stripe's Customer Portal so users cancel or change a card themselves. Stripe webhooks update our database. We never see card numbers. Not switched on in version 1, but the database gets plan fields now (plan, game passes left, free-forever flag, Stripe customer id) so adding payment later does not break anything. The plan check runs when a game starts, never during it.  
+Email: a transactional email service (Resend or Postmark) for sign-in links, invites and reminders. A scheduled job on Railway reads tip-off times and sends the reminders.  
+Sign-in: Google plus the email link, on our existing sessions.  
+Everything else stays as it is: Next.js on Railway, Postgres, Deepgram for live audio, and AI calls with no retention.  
+Not verified: I did not confirm Resend, Postmark or Plausible's current terms and privacy defaults. Check them before the Privacy page promises anything.
 
-### Each storyline has
-A headline of 8 words or fewer, one support line, a type tag, the player or team it's about, and its source (which upload it came from). Ranked by how sayable and how fresh it is. The top 5 are pinned by default.
+**Usage Analytics (so we can write job stories for new features)**  
+Rule: codes and counts only. Never player names, rosters, audio, transcripts or file contents. Cookie-free page analytics (Plausible) for the public site, plus our own events table in Postgres for the app. Events, in funnel order: home\_viewed (phone or laptop, source), demo\_tried, send\_to\_laptop\_clicked, signup\_started, signup\_completed, onboarding\_screen\_completed, how\_heard\_answered, roster\_uploaded, board\_built (seconds it took), board\_edited, game\_created, game\_scheduled, reminder\_email\_sent and opened, mic\_prompt\_result (granted, dismissed, blocked), mic\_check\_passed, test\_board\_opened, game\_started, tile\_opened (voice or tap), tile\_closed\_fast (closed within 2 seconds, a likely wrong match), game\_ended, recap\_viewed, pronunciation\_fixed, board\_printed, partner\_invited, partner\_joined, second\_game\_started, partner\_created\_own\_game. Two one-tap questions help job stories: after a game, "What were you trying to do that was hard?" (optional, skippable), and on any failed upload, "What were you trying to upload?"  
+Your north-star number: announcers who call a second full game.
 
-### In prep
-The announcer can pin, hide, edit, add or reorder storylines.
+**Avoid:** fake counts or testimonials, countdown timers, "only X left" messages, asking for the mic before they click, pre-checked marketing boxes, auto-emailing people from a user's contacts, a dead-end "desktop only" wall, streaks and badges, and any privacy promise we cannot technically keep.  
+———————————————————————————————————————  
+General fixes from MVP
 
-**Add from my notes** (kept from today's "Other info" import): the announcer pastes their own notes, AI suggests storylines from them, each tagged "Your note", and the announcer approves them one by one. Nothing from it reaches the board unapproved, and it runs under the same no-retention AI rules as uploads.
+* Tiles can’t overlap  
+* Too much text  
+* Too confusing  
+* Don’t include HS or High School (but something nicher like prep is ok) in a team name
 
-### Phase 2: web research
-Claude Sonnet 5.5 with web search runs about 10 to 15 searches per game, across local news, school sites and league pages. Every fact must keep its URL: no source, no storyline. Facts are summarized in its own words, never copied. Nothing speculative about minors: injuries appear only as already-reported "returns from" facts.
+# **StatCast: Design, UI and UX Decisions That Get Announcers to a Second Game and to a Partner Invite**
 
-## 9. Prep screens (dashboard)
+The change most likely to raise "called a second game" is to get each new announcer's first real game set up for them, with their own roster, before game night. Do it yourself by hand if you have to, then follow up with a reminder on game day and a short recap afterward. Landing-page polish matters much less. At your scale (tens of users, word of mouth, older and skeptical audience), the evidence points to removing setup work, earning trust in the live board on game one, and making the booth partner the main way StatCast spreads.
 
-- **Home:** next games, drafts and the checklist.
-- **Teams:** a list and a detail view with roster, stats, schedule and pronunciations, all editable.
-- **Game setup:** pick two teams (or upload new ones), pick a board template, and review storylines.
-- **Past games:** names spotted, storylines used, and a download of the game log.
-- **Settings:** account, base font calibration, seat, home/away side, default templates per sport, booth partners, privacy.
-- **Visual direction:** final designs come from approved mockups. The working direction from Oct 5: dense and functional rather than decorative, tables over cards, a light theme, one accent color, the same header on every screen, and page actions in a toolbar under it. It must look designed by a professional, not generated.
+## **TL;DR**
 
-## 10. Post-game
+* **Biggest lever: a concierge first game.** Build or fix each new user's first real board for them, run a 2-minute mic check with them, and send a game-day reminder that names the specific game. Research on reminders and on "head start" progress backs this. So does a 2013 Nielsen Norman Group study that found users 65+ were 43% slower on websites than users 21-55, and the finding that older users are often unsure of tech terms.  
+* **Trust in the live board decides game two.** One embarrassing false pop-up on air can end it. Make "listening" visible, let a tap always work as a backup, and tune the board to miss a name before it ever opens a wrong player. Put specific privacy promises right next to the mic and upload steps, not in a banner.  
+* **Spread through the booth, not a referral program.** The partner seat is your built-in loop. Peer-reviewed referral research says rewards help most for weak ties and unknown brands but can make the person receiving the referral more suspicious. So keep the free partner seat as the "reward," add a printable board and recap with a quiet "made with StatCast" line, and skip cash or points.
 
-A recap (who was named most, which storylines were used), a one-tap rating, a "wrong fact" button per storyline, two optional final-score boxes, and a feedback box. A wrong-fact report is emailed to Jed and listed on an admin-only page; marking it fixed there emails the announcer. The recap's per-game tally (which tiles opened by voice and how often, and when pinned storylines were up) is saved with the game, for its owner only, and deleted with it. After an announcer's first game, Jed emails them personally. That isn't automated.
+## **Key Findings**
 
-## 11. Privacy and safety rules (kept from today)
+1. **Interactive demo evidence is almost all vendor data.** Storylane reports that visitors who engaged with an interactive demo converted at 24.35% versus a 3.05% average. That compares self-selected, already-interested visitors with everyone else, so it does not show the demo caused the lift. Navattic's numbers describe its top 1% of demos. I found no independent controlled study. Your demo is still a good idea, because it shows the one thing a skeptic needs to see (say a name, the box opens). But treat the vendor numbers as marketing.  
+2. **Older users need fewer steps and plainer words, not a different product.** In Jakob Nielsen's 2013 NN/g article "Usability for Senior Citizens: Improved, But Still Lacking," users 65+ were 43% slower on websites than users 21-55. That finding comes from two rounds with 75 seniors in total, each compared with a control group of 20 younger users, and NN/g now flags the article as dated. In NN/g's "Define Techy Terms for Older Users," only 25% of the seniors in its second study had received formal web training (the rest were self-taught), and many were unsure what "page," "homepage," "website" or "the web" meant. Many of your users are not 65, but the direction holds for less technical users.  
+3. **Forced account creation costs real people.** In a 2022 Baymard Institute survey of 4,384 US adults, about 24% of shoppers said they abandoned checkout because "the site wanted me to create an account." Baymard's current 2026 statistics page puts it at 18%. Either way it is one of the biggest reasons. Baymard also found that asking for the account at the end performs better than asking at the start. This is shopping data, so it transfers loosely, but it supports letting people try first.  
+4. **Privacy messages can backfire if they are vague and early.** Carnegie Mellon experiments (John, Acquisti and Loewenstein) found that calling attention to privacy made people more guarded. A separate CMU experiment (Tsai, Egelman, Cranor and Acquisti, 2011\) found that when clear, compact privacy information was shown at the moment of choice, people picked the more private seller and would even pay a little more. The lesson is to be specific and well-timed, not loud.  
+5. **Mic permission is winnable but fragile.** In Google's Chrome data, microphone prompts were allowed 60.9% of the time with no prior click and 65.1% after a user action. About 24.8% were dismissed. A "Block" is permanent until the user digs into site settings. Sites that explain the request before triggering it saw much higher grant rates in a CHI 2025 analysis (about \+41% for overlays), though that study is observational.  
+6. **Reminders work when they name the specific thing.** Three randomized field experiments with banks (Karlan, McConnell, Mullainathan and Zinman, Management Science 2016\) found reminders increased saving, and reminders that named a specific goal worked better. "Your Friday game vs. Central is set up, tap to check the roster" beats "Don't forget StatCast\!"  
+7. **Light backgrounds read better, even for older eyes.** Experiments by Piepenbrock and colleagues found dark text on a light background beat light-on-dark for both younger and older adults, especially at small text sizes. Your "paper and ink" look is on the right side of the evidence. Offer a dimmer paper tone for dark press boxes rather than a full dark mode.  
+8. **Dark patterns work short term, then backfire.** In Luguri and Strahilevitz's first experiment (Journal of Legal Analysis, 2021), 11.3% of the control group signed up for a dubious service, compared with 25.8% under mild dark patterns and 41.9% under aggressive ones, which the authors describe as a 371 percent increase. The aggressive version also caused strong backlash, and less educated people were more susceptible. In a tight-knit, word-of-mouth community, that backlash is the cost you can't afford.
 
-- Uploaded files are never stored. Audio is never stored or sent anywhere except Deepgram's live stream.
-- Analytics carry codes and counts only: never player names, jersey numbers, heard words, transcripts or file contents.
-- The browser game log stays in the browser except through the user's own download, and the scrubbed shared copy, which is opt-in and off by default (decided Nov 30; it was on by default before).
-- Upload file names are not stored. A source reads as its kind, team and date ("from Harbor Prep stats, Nov 29").
-- AI calls go only to providers that keep nothing and don't train on prompts (today's OpenRouter settings: `zdr: true`, `data_collection: "deny"`). Rosters name minors.
-- Keys stay on the server. The browser gets only a short-lived Deepgram token.
-- Identity always comes from the session. Every query is scoped to its owner.
+## **The 10 Changes, Ranked**
 
-## 12. Technical rules
+Ranked by expected effect on "called a second game" and "invited a partner," adjusted for your effort.
 
-- Same stack: Next.js 16, Railway, Postgres with raw `pg` and numbered SQL migrations, vitest, plus Playwright for end-to-end tests.
-- **Branches:**
-  - The repo has exactly three branches: `main`, `v1` and `testrun2`, plus short-lived work branches that are deleted once merged.
-  - `v1` is a frozen copy of the old `main`. Never change it.
-  - `testrun2` is where this version is built. Work happens on short branches off `testrun2`, with a pull request into `testrun2`.
-  - At launch, `testrun2` merges into `main`.
-- **Kept from the old code** (tests included): `lib/matching`, `lib/deepgram`, `lib/audio` (never edit `matcher.ts` scoring or thresholds), sign-in and sessions, the owner-scoped database pattern, roster and stat extraction.
-- **Removed:** the live-stats engine and its tools, and every old screen as its replacement lands.
-- **Database:**
-  - New migrations number on after the existing ones. Never edit an old migration.
-  - Keep `users` and `sessions` so accounts carry over.
-  - Don't drop old tables until a week after launch, so `v1` can still run if it has to.
-- **Testing the live screen:** Playwright launches Chrome with a fake microphone that plays recorded practice calls (`--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=<file>.wav%noloop`), then checks which tiles expanded and which storylines lit up. Audio fixtures use made-up names only.
+| Rank | Change | Screen | Main metric it moves |
+| ----- | ----- | ----- | ----- |
+| 1 | Concierge first game ("send me your board, I'll build it") inside the product | Onboarding, home checklist, emails | Real game set up, first full game |
+| 2 | Game-day reminder that names the game, plus a day-before prep nudge | Emails | First and second game called |
+| 3 | Mic check that builds calibrated trust (visible listening, tap fallback, no false pops) | Mic check, live board | Full game completed, second game |
+| 4 | Post-game recap with a "next game" button | Recap, emails | Second game set up |
+| 5 | Booth-partner invite placed at the moment of value, with a printable partner sheet | Booth partner invite, recap | Partner invited |
+| 6 | Phone-to-laptop handoff that saves progress | Home (mobile), sign-up | Sign-up to laptop session |
+| 7 | Minimal sign-up, questions moved after the first win | Sign-up, onboarding | Onboarding completion |
+| 8 | Specific privacy promises placed at the mic and upload steps | Demo, upload, mic check | Uploads and mic grants |
+| 9 | Readability pass for older eyes and dim booths | Live board, all screens | Full game completed |
+| 10 | Home page that shows a real board from a real kind of game, with founder story | Home, demo | Demo to sign-up |
 
-## 13. Phase 2 and later (specified now, not built for launch)
+## **Details: Each Recommendation**
 
-- **Learned layouts ("Dynamic UI"):**
-  - The announcer uploads their own board (PDF, Excel or photo). Claude Sonnet 5.5 vision turns it into a template: grouping, order, fields per box and color rules. It records the structure, not the pixels.
-  - The announcer gets a preview with this week's data and an editor.
-  - Once saved, it's used for every future game. AI runs once per template, not once per game.
-- **Print:** a PDF in the chosen template, 8.5 x 11 or 11 x 17, both teams, with pinned storylines. Printed from the browser's print dialog.
-- **Web-researched storylines** (section 8).
-- **Billing (phase 3):**
-  - Free trial of 2 full games, no card.
-  - Board only: $3 per game. Game Pass: $5 per game, or 10 for $39.
-  - Pro: $24 a month or $179 a year, with 12 live games a month, then $2 each. Founding Pro: $12 a month for the first 25 subscribers.
-  - Booth partner seats are free.
-  - Stripe Checkout and webhooks.
-- **Templates, stat lines and storylines for hockey, volleyball and baseball:** right after launch. The other hidden sports follow in the order onboarding answers ask for them.
-- **Live stats:** only from an official feed (StatBroadcast) for college games, never from the announcer's voice.
+### **1\. Concierge first game**
 
-## 14. Build order to the mid-December launch (pull requests into `testrun2`)
+**What to do.** On the home checklist, make the first item "Get your first game ready." Offer two buttons side by side: "Upload my roster" and "Send it to me and I'll build it (free)." The second sends files to you, and you build the board by hand and email "Your board for Friday vs. Central is ready." In onboarding, keep the practice step (reading names aloud), but use a sample roster that looks like their level, e.g. a generic high school varsity team, so practice feels real.
 
-Superseded Nov 30 by the 10 phases in `docs/BUILD_PROGRESS.md`, one pull request per phase. Booth partners are built at launch (max 2 per game, own accounts, 6-character codes that end with the game). The earlier order is kept below for the record.
+**Why.** Your north-star number needs a real roster in the system before game night. For an older, low-tech, volunteer user, the upload step (PDFs, photos, messy spreadsheets) is the most likely place to quit. Doing it for them removes the hardest step at the riskiest moment. It also tells you what files people really have, which improves your parser. This matches your planned outreach line, so the product and the marketing say the same thing.
 
-1. **Foundation:** archive branches, strip the live-stats engine, new short `CLAUDE.md`, `.claude` setup (hooks, reviewer agent), Playwright fake-mic harness, the `APP_NAME` constant. No visible change.
-2. **Website and onboarding:** new public pages, sign-in, onboarding. Mockups first.
-3. **Teams and game setup:** uploads, rosters, pronunciations, drafts, template picker (B1 to B3 and F1 to F3). Mockups first.
-4. **Live board:** football and basketball boards, tiles, expansion, the football possession flip, storyline column, top bar, practice mode. Mockups first.
-5. **Storylines (code-computed) and post-game.** Mockups first.
-6. **End-to-end tests, a real game called on the `testrun2` site, fixes, launch.**
+The home checklist should start partly done ("Account created ✓, Practice done ✓"). In a car wash field experiment, Nunes and Drèze gave 300 customers either a blank 8-stamp card or a 10-stamp card with 2 stamps already filled in. Same 8 washes needed either way. 34% of the head-start group finished, versus 19% of the blank-card group. The effect disappeared when no reason was given for the head start, so the pre-checked items must be real steps they actually did.
 
-Every pull request is done only when `npm run check`, `npm run build`, `npm run test:db` and the Playwright tests pass, the reviewer agent finds no gaps against this spec, and screenshots of every changed screen are attached.
+**Evidence.** Concierge setup: **weak** (practitioner logic, no controlled study found for this exact case). Endowed progress: **strong** (peer-reviewed field experiment, Journal of Consumer Research 2006, but one study in a different setting). Older-user friction: **moderate** (NN/g usability studies).
 
-## 15. Open decisions (ask Jed; don't guess)
+**How to measure.** Track the share of sign-ups who reach "real game set up" within 7 days, split by "self-upload" vs. "concierge." With tiny numbers, compare counts, not percentages, and talk to every person who stalls.
 
-1. The final name and domain.
-2. Whether AI may suggest pronunciations for the announcer to confirm.
-3. Whether the storyline-research model can run under the no-retention routing (check before building phase 2).
-4. Settled Nov 30: the approved designs are in `design/canvas/project/` with `docs/DESIGN_HANDOFF.md`.
-5. Decided Nov 29: five sports are offered (football, basketball, ice hockey, volleyball, baseball). Football and basketball get the new board first.
+### **2\. Game-day reminders that name the game**
+
+**What to do.** When someone sets up a game, ask one question: "When is tip-off?" Then send three emails, each opt-in, each with one button.
+
+* The day before: "Your board for Friday vs. Central is ready. 2 things to check: pronunciations for 3 new names."  
+* About 90 minutes before tip-off: "Tonight vs. Central. Open your board on your laptop: \[link\]. Do a 30-second mic check when you get to the press box."  
+* The morning after: the recap (see \#4).
+
+Between seasons, send at most one email a month, with something useful (a pronunciation tip, the next sport's template), and one "season starts in 2 weeks, want me to build your first board?" email.
+
+**Why.** Occasional users forget, not because they disliked the product. Karlan and colleagues' randomized bank experiments found reminders increased saving, and reminders naming a specific goal worked best. Naming the opponent and the time is your version of a specific goal.
+
+**Evidence.** **Strong** that reminders change behavior in field experiments (Management Science 2016), but in savings, not software. Timing (90 minutes before) is **weak**, my judgment about press-box arrival times. Test it.
+
+**How to measure.** For each game set up, did the user open the board within 3 hours of tip-off? Compare games with and without the reminder (see Experiment 2).
+
+### **3\. A mic check that builds calibrated trust**
+
+**What to do.** Before the browser's mic prompt, show your own short screen: "StatCast listens for player names so it can open the right box. Audio is processed live and never saved. You can mute any time with the big button." Then a button that says "Turn on my mic." Only after that tap should Chrome's prompt appear.
+
+On the mic check itself:
+
+* Show a large, clear level meter and a plain status: "Listening" or "Not listening."  
+* Have them say three names from their own roster and show each match.  
+* If a name misses, offer "Teach it this name" right there.
+
+On the live board:
+
+* Keep a visible "listening" light.  
+* Let every box open by tap or keyboard too.  
+* Set the matcher to prefer missing a name over opening the wrong player.  
+* Add one big mute key and a "close box" key that work without looking.
+
+If the mic gets blocked, detect it and show browser-specific steps with a picture of the lock icon in Chrome and Edge.
+
+**Why.** Trust research in aviation and automation (Lee and See, 2004\) says to design for trust that matches what the system can really do, by showing what it is doing and how well it is working. A system people over-trust gets misused, and one they under-trust gets abandoned. For voice, a crowdsourced study of 199 voice-assistant failures (Baughan et al., 2023\) found that the system acting when nobody asked it to was among the most damaging failures for trust. Other research finds early misrecognition has lasting effects even after a system improves. For an announcer, a wrong player popping up on air is that kind of failure.
+
+Mic permission data from Google (Harbach, CHI 2024, Chrome data from more than 100 million installs):
+
+* Microphone prompts were allowed 60.9% of the time without a prior user action and 65.1% after one.  
+* 24.8% were dismissed with the "x."  
+* A "Block" is permanent for that site.  
+* Chrome engineers proposed in 2017 to temporarily stop a site's prompts after three dismissals (initially one week). Current values may differ.
+
+A CHI 2025 study by Elbitar and colleagues (CISPA and Google) found sites that explain the request had higher grant rates, about \+41% for overlays shown before or with the prompt. But it is observational, and they also found explanation dialogs can annoy users if overused. Google reports that Meet's redesigned pre-prompt raised the share of users allowing mic and camera on first join by 14%. Google notes this was partly because fewer people saw a prompt at all.
+
+**Evidence.** Calibrated trust: **strong** as a widely cited peer-reviewed framework, applied by analogy. Voice failure effects: **moderate** (peer-reviewed, mostly smart-speaker users). Mic grant rates: **strong** for the baseline numbers (large telemetry, peer-reviewed). The effect of explaining first: **moderate** (observational, Google-authored).
+
+**How to measure.** Track mic granted / dismissed / blocked on first try. Track "false open" corrections during games, meaning a box closed within 2 seconds of opening. Ask one question after game one: "Did the board ever open the wrong player?"
+
+### **4\. Post-game recap with a "next game" button**
+
+**What to do.** After a game ends (or the morning after), show and email a simple recap:
+
+* Names called and boxes opened.  
+* Names that missed or were hard to hear, with a one-click "fix pronunciation."  
+* A big "Set up your next game" button.
+
+Offer a clean printable version of the board in the Scorebook style. Announcers already print boards, and a good-looking printout gets seen by partners, sports information directors and other announcers. Put a small, quiet "Board made with StatCast" line in the footer of printouts only, with an option to remove it.
+
+**Why.** Your north star is the second game, so the moment right after game one is when to ask for it. Fixing missed names also makes game two better, which builds trust (see \#3). Printed output is the "made with" moment that fits this audience, because spotting boards are already shared, physical objects in the booth.
+
+**Evidence.** **Weak** (practitioner reasoning, no controlled studies found for recaps in niche tools). The printout as a spread mechanism is my inference from how competitors sell printable boards.
+
+**How to measure.** Share of first games followed by "second game set up" within 10 days, and how many recap emails get a click.
+
+### **5\. Booth-partner invite at the moment of value**
+
+**What to do.** Ask for the partner at two moments: right after a successful mic check ("Calling with a partner Friday? Give them their own mic for free") and in the recap ("Your partner can have their own board next game"). The invite should be a link they can text, not just an email field, since many announcers coordinate by text. The partner's landing page should say who invited them and what game, open straight to that game's board, and let them join with Google or email in one step. Also offer a one-page printed "partner sheet" (roster and storylines) the main announcer can hand over in the booth.
+
+**Why.** Your users rotate partners, so each booth is a new introduction to someone who already does the job. That makes the partner seat a stronger loop than any referral scheme. In four experiments, Ryu and Feick (Journal of Marketing, 2007\) found:
+
+* Rewards increase referrals most for weak ties and weaker brands.  
+* For strong ties and strong brands, giving at least part of the reward to the receiver works better.
+
+A follow-up study found that rewarded referrals between weak ties were received less favorably, meaning the receiver suspected the motive. A free seat for the partner is a reward to the receiver that reads as helpful, not salesy.
+
+Dropbox's two-sided storage reward is the famous case. Drew Houston said in a 2010 talk that it permanently raised sign-ups 60%. That is a consumer product with millions of users, so it does not transfer well. Many of the bigger claims repeated about it on blogs are unsourced.
+
+**Evidence.** Referral research: **strong** (peer-reviewed experiments, but with consumer scenarios). Dropbox: **weak** (founder talk, different market).
+
+**How to measure.** Count partner invites sent per game, invites accepted, and invited partners who later set up their own game. That last one is your real spread metric.
+
+### **6\. Phone-to-laptop handoff**
+
+**What to do.** On phones, keep the demo working (tap a name, the box opens). Replace "Sign up" with one primary button: "Send this to my laptop." That button lets them sign up with Google or email on the phone and immediately emails a "Continue on your laptop" link that opens right where they left off. Offer a secondary "Remind me tonight at 7" calendar file and a "Copy link" button. Don't show a dead-end "desktop only" wall. When they open the link on a laptop, skip anything they already did.
+
+**Why.** Your TikTok and Reels traffic is on phones, and the moment of interest is short. Signing up on the phone captures the email while they care. The emailed link is a ready-made reminder that shows up in the place they'll be when they're at a computer.
+
+I found no controlled research on phone-to-laptop handoff for web apps. What exists is practitioner patterns. One desktop-app developer shows phone visitors "email it to yourself, share, calendar reminder, copy link." An open-source form builder replaced its "desktop only" block with sign-up on mobile plus an "Email me a desktop link" button. QR codes help the reverse direction (laptop to phone) and don't help you here.
+
+**Evidence.** **Weak** (practitioner examples only). Flagged: no data on which option converts best.
+
+**How to measure.** Of mobile sign-ups, what share open StatCast on a laptop within 7 days? Track which handoff button was used.
+
+### **7\. Minimal sign-up, questions after the first win**
+
+**What to do.** Sign-up is Google or email only, with nothing else required. Use a magic link (a one-time sign-in link emailed to them) instead of a password if you can, because older users forget passwords. Move "About you" (sport, level, role) to after the practice step, and keep it to two or three taps: sport, level, and "play-by-play, color or PA." Only ask what changes the board they get. Keep the home demo usable with no account at all.
+
+**Why.** Baymard's research found forced account creation is a top reason people abandon checkout, and asking for the account later works better. NN/g found older users struggle with web terms and forms. Google sign-in is fast for people already signed into Chrome, but some older users distrust "Sign in with Google" or have several accounts. Keep email equally visible. I found no independent study comparing Google sign-in to email for older users specifically. That gap is flagged.
+
+**Evidence.** **Moderate** (Baymard large-scale usability testing, e-commerce context). Older-user forms: **moderate** (NN/g).
+
+**How to measure.** Watch the steps from sign-up start to complete to onboarding complete. Watch 5 session recordings of people who quit at a step.
+
+### **8\. Specific privacy promises, placed where the worry happens**
+
+**What to do.**
+
+* On the upload screen: "Your files are read to build the board, then deleted. We keep the roster you approve, nothing else."  
+* On the mic pre-prompt: "Audio is processed live and never stored."  
+* On the home page, one short line near the demo: "Built for school sports: no audio saved, no ads, no selling data." Link it to a plain-English privacy page that names exactly what is kept (names, numbers, stats) and how to delete it.
+
+Only make promises your system actually keeps, and say how. If any audio goes to a third-party speech service, say so plainly. Rosters name minors, so be ready for questions from athletic directors and parents. A clear page you can send them is a sales asset.
+
+**Why.** Carnegie Mellon experiments found that drawing attention to privacy in general can make people more guarded. Another CMU experiment found clear privacy information shown at the moment of choice steered people toward more private options, even at a small price premium. So general "we take privacy seriously" banners may hurt, and specific promises at the mic and upload steps likely help. I found no study on privacy copy for voice tools with older users. That gap is flagged.
+
+**Evidence.** **Moderate to strong** (peer-reviewed lab and online experiments, but in shopping and survey settings).
+
+**How to measure.** Upload completion and mic grant rates before and after adding the lines. With tiny numbers, also ask in interviews: "Was anything about the mic or files a worry?"
+
+### **9\. Readability pass for older eyes and dim press boxes**
+
+**What to do.**
+
+* Keep dark ink on a paper background.  
+* Add a "Night booth" option that lowers brightness and warms the paper tone, instead of flipping to white-on-black.  
+* Make player names on the live board very large, with jersey numbers bigger still, and keep body text no smaller than about 18px.  
+* Keep the one red accent for meaning only (like "listening" or "hot stat"), never as the only signal. Pair it with a word or icon for color-blind users.  
+* Give every button a text label, and support keyboard shortcuts plus browser zoom.
+
+**Why.** Piepenbrock and colleagues (Ergonomics, 2013\) found dark-on-light text gave better visual acuity and proofreading for both younger and older adults. A 2014 follow-up found the advantage grows as text gets smaller. A related series of experiments found it held regardless of room lighting. A 2024 crowdsourced study of charts found little difference between modes, so the gap is real but modest. NN/g's senior research supports large, plainly labeled controls.
+
+**Evidence.** **Strong** for polarity (peer-reviewed lab experiments). "Night booth" is **weak**, my extrapolation.
+
+**How to measure.** In 5 short user tests, have people read a box from arm's length in a dim room. Count errors and ask which setting they'd use.
+
+### **10\. A home page that shows a real board and a real founder**
+
+**What to do.**
+
+* Hero line in plain announcer language: "Say a player's name. Their stats and pronunciation pop up." Subline: "Built for high school and small-college announcers. Upload your rosters, call the game."  
+* Keep the live demo right under it, preloaded with a realistic high school basketball matchup.  
+* Add a short founder note with a photo: who you are, why you built it, and "I'll build your first board free. Send me your rosters."  
+* Use honest trust signals instead of testimonials: "Free while we launch, no card needed," "Works in Chrome and Edge on your laptop," the privacy line, and a real email address.  
+* Once you have them, add named quotes from real announcers, with permission and their school.
+
+**Why.** With no brand and no testimonials, specificity and a real person are what you have. The demo shows instead of tells. Its value is that skeptics see it work, not the vendor conversion claims. Navattic itself reports ungated demos (no form first) had 12% higher completion, which fits keeping the demo open.
+
+**Evidence.** Demos: **weak** (vendor data with selection bias). Founder story and specificity: **weak** (practitioner opinion). This is ranked 10th because sign-ups don't move your north star much on their own.
+
+**How to measure.** Demo interaction rate, and demo to sign-up. Ask every new user "What made you sign up?" in the first-game email.
+
+## **Experiments for the First 60 Days**
+
+With tens of users you can't run real A/B tests. Instead, use before/after comparisons, alternate weeks, or split by person, and lean on interviews. Here is a quick way to see why percentages lie at this size. Suppose 4 of 10 users call a second game this month and 6 of 10 next month:
+
+```
+before = 4 / 10 = 40%
+after  = 6 / 10 = 60%
+difference = 20 points
+```
+
+That looks big, but with 10 people a swing of two users is normal noise. So treat any single result as a hint. Act when the numbers and the interviews point the same way, or when the effect is huge (for example, 0 of 5 vs. 4 of 5).
+
+| \# | Experiment | Expected effect | How to tell it worked | Effort |
+| ----- | ----- | ----- | ----- | ----- |
+| 1 | Concierge offer on the home checklist vs. self-upload only (alternate by sign-up week) | More real games set up in 7 days | Count of "game set up" per sign-up, plus why people chose concierge | Medium (your time per board) |
+| 2 | Game-day reminder for every other game a user sets up | Higher board-opened-on-game-day rate | Opened within 3 hours of tip-off, with vs. without | Low |
+| 3 | Mic pre-prompt screen vs. none (switch after 2 weeks) | Fewer dismissals and blocks | Granted / dismissed / blocked on first try | Low |
+| 4 | Recap email with "Set up next game" vs. recap without it | More second games set up | Second game set up within 10 days | Low |
+| 5 | Partner invite after mic check vs. only in settings | More invites sent | Invites per game, invites accepted | Low |
+| 6 | Mobile "Send to my laptop" with sign-up vs. email-only capture | More laptop sessions from phone visitors | Share of mobile visitors opening on a laptop in 7 days | Medium |
+| 7 | Move "About you" after practice | Higher onboarding completion | Step completion counts and 5 recordings | Low |
+| 8 | Printable board with quiet footer | Some inbound sign-ups from printouts | "How did you hear about us?" answers mentioning a printout | Low |
+| 9 | 5 moderated tests with announcers over 50 (video call, screen share) | Find most big usability problems | List of problems fixed, then 5 more tests | Medium |
+| 10 | Call every user after game one (15 minutes) | Learn why people do or don't return | Written notes, patterns across calls | Medium |
+
+On \#9: In his 2000 NN/g article "Why You Only Need to Test with 5 Users," Jakob Nielsen says testing with 5 users finds about 85% of the usability problems that affect a sizable share of users. He recommends several small rounds instead of one big one. That rule is for finding problems, not for measuring conversion rates.
+
+## **Tracking Events, in Funnel Order**
+
+Name these the same everywhere and attach a user ID once they sign up.
+
+1. home\_viewed (device: phone or laptop, source: TikTok, Reels, LinkedIn, email, partner link)  
+2. demo\_interacted (tap or voice)  
+3. handoff\_clicked (email link, calendar, copy), phone only  
+4. signup\_started (Google or email)  
+5. signup\_completed  
+6. laptop\_session\_started (first laptop visit after a mobile sign-up)  
+7. practice\_completed (names read, names matched)  
+8. about\_you\_completed  
+9. onboarding\_completed  
+10. roster\_upload\_started (file type) and roster\_upload\_completed, or concierge\_requested  
+11. game\_created (sport, tip-off time)  
+12. reminder\_sent and reminder\_clicked  
+13. mic\_preprompt\_shown, then mic\_permission\_result (granted, dismissed, blocked)  
+14. mic\_check\_completed (names tested, names matched)  
+15. game\_started  
+16. box\_opened (voice or tap) and box\_closed\_fast (closed within 2 seconds, a likely false open)  
+17. game\_completed (a full game counts as at least about 80% of expected length with the board active, adjust after watching real games)  
+18. recap\_viewed and pronunciation\_fixed  
+19. board\_printed  
+20. partner\_invite\_sent (text link or email) and partner\_joined  
+21. second\_game\_created and second\_game\_completed, your north star  
+22. invited\_partner\_created\_own\_game, your real spread metric
+
+On tools: choose cookieless, privacy-focused analytics for the website. Use session recording only inside the app, with all text inputs and roster names masked, and never record audio. Products commonly used for this include Plausible (simple page analytics) and PostHog (funnels and session replay). I could not verify their current masking or cookie defaults in this research, so check their documentation before you promise anything on your privacy page. A spreadsheet of your users with dates for each funnel step is enough for the first 60 days.
+
+## **Pricing Presentation for Later**
+
+* **Say "Free while we launch, no card needed. Paid plans will start at about \$5 a game, and I'll email you a month before anything changes."** Naming the future price now prevents a feeling of bait-and-switch later. Don't add fake countdowns.
+
+* **Prefer no-card trials or a free tier over card-required trials.** Industry benchmarks (First Page Sage, ChartMogul and ProductLed) say card-required trials convert a much higher share of trial users to paid. One report says 48.8% vs. 18.2%, another 31.4% vs. 8.9%. But they get far fewer sign-ups (First Page Sage: 2.5% vs. 8.5% of visitors start a trial). These are vendor and agency figures with unclear methods, from mostly larger SaaS companies. For volunteers paid about \$50 a game, a card at sign-up would likely kill word of mouth.
+
+* **Pay-per-game fits occasional users.** A small free allowance (for example, a few games a season) keeps people in the habit between paid stretches.
+
+* **Anchor honestly against real competitor prices.** What I could verify:
+
+  * Automated Spotting Boards' site says "from \$15/month." A LinkedIn post mentioned a \$40/month Pro plan, so the price may vary by tier.  
+  * KYP sells a basketball Excel board for \$39.99 as a one-time download.  
+  * Play-By-Play Spotting Boards charges \$65 a season.  
+  * Game Spotter charges \$29.95 per sport.  
+* I could not verify a "\$19 a game" competitor price or PrepOne's pricing, so don't use those numbers until you can link to them. A fair comparison line is something like "Most spotting-board tools cost \$15 to \$40 a month, or more per sport. StatCast is about \$5 a game, and you only pay for games you call."
+
+## **Avoid List**
+
+* **Fake or stretched social proof** ("Trusted by hundreds of announcers," stock-photo testimonials, logos of schools that never used you). In a small community someone will know, and the story spreads.  
+* **Fake urgency or scarcity** ("Only 3 free spots left," countdown timers). Luguri and Strahilevitz found aggressive dark patterns cause backlash, and less educated users are more susceptible. Both points cut against you here.  
+* **Confirmshaming** (for example, "No thanks, I like sounding unprepared") and pre-checked marketing boxes.  
+* **Asking for the mic on page load.** Ask only after a click and an explanation. Chrome's "Block" is hard for users to undo.  
+* **Cash or points referral programs.** For strong-tie peer referrals, rewards add little. For weak ties, they can make the receiver suspicious.  
+* **Auto-sending invites from the user's contacts or email.** Always let them choose who and see the message.  
+* **A dead-end "desktop only" wall on phones.**  
+* **Vague privacy banners** ("We value your privacy") in place of specific promises, and any promise you can't technically keep.  
+* **Too many emails.** Three per game and one a month off-season is the ceiling. Every email needs an unsubscribe link and should be about a real game.  
+* **Gamified streaks and badges.** Announcers call when the schedule says, not daily. Streaks would punish off weeks and feel childish to this audience. This is my judgment, not a tested finding.  
+* **Hiding the tap fallback to make voice look magical.** On air, reliability beats wow.
+
+## **Caveats**
+
+* Most direct evidence on interactive demos, trial models and referral programs comes from vendors or large consumer companies. I labeled it, but treat it as directional at best.  
+* Several findings are strong in their own field (savings reminders, loyalty cards, privacy experiments, display polarity) but were not tested on sports announcers or software onboarding. They transfer by analogy.  
+* I found no research on phone-to-laptop handoff for web apps, Google sign-in vs. email for older users, or privacy copy for voice tools. Those recommendations are reasoned, not proven.  
+* Mic permission figures are Google's own data and analysis. They are large and peer-reviewed, but Google also promotes its own permission designs. The CHI 2025 "explain first" effect is a correlation.  
+* Competitor prices change. The figures above were what their pages showed during this research.  
+* With tens of users, your own interviews and recordings will beat every benchmark in this report. Use the research to pick what to try first, then let your announcers tell you what's true.
+
+![StatCast color system: Booth · Azure](reference/palette/booth-azure.png)  
+[Example spotting board (a photo; not in the repo, because it shows real players' names)](reference/boards/example-board.jpg)
+
+

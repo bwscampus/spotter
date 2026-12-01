@@ -12,8 +12,12 @@ An announcer's spotting board that lives on screen: rosters and stats go in befo
 
 ## Where the answers are
 
-- **`docs/SPEC.md` is the source of truth** for what the product does.
-- **The approved designs are `design/canvas/project/*.dc.html`**, with `docs/DESIGN_HANDOFF.md` saying how each screen behaves. The design files use a custom component format: read them and rebuild them as React components; never paste their markup in or run them. Where a design file and the handoff disagree, the design file wins on looks and the handoff on behavior. Where either disagrees with the spec about what something does, the spec wins. Tell Jed about every disagreement.
+- **`docs/SPEC.md` is the source of truth, and it always wins** (Jed, Dec 1: "Listen to spec always"):
+  - It wins on what the product does and on how it looks.
+  - It wins over the design files, the handoff, `docs/LEGACY_NOTES.md`, the code kept from the old build, and the product choices written in this file.
+  - Its images are in `docs/reference/`. The board examples it links to stay on Jed's Mac because they show real players' names (`docs/reference/boards/README.md`).
+  - If a spec line would break a rule that does not bend or the Production Standard below, ask Jed before building it.
+- **The older designs are `design/canvas/project/*.dc.html`**, with `docs/DESIGN_HANDOFF.md` saying how each screen behaves. Use them only where the spec is silent. The design files use a custom component format: read them and rebuild them as React components; never paste their markup in or run them. Where a design file and the handoff disagree, the design file wins on looks and the handoff on behavior. Tell Jed about every disagreement with the spec even though the spec wins.
 - **If none of these answers a question, stop and ask Jed.** Don't decide.
 - One pull request at a time into `testrun2`. Stop after each one and wait for Jed to merge it.
 - `docs/LEGACY_NOTES.md` is the old CLAUDE.md, kept unchanged: how the old code got the way it is (cards, matching, booth partners, imports). It's history. Where it disagrees with the spec, the spec wins.
@@ -78,8 +82,8 @@ This project follows the class Production Standard (the `production-standard` sk
 - Before finishing any change that touches auth, the database or migrations, API routes, rendering of user content, uploads, env vars, or deploy/CI config, run the `production-standard` skill and fix any Critical/High finding it reports.
 - Known gaps and their status live in `docs/SECURITY-GAPS.md`. Update it when you fix or find one.
 - **Identity comes from the session, never the request body.** Every query that takes an id from the request also filters by the signed-in owner, and a foreign id is a 404. Owner data goes only through owner-scoped repos (the old ones were `lib/server/repo/`), which take the owner's id first.
-- **Sign-in is Google or email and password.** Google accounts are found by Google's `sub`, never by email alone; an email joins a Google identity to a password account only when Google has verified that email. Passwords are scrypt, emailed links are stored as SHA-256 only, and an email and password account must open its confirmation link before anything that spends money (`requireVerifiedUser()` in `lib/server/auth.ts`).
-- **Sign-in never says who has an account.** A wrong password, an unknown address and a Google-only account get the same answer; sign-up and "forgot password" answer the same either way. Five wrong tries pause password sign-in for that address for 15 minutes, counted by a hash of the address whether or not it has an account (migration 0036). Never add a message, a status code or a timing that tells the two apart. New passwords need 10 characters; reset links last 30 minutes and confirmation links 24 hours.
+- **Sign-in is Google or an emailed sign-in link** (SPEC: "a one-time link we email them, so there is no password to forget"). Google accounts are found by Google's `sub`, never by email alone; an email joins a Google identity to another account only when Google has verified that email. Emailed links are stored as SHA-256 only and work once. The old build's passwords (scrypt, the five-try lockout of migration 0036, reset links) are at `mvp-testrun2-final`; they are not part of the new build. How long a sign-in link lasts is Jed's to decide. `requireVerifiedUser()` in `lib/server/auth.ts` still guards everything that spends money.
+- **Sign-in never says who has an account.** An unknown address and a known one get the same answer, and asking for a link answers the same either way. Never add a message, a status code or a timing that tells the two apart.
 - **Emailed links land on `/auth/verify` and `/reset-password`**, which must not move when sign-in is rebuilt: links already sent point there. An email address never goes in a URL.
 
 ## Local database

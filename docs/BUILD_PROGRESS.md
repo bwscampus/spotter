@@ -8,6 +8,7 @@
 | Clean slate | Merged (PR #71, Dec 1): everything but the keep list removed; a fresh Next.js 16 app with Tailwind, shadcn/ui, Vitest, Playwright, ESLint and Prettier |
 | testrun2's database | Wiped Dec 1 on Jed's YES: `admin` and `public` dropped, all 35 migrations re-applied, 0 accounts. Production untouched |
 | Local database | A persistent PGlite on Jed's Mac (CLAUDE.md, Local database); spotter-dev not used (Jed, Dec 1) |
+| The spec | Replaced Dec 1 (PR "Add the spec") by Jed's "Announcing Website Vision" doc and its research report. Its images are in `docs/reference/`; the board photo stays on Jed's Mac (real players' names) |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -49,6 +50,26 @@ What was found: the engine (16 files in `lib/matching/`, `lib/deepgram/`, `lib/a
 **Still holds for the new build:** the live path never waits, fetches or stores, so the new board's box-opening code needs the same rule, and `cardPathIsolation` is rewritten to point at it. `CLAUDE.md` describes the old phase plan and needs rewriting with the new one.
 
 ## Still open (ask Jed; don't decide)
+
+### Where the new spec (Dec 1) disagreed, and how it's settled
+
+Jed, Dec 1: **"Listen to spec always."** The spec wins over CLAUDE.md's product choices, the kept code and the designs. Each disagreement is settled that way:
+
+- **Sign-in:** Google or an emailed sign-in link, with no passwords. The old build's password code, lockout and reset links aren't carried into the new build. The migrations that hold them stay, as every migration does. How long a sign-in link lasts is still open.
+- **The designs:** the spec wins on looks too, with liquid glass, clean animations and as few boxes as possible. The Scorebook files in `design/canvas/project/` and `docs/DESIGN_HANDOFF.md` apply only where the spec is silent.
+- **Dark mode:** none, per the spec: no white-on-black, and a dimmer, warmer "Night booth" tone instead. The palette image's "Charcoal: Dark mode" swatch isn't used.
+- **Safari:** Safari users can sign up, but must pass the mic check. If it fails, they see "Use Chrome or Edge". Firefox and other browsers see that screen before sign-up.
+- **The live board:** a replica of the paper boards, with storylines and schedule on the left, team colours, bigger names and numbers, smaller stats, no animation, and tiles that never overlap.
+- **Event names:** the spec's list. Adding them is a new migration when analytics is built, and `app_events_name_check` goes back `NOT VALID`.
+- **CLAUDE.md's "SPEC section 12" (branches) and "section 13" (no live stats from the voice):** the spec says nothing on either, so CLAUDE.md's rules stand.
+
+### Still open in the spec itself
+
+- **The spec's own open decisions:**
+  - a practice step before the first upload
+  - Pro's price and game count
+  - whether "Upload your own template" is free
+  - the video and social links ("will input soon")
 
 These were open before the clean slate and are still decisions, whatever the new build looks like.
 
