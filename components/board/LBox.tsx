@@ -138,7 +138,7 @@ function Overlay({
       <button
         type="button"
         onClick={onClose}
-        className="hidden min-h-[max(2.45em,44px)] cursor-pointer items-center gap-[.4em] self-start border border-sb-ink bg-white px-[.6em] font-sb-board text-[1em] font-semibold text-sb-ink group-data-[newest=true]:inline-flex"
+        className="hidden min-h-[max(2.45em,var(--board-target,44px))] cursor-pointer items-center gap-[.4em] self-start border border-sb-ink bg-white px-[.6em] font-sb-board text-[1em] font-semibold text-sb-ink group-data-[newest=true]:inline-flex"
       >
         <kbd className="border border-sb-ink px-[.3em] font-sb-mono text-[1em] font-bold">X</kbd>
         Wrong player
@@ -180,7 +180,7 @@ export function LBox({ player, team, starter, seat, dir, order, showPos = false,
           aria-label={boxLabel(player)}
           aria-expanded="false"
           onClick={() => onPick(player.key)}
-          className="m-0 box-border flex min-h-[max(2.45em,44px)] cursor-pointer items-stretch gap-[.4em] border bg-white p-0 pr-[.5em] font-sb-board text-[1em] text-inherit"
+          className="m-0 box-border flex min-h-[max(2.45em,var(--board-target,44px))] cursor-pointer items-stretch gap-[.4em] border bg-white p-0 pr-[.5em] font-sb-board text-[1em] text-inherit"
           style={teamLine(team)}
         >
           <span

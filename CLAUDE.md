@@ -81,6 +81,8 @@ There is no staging; CI and a local run are the test. Either:
 - `/dev/components` (admins only) shows every shared component. Add a new one there when you make it.
 - The public website is `components/site/` inside `SitePage`. Its words are promises: every claim about audio, files or the game log must be true in the code, and `test/site.test.ts` holds the ones made so far. The legal pages' words are in `components/site/legal/`; change them in the same PR as the code they describe.
 - The website's demo board uses the browser's own speech recognition (`lib/demo/webSpeech.ts`) and the real matcher. It must never import the Deepgram stream, the mic hook, storage, analytics or any `/api/` route.
+- Setup is `/setup/about`, `/template`, `/try` and `/done` (`components/setup/`, rules in `lib/setup/choices.ts`). A new account is sent there once (`lib/server/pageUser.ts`). What it saves lives on `users` (migration 0037) and goes through `PATCH /api/me/profile`, which takes four keys and nothing else.
+- The practice game is made-up teams in football or basketball (`lib/practice/`). `SampleBoard` (`components/setup/`) is the real board as an `inert` picture; inside it `--board-target: 0px` lets buttons keep the picture's scale. Nowhere else may a board button be under 44px.
 - Screenshots for a PR: `SCREENSHOTS=phase-N npm run test:e2e -- screenshots` (`e2e/screenshots.spec.ts`).
 
 ## Claude Code setup (`.claude/`)
@@ -113,6 +115,8 @@ There is no staging; CI and a local run are the test. Either:
 - **`router.refresh()` puts back an address changed with `history.replaceState`.** To take a token out of the address bar on a page that then refreshes, use `router.replace(pathname)`.
 - **A redirect in `next.config.ts` keeps the old address's query and adds its own**, so `/login?error=recovery` lands on `/forgot-password?error=recovery&expired=1`. Read the one parameter you need; don't match the whole address.
 - **`email_tokens` refuses a link that ends before it was made.** A test's "expired" link needs `created_at` in the past too.
+- **Two saves to one row at the same instant can hang the in-memory test database (PGlite).** Real Postgres is fine, but a form that saves in two calls should make them one after the other.
+- **Football's F3 "Number order" still has an offense and a defense**, so it still flips possession. Only a roster with too few positions falls back to one list with nothing to flip.
 - **Port 55433 may already hold another session's PGlite.** Start your own on another port and pass both database URLs on the command line.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.

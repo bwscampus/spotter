@@ -7,7 +7,7 @@
 // =============================================================================
 
 export interface PracticePlayer {
-  team: "vr" | "hp";
+  team: "vr" | "hp" | "mv";
   no: string;
   starter: boolean;
   first: string;

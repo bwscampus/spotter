@@ -8,6 +8,7 @@ import { LiveScreen } from "@/components/live/LiveScreen";
 import type { Seat } from "@/lib/board/types";
 import { BoothLink } from "@/lib/booth/link";
 import { getGameSnapshot, getServerGameSnapshot, readGameSnapshot, subscribeGameSnapshot } from "@/lib/game/snapshot";
+import { DEFAULT_CHOICES, templateForSport, type BoardChoices } from "@/lib/setup/choices";
 import { useLiveGate } from "./useLiveGate";
 
 // =============================================================================
@@ -28,7 +29,18 @@ export function liveHref(gameId: string): string {
   return `/games/${encodeURIComponent(gameId)}/live`;
 }
 
-export function LiveNamesGame({ hasApiKey, gameId, seat }: { hasApiKey: boolean; gameId: string; seat: Seat }) {
+export function LiveNamesGame({
+  hasApiKey,
+  gameId,
+  seat,
+  choices = DEFAULT_CHOICES,
+}: {
+  hasApiKey: boolean;
+  gameId: string;
+  seat: Seat;
+  /** The account's own board choices from setup. The sport's defaults when left out. */
+  choices?: Pick<BoardChoices, "footballTemplate" | "basketballTemplate" | "homeSide">;
+}) {
   const router = useRouter();
   const allowed = useLiveGate();
   const game = useSyncExternalStore(subscribeGameSnapshot, getGameSnapshot, getServerGameSnapshot);
@@ -54,6 +66,8 @@ export function LiveNamesGame({ hasApiKey, gameId, seat }: { hasApiKey: boolean;
     <LiveScreen
       hasApiKey={hasApiKey}
       seat={seat}
+      template={templateForSport(choices, game?.sport ?? null)}
+      homeSide={choices.homeSide}
       booth={booth ?? undefined}
       boothStatus={booth ? <BoothStatus booth={booth} /> : undefined}
       boothMenu={booth && boothRole === "host" ? <BoothControls gameId={booth.gameId} /> : undefined}

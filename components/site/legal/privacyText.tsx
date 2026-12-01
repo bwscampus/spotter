@@ -40,7 +40,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       "Account: your email address, and either a password (stored only as a scrambled hash, never the password itself) or the name and account id Google gives us when you sign in with Google. When the account was made and last signed in, and when you agreed to the upload terms. Which page of this website you signed up from, and a campaign code if the link you followed carried one.",
       "Wrong password tries: a count kept against a scrambled form (a hash) of the address that was typed, never the address itself. Five in a row pause password sign-in for that address for 15 minutes. The count is deleted when the address signs in, and within a few days if it doesn't.",
       "Team data you approve: school, mascot and team color, and for each player their name, number, position, grade, height, weight, how the name is said, the ways the speech service has written it, short facts you add, season stats, and the team's schedule.",
-      "Settings, such as the kinds of announcing you do.",
+      "What you tell us in setup: what to call you, the sports you call (and the ones you would like us to add), the kinds of announcing you do, and your default board.",
       "For each game you call: when it started, how long the microphone was on, and counts such as how many boxes opened. Not what was said.",
       "The feedback you give after a game: a rating, the boxes you tick, and an optional short note.",
       "Usage analytics: which screens and buttons were used, as codes and counts only. Never a player's name, a jersey number, anything that was said, or anything from a file you uploaded.",

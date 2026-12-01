@@ -20,14 +20,17 @@ export interface TestAccount {
   signIn: (context: BrowserContext, baseURL: string) => Promise<void>;
   /** Deletes the account and everything it owns. */
   remove: () => Promise<void>;
+  /** What setup has saved on the account so far. */
+  setup: () => Promise<{ displayName: string | null; sports: string[]; roles: string[]; football: string | null; basketball: string | null; onboarded: boolean }>;
 }
 
 /** Makes the user row, makes it an admin if asked, and gives it a session. Returns the id and the cookie's value. */
-async function createRows(db: pg.Client, options: { admin?: boolean; name?: string }, made: { userId: string }): Promise<string> {
+async function createRows(db: pg.Client, options: { admin?: boolean; name?: string; fresh?: boolean }, made: { userId: string }): Promise<string> {
   const run = randomUUID();
   const user = await db.query<{ id: string }>(
+    // `fresh`: an account that has not been through setup yet, so its first page is /setup.
     `insert into users (google_sub, email, name, approved, email_verified_at, onboarded_at)
-     values ($1, $2, $3, true, now(), now()) returning id`,
+     values ($1, $2, $3, true, now(), ${options.fresh ? "null" : "now()"}) returning id`,
     [`e2e-${run}`, `e2e-${run}@example.test`, options.name ?? "E2E Tester"],
   );
   made.userId = user.rows[0].id;
@@ -50,7 +53,7 @@ async function createRows(db: pg.Client, options: { admin?: boolean; name?: stri
   return token;
 }
 
-export async function makeAccount(options: { admin?: boolean; name?: string } = {}): Promise<TestAccount> {
+export async function makeAccount(options: { admin?: boolean; name?: string; fresh?: boolean } = {}): Promise<TestAccount> {
   const url = process.env.MIGRATION_DATABASE_URL?.trim() || process.env.DATABASE_URL!;
   const db = new pg.Client({ connectionString: url, ssl: sslFor(url) });
   await db.connect();
@@ -76,6 +79,22 @@ export async function makeAccount(options: { admin?: boolean; name?: string } = 
     remove: async () => {
       await db.query("delete from users where id = $1", [made.userId]);
       await db.end();
+    },
+    setup: async () => {
+      const row = await db.query(
+        `select display_name, sports, announcer_roles, football_template, basketball_template, onboarded_at is not null as onboarded
+           from users where id = $1`,
+        [made.userId],
+      );
+      const found = row.rows[0];
+      return {
+        displayName: found.display_name,
+        sports: found.sports,
+        roles: found.announcer_roles,
+        football: found.football_template,
+        basketball: found.basketball_template,
+        onboarded: found.onboarded,
+      };
     },
   };
 }

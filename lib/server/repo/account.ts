@@ -1,4 +1,5 @@
 import type { ClientErrorReport } from "@/lib/errors/clean";
+import { cleanDisplayName, DEFAULT_CHOICES, isCourtTemplate, isFootballTemplate, type BoardChoices, type ProfileChange } from "@/lib/setup/choices";
 import { deleteOldLockouts } from "@/lib/server/lockout";
 import { cleanOtherSports, cleanRoles, cleanSports, normalizeAbout, type About } from "@/lib/onboarding/about";
 import { SPORT_LABELS } from "@/lib/rosters/types";
@@ -45,6 +46,35 @@ export async function saveAbout(ownerId: string, sports: readonly unknown[], oth
       where id = $1`,
     [ownerId, about.sports, about.otherSports, about.roles],
   );
+}
+
+/** What the account chose in setup (db/migrations/0037_setup_choices.sql), with the defaults for anything not chosen. */
+export async function getBoardChoices(ownerId: string): Promise<BoardChoices & { accountName: string | null }> {
+  const row = await queryOne<{ display_name: string | null; football_template: string | null; basketball_template: string | null; court_home_side: string; name: string | null }>(
+    "select display_name, football_template, basketball_template, court_home_side, name from users where id = $1",
+    [ownerId],
+  );
+  return {
+    displayName: cleanDisplayName(row?.display_name),
+    footballTemplate: isFootballTemplate(row?.football_template) ? row.football_template : null,
+    basketballTemplate: isCourtTemplate(row?.basketball_template) ? row.basketball_template : null,
+    homeSide: row?.court_home_side === "left" ? "left" : DEFAULT_CHOICES.homeSide,
+    accountName: row?.name ?? null,
+  };
+}
+
+/** Saves the setup choices that were sent, and leaves the rest as they are. Owner first: only this account's row. */
+export async function saveProfile(ownerId: string, change: ProfileChange): Promise<void> {
+  const sets: string[] = [];
+  const values: unknown[] = [ownerId];
+  // Column names come from this fixed list, never from the request.
+  for (const column of ["display_name", "football_template", "basketball_template", "court_home_side"] as const) {
+    if (!(column in change)) continue;
+    values.push(change[column] ?? null);
+    sets.push(`${column} = $${values.length}`);
+  }
+  if (sets.length === 0) return;
+  await query(`update users set ${sets.join(", ")} where id = $1`, values);
 }
 
 /** "Skip" on About you: seen, nothing said. Keeps anything said before. */

@@ -38,6 +38,9 @@ const nextConfig: NextConfig = {
       { source: "/login", has: [{ type: "query", key: "mode", value: "signup" }], destination: "/sign-up", permanent: false },
       { source: "/login", has: [{ type: "query", key: "error", value: "recovery" }], destination: "/forgot-password?expired=1", permanent: false },
       { source: "/login", destination: "/sign-in", permanent: false },
+      // The old "About you" page became setup (build phase 5). /onboarding/game,
+      // the old "Set up your next game" walk-through, stays until Home is rebuilt.
+      { source: "/onboarding", destination: "/setup", permanent: false },
     ];
   },
   async headers() {

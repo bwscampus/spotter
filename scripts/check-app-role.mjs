@@ -625,6 +625,17 @@ try {
     expect(counted?.failures === 2, "the app counts and clears wrong password tries", "signin_lockouts update failed");
     await expectRefused(app, "a lockout keyed by an address instead of its hash", "insert into signin_lockouts (email_hash, failures) values ('coach@example.com', 1)", [], ["23514"]);
 
+    console.log("• setup choices (0037)");
+    const {
+      rows: [chosen],
+    } = await app.query(
+      "update users set display_name = 'Probe', football_template = 'F2', basketball_template = 'B3', court_home_side = 'left' where id = $1 returning football_template",
+      [passwordUser],
+    );
+    expect(chosen?.football_template === "F2", "the app saves setup choices on its own account", "setup choices update failed");
+    await expectRefused(app, "a football template from basketball's list", "update users set football_template = 'B1' where id = $1", [passwordUser], ["23514"]);
+    await expectRefused(app, "a home side that is not left or right", "update users set court_home_side = 'middle' where id = $1", [passwordUser], ["23514"]);
+
     console.log("• About you (0023)");
     const {
       rows: [about],
