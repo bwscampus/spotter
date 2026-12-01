@@ -11,8 +11,9 @@
 | Phase 3: website pages | Merged (PR #65) |
 | Phase 4: auth | Merged (PR #66) |
 | Phase 5: onboarding (`/setup`) | Merged (PR #67) |
-| Phase 6: Home | In review (this PR) |
-| Phase 7: teams | Not started. Waits for Jed's "next" |
+| Phase 6: Home | Merged (PR #68) |
+| Phase 7a: teams list and team page | In review (this PR) |
+| Phase 7b: the four-step upload | Not started. Waits for Jed's "next" |
 | Phases 8 to 10 | Not started |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files for the phase it is on.
@@ -296,6 +297,30 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 - **Migration 0038:** `roster_players.starter`. **No upload file names are stored** (Jed): source tags read "from Harbor Prep stats, Nov 29", built from dates already saved.
 - **Proof of "read, then deleted":** a written walk-through of the upload path, plus a test that fails if those routes gain a file write or log content. There is no Sentry in this repo.
 - **Redirects:** `/teams/[id]/cards` → `/teams/[id]`, `/stats` → `?tab=stats`, `/schedule` → `?tab=schedule`. **Delete:** `RosterEditor`, `ImportPanel`, `StatsImport`, `CardsPreview`, `TeamsTable`.
+
+**Split in two (Jed, Dec 1):** 7a is the teams list and a team's page; 7b is the four-step upload, after which the old editor goes.
+
+**Built (phase 7a PR):**
+- **`/teams`** (`app/teams/(list)/page.tsx`, with its skeleton in `loading.tsx` there so it covers only the list; `components/teams/TeamsList.tsx`): search by school, a sport filter (only the sports the account has), and a table of team (in its colour), sport, players, last updated, how many games use it, and "Needs a look" (no players, missing pronunciations, no stats yet). Each row has Update. A new account gets "No teams yet" with Add team; a search that matches nothing says so, with Clear search.
+- **`/teams/[id]`** (`app/teams/[id]/page.tsx`): a header in the team's colour, and four tabs, each its own address (`?tab=`), so Back works:
+  - **Roster:** every player, with All / Missing pronunciation. A pronunciation is typed in place and saved as you type (0.7 s after the last key, on leaving the box, and on leaving the page with a save waiting), with Saving… / Saved / Not saved beside it. Two ways to say a name go in one box with a comma, as in the old editor's "Also said as" box; both reach the matcher. A row being typed in doesn't disappear from "Missing" until the filter is picked again.
+  - **Stats:** the season stats (football a category at a time: Passing, Rushing and so on; basketball one table; baseball the saved lines), "as of" the stats date. A blank is a number the upload didn't have; nothing is filled in.
+  - **Schedule:** every game in date order, played or not, with result, score, home/away/neutral, league, the record, and NEXT on the first one still to come (by the browser's own date).
+  - **Games:** the games that use this team, with SET UP / LIVE / CALLED and Open.
+  - **Upload new files** goes to the upload; **Delete team** asks first and says how many players go with it and how many games use it.
+- **The header** reads "N PLAYERS · UPDATED <day>". The list shows grey skeleton rows if it takes more than 300 ms to load (the team page has none: a skeleton there streams the page, and another account's team would answer 200 instead of 404).
+- **`PATCH /api/rosters/[id]/players/[playerId]`** sets one player's pronunciations from the box (200 characters at most), only on the signed-in account's own team (another's is a 404).
+- **Redirect:** `/teams/[id]/cards` → `/teams/[id]`. The old team editor moved to `/teams/[id]/upload` unchanged, until 7b replaces it.
+- **Deleted:** `app/teams/[id]/cards`, `components/cards/CardsPreview.tsx`, `components/PlayerCard.tsx`, `components/measureBigLine.ts`, `components/stageFont.ts`, `test/playerCard.test.ts`. `lib/cards/` `factLayout`, `statLayout` and `bigLine` stay: the live board's scoring cue uses them.
+- **Tests:** `test/teams.test.ts` (11), `test/db/teams.test.ts` (owner scoping on every read and on the pronunciation route), `e2e/teams.spec.ts` (6). Screenshots: `SCREENSHOTS=phase-7 npm run test:e2e -- screenshots`.
+
+**Where phase 7a differs from the design files, and why:**
+- **No Starter column.** It needs migration 0038, and saving a roster today deletes and re-adds every player, which would wipe it. It comes with the new upload in 7b, which saves players in place.
+- **`/teams/new`, `/stats` and `/schedule` keep the old look** until 7b (upload) and phase 8 (setup links to them). Their redirects come then.
+- **No Note column on the schedule** (nothing stores one), and neutral site and league are kept (conflict 16).
+- **"3 uploads" and file names in the stats source are left out**: no upload record and no file names are kept (Jed). The Stats tab says "as of" the stats date.
+- **The sport filter lists only the sports the account has teams in**, not a fixed All / Football / Basketball / Ice hockey: a sport with no teams would only ever show "No teams match".
+- **"Unmatched names" isn't a Needs-a-look tag**: stats that matched no player aren't kept after the upload. 7b's flags panel shows them while uploading.
 
 ### Phase 8: games
 - **Create:** `/games/new`, `/games`, `/games/join`, `/games/join/[code]`, `/games/[id]/storylines`, `/games/[id]/preview`; `lib/storylines/` (pure functions with unit tests: milestones, leaders, streaks, recent form, series and common opponents, season highs, ranking, the 8-word limit, sources; top 5 pinned, up to 8 on the board); print stylesheet for the sheet.
