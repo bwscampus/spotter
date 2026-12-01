@@ -53,6 +53,8 @@ const NEW_LOOK_PATHS = [
   "/check-email",
   "/reset-password",
   "/auth/verify",
+  // Signed-in Home (build phase 6).
+  "/home",
 ];
 
 /** The live board and the mic check, which sit under a game's own address. */

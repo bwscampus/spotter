@@ -23,12 +23,11 @@ export function HomeDemo() {
   const { showOnly } = demo;
 
   useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      showOnly(HOME_DEMO_SLIDES.slice(0, 1));
-      return;
-    }
+    // A tap made while the page was still loading is handled before this runs (React replays it), so the
+    // first slide only goes up if the visitor hasn't already opened a box of their own.
+    if (!touched.current) showOnly(HOME_DEMO_SLIDES.slice(0, 1));
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     let step = 0;
-    showOnly(HOME_DEMO_SLIDES.slice(0, 1));
     const timer = setInterval(() => {
       if (touched.current) return;
       step = (step + 1) % HOME_DEMO_SLIDES.length;
