@@ -96,9 +96,10 @@ export async function getRoster(ownerId: string, id: string): Promise<LoadedRost
     season_stats: Json | null;
     season_lines: string[];
     stats_as_of: string | null;
+    starter: boolean;
   }>(
     `select jersey, first_name, last_name, position, grade, height, weight, pronunciations, heard_as, facts,
-            spot_mode, season_stats, season_lines, stats_as_of
+            spot_mode, season_stats, season_lines, stats_as_of, starter
        from roster_players
       where roster_id = $1 and owner_id = $2
       order by sort_order asc`,
@@ -129,6 +130,7 @@ export async function getRoster(ownerId: string, id: string): Promise<LoadedRost
         heard_as: row.heard_as,
         facts: row.facts,
         spot_mode: isSpotMode(row.spot_mode) ? row.spot_mode : "normal",
+        starter: row.starter,
         flags: [],
       },
       season:
@@ -304,7 +306,7 @@ export async function getGameRosters(
   );
   const players = await query<GamePlayerRow>(
     `select id, roster_id, jersey, first_name, last_name, position, grade, height, weight, pronunciations,
-            heard_as, facts, spoken_forms, spot_mode, season_stats, season_lines, stats_as_of, sort_order
+            heard_as, facts, spoken_forms, spot_mode, season_stats, season_lines, stats_as_of, sort_order, starter
        from roster_players
       where owner_id = $1 and roster_id = any($2::uuid[])
       order by sort_order asc`,

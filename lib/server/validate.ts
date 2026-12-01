@@ -54,7 +54,8 @@ export function isSaveRosterBody(body: unknown): body is { p_roster: Obj; p_play
       (player.facts === undefined || (Array.isArray(player.facts) && player.facts.length <= MAX_FACTS && player.facts.every((fact) => typeof fact === "string" && [...fact].length <= MAX_FACT_CHARS))) &&
       statsObject(player.season_stats) &&
       textList(player.season_lines, MAX_STAT_LINES, MAX_STAT_LINE_LENGTH) &&
-      dateOrNull(player.stats_as_of),
+      dateOrNull(player.stats_as_of) &&
+      (player.starter === undefined || typeof player.starter === "boolean"),
   );
 }
 

@@ -189,6 +189,8 @@ export interface RosterPlayer {
    */
   facts?: string[];
   spot_mode: SpotMode;
+  /** Ticked as a starter on the upload's review (0038). Absent on rows read before it. */
+  starter?: boolean;
   flags: PlayerFlag[];
 }
 
