@@ -10,9 +10,10 @@
 | Phase 2: GameBoard and LBox on the live pipeline | Merged (PR #64) |
 | Phase 3: website pages | Merged (PR #65) |
 | Phase 4: auth | Merged (PR #66) |
-| Phase 5: onboarding (`/setup`) | In review (this PR) |
-| Phase 6: Home | Not started. Waits for Jed's "next" |
-| Phases 7 to 10 | Not started |
+| Phase 5: onboarding (`/setup`) | Merged (PR #67) |
+| Phase 6: Home | In review (this PR) |
+| Phase 7: teams | Not started. Waits for Jed's "next" |
+| Phases 8 to 10 | Not started |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files for the phase it is on.
 
@@ -26,6 +27,8 @@ A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HAN
 - **What the shared game log keeps.** The handoff's copy says "player names replaced by numbers". The code (`lib/log/scrub.ts`) keeps last names, because a missed name can't be found without them, and replaces first names and school names with tags. The privacy policy says what the code does. The Recap and Settings copy (phases 9 and 10) need Jed's choice: change the words, or change what the log keeps.
 - **Contact details.** The designs show `hello@` and `privacy@` at a placeholder domain. The pages use the one address the code already has (`CONTACT_EMAIL` in `lib/ui/site.ts`) for both. The reply time on Contact stays `[PLACEHOLDER: response time]`.
 - **"Coming soon" sports.** The design's home page lists soccer, softball, lacrosse and water polo as coming soon. The spec says those are hidden and offers nothing about when, so the sentence is left out.
+- **Two `testrun2` settings Jed fixes after phase 10 (his choice, Dec 1):** the Resend key (below) and Google sign-in (next item). Remind him then.
+- **Email on `testrun2` doesn't send (found Dec 1).** Railway's logs show Resend refusing both emails it was asked to send (`send_failed 401`, Nov 19 and Dec 1): the `RESEND_API_KEY` in testrun2's variables is wrong or revoked. Jed makes a new key at resend.com and pastes it into Railway himself (spotter project, testrun2, spotter service, Variables), checks `EMAIL_FROM` and `APP_URL` there, and deploys.
 - **Google sign-in on `testrun2` (found Dec 1).** The button draws, but Google refuses the sign-in before anything reaches our server: its own request comes back 403 on `https://spotter-testrun2.up.railway.app` and not on `thestatcast.com`, with the same client ID on both. That is what Google does when a web address is not on the client's list. **Jed's to do:** in Google Cloud Console, APIs & Services, Credentials, open the OAuth client and add `https://spotter-testrun2.up.railway.app` under "Authorized JavaScript origins". No code change. If sign-in then says "not available right now", the `testrun2` environment is missing `GOOGLE_CLIENT_ID` (the server's copy of the same ID).
 - **The board seat and the screen-size calibration are not columns yet.** Migration 0037 was planned to hold them. The seat still comes from the kinds of announcing picked in setup (`lib/board/seat.ts`), and calibration has no screen until Settings (phase 10), so both wait for that phase rather than sit unused.
 - **`/onboarding/game` (the old "Set up your next game" walk-through) is still there.** The old Home and Games pages link to it. It goes when Home is rebuilt (phase 6) and Games (phase 8).
@@ -265,6 +268,26 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 
 ### Phase 6: Home (`/home`)
 - New-user checklist + "What you need on game night"; returning view (next game with prep status, upcoming, teams, last game). **Delete:** `CurrentGame`, `NextGame`, `HomeTeams`.
+
+**Built (phase 6 PR):**
+- **Home has two views** (`app/home/page.tsx`, `components/home/`, rules in `lib/home/home.ts`). Until the first real game is called: a six-step checklist ("Get ready for your first game."), each step done or not from the account's own teams and games, with what game night needs, what to upload, upcoming games, practice and "join a partner's booth" beside it. After that: the next game and what is left to do for it, the games to come, the teams and the last game.
+- **The next game** shows its date and how far off it is, both teams on their own colours, the board it will open in (the account's choice from setup), rosters and stats, missing pronunciations with a link to the team to fix them, and the mic check. **Start game** makes the game in this browser and opens the mic check (Jed, Nov 30); Open game goes to today's game setup.
+- **A game still open in this browser** is offered first, with "Back to the board".
+- **The team list now reads each team's colour and how many players have no pronunciation** (`listRosters`).
+- **The app header fits a phone:** the places wrap under the name, 44px tall.
+- **Deleted:** `components/game/CurrentGame.tsx`, `NextGame.tsx`, `HomeTeams.tsx`.
+- **Tests:** `test/home.test.ts` (14), `e2e/home.spec.ts` (6). Screenshots: `SCREENSHOTS=phase-6 npm run test:e2e -- screenshots`.
+
+**Where phase 6 differs from the design files, and why:**
+- **No storylines row, no Preview board button, no game time, no CIF round.** None of them exist yet: storylines, the preview and the game's time and title come with the games screens in phase 8.
+- **"Rate it" on the last game is "Past games".** Rating a game after the fact is the recap, in phase 9; the last game says "Rated 4 of 5" or "Not rated".
+- **"Check pronunciations" is done only once both teams are in** and none of their players is missing one.
+- **"Create the game" no longer says "review the storylines"**, which can't be done yet.
+- **"Open" on an upcoming game goes to today's game setup** (`/games/new?draft=`), which phase 8 rebuilds.
+- **"Joining a partner's booth?"** is a link under the new-user column and in the empty upcoming list: the old Home had "Join a game", and the design has no place for it.
+- **A game set up but never started, whose date has passed,** stays under Upcoming games marked "DATE PASSED", as the old Home kept it. The top then says one has passed.
+- **Dates on Home are the browser's own**, not the server's, so a game called at 8 pm Pacific shows that day.
+- **The open game's "End it" button is gone from Home.** A game is ended on its board, where the recap will follow.
 
 ### Phase 7: teams
 - **Create:** `/teams`, `/teams/new`, `/teams/[id]/upload`, `/teams/[id]` (Roster, Stats, Schedule, Games tabs), `components/teams/upload/` (the four steps, embeddable as a side panel).
