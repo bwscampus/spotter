@@ -79,3 +79,94 @@ export async function makeAccount(options: { admin?: boolean; name?: string } = 
     },
   };
 }
+
+// -----------------------------------------------------------------------------
+// Email and password accounts, for the sign-in screens' tests (build phase 4).
+// -----------------------------------------------------------------------------
+
+export interface PasswordAccount {
+  userId: string;
+  email: string;
+  /** A working emailed link's token, made straight in the database (no email is ever sent in a test). */
+  issueLink: (purpose: "verify" | "reset", options?: { expired?: boolean }) => Promise<string>;
+  /** True once the address has been confirmed. */
+  confirmed: () => Promise<boolean>;
+  remove: () => Promise<void>;
+}
+
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+
+/** Forgets the wrong password tries counted against an address, so one test's pause can't leak into the next. */
+export async function clearLockout(email: string): Promise<void> {
+  const url = process.env.MIGRATION_DATABASE_URL?.trim() || process.env.DATABASE_URL!;
+  const db = new pg.Client({ connectionString: url, ssl: sslFor(url) });
+  await db.connect();
+  try {
+    await db.query("delete from signin_lockouts where email_hash = $1", [sha256(email.trim().toLowerCase())]);
+  } finally {
+    await db.end();
+  }
+}
+
+/** Deletes an account a test made through the sign-up form, by its address. */
+export async function removeAccountByEmail(email: string): Promise<{ existed: boolean; source: string | null; verified: boolean }> {
+  const url = process.env.MIGRATION_DATABASE_URL?.trim() || process.env.DATABASE_URL!;
+  const db = new pg.Client({ connectionString: url, ssl: sslFor(url) });
+  await db.connect();
+  try {
+    const found = await db.query<{ signup_source: string | null; email_verified_at: Date | null }>(
+      "delete from users where lower(email) = lower($1) returning signup_source, email_verified_at",
+      [email],
+    );
+    return { existed: found.rows.length > 0, source: found.rows[0]?.signup_source ?? null, verified: Boolean(found.rows[0]?.email_verified_at) };
+  } finally {
+    await db.end();
+  }
+}
+
+/**
+ * An account that signs in with an email and a password. `passwordHash` comes
+ * from the app's own hashPassword (lib/server/password.ts), so sign-in checks
+ * it exactly as it would a real one. Confirmed unless `unconfirmed` is set.
+ */
+export async function makePasswordAccount(passwordHash: string, options: { unconfirmed?: boolean } = {}): Promise<PasswordAccount> {
+  const url = process.env.MIGRATION_DATABASE_URL?.trim() || process.env.DATABASE_URL!;
+  const db = new pg.Client({ connectionString: url, ssl: sslFor(url) });
+  await db.connect();
+  const email = `e2e-${randomUUID()}@example.test`;
+  let userId = "";
+  try {
+    const user = await db.query<{ id: string }>(
+      `insert into users (email, password_hash, approved, email_verified_at, onboarded_at)
+       values ($1, $2, true, ${options.unconfirmed ? "null" : "now()"}, now()) returning id`,
+      [email, passwordHash],
+    );
+    userId = user.rows[0].id;
+  } catch (error) {
+    await db.end().catch(() => {});
+    throw error;
+  }
+  return {
+    userId,
+    email,
+    issueLink: async (purpose, linkOptions = {}) => {
+      const token = randomBytes(32).toString("base64url");
+      await db.query(
+        // A link must end after it was made, so an expired one was made an hour ago and ran out a minute ago.
+        `insert into email_tokens (token_hash, user_id, purpose, created_at, expires_at)
+         values ($1, $2, $3, ${linkOptions.expired ? "now() - interval '1 hour', now() - interval '1 minute'" : "now(), now() + interval '20 minutes'"})`,
+        [sha256(token), userId, purpose],
+      );
+      return token;
+    },
+    confirmed: async () => {
+      const row = await db.query<{ confirmed: boolean }>("select email_verified_at is not null as confirmed from users where id = $1", [userId]);
+      return row.rows[0]?.confirmed ?? false;
+    },
+    remove: async () => {
+      await db.query("delete from signin_lockouts where email_hash = $1", [sha256(email)]);
+      await db.query("delete from users where id = $1", [userId]);
+      await db.end();
+    },
+  };
+}

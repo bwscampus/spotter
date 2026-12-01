@@ -2,9 +2,7 @@
 // Where the public website's buttons go, in one place.
 //
 // "Try it free" carries where it was clicked (?from=landing), so sign-up can
-// record once which page brought an account in. Sign-up itself is rebuilt in
-// build phase 4; until then next.config.ts forwards /sign-up and /sign-in to
-// today's /login, and the `from` word rides along in the address.
+// record once which page brought an account in (lib/auth/signupSource.ts).
 // =============================================================================
 
 export type SignUpSource = "landing" | "how" | "demo" | "header" | "not_found";

@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Settings" };
 /** The signed-in account: its email, "About you" (Nov 3), booth partners (Nov 15), and the way out. */
 export default async function Settings() {
   const [email, id] = await Promise.all([getViewerEmail(), getViewerId()]);
-  if (email === null || id === null) redirect("/login");
+  if (email === null || id === null) redirect("/sign-in");
   // A password account types its password to delete; a Google one needs a recent sign-in (AUTH-5).
   const [passwordAccount, about] = await Promise.all([hasPassword(id).catch(() => false), getAbout(id).catch(() => null)]);
 

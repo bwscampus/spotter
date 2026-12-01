@@ -143,6 +143,69 @@ SHOTS["phase-3"] = [
   { name: "not-found", path: "/no-such-page", phone: true },
 ];
 
+// The sign-in screens. Every address is made up, and no email is sent (playwright.config.ts).
+const wrongPassword = async (page: import("@playwright/test").Page, address: string, times: number) => {
+  for (let i = 0; i < times; i += 1) {
+    await page.getByLabel("Email", { exact: true }).fill(address);
+    await page.getByLabel("Password", { exact: true }).fill("hunter22");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: /doesn't match|Too many tries/ })).toBeVisible();
+    await page.waitForTimeout(150);
+  }
+};
+
+SHOTS["phase-4"] = [
+  { name: "sign-in", path: "/sign-in", phone: true, visitor: true },
+  {
+    name: "sign-in-wrong-password",
+    path: "/sign-in",
+    phone: true,
+    visitor: true,
+    full: true,
+    before: (page) => wrongPassword(page, `shot-wrong-${Date.now()}@example.test`, 3),
+  },
+  {
+    name: "sign-in-too-many",
+    path: "/sign-in",
+    visitor: true,
+    full: true,
+    before: async (page) => {
+      await wrongPassword(page, `shot-paused-${Date.now()}@example.test`, 5);
+      await expect(page.getByText(/Try again in/)).toBeVisible();
+    },
+  },
+  { name: "sign-up", path: "/sign-up", phone: true, visitor: true },
+  {
+    name: "sign-up-errors",
+    path: "/sign-up",
+    visitor: true,
+    full: true,
+    before: async (page) => {
+      await page.getByLabel("Email", { exact: true }).fill("coach.jed@example");
+      await page.getByLabel("Password", { exact: true }).fill("hunter22");
+      await page.getByRole("button", { name: "Create account" }).click();
+      await expect(page.getByText("Too short. Use at least 10 characters.")).toBeVisible();
+    },
+  },
+  { name: "forgot-password", path: "/forgot-password", phone: true, visitor: true },
+  { name: "forgot-password-expired", path: "/forgot-password?expired=1", visitor: true },
+  {
+    name: "check-email",
+    path: "/forgot-password",
+    phone: true,
+    visitor: true,
+    full: true,
+    before: async (page) => {
+      await page.getByLabel("Email", { exact: true }).fill("coach.jed@example.com");
+      await page.getByRole("button", { name: "Send reset link" }).click();
+      await expect(page.getByRole("heading", { name: "Check your email." })).toBeVisible();
+    },
+  },
+  // Any token-shaped text shows the form: the server only checks the link when the new password is saved.
+  { name: "reset-password", path: `/reset-password?token=${"A".repeat(43)}`, phone: true, visitor: true },
+  { name: "confirm-email-failed", path: `/auth/verify?token=${"A".repeat(43)}`, visitor: true },
+];
+
 const phase = process.env.SCREENSHOTS ?? "";
 const missing = missingForPracticeCall();
 test.skip(!SHOTS[phase], "Skipped: set SCREENSHOTS to a phase (see the top of this file) to take screenshots.");

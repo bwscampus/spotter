@@ -12,7 +12,7 @@ import { placeFor } from "@/lib/ui/nav";
  */
 export function SiteChrome({ email }: { email: string | null }) {
   const place = placeFor(usePathname());
-  const signedOut = place.signedOut || email === null;
   if (!place.header) return null;
+  const signedOut = email === null;
   return <SiteHeader current={signedOut ? null : place.current} email={signedOut ? null : email} />;
 }

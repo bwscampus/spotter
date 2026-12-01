@@ -254,15 +254,13 @@ test("the legal pages list their sections, jump to them, and link to each other"
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Terms of service");
 });
 
-test("Try it free and Sign in reach today's sign-in page, and the page keeps where the click came from", async ({ page }) => {
+test("Try it free goes to Create account with where it was clicked, and Sign in to the sign-in page", async ({ page }) => {
   await page.goto("/how-it-works");
   await page.getByRole("link", { name: "Try it free" }).first().click();
-  await expect(page).toHaveURL(/\/login\?/);
-  const landed = new URL(page.url()).searchParams;
-  expect(landed.get("mode")).toBe("signup");
-  expect(landed.get("from")).toBe("header");
-  await page.goto("/sign-in");
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/sign-up\?from=header$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Set up your first game.");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
 });
 
 test("the old header is gone from the website's pages", async ({ page }) => {

@@ -9,6 +9,8 @@
 // as it always did, so this is no open redirect.
 // =============================================================================
 
+import { SIGN_IN_PATH, SIGN_UP_PATH, withNext } from "./paths";
+
 const TOKEN = "[A-Za-z0-9_-]{43}";
 const ALLOWED = new RegExp(`^/(?:join(?:/${TOKEN})?|booth-partner/${TOKEN})$`);
 
@@ -16,11 +18,9 @@ export function safeNext(value: unknown): string | null {
   return typeof value === "string" && ALLOWED.test(value) ? value : null;
 }
 
-/** "/login?next=/join/..." for a page that needs the visitor signed in first. */
+/** "/sign-in?next=/join/..." (or /sign-up) for a page that needs the visitor signed in first. */
 export function loginHref(next: string, mode: "signin" | "signup" = "signin"): string {
-  const query = new URLSearchParams({ next });
-  if (mode === "signup") query.set("mode", "signup");
-  return `/login?${query.toString()}`;
+  return withNext(mode === "signup" ? SIGN_UP_PATH : SIGN_IN_PATH, next);
 }
 
 /** Set by a sign-up made on the way to a booth, so the join can say booth.guest_signed_up once. */
