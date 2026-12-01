@@ -1,7 +1,7 @@
 import { Atkinson_Hyperlegible_Next } from "next/font/google";
 
 /**
- * The cards' face (docs/CARD_SPEC.md), on the stage only, not the rest of the
+ * The cards' face (docs/legacy/CARD_SPEC.md), on the stage only, not the rest of the
  * app. next/font downloads it at build time and serves it from Spotter's own
  * domain, so nothing is fetched from Google during a game.
  */

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.bt.dk{background:#1A1917}.bt.dk:hover{background:#3B372F}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.gh.dg{color:#B3261E;border-color:#B3261E}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.band{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.box{border:2px solid #1A1917;background:#FFFFFF}
+.tbar{flex:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 32px;box-sizing:border-box;border-bottom:2px solid #1A1917;background:#FBF8F1}
+.h1{margin:0;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.crumb{font:500 13px 'IBM Plex Mono',monospace;color:#5C564B}
+.tb{width:100%;border-collapse:collapse;font:400 15px 'IBM Plex Sans',sans-serif}
+.tb th{text-align:left;font:600 12px 'IBM Plex Mono',monospace;padding:8px 10px;border-bottom:2px solid #1A1917;white-space:nowrap;background:#FFFFFF;position:sticky;top:0}
+.tb td{padding:0 10px;height:44px;border-bottom:1px solid #D9D4C7;vertical-align:middle}
+.tb .n{font-family:'IBM Plex Mono',monospace;text-align:right}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px 'IBM Plex Mono',monospace;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:44px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus,.cell:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.err{margin:6px 0 0;font:600 14px 'IBM Plex Sans',sans-serif;color:#B3261E}
+.hint{margin:6px 0 0;font:400 14px 'IBM Plex Sans',sans-serif;color:#5C564B}
+.cell{width:100%;height:36px;box-sizing:border-box;border:1px solid transparent;background:transparent;padding:0 6px;font:400 15px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.cell:hover{border-color:#8E8A80;background:#FFFFFF}
+.seg{display:inline-flex;border:1.5px solid #1A1917}
+.seg button{min-height:40px;padding:0 14px;border:0;border-right:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"],.seg button[aria-selected="true"]{background:#1A1917;color:#FFFFFF}
+.tab{min-height:44px;padding:0 14px;border:0;border-bottom:4px solid transparent;background:none;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;background:rgba(26,25,23,.45);z-index:40}
+.modal{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);background:#FFFFFF;border:2px solid #1A1917;box-shadow:8px 8px 0 #1A1917}
+.sk{background:#E7E1D3;height:14px}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+.rail a,.rail button{display:flex;align-items:center;width:100%;min-height:44px;padding:0 14px;border:0;border-left:4px solid transparent;background:none;text-align:left;font:500 15px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer;box-sizing:border-box}
+.rail button[aria-current="true"]{border-left-color:#B3261E;background:#FFFFFF;font-weight:700}
+.rail button:hover{background:#FFFFFF}
+.sec{border-bottom:1px solid #1A1917;padding:18px 0;display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px}
+.sec h3{margin:0;font:700 17px/1.2 'IBM Plex Sans Condensed',sans-serif}
+.sec h3 small{display:block;margin-top:3px;font:400 13px/1.4 'IBM Plex Sans',sans-serif;color:#5C564B}
+.card{display:flex;flex-direction:column;gap:6px;padding:12px;border:1.5px solid #1A1917;background:#FFFFFF;text-align:left;cursor:pointer;color:#1A1917;font-family:'IBM Plex Sans',sans-serif}
+.card[aria-checked="true"]{background:#FFE97A;border-width:2px;box-shadow:3px 3px 0 #1A1917}
+.sw{position:relative;width:52px;height:30px;flex:none;appearance:none;border:2px solid #1A1917;background:#FFFFFF;cursor:pointer;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;background:#1A1917;transition:left 150ms ease-out}
+.sw:checked{background:#1A1917}.sw:checked::after{left:25px;background:#FFE97A}
+@media (prefers-reduced-motion:reduce){.sw::after{transition:none}}
+</style>
+</helmet>
+<div style="position:relative;width:100%;height:100vh;min-height:900px;display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+<dc-import name="AppHeader" active="settings" hint-size="100%,60px"></dc-import>
+<div class="tbar"><h1 class="h1">Settings</h1><span style="flex:1"></span><sc-if value="{{savedNote}}" hint-placeholder-val="{{true}}"><span role="status" style="font:500 13px 'IBM Plex Mono',monospace;color:#3F6B2F">✓ Changes save on their own</span></sc-if></div>
+<div style="flex:1 1 auto;min-height:0;display:flex;flex-wrap:wrap">
+<nav aria-label="Settings sections" class="rail" style="flex:0 0 240px;padding:16px 0;border-right:2px solid #1A1917;background:#FBF8F1;box-sizing:border-box">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><button type="button" aria-current="{{n.cur}}" onClick="{{n.go}}">{{n.label}}</button></sc-for>
+</nav>
+<main style="flex:999 1 560px;min-width:0;min-height:0;height:100%;overflow:auto;padding:8px 40px 32px;box-sizing:border-box">
+<div style="max-width:920px">
+
+<sc-if value="{{isAccount}}" hint-placeholder-val="{{true}}">
+<h2 style="margin:16px 0 0;font:700 26px 'IBM Plex Sans Condensed',sans-serif">Account</h2>
+<div class="sec"><h3>Name</h3><div style="max-width:420px"><label class="sr" for="st-name">Name</label><input id="st-name" class="in" value="{{name}}" onChange="{{chName}}" autocomplete="name"><sc-if value="{{nameErr}}" hint-placeholder-val="{{false}}"><p class="err">Add your name. It shows to booth partners.</p></sc-if></div></div>
+<div class="sec"><h3>Email<small>Where sign-in links and fixes go.</small></h3><div style="max-width:420px"><label class="sr" for="st-email">Email</label><input id="st-email" class="in" type="email" value="coach.jed@example.com" readonly="" style="background:#F3EFE6"><p class="hint">You sign in with Google. To change this email, change it in your Google account.</p></div></div>
+<div class="sec"><h3>Password<small>For signing in without Google.</small></h3><form novalidate="" onSubmit="{{savePw}}" style="max-width:420px;display:flex;flex-direction:column;gap:12px"><div><label class="fl" for="st-pw1">Current password</label><input id="st-pw1" class="in" type="password" autocomplete="current-password"></div><div><label class="fl" for="st-pw2">New password</label><input id="st-pw2" class="{{pwCls}}" type="password" autocomplete="new-password" value="{{pw}}" onChange="{{chPw}}" aria-describedby="st-pw-h"><p id="st-pw-h" class="{{pwHintCls}}">{{pwHint}}</p></div><button type="submit" class="gh" style="align-self:flex-start">Change password</button></form></div>
+<div class="sec"><h3>Sign out</h3><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><a class="gh" href="W-Auth.dc.html">Sign out</a><button type="button" class="gh">Sign out everywhere</button><span class="hint" style="margin:0">Everywhere also signs out any other laptop you've used.</span></div></div>
+<div class="sec" style="border-bottom:0"><h3 style="color:#B3261E">Delete account</h3><div><p style="margin:0;font:400 15px/1.5 'IBM Plex Sans';color:#3B372F">Deletes your teams, games, pronunciations and recaps for good.</p><button type="button" class="gh dg" onClick="{{askDel}}" style="margin-top:10px">Delete account</button></div></div>
+</sc-if>
+
+<sc-if value="{{isCal}}" hint-placeholder-val="{{false}}">
+<h2 style="margin:16px 0 0;font:700 26px 'IBM Plex Sans Condensed',sans-serif">Calibrate board size</h2>
+<p style="margin:6px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">Screens differ, so we size the board to your screen and how far you sit from it.</p>
+<div class="sec"><h3>1 · Stretch to 10 cm<small>Hold a ruler, or a credit card (8.6 cm wide), against the screen.</small></h3>
+<div>
+<div style="display:flex;align-items:center;gap:0;height:72px"><div aria-hidden="true" style="width:{{wPx}};height:56px;border:2px solid #1A1917;border-right:0;background:repeating-linear-gradient(90deg,#1A1917 0 1px,transparent 1px 100%) 0 100%/10% 14px no-repeat,#FFE97A;box-sizing:border-box;display:grid;place-items:center;font:700 16px 'IBM Plex Mono',monospace">10 CM</div><button type="button" onClick="{{wider}}" aria-label="Wider" style="width:28px;height:56px;border:2px solid #1A1917;background:#1A1917;color:#FFFFFF;cursor:ew-resize;font:700 14px 'IBM Plex Mono',monospace">⇔</button></div>
+<div style="display:flex;align-items:center;gap:10px;margin-top:8px;max-width:520px"><button type="button" class="gh" onClick="{{narrower}}" aria-label="Narrower" style="width:44px;padding:0">−</button><label class="sr" for="st-w">Box width</label><input id="st-w" type="range" min="250" max="620" step="1" value="{{w}}" onChange="{{chW}}" style="flex:1;accent-color:#1A1917;height:44px"><button type="button" class="gh" onClick="{{wider}}" aria-label="Wider" style="width:44px;padding:0">+</button><span style="font:600 13px 'IBM Plex Mono',monospace;width:80px;text-align:right">{{w}} PX</span></div>
+</div></div>
+<div class="sec"><h3>2 · How far you sit<small>From your eyes to the screen.</small></h3><div class="seg" role="radiogroup" aria-label="Seat distance"><sc-for list="{{dists}}" as="d" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{d.on}}" onClick="{{d.go}}" style="min-height:44px;padding:0 22px">{{d.label}}</button></sc-for></div></div>
+<div class="sec" style="border-bottom:0"><h3>3 · Check it<small>A player box at your size. Can you read it from your seat?</small></h3>
+<div><div style="display:flex;gap:18px;flex-wrap:wrap;font:500 13px 'IBM Plex Mono',monospace;margin-bottom:10px"><span>BASE TEXT {{fsPx}}</span><span>PRONUNCIATION {{pronPx}}</span><span>FITS ABOUT {{fits}} BOXES ACROSS</span></div>
+<div style="position:relative;height:{{boxH}};background:#FFFFFF;border:1px solid #D9D4C7;padding:12px;font-size:{{fsPx}};overflow:hidden"><dc-import name="LBox" p="{{qb}}" open="{{true}}" newest="{{true}}" dir="dr" fs="{{fsPx}}" hint-size="100%,300px"></dc-import></div>
+<p class="hint">Smallest text on the live board stays at or above the base size.</p></div></div>
+</sc-if>
+
+<sc-if value="{{isSeat}}" hint-placeholder-val="{{false}}">
+<h2 style="margin:16px 0 0;font:700 26px 'IBM Plex Sans Condensed',sans-serif">Seat</h2>
+<p style="margin:6px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">Sets what a player box shows when it opens. You can change it per game.</p>
+<div role="radiogroup" aria-label="Your seat" style="margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+<sc-for list="{{seats}}" as="c" hint-placeholder-count="3"><button type="button" role="radio" class="card" aria-checked="{{c.on}}" onClick="{{c.go}}"><span style="font:700 20px 'IBM Plex Sans Condensed',sans-serif">{{c.label}}</span><span style="font:400 14px/1.45 'IBM Plex Sans';color:#3B372F">{{c.d}}</span><span style="margin-top:6px;font:500 12px 'IBM Plex Mono',monospace">SHOWS: {{c.shows}}</span></button></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isBoards}}" hint-placeholder-val="{{false}}">
+<h2 style="margin:16px 0 0;font:700 26px 'IBM Plex Sans Condensed',sans-serif">Boards</h2>
+<div class="sec"><h3>Default template<small>Preselected for each new game.</small></h3>
+<div class="box"><table class="tb"><thead><tr><th>SPORT</th><th>TEMPLATE</th></tr></thead><tbody>
+<tr><td style="font-weight:600">Football</td><td><label class="sr" for="st-tf">Football template</label><select id="st-tf" class="in" style="max-width:280px"><option>F1 · Position boxes</option><option>F2 · Formation</option><option>F3 · Number order</option></select></td></tr>
+<tr><td style="font-weight:600">Basketball</td><td><label class="sr" for="st-tb">Basketball template</label><select id="st-tb" class="in" style="max-width:280px"><option>B1 · Number lookup</option><option>B2 · Starters first</option><option>B3 · Compact grid</option></select></td></tr>
+<tr><td style="font-weight:600">Ice hockey</td><td><label class="sr" for="st-th">Hockey template</label><select id="st-th" class="in" style="max-width:280px"><option>H1 · Lines and pairs</option></select></td></tr>
+</tbody></table></div></div>
+<div class="sec" style="border-bottom:0"><h3>Basketball: home team side<small>Match the scorer's table or your broadcast.</small></h3>
+<div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap"><div class="seg" role="radiogroup" aria-label="Home team side"><button type="button" role="radio" aria-checked="{{homeL}}" onClick="{{setL}}" style="min-height:44px;padding:0 20px">Home on the left</button><button type="button" role="radio" aria-checked="{{homeR}}" onClick="{{setR}}" style="min-height:44px;padding:0 20px">Home on the right</button></div>
+<div aria-hidden="true" style="display:grid;grid-template-columns:1fr 1fr;width:260px;height:60px;border:2px solid #1A1917;font:700 13px 'IBM Plex Sans Condensed',sans-serif;color:#FFFFFF"><div style="background:{{lc}};display:grid;place-items:center">{{lt}}</div><div style="background:{{rc}};display:grid;place-items:center">{{rtx}}</div></div></div></div>
+</sc-if>
+
+<sc-if value="{{isPartners}}" hint-placeholder-val="{{false}}">
+<h2 style="margin:16px 0 0;font:700 26px 'IBM Plex Sans Condensed',sans-serif">Booth partners</h2>
+<p style="margin:6px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">People you call games with. Pick them in one tap when you set up a game.</p>
+<div class="box" style="margin-top:16px"><table class="tb"><thead><tr><th>NAME</th><th>EMAIL</th><th>USUALLY</th><th class="n" style="text-align:right">GAMES TOGETHER</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+<sc-for list="{{partners}}" as="p" hint-placeholder-count="2"><tr><td style="font-weight:600">{{p.name}}</td><td style="font-family:'IBM Plex Mono',monospace;font-size:14px">{{p.email}}</td><td>{{p.role}}</td><td class="n">{{p.n}}</td><td style="text-align:right"><button type="button" class="nn" onClick="{{p.rm}}">Remove</button></td></tr></sc-for>
+</tbody></table></div>
+<form novalidate="" onSubmit="{{addP}}" style="margin-top:16px;display:flex;gap:10px;align-items:flex-start;max-width:640px"><div style="flex:1"><label class="fl" for="st-pe">Add a partner by email</label><input id="st-pe" class="{{peCls}}" type="email" value="{{pe}}" onChange="{{chPe}}" placeholder="name@example.com"><sc-if value="{{peErr}}" hint-placeholder-val="{{false}}"><p class="err">That email is missing something. Check the part after the @.</p></sc-if></div><button type="submit" class="gh" style="margin-top:26px">Add</button></form>
+<p class="hint">They get an email to accept. They need their own free account.</p>
+</sc-if>
+
+<sc-if value="{{isPrivacy}}" hint-placeholder-val="{{false}}">
+<h2 style="margin:16px 0 0;font:700 26px 'IBM Plex Sans Condensed',sans-serif">Privacy</h2>
+<div class="sec"><h3>Game log sharing</h3>
+<div><div style="display:flex;gap:14px;align-items:center"><input id="st-share" type="checkbox" role="switch" class="sw" checked="{{share}}" onChange="{{chShare}}"><label for="st-share" style="font:600 16px 'IBM Plex Sans';cursor:pointer">Share a scrubbed game log after each game</label><span class="tag" style="color:{{shareC}}">{{shareTxt}}</span></div>
+<p style="margin:8px 0 0;font:400 15px/1.5 'IBM Plex Sans';color:#3B372F">When on, we get which boxes opened and when, with player names replaced by numbers. It helps us catch names the board missed. Off by default. Turn it off any time.</p></div></div>
+<div class="sec" style="border-bottom:0"><h3>What we never keep</h3>
+<ul style="list-style:none;margin:0;padding:0;border-top:2px solid #1A1917">
+<li style="display:grid;grid-template-columns:28px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid #1A1917;font:400 16px/1.45 'IBM Plex Sans'"><span aria-hidden="true" style="font:700 16px 'IBM Plex Mono',monospace">✓</span><span><b>Audio is never stored.</b> It's streamed for speech recognition only while the board is listening.</span></li>
+<li style="display:grid;grid-template-columns:28px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid #1A1917;font:400 16px/1.45 'IBM Plex Sans'"><span aria-hidden="true" style="font:700 16px 'IBM Plex Mono',monospace">✓</span><span><b>Uploaded files are read, then deleted.</b> We keep the roster rows you approve, not the files.</span></li>
+<li style="display:grid;grid-template-columns:28px 1fr;gap:10px;padding:12px 0;font:400 16px/1.45 'IBM Plex Sans'"><span aria-hidden="true" style="font:700 16px 'IBM Plex Mono',monospace">✓</span><span><b>We don't sell your data.</b> <a href="W-Privacy.dc.html">Read the privacy policy</a></span></li>
+</ul></div>
+</sc-if>
+</div>
+</main>
+</div>
+
+<sc-if value="{{del}}" hint-placeholder-val="{{false}}">
+<div class="scrim"></div>
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="sd-h"><div class="band" style="background:#B3261E"><span>DELETE ACCOUNT</span></div>
+<form novalidate="" onSubmit="{{confirmDel}}" style="padding:20px 22px">
+<h2 id="sd-h" style="margin:0;font:700 26px/1.1 'IBM Plex Sans Condensed',sans-serif">Delete your account?</h2>
+<p style="margin:10px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">This deletes 6 teams, 7 games, 212 pronunciations and every recap. You can't undo it.</p>
+<label class="fl" for="sd-type" style="margin-top:14px">Type DELETE to confirm</label><input id="sd-type" class="{{dtCls}}" value="{{dt}}" onChange="{{chDt}}" autocomplete="off" aria-describedby="sd-err"><sc-if value="{{dtErr}}" hint-placeholder-val="{{false}}"><p id="sd-err" class="err">Type DELETE in capital letters.</p></sc-if>
+<div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px"><button type="button" class="gh" onClick="{{noDel}}">Cancel</button><sc-if value="{{dtOk}}" hint-placeholder-val="{{false}}"><a class="bt" href="W-Home.dc.html">Delete account</a></sc-if><sc-if value="{{dtNotOk}}" hint-placeholder-val="{{true}}"><button type="submit" class="bt">Delete account</button></sc-if></div>
+</form></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"section":{"editor":"enum","options":["account","calibrate","seat","boards","partners","privacy"],"default":"account"},"confirm":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.seed(); }
+  componentDidUpdate(prev) { if (prev.section !== this.props.section || prev.confirm !== this.props.confirm) this.seed(); }
+  seed() { this.setState({ sec: this.props.section || 'account', del: !!this.props.confirm, dt: this.props.confirm ? 'delete' : '', dtTried: !!this.props.confirm, name: 'Jed', pw: '', w: 378, dist: 3, seat: 'pbp', home: 'L', share: false, pe: '', peTried: false, removed: {} }); }
+  renderVals() {
+    const s = this.state || {};
+    const sec = s.sec || 'account';
+    const nav = [['account', 'Account'], ['calibrate', 'Calibrate board size'], ['seat', 'Seat'], ['boards', 'Boards'], ['partners', 'Booth partners'], ['privacy', 'Privacy']].map(([k, label]) => ({ label, cur: k === sec ? 'true' : 'false', go: () => this.setState({ sec: k }) }));
+    const w = Number(s.w || 378);
+    const mm = { 2: 4.8, 3: 6.2, 4: 7.6 }[s.dist || 3];
+    const fs = Math.max(16, Math.round(w / 100 * mm));
+    const pw = s.pw || '';
+    const pwShort = pw.length > 0 && pw.length < 10;
+    const pe = s.pe || ''; const peBad = !!s.peTried && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(pe);
+    const dtBad = !!s.dtTried && s.dt !== 'DELETE';
+    const P = [['dana', 'Dana Ortiz', 'dana.o@example.com', 'Color', '6'], ['marcus', 'Marcus Reyes', 'm.reyes@example.com', 'Stats', '2']];
+    const rm = s.removed || {};
+    const NV = '#1B2A4A', GR = '#1F5B3A';
+    return {
+      nav, savedNote: sec !== 'account', isAccount: sec === 'account', isCal: sec === 'calibrate', isSeat: sec === 'seat', isBoards: sec === 'boards', isPartners: sec === 'partners', isPrivacy: sec === 'privacy',
+      name: s.name || '', chName: (e) => this.setState({ name: e.target.value }), nameErr: (s.name || '').trim() === '',
+      pw, chPw: (e) => this.setState({ pw: e.target.value }), pwCls: pwShort ? 'in bad' : 'in', pwHint: pwShort ? 'Too short. Use at least 10 characters.' : 'At least 10 characters. A short sentence works.', pwHintCls: pwShort ? 'err' : 'hint', savePw: (e) => { if (e && e.preventDefault) e.preventDefault(); },
+      askDel: () => this.setState({ del: true }), noDel: () => this.setState({ del: false, dt: '', dtTried: false }), del: !!s.del,
+      dt: s.dt || '', chDt: (e) => this.setState({ dt: e.target.value }), dtErr: dtBad, dtCls: dtBad ? 'in bad' : 'in', confirmDel: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ dtTried: true }); }, dtOk: s.dt === 'DELETE', dtNotOk: s.dt !== 'DELETE',
+      w: String(w), wPx: w + 'px', chW: (e) => this.setState({ w: Number(e.target.value) }), wider: () => this.setState({ w: Math.min(620, w + 4) }), narrower: () => this.setState({ w: Math.max(250, w - 4) }),
+      dists: [2, 3, 4].map((d) => ({ label: d + ' ft', on: (s.dist || 3) === d ? 'true' : 'false', go: () => this.setState({ dist: d }) })),
+      fsPx: fs + 'px', pronPx: Math.round(fs * 1.55) + 'px', fits: String(Math.max(3, Math.floor(1440 / (fs * 9.5)))), boxH: Math.round(fs * 16) + 'px',
+      qb: { id: 'vr7', no: '7', t: 'vr', st: 1, first: 'Theo', last: 'Whitford', pa: '', ps: 'WIT', pz: '-ferd', pos: 'QB', meta: 'QB · Sr · 6-2 · 190', lines: s.seat === 'pa' ? [] : ['142-221, 1,884 yds', '19 TD · 4 INT · 112.6 rate'], tag: s.seat === 'pa' ? '' : 'TD pass in 9 straight' },
+      seats: [['pa', 'PA', 'Public address. Short, clean reads.', 'NUMBER, NAME, PRONUNCIATION'], ['pbp', 'Play-by-play', 'You call the action. Quick facts at a glance.', 'PRONUNCIATION, KEY STATS, STORYLINE'], ['color', 'Color', 'You add the story between plays.', 'PRONUNCIATION, FULL STAT LINES, STORYLINES']].map(([k, label, d, shows]) => ({ label, d, shows, on: (s.seat || 'pbp') === k ? 'true' : 'false', go: () => this.setState({ seat: k }) })),
+      homeL: s.home !== 'R' ? 'true' : 'false', homeR: s.home === 'R' ? 'true' : 'false', setL: () => this.setState({ home: 'L' }), setR: () => this.setState({ home: 'R' }),
+      lc: s.home !== 'R' ? NV : GR, rc: s.home !== 'R' ? GR : NV, lt: s.home !== 'R' ? 'HOME · VALLEY RIDGE' : 'AWAY · MESA VERDE', rtx: s.home !== 'R' ? 'AWAY · MESA VERDE' : 'HOME · VALLEY RIDGE',
+      partners: P.filter((p) => !rm[p[0]]).map(([k, name, email, role, n]) => ({ name, email, role, n, rm: () => this.setState({ removed: { ...rm, [k]: true } }) })),
+      pe, chPe: (e) => this.setState({ pe: e.target.value }), peErr: peBad, peCls: peBad ? 'in bad' : 'in', addP: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ peTried: true }); },
+      share: !!s.share, chShare: (e) => this.setState({ share: e.target.checked }), shareTxt: s.share ? 'ON' : 'OFF', shareC: s.share ? '#3F6B2F' : '#5C564B'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · How it works</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:0;background:#B3261E;color:#FFFFFF;font:600 16px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;transition:background-color 150ms ease-out,transform 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}.bt:active{transform:scale(.97)}
+.band{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#1A1917;color:#F3EFE6;padding:9px 14px;font:700 15px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.rise-on [data-rise]{opacity:0;transform:translateY(12px);transition:opacity 220ms ease-out,transform 220ms ease-out}.rise-on [data-rise].in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}.bt:active{transform:none}.rise-on [data-rise]{opacity:1;transform:none;transition:none}}
+</style>
+</helmet>
+<div style="background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;min-height:100vh">
+<div style="position:sticky;top:0;z-index:30"><dc-import name="SiteHeader" active="how" hint-size="100%,67px"></dc-import></div>
+<main style="max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,48px);box-sizing:border-box">
+<section style="padding:clamp(40px,5vw,72px) 0 clamp(32px,4vw,48px);display:flex;flex-wrap:wrap;gap:24px clamp(32px,5vw,72px);align-items:flex-end;border-bottom:3px solid #1A1917">
+<div style="flex:1.5 1 480px;min-width:0"><div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">HOW IT WORKS</div><h1 style="margin:10px 0 0;font:700 clamp(42px,5vw,72px)/.98 'IBM Plex Sans Condensed',sans-serif">From Thursday's roster PDF to the post-game recap.</h1></div>
+<div style="flex:1 1 320px;min-width:0"><p style="margin:0;font:400 18px/1.55 'IBM Plex Sans';color:#3B372F">Five steps. The first two happen before the game, once per team. After that, every game against them starts ready.</p><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:20px"><a class="bt" href="W-SignUp.dc.html">Try it free</a><a href="W-Demo.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-weight:500">See it work</a></div></div>
+</section>
+
+<ol style="list-style:none;margin:0;padding:0">
+<li data-rise="" style="padding:clamp(48px,6vw,88px) 0;border-bottom:1px solid #1A1917;display:flex;flex-wrap:wrap;gap:28px clamp(32px,5vw,72px)">
+<div style="flex:1 1 340px;min-width:0"><div style="font:700 64px/1 'IBM Plex Sans Condensed',sans-serif;color:#B3261E">1</div><h2 style="margin:8px 0 0;font:700 clamp(30px,3.2vw,42px)/1.05 'IBM Plex Sans Condensed',sans-serif">Upload what the schools send you</h2><p style="margin:14px 0 0;font:400 18px/1.6 'IBM Plex Sans';color:#3B372F">Rosters, season stats and schedules, in whatever shape they arrive. StatCast reads every player, number, position and stat line for both teams.</p><p style="margin:12px 0 0;font:600 15px/1.5 'IBM Plex Mono',monospace">Files are read, then deleted. We never store them.</p></div>
+<div style="flex:1.3 1 460px;min-width:0;border:2px dashed #1A1917;background:#FBF8F1;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-content:start">
+<div style="background:#FFFFFF;border:1px solid #1A1917;padding:14px"><div style="font:700 13px 'IBM Plex Mono',monospace;color:#B3261E">PDF</div><div style="margin-top:6px;font-weight:600">MaxPreps printouts, school rosters</div></div>
+<div style="background:#FFFFFF;border:1px solid #1A1917;padding:14px"><div style="font:700 13px 'IBM Plex Mono',monospace;color:#B3261E">PHOTO</div><div style="margin-top:6px;font-weight:600">A phone picture of a handwritten roster</div></div>
+<div style="background:#FFFFFF;border:1px solid #1A1917;padding:14px"><div style="font:700 13px 'IBM Plex Mono',monospace;color:#B3261E">SPREADSHEET</div><div style="margin-top:6px;font-weight:600">A coach's .xlsx or .csv stat sheet</div></div>
+<div style="background:#FFFFFF;border:1px solid #1A1917;padding:14px"><div style="font:700 13px 'IBM Plex Mono',monospace;color:#B3261E">PASTED TEXT</div><div style="margin-top:6px;font-weight:600">Copy a table from a website or email</div></div>
+<div style="grid-column:1/-1;font:500 14px 'IBM Plex Mono',monospace;color:#3B372F;border-top:1px solid #1A1917;padding-top:12px">VR_roster.pdf · VR_season_stats.pdf · HP_roster.jpg · HP_stats.csv</div>
+</div>
+</li>
+
+<li data-rise="" style="padding:clamp(48px,6vw,88px) 0;border-bottom:1px solid #1A1917;display:flex;flex-wrap:wrap;gap:28px clamp(32px,5vw,72px)">
+<div style="flex:1 1 340px;min-width:0"><div style="font:700 64px/1 'IBM Plex Sans Condensed',sans-serif;color:#B3261E">2</div><h2 style="margin:8px 0 0;font:700 clamp(30px,3.2vw,42px)/1.05 'IBM Plex Sans Condensed',sans-serif">Review rosters and add pronunciations</h2><p style="margin:14px 0 0;font:400 18px/1.6 'IBM Plex Sans';color:#3B372F">You see the roster as a table. Anything that needs a look is flagged: a name in the stats but not on the roster, two players on one number, a player with no pronunciation.</p><p style="margin:12px 0 0;font:400 18px/1.6 'IBM Plex Sans';color:#3B372F">Ask the coach, type the respelling once (stressed syllable in caps), and it's saved for every game against that team. StatCast never guesses at a name.</p></div>
+<div style="flex:1.3 1 460px;min-width:0;border:2px solid #1A1917;background:#FFFFFF;overflow-x:auto">
+<div class="band"><span>HARBOR PREP · REVIEW</span><span>3 TO CHECK</span></div>
+<table style="width:100%;min-width:520px;border-collapse:collapse;font:400 15px 'Atkinson Hyperlegible Next',sans-serif">
+<thead><tr style="text-align:left;font:600 12px 'IBM Plex Mono',monospace"><th style="padding:8px 10px;border-bottom:2px solid #1A1917">#</th><th style="padding:8px 10px;border-bottom:2px solid #1A1917">NAME</th><th style="padding:8px 10px;border-bottom:2px solid #1A1917">SAY IT</th><th style="padding:8px 10px;border-bottom:2px solid #1A1917">CHECK</th></tr></thead>
+<tbody>
+<tr style="border-bottom:1px solid #E3E6EA"><td style="padding:9px 10px;font-weight:700">11</td><td style="padding:9px 10px">Luis <b>OKONKWO</b></td><td style="padding:9px 10px;color:#B3261E">oh-<b>KONG</b>-kwoh</td><td style="padding:9px 10px;color:#3B372F">From roster</td></tr>
+<tr style="border-bottom:1px solid #E3E6EA;background:#FFF4DB"><td style="padding:9px 10px;font-weight:700">9</td><td style="padding:9px 10px">Tobi <b>ADEYEMI-WALSH</b></td><td style="padding:6px 10px"><label for="hw-say" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Pronunciation for Tobi Adeyemi-Walsh</label><input id="hw-say" type="text" placeholder="e.g. kass-teh-YAH-no" style="width:100%;height:36px;box-sizing:border-box;border:1px solid #B54708;padding:0 8px;font:400 15px 'Atkinson Hyperlegible Next'"></td><td style="padding:9px 10px;color:#8A3B05;font-weight:700">Add pronunciation</td></tr>
+<tr style="border-bottom:1px solid #E3E6EA;background:#FFF4DB"><td style="padding:9px 10px;font-weight:700">0 · 00</td><td style="padding:9px 10px">Two players</td><td style="padding:9px 10px;color:#3B372F">kept separate</td><td style="padding:9px 10px;color:#8A3B05;font-weight:700">Confirm both</td></tr>
+<tr style="background:#FFF4DB"><td style="padding:9px 10px;font-weight:700">?</td><td style="padding:9px 10px">J. Morrow (in stats only)</td><td style="padding:9px 10px;color:#3B372F">-</td><td style="padding:9px 10px;color:#8A3B05;font-weight:700">Match to roster</td></tr>
+</tbody></table>
+</div>
+</li>
+
+<li data-rise="" style="padding:clamp(48px,6vw,88px) 0;border-bottom:1px solid #1A1917;display:flex;flex-wrap:wrap;gap:28px clamp(32px,5vw,72px)">
+<div style="flex:1 1 340px;min-width:0"><div style="font:700 64px/1 'IBM Plex Sans Condensed',sans-serif;color:#B3261E">3</div><h2 style="margin:8px 0 0;font:700 clamp(30px,3.2vw,42px)/1.05 'IBM Plex Sans Condensed',sans-serif">Get your board and storylines</h2><p style="margin:14px 0 0;font:400 18px/1.6 'IBM Plex Sans';color:#3B372F">Pick a layout (position boxes, formation, number order). StatCast builds the board and writes storylines from your uploads: milestones, leaders, streaks, recent form, series history. Each one names the file it came from.</p><p style="margin:12px 0 0;font:400 18px/1.6 'IBM Plex Sans';color:#3B372F">Pin the ones you want, hide the rest, edit any of them. Print it as a sheet, or open it live.</p></div>
+<div style="flex:1.3 1 460px;min-width:0;border:2px solid #1A1917;background:#FFFFFF">
+<div style="display:flex;justify-content:space-between;background:#1B2A4A;color:#FFFFFF;padding:7px 12px;font:700 14px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.05em"><span>VALLEY RIDGE</span><span>3</span></div>
+<div style="padding:10px 12px;border-bottom:1px solid #D9D4C7;display:flex;gap:12px;align-items:flex-start"><span style="flex:none;font:600 12px 'IBM Plex Mono',monospace;border:1px solid #1A1917;padding:2px 6px">MILESTONE</span><div><div style="font:700 21px/1.1 'IBM Plex Sans Condensed',sans-serif">Castellano 57 yards from 1,000</div><div style="margin-top:3px;font-size:15px;color:#3B372F">VR_season_stats.pdf</div></div></div>
+<div style="padding:10px 12px;border-bottom:1px solid #D9D4C7;display:flex;gap:12px;align-items:flex-start"><span style="flex:none;font:600 12px 'IBM Plex Mono',monospace;border:1px solid #1A1917;padding:2px 6px">STREAK</span><div><div style="font:700 21px/1.1 'IBM Plex Sans Condensed',sans-serif">Whitford: TD pass in 9 straight</div><div style="margin-top:3px;font-size:15px;color:#3B372F">VR game logs</div></div></div>
+<div style="display:flex;justify-content:space-between;background:#6E1A2B;color:#FFFFFF;padding:7px 12px;font:700 14px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.05em"><span>HARBOR PREP</span><span>2</span></div>
+<div style="padding:10px 12px;border-bottom:1px solid #D9D4C7;display:flex;gap:12px;align-items:flex-start"><span style="flex:none;font:600 12px 'IBM Plex Mono',monospace;border:1px solid #1A1917;padding:2px 6px">LEADER</span><div><div style="font:700 21px/1.1 'IBM Plex Sans Condensed',sans-serif">Okonkwo 1.5 sacks from the record</div><div style="margin-top:3px;font-size:15px;color:#3B372F">HP_stats.csv, record book</div></div></div>
+<div style="display:flex;justify-content:space-between;background:#3B372F;color:#FFFFFF;padding:7px 12px;font:700 14px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.05em"><span>THE GAME</span><span>1</span></div>
+<div style="padding:10px 12px;display:flex;gap:12px;align-items:flex-start"><span style="flex:none;font:600 12px 'IBM Plex Mono',monospace;border:1px solid #1A1917;padding:2px 6px">SERIES</span><div><div style="font:700 21px/1.1 'IBM Plex Sans Condensed',sans-serif">Harbor Prep won the last three</div><div style="margin-top:3px;font-size:15px;color:#3B372F">Your notes</div></div></div>
+</div>
+</li>
+
+<li data-rise="" style="padding:clamp(48px,6vw,88px) 0;border-bottom:1px solid #1A1917;display:flex;flex-wrap:wrap;gap:28px clamp(32px,5vw,72px)">
+<div style="flex:1 1 340px;min-width:0"><div style="font:700 64px/1 'IBM Plex Sans Condensed',sans-serif;color:#B3261E">4</div><h2 style="margin:8px 0 0;font:700 clamp(30px,3.2vw,42px)/1.05 'IBM Plex Sans Condensed',sans-serif">Call the game</h2><p style="margin:14px 0 0;font:400 18px/1.6 'IBM Plex Sans';color:#3B372F">Run a quick mic check, go full screen, and talk the way you always do. When you say a name, his box opens on the spot, pronunciation first, with his storyline highlighted. Nothing on the board moves.</p>
+<dl style="margin:18px 0 0;border-top:2px solid #1A1917;font-size:16px">
+<div style="display:grid;grid-template-columns:84px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid #1A1917"><dt><kbd style="font:700 14px 'IBM Plex Mono',monospace;border:1px solid #1A1917;padding:2px 8px;background:#FFFFFF">Tab</kbd></dt><dd style="margin:0">Flip possession. Offense always on top.</dd></div>
+<div style="display:grid;grid-template-columns:84px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid #1A1917"><dt><kbd style="font:700 14px 'IBM Plex Mono',monospace;border:1px solid #1A1917;padding:2px 8px;background:#FFFFFF">X</kbd></dt><dd style="margin:0">Close the newest box if it caught the wrong player.</dd></div>
+<div style="display:grid;grid-template-columns:84px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid #1A1917"><dt style="font:600 14px 'IBM Plex Mono',monospace">CLICK</dt><dd style="margin:0">Open any player yourself, mic or not.</dd></div>
+</dl></div>
+<div style="flex:1.3 1 460px;min-width:0;display:flex;flex-direction:column;gap:10px">
+<div style="background:#FFFFFF;border:2px solid #1A1917;padding:16px 16px 22px;font-size:17px"><div style="position:relative;height:250px"><dc-import name="LBox" p="{{qb}}" open="{{true}}" newest="{{true}}" dir="dr" fs="17px" hint-size="100%,250px"></dc-import></div></div>
+<div style="background:#1A1917;color:#FFFFFF;padding:12px 14px;font:400 16px 'Atkinson Hyperlegible Next',sans-serif">Heard: "Play action, Whitford…"</div>
+</div>
+</li>
+
+<li data-rise="" style="padding:clamp(48px,6vw,88px) 0;display:flex;flex-wrap:wrap;gap:28px clamp(32px,5vw,72px)">
+<div style="flex:1 1 340px;min-width:0"><div style="font:700 64px/1 'IBM Plex Sans Condensed',sans-serif;color:#B3261E">5</div><h2 style="margin:8px 0 0;font:700 clamp(30px,3.2vw,42px)/1.05 'IBM Plex Sans Condensed',sans-serif">Get the post-game recap</h2><p style="margin:14px 0 0;font:400 18px/1.6 'IBM Plex Sans';color:#3B372F">Which names came up most, which storylines you used, and a quick 1 to 5 rating. Flag a wrong fact with one tap so it gets fixed before your next game.</p></div>
+<div style="flex:1.3 1 460px;min-width:0;border:2px solid #1A1917;background:#FFFFFF">
+<div class="band"><span>RECAP · VALLEY RIDGE 28, HARBOR PREP 24</span></div>
+<div style="padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px">
+<div><div style="font:600 12px 'IBM Plex Mono',monospace">NAMES SPOTTED MOST</div>
+<sc-for list="{{spotted}}" as="r" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:96px 1fr 28px;gap:8px;align-items:center;margin-top:8px;font-size:15px"><span style="font-weight:700">{{r.name}}</span><span style="height:12px;background:#E7E1D3"><span style="display:block;height:100%;width:{{r.w}};background:{{r.c}}"></span></span><span style="font-family:'IBM Plex Mono',monospace;text-align:right">{{r.n}}</span></div></sc-for></div>
+<div><div style="font:600 12px 'IBM Plex Mono',monospace">STORYLINES USED</div><ul style="margin:8px 0 0;padding-left:18px;font-size:15px;line-height:1.6"><li>Castellano 57 yards from 1,000</li><li>Whitford: TD pass in 9 straight</li><li style="color:#5C564B">Harbor Prep won the last three (not used)</li></ul>
+<div style="margin-top:12px;font:600 12px 'IBM Plex Mono',monospace">HOW DID IT GO?</div><div style="display:flex;gap:6px;margin-top:6px"><sc-for list="{{rate}}" as="r" hint-placeholder-count="5"><button type="button" onClick="{{r.go}}" aria-pressed="{{r.on}}" style="width:44px;height:44px;border:1px solid #1A1917;background:{{r.bg}};color:{{r.ink}};font:700 16px 'IBM Plex Mono',monospace;cursor:pointer">{{r.n}}</button></sc-for></div></div>
+</div>
+</div>
+</li>
+</ol>
+
+<section data-rise="" style="margin:clamp(24px,4vw,48px) 0 clamp(56px,6vw,88px);background:#1A1917;color:#F3EFE6;padding:clamp(28px,5vw,56px);display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between">
+<div style="flex:1 1 420px;min-width:0"><h2 style="margin:0;font:700 clamp(32px,4vw,52px)/1 'IBM Plex Sans Condensed',sans-serif">Set up your next game tonight.</h2><p style="margin:10px 0 0;font:400 18px/1.5 'IBM Plex Sans'">Free while we launch. Sign up with Google.</p></div>
+<div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start"><a class="bt" href="W-SignUp.dc.html">Try it free</a><a href="W-Demo.dc.html" style="display:inline-flex;align-items:center;min-height:44px;color:#F3EFE6">See it work</a></div>
+</section>
+</main>
+<dc-import name="SiteFooter" hint-size="100%,88px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4300}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this.setState({ rating: 4 });
+    const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!rm && 'IntersectionObserver' in window) {
+      document.documentElement.classList.add('rise-on');
+      this.io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); this.io.unobserve(e.target); } }), { threshold: 0.1 });
+      document.querySelectorAll('[data-rise]').forEach((el) => this.io.observe(el));
+    }
+  }
+  componentWillUnmount() { if (this.io) this.io.disconnect(); }
+  renderVals() {
+    const s = this.state || {};
+    const sp = [['Whitford', 14, '#1B2A4A'], ['Castellano', 11, '#1B2A4A'], ['Okonkwo', 9, '#6E1A2B'], ['Mensah', 7, '#6E1A2B']];
+    return {
+      qb: { id: 'vr7', no: '7', t: 'vr', st: 1, first: 'Theo', last: 'Whitford', pa: '', ps: 'WIT', pz: '-ferd', pos: 'QB', meta: 'QB · Sr · 6-2 · 190', lines: ['142-221, 1,884 yds', '19 TD · 4 INT · 112.6 rate', 'Rush: 41-166, 3 TD'], tag: 'TD pass in 9 straight' },
+      spotted: sp.map(([name, n, c]) => ({ name, n: String(n), c, w: Math.round(n / 14 * 100) + '%' })),
+      rate: [1, 2, 3, 4, 5].map((n) => ({ n: String(n), on: s.rating === n, bg: s.rating === n ? '#1A1917' : '#FFFFFF', ink: s.rating === n ? '#FFFFFF' : '#1A1917', go: () => this.setState({ rating: n }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

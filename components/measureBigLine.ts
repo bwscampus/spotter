@@ -4,7 +4,7 @@ import { STAGE_WEIGHTS, stageFont } from "./stageFont";
 
 // =============================================================================
 // Measuring the big lines against the loaded font, once per player, off the
-// hot path (docs/CARD_SPEC.md). The rule is lib/cards/bigLine.ts; this only
+// hot path (docs/legacy/CARD_SPEC.md). The rule is lib/cards/bigLine.ts; this only
 // supplies the widths, from a canvas, which never touches the page's layout.
 // =============================================================================
 

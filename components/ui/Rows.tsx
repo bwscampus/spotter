@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * A warning (docs/UI_STYLE.md): 40px, a round amber dot, one line of text cut
+ * A warning (docs/legacy/UI_STYLE.md): 40px, a round amber dot, one line of text cut
  * with an ellipsis (the whole of it in the title), then the fix at the right.
  */
 export function WarningRow({ text, fix, className = "" }: { text: string; fix?: ReactNode; className?: string }) {

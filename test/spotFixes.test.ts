@@ -239,7 +239,7 @@ describe("the setup warnings show", () => {
     }),
   );
 
-  // The lists moved to setup's Names page (docs/UI_STYLE.md, A7), built from the same assembled game.
+  // The lists moved to setup's Names page (docs/legacy/UI_STYLE.md, A7), built from the same assembled game.
   const names = renderToStaticMarkup(createElement(NamesTables, { game: assembled }));
 
   it("warns about a name that sounds like a school, naming the phrase", () => {

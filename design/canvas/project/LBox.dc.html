@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live player box</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-size:{{fs}};position:relative;height:100%;min-width:0;z-index:{{z}};font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;color:#111111">
+<sc-if value="{{box}}" hint-placeholder-val="{{true}}">
+<button type="button" onClick="{{pick}}" aria-label="{{label}}" aria-expanded="{{open}}" style="appearance:none;width:100%;height:100%;margin:0;text-align:left;cursor:pointer;font:inherit;color:inherit;box-sizing:border-box;background:#FFFFFF;border:1px solid {{c}};padding:.3em .35em .35em;display:flex;flex-direction:column;gap:.18em;min-width:0">
+<span style="display:block;min-width:0;width:100%">
+<span style="float:left;margin:0 .3em .1em 0;font:700 1.78em/1 'IBM Plex Sans Condensed',sans-serif;padding:.08em .12em;min-width:1.2em;text-align:center;box-sizing:border-box;font-variant-numeric:tabular-nums;{{numFill}}">{{p.no}}</span>
+<sc-if value="{{bigPron}}" hint-placeholder-val="{{true}}"><span style="font-size:1.55em;line-height:1.08;color:#B3261E;font-weight:500;overflow-wrap:anywhere">{{p.pa}}<b style="font-weight:800">{{p.ps}}</b>{{p.pz}}</span></sc-if>
+<sc-if value="{{bigLast}}" hint-placeholder-val="{{false}}"><span style="font-size:1.55em;line-height:1.08;font-weight:800;letter-spacing:.01em;overflow-wrap:anywhere">{{lastU}}</span></sc-if>
+</span>
+<sc-if value="{{l2name}}" hint-placeholder-val="{{true}}"><span style="display:block;clear:both;font-size:1em;line-height:1.15;min-width:0">{{posPre}}<span style="color:#3D3D3D">{{p.first}} </span><b style="font-weight:700">{{lastU}}</b></span></sc-if>
+<sc-if value="{{l2pron}}" hint-placeholder-val="{{false}}"><span style="display:block;clear:both;font-size:1em;line-height:1.15;min-width:0">{{posPre}}<span style="color:#B3261E">{{p.pa}}<b style="font-weight:800">{{p.ps}}</b>{{p.pz}}</span><span style="color:#3D3D3D"> · {{p.first}}</span></span></sc-if>
+<sc-if value="{{l2first}}" hint-placeholder-val="{{false}}"><span style="display:block;clear:both;font-size:1em;line-height:1.15;color:#3D3D3D">{{posPre}}{{p.first}}</span></sc-if>
+</button>
+</sc-if>
+<sc-if value="{{chip}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{pick}}" aria-label="{{label}}" aria-expanded="{{open}}" style="appearance:none;margin:0;cursor:pointer;font:inherit;color:inherit;display:flex;align-items:stretch;gap:.4em;min-height:1.95em;padding:0 .5em 0 0;background:#FFFFFF;border:1px solid {{c}};box-sizing:border-box">
+<span style="display:flex;align-items:center;justify-content:center;min-width:1.85em;padding:0 .15em;font:700 1.15em/1 'IBM Plex Sans Condensed',sans-serif;font-variant-numeric:tabular-nums;box-sizing:border-box;{{numFill}}">{{p.no}}</span>
+<sc-if value="{{hasRole}}" hint-placeholder-val="{{false}}"><span style="align-self:center;font-weight:700;color:#3D3D3D">{{role}}</span></sc-if>
+<span style="align-self:center;font-weight:700;white-space:nowrap">{{lastU}}</span>
+</button>
+</sc-if>
+<sc-if value="{{open}}" hint-placeholder-val="{{false}}">
+<div role="group" aria-label="{{label}}" style="position:absolute;{{ovPos}}width:19em;box-sizing:border-box;background:{{ovBg}};border:{{ovBorder}};box-shadow:.4em .4em 0 #1A1917;padding:.55em .65em .65em;display:flex;flex-direction:column;gap:.4em;text-align:left">
+<div style="display:flex;gap:.5em;align-items:flex-start">
+<span style="flex:none;font:700 2.3em/1 'IBM Plex Sans Condensed',sans-serif;padding:.08em .14em;min-width:1.2em;text-align:center;box-sizing:border-box;font-variant-numeric:tabular-nums;{{numFill}}">{{p.no}}</span>
+<div style="min-width:0">
+<sc-if value="{{hasPron}}" hint-placeholder-val="{{true}}"><div style="font-size:1.75em;line-height:1.05;color:#B3261E;font-weight:500;overflow-wrap:anywhere">{{p.pa}}<b style="font-weight:800">{{p.ps}}</b>{{p.pz}}</div></sc-if>
+<sc-if value="{{noPron}}" hint-placeholder-val="{{false}}"><div style="font-size:1.75em;line-height:1.05;font-weight:800">{{lastU}}</div></sc-if>
+<div style="font-size:1.15em;line-height:1.2;margin-top:.15em"><span style="font-weight:{{firstW}};color:{{firstInk}}">{{firstShown}} </span><span style="font-weight:{{lastW}}">{{lastShown}}</span></div>
+<div style="font-size:1em;line-height:1.3;color:#3D3D3D">{{p.meta}}</div>
+</div>
+</div>
+<sc-if value="{{hasLines}}" hint-placeholder-val="{{true}}"><div style="font-size:1em;line-height:1.35;font-weight:700;font-variant-numeric:tabular-nums"><sc-for list="{{lines}}" as="ln" hint-placeholder-count="2"><div>{{ln}}</div></sc-for></div></sc-if>
+<sc-if value="{{hasTag}}" hint-placeholder-val="{{true}}"><div style="align-self:flex-start;font-size:1em;font-weight:700;line-height:1.25;padding:.2em .45em;background:#B3261E;color:#FFFFFF">{{p.tag}}</div></sc-if>
+<sc-if value="{{canClose}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{close}}" style="align-self:flex-start;min-height:2.45em;padding:0 .6em;border:1px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 1em 'Atkinson Hyperlegible Next',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:.4em"><kbd style="font:700 .9em 'IBM Plex Mono',monospace;border:1px solid #1A1917;padding:0 .3em">X</kbd>Wrong player</button></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"p":{"editor":null},"open":{"editor":"boolean","default":false},"newest":{"editor":"boolean","default":true},"chip":{"editor":"boolean","default":false},"dir":{"editor":"enum","options":["dr","dl","ur","ul"],"default":"dr"},"order":{"editor":"enum","options":["pronunciation-first","surname-first"],"default":"pronunciation-first"},"showPos":{"editor":"boolean","default":false},"role":{"editor":null},"z":{"editor":null},"fs":{"editor":null},"onPick":{"editor":null},"onClose":{"editor":null},"$preview":{"width":170,"height":96}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props.p || { id: 'vr22', no: '22', t: 'vr', st: 1, first: 'Marco', last: 'Castellano', pa: 'kass-teh-', ps: 'YAH', pz: '-no', pos: 'RB', meta: 'RB · Sr · 5-10 · 185', lines: ['146 car, 943 yds, 11 TD', '6.5 avg · Lng 64 · 4x 100-yd', 'Rec: 12-118, 1 TD'], tag: '57 yds from 1,000' };
+    const C = { vr: '#1B2A4A', hp: '#6E1A2B', mv: '#1F5B3A' }[p.t] || '#1B2A4A';
+    const fill = p.st ? 'background:' + C + ';color:#FFFFFF;' : 'background:#FFFFFF;color:' + C + ';box-shadow:inset 0 0 0 .1em ' + C + ';';
+    const open = !!this.props.open, newest = this.props.newest !== false, chip = !!this.props.chip;
+    const hasPron = !!(p.ps || p.pa);
+    const sf = this.props.order === 'surname-first';
+    const d = this.props.dir || 'dr';
+    const pos = (d[0] === 'u' ? 'bottom:-.45em;' : 'top:-.45em;') + (d[1] === 'l' ? 'right:-.45em;' : 'left:-.45em;');
+    const role = this.props.role || '';
+    return {
+      p, c: C, fs: this.props.fs || '1em', numFill: fill, open, chip, box: !chip,
+      z: open ? (this.props.z || 30) : 'auto',
+      label: '#' + p.no + ' ' + p.first + ' ' + p.last + (open ? ', open' : ''),
+      lastU: (p.last || '').toUpperCase(),
+      bigPron: hasPron && !sf, bigLast: !hasPron || sf,
+      l2name: hasPron && !sf, l2pron: hasPron && sf, l2first: !hasPron,
+      posPre: this.props.showPos && p.pos ? p.pos + ' · ' : '',
+      hasRole: !!role, role,
+      hasPron, noPron: !hasPron,
+      firstShown: p.dupe ? (p.first || '').toUpperCase() : p.first,
+      firstW: p.dupe ? 800 : 400, firstInk: p.dupe ? '#111111' : '#3D3D3D',
+      lastShown: p.dupe ? p.last : (p.last || '').toUpperCase(), lastW: p.dupe ? 400 : 800,
+      lines: (p.lines || []).slice(0, 3), hasLines: !!(p.lines && p.lines.length), hasTag: !!p.tag,
+      ovPos: pos, ovBg: newest ? '#FFE97A' : '#FFFFFF', ovBorder: newest ? '.22em solid #111111' : '1px solid #111111',
+      canClose: open && newest && !!this.props.onClose,
+      pick: () => { if (this.props.onPick) this.props.onPick(p.id); },
+      close: () => { if (this.props.onClose) this.props.onClose(p.id); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@ import type { CardFace } from "./cardFace";
 
 // =============================================================================
 // Fitting the big line into the card's text column without ever resizing the
-// card. docs/CARD_SPEC.md.
+// card. docs/legacy/CARD_SPEC.md.
 //
 // Too wide at the full size, it breaks once, at a hyphen (the hyphen stays on
 // the first line) or a space. Still too wide, it steps down a size, and then

@@ -1,0 +1,1825 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-30T06:31:46Z"
+ },
+ "title": "Full product design",
+ "launch": {
+  "view": "canvas",
+  "page": "board-system"
+ },
+ "pages": [
+  {
+   "id": "board-system",
+   "name": "Board system"
+  },
+  {
+   "id": "website",
+   "name": "Website"
+  },
+  {
+   "id": "onboarding",
+   "name": "Onboarding"
+  },
+  {
+   "id": "app",
+   "name": "Signed-in home"
+  },
+  {
+   "id": "teams-games",
+   "name": "Site: teams and games"
+  },
+  {
+   "id": "after-game",
+   "name": "Site: after the game"
+  },
+  {
+   "id": "settings-system",
+   "name": "Settings and system"
+  },
+  {
+   "id": "press-box",
+   "name": "Press Box"
+  },
+  {
+   "id": "scorebook",
+   "name": "Scorebook"
+  },
+  {
+   "id": "instrument",
+   "name": "Instrument"
+  },
+  {
+   "id": "components",
+   "name": "Shared board"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 7300,
+   "page": "press-box",
+   "title": "Press Box · Home (desktop 1440)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "PB-Tablet.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 834,
+   "h": 8600,
+   "page": "press-box",
+   "title": "Press Box · Home (tablet 834)",
+   "is_interactive": true
+  },
+  "PB-StyleTile.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2000,
+   "page": "press-box",
+   "title": "Press Box · Style tile",
+   "is_interactive": true
+  },
+  "PB-AboutYou.dc.html": {
+   "x": 3954,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "press-box",
+   "title": "Press Box · Onboarding: About you",
+   "is_interactive": true
+  },
+  "PB-Install.dc.html": {
+   "x": 3954,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "page": "press-box",
+   "title": "Press Box · Onboarding: Install",
+   "is_interactive": true
+  },
+  "Board.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 760,
+   "page": "components",
+   "title": "Live board (shared, look = pressbox)",
+   "is_interactive": true
+  },
+  "Tile.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 320,
+   "h": 64,
+   "page": "components",
+   "title": "Player tile (shared)"
+  },
+  "SB-Home.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 6300,
+   "page": "scorebook",
+   "title": "Scorebook · Home (desktop 1440)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SB-Tablet.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 834,
+   "h": 8400,
+   "page": "scorebook",
+   "title": "Scorebook · Home (tablet 834)",
+   "is_interactive": true
+  },
+  "SB-StyleTile.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2000,
+   "page": "scorebook",
+   "title": "Scorebook · Style tile",
+   "is_interactive": true
+  },
+  "SB-AboutYou.dc.html": {
+   "x": 3954,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "scorebook",
+   "title": "Scorebook · Onboarding: About you",
+   "is_interactive": true
+  },
+  "SB-Install.dc.html": {
+   "x": 3954,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "page": "scorebook",
+   "title": "Scorebook · Onboarding: Install",
+   "is_interactive": true
+  },
+  "IN-Home.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 5600,
+   "page": "instrument",
+   "title": "Instrument · Home (desktop 1440)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "IN-Tablet.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 834,
+   "h": 7400,
+   "page": "instrument",
+   "title": "Instrument · Home (tablet 834)",
+   "is_interactive": true
+  },
+  "IN-StyleTile.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1900,
+   "page": "instrument",
+   "title": "Instrument · Style tile",
+   "is_interactive": true
+  },
+  "IN-AboutYou.dc.html": {
+   "x": 3954,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "instrument",
+   "title": "Instrument · Onboarding: About you",
+   "is_interactive": true
+  },
+  "IN-Install.dc.html": {
+   "x": 3954,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "page": "instrument",
+   "title": "Instrument · Onboarding: Install",
+   "is_interactive": true
+  },
+  "FullBoard.dc.html": {
+   "x": 0,
+   "y": 900,
+   "w": 1440,
+   "h": 700,
+   "page": "components",
+   "title": "Full spotting board (Scorebook, white) · one team per sheet",
+   "is_interactive": true
+  },
+  "SBBox.dc.html": {
+   "x": 1520,
+   "y": 900,
+   "w": 200,
+   "h": 110,
+   "page": "components",
+   "title": "Board player box"
+  },
+  "BS-Live-VR.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "Live · Valley Ridge on offense",
+   "is_interactive": true
+  },
+  "BS-Live-Flip.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "Live · after the flip (Harbor Prep on offense)",
+   "is_interactive": true
+  },
+  "BS-State-Idle.dc.html": {
+   "x": 0,
+   "y": 1400,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "State · not listening yet",
+   "is_interactive": true
+  },
+  "BS-State-Listening.dc.html": {
+   "x": 1520,
+   "y": 1400,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "State · listening, 3 open (newest outlined + highlighted)",
+   "is_interactive": true
+  },
+  "BS-State-Reconnect.dc.html": {
+   "x": 3040,
+   "y": 1400,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "State · mic disconnected, reconnecting",
+   "is_interactive": true
+  },
+  "BS-State-SameName.dc.html": {
+   "x": 4560,
+   "y": 1400,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "State · same surname named (both Duartes open)",
+   "is_interactive": true
+  },
+  "BS-State-XKey.dc.html": {
+   "x": 6080,
+   "y": 1400,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "State · X closed a wrong match",
+   "is_interactive": true
+  },
+  "BS-State-NoStories.dc.html": {
+   "x": 7600,
+   "y": 1400,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "State · no storylines yet",
+   "is_interactive": true
+  },
+  "BS-Practice.dc.html": {
+   "x": 0,
+   "y": 2800,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "Practice mode · 1 of 3",
+   "is_interactive": true
+  },
+  "BS-PracticeDone.dc.html": {
+   "x": 1520,
+   "y": 2800,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "Practice mode · done",
+   "is_interactive": true
+  },
+  "BS-MicCheck.dc.html": {
+   "x": 3040,
+   "y": 2800,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "Mic check (before the live screen)",
+   "is_interactive": true
+  },
+  "BS-T-F1.dc.html": {
+   "x": 0,
+   "y": 4200,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "F1 Position boxes (football default)",
+   "is_interactive": true
+  },
+  "BS-T-F2.dc.html": {
+   "x": 1520,
+   "y": 4200,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "F2 Formation (offense in formation, defense in alignment)",
+   "is_interactive": true
+  },
+  "BS-T-F3.dc.html": {
+   "x": 3040,
+   "y": 4200,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "F3 Number order (position on each box)",
+   "is_interactive": true
+  },
+  "BS-T-B1.dc.html": {
+   "x": 4560,
+   "y": 4200,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "B1 Number lookup (basketball default)",
+   "is_interactive": true
+  },
+  "BS-T-B2.dc.html": {
+   "x": 6080,
+   "y": 4200,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "B2 Starters first",
+   "is_interactive": true
+  },
+  "BS-T-B3.dc.html": {
+   "x": 7600,
+   "y": 4200,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "B3 Compact grid (13-inch)",
+   "is_interactive": true
+  },
+  "BS-Hockey.dc.html": {
+   "x": 9120,
+   "y": 4200,
+   "w": 1440,
+   "h": 900,
+   "page": "board-system",
+   "title": "Ice hockey · Number lookup",
+   "is_interactive": true
+  },
+  "BS-Sheet-Off.dc.html": {
+   "x": 0,
+   "y": 5600,
+   "w": 1440,
+   "h": 760,
+   "page": "board-system",
+   "title": "Sheet · Valley Ridge offense",
+   "is_interactive": true
+  },
+  "BS-Sheet-Def.dc.html": {
+   "x": 1520,
+   "y": 5600,
+   "w": 1440,
+   "h": 760,
+   "page": "board-system",
+   "title": "Sheet · Harbor Prep defense",
+   "is_interactive": true
+  },
+  "BS-Sheet-BB.dc.html": {
+   "x": 3040,
+   "y": 5600,
+   "w": 1440,
+   "h": 760,
+   "page": "board-system",
+   "title": "Sheet · basketball (both teams)",
+   "is_interactive": true
+  },
+  "GameBoard.dc.html": {
+   "x": 0,
+   "y": 2000,
+   "w": 1440,
+   "h": 900,
+   "page": "components",
+   "title": "GameBoard (shared: all sports, modes, states)",
+   "is_interactive": true
+  },
+  "LBox.dc.html": {
+   "x": 1520,
+   "y": 2000,
+   "w": 180,
+   "h": 100,
+   "page": "components",
+   "title": "LBox (live player box)",
+   "is_interactive": true
+  },
+  "AppHeader.dc.html": {
+   "x": 1780,
+   "y": 2000,
+   "w": 1440,
+   "h": 60,
+   "page": "components",
+   "title": "AppHeader (shared)",
+   "is_interactive": true
+  },
+  "W-Home.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 6400,
+   "page": "website",
+   "title": "Home",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-How.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 4300,
+   "page": "website",
+   "title": "How it works",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Demo.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "website",
+   "title": "Demo (full-page live board)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Contact.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "page": "website",
+   "title": "Contact",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-404.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "website",
+   "title": "404",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Auth.dc.html": {
+   "x": 0,
+   "y": 6800,
+   "w": 1440,
+   "h": 900,
+   "page": "website",
+   "title": "Sign in",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-SignUp.dc.html": {
+   "x": 1520,
+   "y": 6800,
+   "w": 1440,
+   "h": 900,
+   "page": "website",
+   "title": "Sign up",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Auth-Wrong.dc.html": {
+   "x": 3040,
+   "y": 6800,
+   "w": 1440,
+   "h": 900,
+   "page": "website",
+   "title": "Sign in: wrong password",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-SignUp-Exists.dc.html": {
+   "x": 4560,
+   "y": 6800,
+   "w": 1440,
+   "h": 900,
+   "page": "website",
+   "title": "Sign up: account exists",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Auth-TooMany.dc.html": {
+   "x": 6080,
+   "y": 6800,
+   "w": 1440,
+   "h": 900,
+   "page": "website",
+   "title": "Sign in: too many tries",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Forgot.dc.html": {
+   "x": 7600,
+   "y": 6800,
+   "w": 1440,
+   "h": 900,
+   "page": "website",
+   "title": "Forgot password",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Check.dc.html": {
+   "x": 9120,
+   "y": 6800,
+   "w": 1440,
+   "h": 900,
+   "page": "website",
+   "title": "Check your email",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Reset.dc.html": {
+   "x": 10640,
+   "y": 6800,
+   "w": 1440,
+   "h": 900,
+   "page": "website",
+   "title": "Reset password",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Reset-Expired.dc.html": {
+   "x": 12160,
+   "y": 6800,
+   "w": 1440,
+   "h": 900,
+   "page": "website",
+   "title": "Reset link expired",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Privacy.dc.html": {
+   "x": 0,
+   "y": 8100,
+   "w": 1440,
+   "h": 3400,
+   "page": "website",
+   "title": "Privacy policy",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Terms.dc.html": {
+   "x": 1520,
+   "y": 8100,
+   "w": 1440,
+   "h": 3000,
+   "page": "website",
+   "title": "Terms of service",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Contact-Error.dc.html": {
+   "x": 3040,
+   "y": 8100,
+   "w": 1440,
+   "h": 1000,
+   "page": "website",
+   "title": "Contact: missing email",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "W-Contact-Sent.dc.html": {
+   "x": 4560,
+   "y": 8100,
+   "w": 1440,
+   "h": 1000,
+   "page": "website",
+   "title": "Contact: sent",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "P-Home.dc.html": {
+   "x": 0,
+   "y": 11900,
+   "w": 390,
+   "h": 12400,
+   "page": "website",
+   "title": "Home · 390",
+   "is_interactive": true
+  },
+  "P-How.dc.html": {
+   "x": 470,
+   "y": 11900,
+   "w": 390,
+   "h": 7400,
+   "page": "website",
+   "title": "How it works · 390",
+   "is_interactive": true
+  },
+  "P-Demo.dc.html": {
+   "x": 940,
+   "y": 11900,
+   "w": 390,
+   "h": 844,
+   "page": "website",
+   "title": "Demo · 390",
+   "is_interactive": true
+  },
+  "P-SignIn.dc.html": {
+   "x": 1410,
+   "y": 11900,
+   "w": 390,
+   "h": 1500,
+   "page": "website",
+   "title": "Sign in · 390",
+   "is_interactive": true
+  },
+  "P-SignUp.dc.html": {
+   "x": 1880,
+   "y": 11900,
+   "w": 390,
+   "h": 1500,
+   "page": "website",
+   "title": "Sign up · 390",
+   "is_interactive": true
+  },
+  "P-Auth-Wrong.dc.html": {
+   "x": 2350,
+   "y": 11900,
+   "w": 390,
+   "h": 1600,
+   "page": "website",
+   "title": "Wrong password · 390",
+   "is_interactive": true
+  },
+  "P-Forgot.dc.html": {
+   "x": 2820,
+   "y": 11900,
+   "w": 390,
+   "h": 1250,
+   "page": "website",
+   "title": "Forgot · 390",
+   "is_interactive": true
+  },
+  "P-Check.dc.html": {
+   "x": 3290,
+   "y": 11900,
+   "w": 390,
+   "h": 1300,
+   "page": "website",
+   "title": "Check email · 390",
+   "is_interactive": true
+  },
+  "P-Reset.dc.html": {
+   "x": 3760,
+   "y": 11900,
+   "w": 390,
+   "h": 1350,
+   "page": "website",
+   "title": "Reset · 390",
+   "is_interactive": true
+  },
+  "P-Privacy.dc.html": {
+   "x": 4230,
+   "y": 11900,
+   "w": 390,
+   "h": 6400,
+   "page": "website",
+   "title": "Privacy · 390",
+   "is_interactive": true
+  },
+  "P-Contact.dc.html": {
+   "x": 4700,
+   "y": 11900,
+   "w": 390,
+   "h": 1900,
+   "page": "website",
+   "title": "Contact · 390",
+   "is_interactive": true
+  },
+  "P-404.dc.html": {
+   "x": 5170,
+   "y": 11900,
+   "w": 390,
+   "h": 1250,
+   "page": "website",
+   "title": "404 · 390",
+   "is_interactive": true
+  },
+  "SiteHeader.dc.html": {
+   "x": 3300,
+   "y": 2000,
+   "w": 1440,
+   "h": 67,
+   "page": "components",
+   "title": "SiteHeader (website)",
+   "is_interactive": true
+  },
+  "SiteFooter.dc.html": {
+   "x": 3300,
+   "y": 2200,
+   "w": 1440,
+   "h": 88,
+   "page": "components",
+   "title": "SiteFooter (website)",
+   "is_interactive": true
+  },
+  "O-Prototype.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "onboarding",
+   "title": "PROTOTYPE · whole setup flow (click through)",
+   "is_interactive": true
+  },
+  "O-About.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "onboarding",
+   "title": "1 · About you",
+   "is_interactive": true
+  },
+  "O-About-Error.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "onboarding",
+   "title": "1 · About you: no sport picked",
+   "is_interactive": true
+  },
+  "O-Template.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "onboarding",
+   "title": "2 · Template: football",
+   "is_interactive": true
+  },
+  "O-Template-BB.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "onboarding",
+   "title": "2 · Template: basketball",
+   "is_interactive": true
+  },
+  "O-Try.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "onboarding",
+   "title": "3 · Try it (practice board, real mic)",
+   "is_interactive": true
+  },
+  "O-Done.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "onboarding",
+   "title": "Setup done",
+   "is_interactive": true
+  },
+  "A-Home-New.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "app",
+   "title": "Home: new user checklist",
+   "is_interactive": true
+  },
+  "A-Home.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "app",
+   "title": "Home: returning user",
+   "is_interactive": true
+  },
+  "T-List.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Teams list",
+   "is_interactive": true
+  },
+  "T-List-Empty.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Empty",
+   "is_interactive": true
+  },
+  "T-List-Loading.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Loading",
+   "is_interactive": true
+  },
+  "T-List-NoMatch.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "No search results",
+   "is_interactive": true
+  },
+  "T-Upload-Drop.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "1 · Drop",
+   "is_interactive": true
+  },
+  "T-Upload-Reading.dc.html": {
+   "x": 1520,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "2 · Reading",
+   "is_interactive": true
+  },
+  "T-Upload-Review.dc.html": {
+   "x": 3040,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "3 · Review with flags",
+   "is_interactive": true
+  },
+  "T-Upload-Saved.dc.html": {
+   "x": 4560,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "4 · Saved",
+   "is_interactive": true
+  },
+  "T-Upload-Err-Unreadable.dc.html": {
+   "x": 6080,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Error: unreadable file",
+   "is_interactive": true
+  },
+  "T-Upload-Err-Empty.dc.html": {
+   "x": 7600,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Error: empty file",
+   "is_interactive": true
+  },
+  "T-Upload-Err-TooBig.dc.html": {
+   "x": 9120,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Error: over size limit",
+   "is_interactive": true
+  },
+  "T-Upload-Err-WrongTeam.dc.html": {
+   "x": 10640,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Error: different team detected",
+   "is_interactive": true
+  },
+  "T-Detail.dc.html": {
+   "x": 0,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Roster (editable)",
+   "is_interactive": true
+  },
+  "T-Detail-Stats.dc.html": {
+   "x": 1520,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Stats: football",
+   "is_interactive": true
+  },
+  "T-Detail-Stats-BB.dc.html": {
+   "x": 3040,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Stats: basketball",
+   "is_interactive": true
+  },
+  "T-Detail-Stats-HK.dc.html": {
+   "x": 4560,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Stats: hockey",
+   "is_interactive": true
+  },
+  "T-Detail-Stats-VB.dc.html": {
+   "x": 6080,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Stats: volleyball",
+   "is_interactive": true
+  },
+  "T-Detail-Stats-BSB.dc.html": {
+   "x": 7600,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Stats: baseball",
+   "is_interactive": true
+  },
+  "T-Detail-Schedule.dc.html": {
+   "x": 9120,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Schedule",
+   "is_interactive": true
+  },
+  "T-Detail-Games.dc.html": {
+   "x": 10640,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Games",
+   "is_interactive": true
+  },
+  "T-Detail-Delete.dc.html": {
+   "x": 12160,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Delete team: confirm",
+   "is_interactive": true
+  },
+  "G-New.dc.html": {
+   "x": 0,
+   "y": 3900,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "New game",
+   "is_interactive": true
+  },
+  "G-New-Missing.dc.html": {
+   "x": 1520,
+   "y": 3900,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Missing team",
+   "is_interactive": true
+  },
+  "G-New-Same.dc.html": {
+   "x": 3040,
+   "y": 3900,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Same team twice",
+   "is_interactive": true
+  },
+  "G-New-Panel.dc.html": {
+   "x": 4560,
+   "y": 3900,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Upload in side panel",
+   "is_interactive": true
+  },
+  "G-Storylines.dc.html": {
+   "x": 6080,
+   "y": 3900,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Storylines review",
+   "is_interactive": true
+  },
+  "G-Storylines-Edit.dc.html": {
+   "x": 7600,
+   "y": 3900,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Editing a storyline",
+   "is_interactive": true
+  },
+  "G-Storylines-Empty.dc.html": {
+   "x": 9120,
+   "y": 3900,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Not enough data",
+   "is_interactive": true
+  },
+  "G-Preview.dc.html": {
+   "x": 10640,
+   "y": 3900,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Board preview: live",
+   "is_interactive": true
+  },
+  "G-Preview-Sheet.dc.html": {
+   "x": 12160,
+   "y": 3900,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Board preview: sheet",
+   "is_interactive": true
+  },
+  "G-List.dc.html": {
+   "x": 0,
+   "y": 5200,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Upcoming",
+   "is_interactive": true
+  },
+  "G-List-Drafts.dc.html": {
+   "x": 1520,
+   "y": 5200,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Drafts",
+   "is_interactive": true
+  },
+  "G-List-Past.dc.html": {
+   "x": 3040,
+   "y": 5200,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Past",
+   "is_interactive": true
+  },
+  "G-List-Empty.dc.html": {
+   "x": 4560,
+   "y": 5200,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Empty",
+   "is_interactive": true
+  },
+  "G-Join.dc.html": {
+   "x": 6080,
+   "y": 5200,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Join: enter code",
+   "is_interactive": true
+  },
+  "G-Join-Found.dc.html": {
+   "x": 7600,
+   "y": 5200,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Join: game found",
+   "is_interactive": true
+  },
+  "G-Join-Wrong.dc.html": {
+   "x": 9120,
+   "y": 5200,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Join: wrong code",
+   "is_interactive": true
+  },
+  "G-Join-Ended.dc.html": {
+   "x": 10640,
+   "y": 5200,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Join: game ended",
+   "is_interactive": true
+  },
+  "G-Join-Full.dc.html": {
+   "x": 12160,
+   "y": 5200,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Join: booth full",
+   "is_interactive": true
+  },
+  "G-Join-Guest.dc.html": {
+   "x": 13680,
+   "y": 5200,
+   "w": 1440,
+   "h": 900,
+   "page": "teams-games",
+   "title": "Guest's board: joined",
+   "is_interactive": true
+  },
+  "R-Recap.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "after-game",
+   "title": "Recap",
+   "is_interactive": true
+  },
+  "R-Recap-WrongFact.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "after-game",
+   "title": "Recap: wrong fact form",
+   "is_interactive": true
+  },
+  "R-Past.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "after-game",
+   "title": "Past game (read-only)",
+   "is_interactive": true
+  },
+  "R-Past-Delete.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "after-game",
+   "title": "Past game: delete confirm",
+   "is_interactive": true
+  },
+  "S-Settings.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Account",
+   "is_interactive": true
+  },
+  "S-Settings-Calibrate.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Calibrate board size",
+   "is_interactive": true
+  },
+  "S-Settings-Seat.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Seat",
+   "is_interactive": true
+  },
+  "S-Settings-Boards.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Boards",
+   "is_interactive": true
+  },
+  "S-Settings-Partners.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Booth partners",
+   "is_interactive": true
+  },
+  "S-Settings-Privacy.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Privacy",
+   "is_interactive": true
+  },
+  "S-Settings-Delete.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Delete account: confirm",
+   "is_interactive": true
+  },
+  "X-Alerts-Quiet.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Mic too quiet",
+   "is_interactive": true
+  },
+  "X-Alerts-Disconnected.dc.html": {
+   "x": 1520,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Mic disconnected",
+   "is_interactive": true
+  },
+  "X-Alerts-Reconnecting.dc.html": {
+   "x": 3040,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Reconnecting",
+   "is_interactive": true
+  },
+  "X-Alerts-Sleep.dc.html": {
+   "x": 4560,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Screen may sleep",
+   "is_interactive": true
+  },
+  "X-Alerts-PartnerIn.dc.html": {
+   "x": 6080,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Partner joined",
+   "is_interactive": true
+  },
+  "X-Alerts-PartnerOut.dc.html": {
+   "x": 7600,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Partner left",
+   "is_interactive": true
+  },
+  "X-Alerts-Roster.dc.html": {
+   "x": 9120,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Roster updated mid-game",
+   "is_interactive": true
+  },
+  "X-Alerts-NotListening.dc.html": {
+   "x": 10640,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Not listening",
+   "is_interactive": true
+  },
+  "X-Alerts-FullScreen.dc.html": {
+   "x": 12160,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Left full screen",
+   "is_interactive": true
+  },
+  "X-System.dc.html": {
+   "x": 0,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Toasts",
+   "is_interactive": true
+  },
+  "X-System-Modal.dc.html": {
+   "x": 1520,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Confirm modal",
+   "is_interactive": true
+  },
+  "X-System-Empty.dc.html": {
+   "x": 3040,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Empty states",
+   "is_interactive": true
+  },
+  "X-System-Skeleton.dc.html": {
+   "x": 4560,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Loading skeletons",
+   "is_interactive": true
+  },
+  "X-System-Offline.dc.html": {
+   "x": 6080,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Offline banner",
+   "is_interactive": true
+  },
+  "X-System-Fields.dc.html": {
+   "x": 7600,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Field errors",
+   "is_interactive": true
+  },
+  "X-Browser.dc.html": {
+   "x": 9120,
+   "y": 2600,
+   "w": 1440,
+   "h": 900,
+   "page": "settings-system",
+   "title": "Use Chrome or Edge (page)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "O-Flow.dc.html": {
+   "x": 4900,
+   "y": 2000,
+   "w": 1440,
+   "h": 900,
+   "page": "components",
+   "title": "O-Flow (onboarding component)",
+   "is_interactive": true
+  },
+  "T-Upload.dc.html": {
+   "x": 6420,
+   "y": 2000,
+   "w": 1440,
+   "h": 900,
+   "page": "components",
+   "title": "T-Upload (upload component, also used in side panel)",
+   "is_interactive": true
+  },
+  "W-Legal.dc.html": {
+   "x": 7940,
+   "y": 2000,
+   "w": 1440,
+   "h": 900,
+   "page": "components",
+   "title": "W-Legal (legal page template)",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "PB-Tablet.dc.html",
+  "PB-StyleTile.dc.html",
+  "PB-AboutYou.dc.html",
+  "PB-Install.dc.html",
+  "Board.dc.html",
+  "Tile.dc.html",
+  "SB-Home.dc.html",
+  "SB-Tablet.dc.html",
+  "SB-StyleTile.dc.html",
+  "SB-AboutYou.dc.html",
+  "SB-Install.dc.html",
+  "IN-Home.dc.html",
+  "IN-Tablet.dc.html",
+  "IN-StyleTile.dc.html",
+  "IN-AboutYou.dc.html",
+  "IN-Install.dc.html",
+  "FullBoard.dc.html",
+  "SBBox.dc.html",
+  "BS-Live-VR.dc.html",
+  "BS-Live-Flip.dc.html",
+  "BS-State-Idle.dc.html",
+  "BS-State-Listening.dc.html",
+  "BS-State-Reconnect.dc.html",
+  "BS-State-SameName.dc.html",
+  "BS-State-XKey.dc.html",
+  "BS-State-NoStories.dc.html",
+  "BS-Practice.dc.html",
+  "BS-PracticeDone.dc.html",
+  "BS-MicCheck.dc.html",
+  "BS-T-F1.dc.html",
+  "BS-T-F2.dc.html",
+  "BS-T-F3.dc.html",
+  "BS-T-B1.dc.html",
+  "BS-T-B2.dc.html",
+  "BS-T-B3.dc.html",
+  "BS-Hockey.dc.html",
+  "BS-Sheet-Off.dc.html",
+  "BS-Sheet-Def.dc.html",
+  "BS-Sheet-BB.dc.html",
+  "GameBoard.dc.html",
+  "LBox.dc.html",
+  "AppHeader.dc.html",
+  "W-Home.dc.html",
+  "W-How.dc.html",
+  "W-Demo.dc.html",
+  "W-Contact.dc.html",
+  "W-404.dc.html",
+  "W-Auth.dc.html",
+  "W-SignUp.dc.html",
+  "W-Auth-Wrong.dc.html",
+  "W-SignUp-Exists.dc.html",
+  "W-Auth-TooMany.dc.html",
+  "W-Forgot.dc.html",
+  "W-Check.dc.html",
+  "W-Reset.dc.html",
+  "W-Reset-Expired.dc.html",
+  "W-Privacy.dc.html",
+  "W-Terms.dc.html",
+  "W-Contact-Error.dc.html",
+  "W-Contact-Sent.dc.html",
+  "P-Home.dc.html",
+  "P-How.dc.html",
+  "P-Demo.dc.html",
+  "P-SignIn.dc.html",
+  "P-SignUp.dc.html",
+  "P-Auth-Wrong.dc.html",
+  "P-Forgot.dc.html",
+  "P-Check.dc.html",
+  "P-Reset.dc.html",
+  "P-Privacy.dc.html",
+  "P-Contact.dc.html",
+  "P-404.dc.html",
+  "SiteHeader.dc.html",
+  "SiteFooter.dc.html",
+  "O-Prototype.dc.html",
+  "O-About.dc.html",
+  "O-About-Error.dc.html",
+  "O-Template.dc.html",
+  "O-Template-BB.dc.html",
+  "O-Try.dc.html",
+  "O-Done.dc.html",
+  "A-Home-New.dc.html",
+  "A-Home.dc.html",
+  "T-List.dc.html",
+  "T-List-Empty.dc.html",
+  "T-List-Loading.dc.html",
+  "T-List-NoMatch.dc.html",
+  "T-Upload-Drop.dc.html",
+  "T-Upload-Reading.dc.html",
+  "T-Upload-Review.dc.html",
+  "T-Upload-Saved.dc.html",
+  "T-Upload-Err-Unreadable.dc.html",
+  "T-Upload-Err-Empty.dc.html",
+  "T-Upload-Err-TooBig.dc.html",
+  "T-Upload-Err-WrongTeam.dc.html",
+  "T-Detail.dc.html",
+  "T-Detail-Stats.dc.html",
+  "T-Detail-Stats-BB.dc.html",
+  "T-Detail-Stats-HK.dc.html",
+  "T-Detail-Stats-VB.dc.html",
+  "T-Detail-Stats-BSB.dc.html",
+  "T-Detail-Schedule.dc.html",
+  "T-Detail-Games.dc.html",
+  "T-Detail-Delete.dc.html",
+  "G-New.dc.html",
+  "G-New-Missing.dc.html",
+  "G-New-Same.dc.html",
+  "G-New-Panel.dc.html",
+  "G-Storylines.dc.html",
+  "G-Storylines-Edit.dc.html",
+  "G-Storylines-Empty.dc.html",
+  "G-Preview.dc.html",
+  "G-Preview-Sheet.dc.html",
+  "G-List.dc.html",
+  "G-List-Drafts.dc.html",
+  "G-List-Past.dc.html",
+  "G-List-Empty.dc.html",
+  "G-Join.dc.html",
+  "G-Join-Found.dc.html",
+  "G-Join-Wrong.dc.html",
+  "G-Join-Ended.dc.html",
+  "G-Join-Full.dc.html",
+  "G-Join-Guest.dc.html",
+  "R-Recap.dc.html",
+  "R-Recap-WrongFact.dc.html",
+  "R-Past.dc.html",
+  "R-Past-Delete.dc.html",
+  "S-Settings.dc.html",
+  "S-Settings-Calibrate.dc.html",
+  "S-Settings-Seat.dc.html",
+  "S-Settings-Boards.dc.html",
+  "S-Settings-Partners.dc.html",
+  "S-Settings-Privacy.dc.html",
+  "S-Settings-Delete.dc.html",
+  "X-Alerts-Quiet.dc.html",
+  "X-Alerts-Disconnected.dc.html",
+  "X-Alerts-Reconnecting.dc.html",
+  "X-Alerts-Sleep.dc.html",
+  "X-Alerts-PartnerIn.dc.html",
+  "X-Alerts-PartnerOut.dc.html",
+  "X-Alerts-Roster.dc.html",
+  "X-Alerts-NotListening.dc.html",
+  "X-Alerts-FullScreen.dc.html",
+  "X-System.dc.html",
+  "X-System-Modal.dc.html",
+  "X-System-Empty.dc.html",
+  "X-System-Skeleton.dc.html",
+  "X-System-Offline.dc.html",
+  "X-System-Fields.dc.html",
+  "X-Browser.dc.html",
+  "O-Flow.dc.html",
+  "T-Upload.dc.html",
+  "W-Legal.dc.html"
+ ],
+ "notes": {
+  "pbTitle": {
+   "x": 0,
+   "y": -320,
+   "text": "Press Box · broadcast-graphics heritage",
+   "kind": "title1",
+   "maxW": 5394,
+   "page": "press-box"
+  },
+  "cmpTitle": {
+   "x": 0,
+   "y": -320,
+   "text": "Shared boards · the full sheet (bottom) replaces the first draft (top)",
+   "kind": "title1",
+   "maxW": 1680,
+   "page": "components"
+  },
+  "sbTitle": {
+   "x": 0,
+   "y": -320,
+   "text": "Scorebook · sports-print heritage",
+   "kind": "title1",
+   "maxW": 5394,
+   "page": "scorebook"
+  },
+  "inTitle": {
+   "x": 0,
+   "y": -320,
+   "text": "Instrument · precision-tool heritage",
+   "kind": "title1",
+   "maxW": 5394,
+   "page": "instrument"
+  },
+  "bs0": {
+   "x": 0,
+   "y": -300,
+   "text": "Live football · F1 Position boxes",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "board-system"
+  },
+  "bs1": {
+   "x": 0,
+   "y": 1100,
+   "text": "Live states",
+   "kind": "title1",
+   "maxW": 9040,
+   "page": "board-system"
+  },
+  "bs2": {
+   "x": 0,
+   "y": 2500,
+   "text": "Practice and mic check",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "board-system"
+  },
+  "bs3": {
+   "x": 0,
+   "y": 3900,
+   "text": "Templates in Live mode",
+   "kind": "title1",
+   "maxW": 10560,
+   "page": "board-system"
+  },
+  "bs4": {
+   "x": 0,
+   "y": 5300,
+   "text": "Sheet mode (print and prep)",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "board-system"
+  },
+  "cmp2": {
+   "x": 0,
+   "y": 1700,
+   "text": "Shared components for the full product",
+   "kind": "title1",
+   "maxW": 9300,
+   "page": "components"
+  },
+  "web1": {
+   "x": 0,
+   "y": -300,
+   "text": "Website, desktop 1440: main pages",
+   "kind": "title1",
+   "maxW": 7520,
+   "page": "website"
+  },
+  "web2": {
+   "x": 0,
+   "y": 6500,
+   "text": "Account: sign in, sign up and password states",
+   "kind": "title1",
+   "maxW": 13600,
+   "page": "website"
+  },
+  "web3": {
+   "x": 0,
+   "y": 7800,
+   "text": "Legal template and contact states",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "website"
+  },
+  "web4": {
+   "x": 0,
+   "y": 11600,
+   "text": "Website, phone 390",
+   "kind": "title1",
+   "maxW": 5560,
+   "page": "website"
+  },
+  "ob1": {
+   "x": 0,
+   "y": -300,
+   "text": "Onboarding: About you → Template → Try it → Done",
+   "kind": "title1",
+   "maxW": 10560,
+   "page": "onboarding"
+  },
+  "ap1": {
+   "x": 0,
+   "y": -300,
+   "text": "Home: where sign in lands",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "app"
+  },
+  "tg1": {
+   "x": 0,
+   "y": -300,
+   "text": "Teams list",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "teams-games"
+  },
+  "tg2": {
+   "x": 0,
+   "y": 1000,
+   "text": "Add or update a team: upload flow",
+   "kind": "title1",
+   "maxW": 12080,
+   "page": "teams-games"
+  },
+  "tg3": {
+   "x": 0,
+   "y": 2300,
+   "text": "Team detail",
+   "kind": "title1",
+   "maxW": 13600,
+   "page": "teams-games"
+  },
+  "tg4": {
+   "x": 0,
+   "y": 3600,
+   "text": "New game → Storylines → Board preview",
+   "kind": "title1",
+   "maxW": 13600,
+   "page": "teams-games"
+  },
+  "tg5": {
+   "x": 0,
+   "y": 4900,
+   "text": "Games list and booth partner join",
+   "kind": "title1",
+   "maxW": 15120,
+   "page": "teams-games"
+  },
+  "ag1": {
+   "x": 0,
+   "y": -300,
+   "text": "After the game",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "after-game"
+  },
+  "ss1": {
+   "x": 0,
+   "y": -300,
+   "text": "Settings",
+   "kind": "title1",
+   "maxW": 10560,
+   "page": "settings-system"
+  },
+  "ss2": {
+   "x": 0,
+   "y": 1000,
+   "text": "Live board alerts (calm, no motion, never over open boxes)",
+   "kind": "title1",
+   "maxW": 13600,
+   "page": "settings-system"
+  },
+  "ss3": {
+   "x": 0,
+   "y": 2300,
+   "text": "System pieces",
+   "kind": "title1",
+   "maxW": 10560,
+   "page": "settings-system"
+  }
+ },
+ "designSystems": []
+}

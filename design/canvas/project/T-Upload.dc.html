@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Add a team</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.bt.dk{background:#1A1917}.bt.dk:hover{background:#3B372F}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.gh.dg{color:#B3261E;border-color:#B3261E}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.band{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.box{border:2px solid #1A1917;background:#FFFFFF}
+.tbar{flex:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 32px;box-sizing:border-box;border-bottom:2px solid #1A1917;background:#FBF8F1}
+.h1{margin:0;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.crumb{font:500 13px 'IBM Plex Mono',monospace;color:#5C564B}
+.tb{width:100%;border-collapse:collapse;font:400 15px 'IBM Plex Sans',sans-serif}
+.tb th{text-align:left;font:600 12px 'IBM Plex Mono',monospace;padding:8px 10px;border-bottom:2px solid #1A1917;white-space:nowrap;background:#FFFFFF;position:sticky;top:0}
+.tb td{padding:0 10px;height:44px;border-bottom:1px solid #D9D4C7;vertical-align:middle}
+.tb .n{font-family:'IBM Plex Mono',monospace;text-align:right}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px 'IBM Plex Mono',monospace;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:44px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus,.cell:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.err{margin:6px 0 0;font:600 14px 'IBM Plex Sans',sans-serif;color:#B3261E}
+.hint{margin:6px 0 0;font:400 14px 'IBM Plex Sans',sans-serif;color:#5C564B}
+.cell{width:100%;height:36px;box-sizing:border-box;border:1px solid transparent;background:transparent;padding:0 6px;font:400 15px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.cell:hover{border-color:#8E8A80;background:#FFFFFF}
+.seg{display:inline-flex;border:1.5px solid #1A1917}
+.seg button{min-height:40px;padding:0 14px;border:0;border-right:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"],.seg button[aria-selected="true"]{background:#1A1917;color:#FFFFFF}
+.tab{min-height:44px;padding:0 14px;border:0;border-bottom:4px solid transparent;background:none;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;background:rgba(26,25,23,.45);z-index:40}
+.modal{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);background:#FFFFFF;border:2px solid #1A1917;box-shadow:8px 8px 0 #1A1917}
+.sk{background:#E7E1D3;height:14px}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:190px;border:2px dashed #1A1917;background:#FFFFFF;text-align:center;padding:20px;box-sizing:border-box}
+.drop.over{background:#FFFBE6;border-style:solid}
+.stp{display:flex;align-items:center;gap:8px;font:600 13px 'IBM Plex Mono',monospace}
+.stp span.d{width:22px;height:22px;display:grid;place-items:center;border:1.5px solid #1A1917;font-size:12px}
+</style>
+</helmet>
+<div style="position:relative;width:100%;height:100%;min-height:{{rootMinH}};display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+<sc-if value="{{full}}" hint-placeholder-val="{{true}}"><dc-import name="AppHeader" active="teams" hint-size="100%,60px"></dc-import></sc-if>
+<div class="tbar" style="padding:8px {{padX}};flex-wrap:wrap">
+<div style="min-width:0"><div class="crumb"><sc-if value="{{full}}" hint-placeholder-val="{{true}}"><a href="T-List.dc.html">Teams</a> / </sc-if>{{crumb}}</div><h1 class="h1" style="margin-top:2px">{{title}}</h1></div>
+<span style="flex:1"></span>
+<ol aria-label="Upload progress" style="list-style:none;margin:0;padding:0;display:flex;gap:14px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><li class="stp" aria-current="{{s.cur}}" style="color:{{s.ink}}"><span class="d" style="background:{{s.bg}};color:{{s.dInk}};border-color:{{s.ink}}">{{s.mark}}</span>{{s.name}}</li></sc-for>
+</ol>
+<sc-if value="{{embed}}" hint-placeholder-val="{{false}}"><button type="button" class="gh" aria-label="Close upload panel" onClick="{{closePanel}}" style="width:44px;padding:0">×</button></sc-if>
+</div>
+
+<sc-if value="{{isDrop}}" hint-placeholder-val="{{true}}">
+<main style="flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;gap:24px 32px;padding:20px {{padX}} 24px;box-sizing:border-box;align-content:flex-start">
+<div style="flex:1.5 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;gap:14px;flex-wrap:wrap">
+<div style="flex:2 1 260px"><label class="fl" for="up-school">School</label><input id="up-school" class="in" type="text" value="{{school}}" onChange="{{onSchool}}" autocomplete="off"><sc-if value="{{schoolErr}}" hint-placeholder-val="{{false}}"><p class="err">Add the school's name.</p></sc-if></div>
+<div style="flex:1 1 160px"><label class="fl" for="up-sport">Sport</label><select id="up-sport" class="in" value="{{sport}}" onChange="{{onSport}}"><option value="football">Football</option><option value="basketball">Basketball</option><option value="hockey">Ice hockey</option></select></div>
+</div>
+<div><label for="up-file" class="drop" style="cursor:pointer">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1A1917" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"></path></svg>
+<span style="font:700 21px/1.2 'IBM Plex Sans Condensed',sans-serif">Drop a roster, stats or schedule: PDF, photo, spreadsheet or pasted text.</span>
+<span style="font:400 15px 'IBM Plex Sans';color:#3B372F">Several files at once is fine. <span style="text-decoration:underline;font-weight:600">Choose files</span></span>
+<span style="font:500 12px 'IBM Plex Mono',monospace;color:#5C564B">PDF · JPG · PNG · HEIC · XLSX · CSV · UP TO 20 MB EACH · 10 FILES MAX</span>
+</label><input id="up-file" type="file" multiple="" class="sr" accept=".pdf,.jpg,.jpeg,.png,.heic,.xlsx,.xls,.csv,.txt">
+<p style="margin:8px 0 0;font:600 14px 'IBM Plex Sans'">Files are read, then deleted. We never store them.</p></div>
+
+<sc-for list="{{errs}}" as="e" hint-placeholder-count="0"><div role="alert" style="display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;border:2px solid #B3261E;background:#FBEAE8;padding:12px 14px"><span aria-hidden="true" style="width:24px;height:24px;display:grid;place-items:center;background:#B3261E;color:#FFFFFF;font:700 14px 'IBM Plex Mono',monospace">!</span><div><div style="font:700 16px 'IBM Plex Sans'">{{e.head}}</div><div style="margin-top:2px;font:400 15px/1.45 'IBM Plex Sans';color:#3B2A06">{{e.body}}</div></div><button type="button" class="gh" style="min-height:40px">{{e.act}}</button></div></sc-for>
+
+<sc-if value="{{hasFiles}}" hint-placeholder-val="{{true}}">
+<div class="box"><div class="band"><span>READY TO READ</span><span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:0">{{fileCount}}</span></div>
+<table class="tb"><tbody><sc-for list="{{files}}" as="f" hint-placeholder-count="3"><tr><td style="width:36px"><span class="tag" style="color:#1A1917">{{f.ext}}</span></td><td style="font-weight:600">{{f.name}}</td><td style="font-family:'IBM Plex Mono',monospace;color:#5C564B">{{f.size}}</td><td style="text-align:right"><button type="button" class="nn" onClick="{{f.rm}}" aria-label="Remove {{f.name}}">Remove</button></td></tr></sc-for></tbody></table></div>
+</sc-if>
+
+<div><label class="fl" for="up-paste">Or paste a table</label><textarea id="up-paste" class="in" rows="3" placeholder="Copy rows from a website, email or spreadsheet and paste them here." style="height:auto;padding:10px;resize:vertical"></textarea></div>
+<div style="display:flex;align-items:center;gap:16px;padding-top:4px"><button type="button" class="bt" onClick="{{read}}" style="min-height:48px;font-size:16px">{{readLabel}}</button><a class="nn" href="{{cancelHref}}">Cancel</a></div>
+</div>
+<sc-if value="{{full}}" hint-placeholder-val="{{true}}">
+<aside style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<section class="box"><div class="band"><span>WHAT WE PULL OUT</span></div><table class="tb"><tbody>
+<tr><td style="font-weight:600;width:110px">Roster</td><td>Number, name, position, grade, height, weight</td></tr>
+<tr><td style="font-weight:600">Stats</td><td>Season totals for each player</td></tr>
+<tr><td style="font-weight:600">Schedule</td><td>Dates, opponents, results</td></tr>
+</tbody></table></section>
+<section class="box" style="padding:14px 16px"><div style="font:600 12px 'IBM Plex Mono',monospace">PHOTOS READ BEST WHEN</div><ul style="margin:8px 0 0;padding-left:18px;font:400 15px/1.6 'IBM Plex Sans'"><li>the page is flat and fills the frame</li><li>the light is even, no glare</li><li>one page per photo</li></ul></section>
+<p class="hint" style="margin:0">Pronunciations aren't in most rosters. You'll add them on the next screen, once, and they're saved for every game.</p>
+</aside>
+</sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{isReading}}" hint-placeholder-val="{{false}}">
+<main style="flex:1 1 auto;display:flex;align-items:flex-start;justify-content:center;padding:48px {{padX}};box-sizing:border-box">
+<section class="box" aria-busy="true" style="width:100%;max-width:640px;box-shadow:6px 6px 0 #1A1917">
+<div class="band"><span>READING 3 FILES</span><span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:0">ABOUT 20 SECONDS</span></div>
+<ol style="list-style:none;margin:0;padding:8px 0">
+<sc-for list="{{phases}}" as="p" hint-placeholder-count="3"><li style="display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;padding:12px 18px"><span aria-hidden="true" style="width:26px;height:26px;display:grid;place-items:center;border:2px solid #1A1917;background:{{p.bg}};color:{{p.ink}};font:700 13px 'IBM Plex Mono',monospace">{{p.mark}}</span><span><span style="display:block;font:700 18px 'IBM Plex Sans Condensed',sans-serif;color:{{p.tx}}">{{p.name}}</span><span style="display:block;font:400 14px 'IBM Plex Sans';color:#5C564B">{{p.detail}}</span></span><span style="font:600 12px 'IBM Plex Mono',monospace;color:{{p.tx}}">{{p.state}}</span></li></sc-for>
+</ol>
+<div style="padding:0 18px 16px"><div role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55" style="height:10px;border:1px solid #1A1917;background:#F3EFE6"><div style="height:100%;width:55%;background:#1A1917"></div></div></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid #1A1917"><span class="hint" style="margin:0">Files are read, then deleted. We never store them.</span><button type="button" class="gh" onClick="{{toDrop}}">Cancel</button></div>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{isReview}}" hint-placeholder-val="{{false}}">
+<main style="flex:1 1 auto;min-height:0;display:flex;gap:20px;padding:16px {{padX}} 0;box-sizing:border-box">
+<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:12px">
+<sc-if value="{{wrongTeam}}" hint-placeholder-val="{{false}}"><div role="alert" style="border:2px solid #B3261E;background:#FBEAE8;padding:12px 14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div style="flex:1 1 400px"><div style="font:700 17px 'IBM Plex Sans'">HP_stats.xlsx looks like Mesa Verde, not Harbor Prep.</div><div style="margin-top:2px;font:400 15px/1.45 'IBM Plex Sans'">Its header says Mesa Verde Football, and 31 of its 33 names aren't on this roster. Nothing from it is in the table yet.</div></div><button type="button" class="gh">Remove that file</button><button type="button" class="gh">Add it as Mesa Verde</button><button type="button" class="nn">It's Harbor Prep, use it</button></div></sc-if>
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span style="font:700 20px 'IBM Plex Sans Condensed',sans-serif">{{foundText}}</span><span class="hint" style="margin:0">Click any cell to edit.</span><span style="flex:1"></span>
+<div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="{{fAll}}" onClick="{{showAll}}">All {{total}}</button><button type="button" aria-pressed="{{fFlag}}" onClick="{{showFlag}}">Needs a look {{flagRows}}</button><button type="button" aria-pressed="{{fPron}}" onClick="{{showPron}}">No pronunciation {{noPron}}</button></div></div>
+<div class="box" style="flex:1 1 auto;min-height:0;overflow:auto">
+<table class="tb"><thead><tr><th style="width:56px">#</th><th>FIRST</th><th>LAST</th><th style="width:26%">PRONUNCIATION</th><th>POS</th><th>GRADE</th><th>HT</th><th style="text-align:center">STARTER</th></tr></thead><tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="12"><tr style="background:{{r.bg}}">
+<td><label class="sr" for="{{r.idNo}}">Number for {{r.first}} {{r.last}}</label><input id="{{r.idNo}}" class="cell" value="{{r.no}}" onChange="{{r.chNo}}" style="font-weight:700;font-family:'IBM Plex Mono',monospace;border-color:{{r.noLine}}"></td>
+<td>{{r.first}}</td><td style="font-weight:600">{{r.last}}</td>
+<td><label class="sr" for="{{r.idPr}}">Pronunciation for {{r.first}} {{r.last}}</label><input id="{{r.idPr}}" class="cell" value="{{r.pron}}" onChange="{{r.chPr}}" placeholder="Add pronunciation" style="color:#B3261E;font-weight:600"></td>
+<td>{{r.pos}}</td><td>{{r.gr}}</td><td style="font-family:'IBM Plex Mono',monospace">{{r.ht}}</td>
+<td style="text-align:center"><input type="checkbox" checked="{{r.st}}" onChange="{{r.chSt}}" aria-label="Starter: {{r.first}} {{r.last}}" style="width:20px;height:20px;accent-color:#1A1917"></td>
+</tr></sc-for>
+</tbody></table></div>
+<p class="hint" style="margin:0">Pronunciation: write it how it sounds, stressed syllable in caps, like kass-teh-YAH-no.</p>
+</div>
+<aside aria-label="Things to check" style="flex:0 0 380px;min-height:0;overflow:auto;display:flex;flex-direction:column">
+<div class="box"><div class="band"><span>{{flagHead}}</span></div>
+<sc-for list="{{flags}}" as="f" hint-placeholder-count="4"><div style="padding:12px 14px;border-bottom:1px solid #D9D4C7;background:{{f.bg}}">
+<div style="display:flex;gap:10px;align-items:flex-start"><span class="tag" style="color:{{f.tagC}}">{{f.tag}}</span><span style="flex:1"></span><sc-if value="{{f.open}}" hint-placeholder-val="{{true}}"><button type="button" class="gh" onClick="{{f.fix}}" style="min-height:36px;padding:0 12px">Fix</button></sc-if></div>
+<div style="margin-top:8px;font:600 15px/1.4 'IBM Plex Sans'">{{f.head}}</div>
+<div style="margin-top:2px;font:400 14px/1.45 'IBM Plex Sans';color:#3B372F">{{f.body}}</div>
+<sc-if value="{{f.fixing}}" hint-placeholder-val="{{false}}"><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px"><sc-for list="{{f.opts}}" as="o" hint-placeholder-count="3"><button type="button" class="gh" onClick="{{o.go}}" style="justify-content:flex-start;min-height:40px">{{o.label}}</button></sc-for></div></sc-if>
+<sc-if value="{{f.done}}" hint-placeholder-val="{{false}}"><div role="status" style="margin-top:8px;font:600 13px 'IBM Plex Mono',monospace;color:#3F6B2F">✓ {{f.doneText}}</div></sc-if>
+</div></sc-for>
+<div style="padding:10px 14px;font:400 13px/1.5 'IBM Plex Sans';color:#5C564B">"0" and "00" are kept as different numbers.</div>
+</div>
+</aside>
+</main>
+<div style="flex:none;display:flex;align-items:center;gap:16px;padding:12px {{padX}};border-top:2px solid #1A1917;background:#FBF8F1;margin-top:12px">
+<button type="button" class="bt" onClick="{{save}}" style="min-height:48px;font-size:16px">{{saveLabel}}</button><button type="button" class="nn" onClick="{{toDrop}}">Back to files</button><span style="flex:1"></span><span class="hint" style="margin:0">The original files are already deleted. Only this table is saved.</span>
+</div>
+</sc-if>
+
+<sc-if value="{{isSaved}}" hint-placeholder-val="{{false}}">
+<main style="flex:1 1 auto;display:flex;align-items:flex-start;justify-content:center;padding:56px {{padX}};box-sizing:border-box">
+<section role="status" class="box" style="width:100%;max-width:680px;box-shadow:6px 6px 0 #1A1917">
+<div style="background:#6E1A2B;color:#FFFFFF;padding:10px 16px;font:700 16px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em">HARBOR PREP · FOOTBALL</div>
+<div style="padding:22px 24px">
+<div style="display:flex;gap:14px;align-items:center"><span aria-hidden="true" style="width:36px;height:36px;display:grid;place-items:center;background:#1A1917;color:#FFFFFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M4 13l5 5L20 6"></path></svg></span><h2 style="margin:0;font:700 32px/1 'IBM Plex Sans Condensed',sans-serif">Team saved.</h2></div>
+<dl style="margin:18px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #1A1917">
+<div style="padding:10px 12px;border-right:1px solid #1A1917"><dt style="font:600 11px 'IBM Plex Mono',monospace">PLAYERS</dt><dd style="margin:4px 0 0;font:700 26px 'IBM Plex Sans Condensed',sans-serif">48</dd></div>
+<div style="padding:10px 12px;border-right:1px solid #1A1917"><dt style="font:600 11px 'IBM Plex Mono',monospace">WITH STATS</dt><dd style="margin:4px 0 0;font:700 26px 'IBM Plex Sans Condensed',sans-serif">45</dd></div>
+<div style="padding:10px 12px;border-right:1px solid #1A1917"><dt style="font:600 11px 'IBM Plex Mono',monospace">PRONUNCIATIONS</dt><dd style="margin:4px 0 0;font:700 26px 'IBM Plex Sans Condensed',sans-serif">46</dd></div>
+<div style="padding:10px 12px"><dt style="font:600 11px 'IBM Plex Mono',monospace">GAMES ON SCHEDULE</dt><dd style="margin:4px 0 0;font:700 26px 'IBM Plex Sans Condensed',sans-serif">11</dd></div>
+</dl>
+<p style="margin:14px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">2 players still need a pronunciation. You can add them any time from the team page. The 3 files you uploaded are deleted.</p>
+<div style="margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center"><a class="bt" href="T-Upload-Drop.dc.html" style="min-height:48px">Add the other team</a><a class="gh" href="G-New.dc.html">Back to game</a><a class="nn" href="T-Detail.dc.html">View team</a></div>
+</div>
+</section>
+</main>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["drop","reading","review","saved"],"default":"drop"},"err":{"editor":"enum","options":["none","unreadable","empty","toobig","wrongteam"],"default":"none"},"embed":{"editor":"boolean","default":false},"onClose":{"editor":null},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.seed(); }
+  componentDidUpdate(prev) { if (prev.step !== this.props.step || prev.err !== this.props.err) this.seed(); }
+  seed() { this.setState({ step: this.props.step || 'drop', v: {}, filter: 'all', fixing: '', fixed: {}, school: 'Harbor Prep', sport: 'football', files: [['PDF', 'HP_roster_2026.pdf', '412 KB'], ['XLSX', 'HP_stats.xlsx', '88 KB'], ['JPG', 'HP_schedule.jpg', '2.1 MB']] }); }
+  val(k, d) { const v = (this.state && this.state.v) || {}; return v[k] !== undefined ? v[k] : d; }
+  ch(k, chk) { return (e) => { const v = { ...(this.state.v || {}) }; v[k] = chk ? e.target.checked : e.target.value; this.setState({ v }); }; }
+  renderVals() {
+    const s = this.state || {};
+    const step = s.step || 'drop';
+    const err = this.props.err || 'none';
+    const embed = !!this.props.embed;
+    const order = ['drop', 'reading', 'review', 'saved'];
+    const idx = order.indexOf(step);
+    const steps = ['Drop', 'Reading', 'Review', 'Saved'].map((name, i) => ({ name, cur: i === idx ? 'step' : 'false', mark: i < idx ? '✓' : String(i + 1), bg: i < idx ? '#1A1917' : (i === idx ? '#FFE97A' : 'transparent'), dInk: i < idx ? '#FFFFFF' : '#1A1917', ink: i <= idx ? '#1A1917' : '#5C564B' }));
+    const E = {
+      unreadable: [['We couldn’t read HP_schedule.jpg.', 'The photo is too blurry to make out the text. Retake it flat in even light, or upload the PDF if the school has one.', 'Replace file']],
+      empty: [['HP_stats.xlsx has nothing in it.', 'The file opened, but there are no rows. Check that you exported the right sheet.', 'Replace file']],
+      toobig: [['HP_film_notes.pdf is 46 MB.', 'The limit is 20 MB per file. Upload just the roster and stats pages, or compress the PDF.', 'Remove file']]
+    };
+    const files = (s.files || []).map(([ext, name, size], i) => ({ ext, name, size, rm: () => this.setState({ files: s.files.filter((_, j) => j !== i) }) }));
+    // Review data
+    const R = [
+      ['0', 'Jaylen', 'Cross', 'KROSS', 'WR', '10', '5-10', false, ''],
+      ['00', 'Devin', 'Cross', 'KROSS', 'K', '12', '6-0', true, ''],
+      ['1', 'Kofi', 'Mensah', 'MEN-sah', 'WR', '12', '5-11', true, ''],
+      ['2', 'Erik', 'Lindqvist', 'LIND-kvist', 'CB', '11', '6-0', true, ''],
+      ['9', 'Tobi', 'Adeyemi-Walsh', '', 'WR', '11', '5-11', false, 'pron'],
+      ['10', 'Julien', 'Moreau', 'mor-OH', 'QB', '12', '6-2', true, ''],
+      ['11', 'Luis', 'Okonkwo', 'oh-KONG-kwoh', 'DE', '12', '6-3', true, ''],
+      ['21', 'Marcus', 'Lee', 'LEE', 'RB', '10', '5-9', false, 'dup'],
+      ['21', 'Andre', 'Lee', 'LEE', 'LB', '11', '6-0', true, 'dup'],
+      ['27', 'Rafael', 'Silva', 'SIL-vah', 'S', '11', '5-11', true, ''],
+      ['28', 'Daniel', 'Achebe', 'ah-CHAY-bay', 'RB', '12', '5-10', true, ''],
+      ['46', 'Caleb', 'Price', 'PRYSS', 'LB', '12', '6-1', true, ''],
+      ['55', 'Owen', 'Brandt', 'BRANT', 'OL', '11', '6-3', true, 'nostats'],
+      ['64', 'Mateo', 'Ibarra', 'ee-BAR-ah', 'OL', '10', '6-1', false, 'nostats'],
+      ['72', 'Sam', 'Kowalczyk', '', 'OL', '12', '6-4', true, 'nostats'],
+      ['93', 'Isaiah', 'Webb', 'WEB', 'DT', '12', '6-2', true, '']
+    ];
+    const fx = s.fixed || {};
+    const flagged = (k) => (k === 'dup' && !fx.dup) || (k === 'nostats' && !fx.nostats);
+    const allRows = R.map(([no, first, last, pron, pos, gr, ht, st, flag], i) => {
+      const id = 'r' + i;
+      const pv = this.val(id + 'p', pron);
+      return { no: this.val(id + 'n', no), first, last, pron: pv, pos, gr, ht, st: this.val(id + 's', st), idNo: 'up-n' + i, idPr: 'up-p' + i, chNo: this.ch(id + 'n'), chPr: this.ch(id + 'p'), chSt: this.ch(id + 's', true), flag, isFlag: flagged(flag), noPr: !pv, bg: flagged(flag) ? '#FFF4DB' : (!pv ? '#FFFBE6' : '#FFFFFF'), noLine: flag === 'dup' && !fx.dup ? '#B54708' : 'transparent' };
+    });
+    const f = s.filter || 'all';
+    const rows = allRows.filter((r) => f === 'all' || (f === 'flag' && r.isFlag) || (f === 'pron' && r.noPr));
+    const FL = [
+      ['unmatched', 'NOT ON ROSTER', 'D. Ferreira is in the stats but not on the roster.', '14 tackles, 2 sacks in HP_stats.xlsx.', [['Match to #44 Diego Ferreira (added late)', 'Matched to #44 Diego Ferreira'], ['Add as a new player', 'Added as a new player'], ['Leave him out', 'Left out']]],
+      ['dup', 'SAME NUMBER', 'Two players wear #21: Marcus Lee and Andre Lee.', 'If one changed numbers, fix it in the table. Some schools do repeat numbers across offense and defense.', [['Keep both on #21', 'Kept both on #21'], ['I’ll fix the number in the table', 'Fix the number in the table']]],
+      ['nostats', 'NO STATS', '3 players have no stats: #55 Brandt, #64 Ibarra, #72 Kowalczyk.', 'Normal for linemen. Their boxes will show position, grade and size only.', [['That’s fine, keep them', 'Kept without stats']]],
+      ['name', 'TEAM NAME', 'HP_stats.xlsx says “Harbor Prep JV”.', 'This roster is varsity. Using JV stats would put the wrong numbers on your board.', [['It’s varsity, use it', 'Using it as varsity'], ['Remove that file’s stats', 'Removed']]]
+    ];
+    const flags = FL.map(([k, tag, head, body, opts]) => { const done = !!fx[k]; const fixing = s.fixing === k && !done; return { tag, head, body, done, doneText: fx[k] || '', fixing, open: !done && !fixing, bg: done ? '#F5F8F2' : '#FFFFFF', tagC: done ? '#3F6B2F' : '#8A3B05', fix: () => this.setState({ fixing: k }), opts: opts.map(([label, res]) => ({ label, go: () => this.setState({ fixed: { ...(this.state.fixed || {}), [k]: res }, fixing: '' }) })) }; });
+    const left = FL.filter(([k]) => !fx[k]).length;
+    const phases = [['Reading file', '3 of 3 files opened', 'done'], ['Finding players', '48 players found on HP_roster_2026.pdf', 'now'], ['Matching stats', 'Lining up stat rows with roster names', 'next']].map(([name, detail, st]) => ({ name, detail, mark: st === 'done' ? '✓' : (st === 'now' ? '2' : '3'), bg: st === 'done' ? '#1A1917' : (st === 'now' ? '#FFE97A' : '#FFFFFF'), ink: st === 'done' ? '#FFFFFF' : '#1A1917', tx: st === 'next' ? '#5C564B' : '#1A1917', state: st === 'done' ? 'DONE' : (st === 'now' ? 'WORKING' : 'NEXT') }));
+    return {
+      full: !embed, embed, padX: embed ? '20px' : '32px', rootMinH: embed ? '100%' : '900px',
+      crumb: embed ? 'New game' : 'Add a team', title: step === 'saved' ? 'Harbor Prep football is ready' : (embed ? 'Upload a new team' : 'Add a team'), steps,
+      closePanel: () => { if (this.props.onClose) this.props.onClose(); },
+      isDrop: step === 'drop', isReading: step === 'reading', isReview: step === 'review', isSaved: step === 'saved',
+      school: s.school || '', onSchool: (e) => this.setState({ school: e.target.value }), schoolErr: (s.school || '') === '' && !!s.tried, sport: s.sport || 'football', onSport: (e) => this.setState({ sport: e.target.value }),
+      errs: (E[err] || []).map(([head, body, act]) => ({ head, body, act })),
+      files, hasFiles: files.length > 0, fileCount: files.length + (files.length === 1 ? ' FILE' : ' FILES'),
+      readLabel: files.length ? 'Read ' + files.length + (files.length === 1 ? ' file' : ' files') : 'Read files',
+      read: () => { if (!(this.state.school || '').trim()) this.setState({ tried: true }); else this.setState({ step: 'reading' }); },
+      cancelHref: embed ? 'G-New.dc.html' : 'T-List.dc.html', toDrop: () => this.setState({ step: 'drop' }), phases,
+      wrongTeam: err === 'wrongteam', foundText: 'Harbor Prep · Football · ' + R.length + ' of 48 players shown',
+      total: String(R.length), flagRows: String(allRows.filter((r) => r.isFlag).length), noPron: String(allRows.filter((r) => r.noPr).length),
+      fAll: f === 'all', fFlag: f === 'flag', fPron: f === 'pron', showAll: () => this.setState({ filter: 'all' }), showFlag: () => this.setState({ filter: 'flag' }), showPron: () => this.setState({ filter: 'pron' }),
+      rows, flags, flagHead: left ? left + ' THINGS TO CHECK' : 'ALL CHECKED',
+      saveLabel: left ? 'Save team (' + left + ' unchecked)' : 'Save team', save: () => this.setState({ step: 'saved' })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -50,7 +50,7 @@ export function setupHref(back: SetupReturn, newTeamId?: string): string {
   return withQuery("/games/new", { ...picks, draft: back.draft ?? null });
 }
 
-/** Setup's Names page for these two picks (docs/UI_STYLE.md, A7). Back to setup keeps both. */
+/** Setup's Names page for these two picks (docs/legacy/UI_STYLE.md, A7). Back to setup keeps both. */
 export function namesHref(picks: SetupPicks): string {
   return withQuery("/games/new/names", { away: picks.away, home: picks.home, draft: picks.draft ?? null });
 }

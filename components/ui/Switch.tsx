@@ -1,5 +1,5 @@
 /**
- * An on/off switch (docs/UI_STYLE.md): a 38 by 20 rectangle with a 14px square
+ * An on/off switch (docs/legacy/UI_STYLE.md): a 38 by 20 rectangle with a 14px square
  * knob, and the word beside it, because colour never carries meaning alone.
  */
 export function Switch({

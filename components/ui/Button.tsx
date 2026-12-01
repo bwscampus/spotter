@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ComponentProps } from "react";
 
 // =============================================================================
-// The dashboard's buttons (docs/UI_STYLE.md). At most one primary per screen.
+// The dashboard's buttons (docs/legacy/UI_STYLE.md). At most one primary per screen.
 // A destructive button always confirms; the confirm is the caller's.
 // =============================================================================
 

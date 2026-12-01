@@ -1,7 +1,7 @@
 // =============================================================================
 // Team colours, and telling two teams apart by them.
 //
-// A team's colour fills the number slab on its cards (docs/CARD_SPEC.md). The
+// A team's colour fills the number slab on its cards (docs/legacy/CARD_SPEC.md). The
 // away team is never told apart by colour alone: its slabs are always hatched
 // and carry its school code, because two schools in navy is common. When the
 // two colours are close, setup says so and leaves the choice to the announcer.
@@ -25,7 +25,7 @@ export const INK_LUMINANCE_SPLIT = 0.179;
 export const DARK_INK = "#111111";
 export const LIGHT_INK = "#FFFFFF";
 
-/** The stage's own grey, which a side with no colour keeps (docs/CARD_SPEC.md). */
+/** The stage's own grey, which a side with no colour keeps (docs/legacy/CARD_SPEC.md). */
 export const STAGE_GREY = "#6B6B6B";
 
 /**

@@ -1,5 +1,5 @@
 // =============================================================================
-// The header's four links and which one is current (docs/UI_STYLE.md, A1).
+// The header's four links and which one is current (docs/legacy/UI_STYLE.md, A1).
 //
 // One header on every screen but the live one, with the same items in the same
 // places. Which link is current is the only thing that changes, and it is

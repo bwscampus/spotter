@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { Button } from "./Button";
 
 /**
- * A confirm drawn in place of whatever asked for it (docs/UI_STYLE.md): the
+ * A confirm drawn in place of whatever asked for it (docs/legacy/UI_STYLE.md): the
  * question, the destructive button, and Cancel. Escape cancels. No modal.
  */
 export function InlineConfirm({

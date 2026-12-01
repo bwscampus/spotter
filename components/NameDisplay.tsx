@@ -20,7 +20,7 @@ import { MAX_NAMES_ON_SCREEN } from "@/lib/matching/SpotterEngine";
 import type { WatchlistPlayer } from "@/lib/watchlist";
 
 // =============================================================================
-// The stage (docs/CARD_SPEC.md): one grey box, the newest player's card wide
+// The stage (docs/legacy/CARD_SPEC.md): one grey box, the newest player's card wide
 // across it, and the two before as the same card at half size, side by side
 // under it, newest first from the left (Jed, Oct 4: "much more horizontal",
 // and the 2nd and 3rd cards showing more).

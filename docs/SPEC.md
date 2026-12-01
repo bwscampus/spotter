@@ -1,8 +1,8 @@
 # Product Spec: the next version (working name: Boothwise)
 
-Status: draft for Jed's approval, Nov 29, 2026. Owner of every decision: Jed Sandler.
+Status: draft for Jed's approval, Nov 29, 2026; updated Nov 30 with the decisions Jed made while approving the build plan (`docs/BUILD_PROGRESS.md`). Owner of every decision: Jed Sandler.
 Where this spec doesn't answer a question, stop and ask Jed. Don't decide.
-Final visual design comes from the approved mockups in `docs/DESIGN.md`, which is filled in screen by screen as Jed approves each one. Where this spec and an approved mockup disagree about how something looks, the mockup wins. Where they disagree about what something does, this spec wins.
+Final visual design comes from the approved designs in `design/canvas/project/*.dc.html`, with `docs/DESIGN_HANDOFF.md` describing how each screen behaves. Where a design file and the handoff disagree, the design file wins on looks and the handoff on behavior. Where either disagrees with this spec about what something does, this spec wins.
 
 The product name isn't final (pending a USPTO check). Code uses one constant, `APP_NAME` in `lib/brand.ts`, so renaming is a one-line change. Until then the app keeps showing "StatCast".
 
@@ -15,39 +15,32 @@ An announcer's spotting board that lives on screen. Before the game, the announc
 - **Users:** high school and small-college (NAIA, D-III, D-II at most) play-by-play, color and PA announcers, often working alone, on a 13 to 15 inch laptop about 2 to 3 feet away.
 - **Launch:** mid-December 2026. The five sports offered are **football, basketball, ice hockey, volleyball and baseball** (code ids `football`, `basketball`, `ice_hockey`, `volleyball`, `baseball`). Football and basketball get the full new board, templates, stat lines and storylines first. Hockey, volleyball and baseball keep working at least as well as today, and get their own templates after launch. Every other sport (soccer, softball, water polo, lacrosse, other) is hidden. Its code may stay in the repo, but no screen offers it.
 - **North-star metric:** announcers who call a second full game with it. Signups don't count.
-- **Not at launch:** billing, print, learned layouts, web-researched storylines, live stats. See section 14 for phases.
+- **Not at launch:** billing, the print PDF, learned layouts, web-researched storylines, live stats. See section 14 for phases. (The board's sheet view does print from the browser's print dialog at launch.)
 
-## 2. Two surfaces: the website and the app
+## 2. One website (no installable app)
 
-### Website (public, no sign-in)
-- Pages: Home, How it works, Privacy, Terms, Contact, Sign in. Pricing arrives in phase 3.
-- The site's main job is getting people to **install the app**. Every call to action reads "Get the app" or "Try 2 games free", never "Sign up".
-- Home shows the 30-second demo video once it exists, plus one short explanation of each core feature: the live board, storylines, your own board layout.
+Decided Nov 30: this is a website, not an installable app. There's no "install" step, no install banner, no manifest prompts and no "Get the app" anywhere.
 
-### The app (installable web app)
-- The same Next.js codebase, installable as a Progressive Web App through `app/manifest.ts`, with `display: "standalone"`, real icons (192 and 512 px, plus a maskable icon) and a theme color.
-- **Installing is strongly encouraged:**
-  - The first screen after sign-in has an "Install the app" step, with a one-click install button where the browser supports it (Chrome and Edge, via `beforeinstallprompt`) and short instructions where it doesn't (Safari on Mac: File → Add to Dock).
-  - Until the app is installed, a slim banner sits on every signed-in screen ("Install the app for full screen and no browser bars"), dismissible for 7 days at a time.
-  - If the live screen is opened in a browser tab instead of the installed app, it shows a one-line nudge in the top bar. It never blocks the game.
-- Detect the installed state with `matchMedia('(display-mode: standalone)')`.
-- The app works in a normal browser tab too. Installing is encouraged, never required.
+- **Public pages (no sign-in):** Home, How it works, Demo, Privacy, Terms, Contact, Sign in / Sign up. Calls to action read "Try it free" or "Start free", never "Get the app".
+- **Signed-in pages:** Home, Teams, Games, Settings, and the live board. They all run in a normal browser tab.
+- **Full screen replaces the app window.** The live board has a prominent Full Screen button (the browser Fullscreen API), which hides the tabs and address bar. It's offered in the mic check before every game, and the board keeps working if the announcer leaves full screen.
+- **Supported browsers:** Chrome and Edge on a laptop. Safari only if Deepgram audio capture is confirmed to work there; otherwise Safari users see a "Use Chrome or Edge" screen.
 
 ## 3. Accounts and onboarding
 
 - **Sign-in:** Google, or email and password. This is today's code, kept as is.
 - **Onboarding:** keep it as short as possible, in this order:
   1. Two questions: which sports you call, and what kind of announcer you are (PA, TV play-by-play, TV color, radio play-by-play, radio color). Spell it "color". Football, basketball, ice hockey, volleyball and baseball can be picked. Other sports are listed as "coming soon" (with "Other" free text), and the answers are saved so we know what to build next.
-  2. Install the app (section 2).
-  3. Upload your own board (optional; phase 2). At launch, pick a default board template instead (section 6).
-  4. Practice game (section 9).
-  5. Set up your first real game. This creates a draft.
+  2. Pick a default board template (section 6). Uploading your own board comes in phase 2.
+  3. Practice game (section 7).
+  4. Done: a short summary, then Home. No draft is created here; the Home checklist leads to the first team and the first game.
+- **Age:** accounts are for people 13 and older.
 - After onboarding, Home shows a checklist until the first real game is called: Try it, Add both teams, Call your first game.
 
 ## 4. Teams and uploads
 
 - A team is a school plus a sport, with its roster, season stats and schedule. Teams are private per announcer.
-- **Uploads:** PDF, screenshot or photo, Excel or CSV, or pasted text. AI reads the file into structured data. The file itself is never stored: it's parsed in memory and dropped.
+- **Uploads:** PDF, screenshot or photo, Excel or CSV, or pasted text, up to 10 files at a time and 20 MB each. AI reads the file into structured data. The file itself is never stored: it's parsed in memory and dropped.
 - **Roster fields:** jersey number (keep "00" and "0" distinct), first name, last name, position, grade, height, starter flag (if known), pronunciation (only if a source gives it), commitment (only if a source gives it).
 - **Basketball stat fields:** GP, PPG, RPG, APG, 3PM (season or per game), FT%, FG%, season high.
 - **Football stat fields:**
@@ -104,15 +97,16 @@ Each template defines: grouping, order within groups, which fields show at rest,
 - **Nothing changes size once shown.** An expanded tile keeps its size while its numbers update in place.
 - **Everything scales from one base font size**, set from a calibration screen (stretch a box to 100 mm against a ruler) and the announcer's seat distance.
 - **The live path stays synchronous.** Mic, then Deepgram, then the matcher in the browser, then the board. Nothing on that path may `await`, fetch or touch storage. Everything the game needs is loaded before the mic turns on.
-- **No clicks needed during play.** Listening starts and stops with one button. The only keys are **X** (collapse the newest expanded tile when the match was wrong) and, for football, **Tab** (flip which team's offense is on top).
+- **No clicks needed during play.** Listening starts and stops with one button. The keys are **X** (collapse the newest expanded tile when the match was wrong), **2** and **3** (collapse the second-newest and the oldest expanded tile the same way, kept from today's screen), and, for football, **Tab** (flip which team's offense is on top). Today's other keys are gone (decided Nov 30): 1 did the same as X, S swapped scoring and regular stats, and P opened the team panel.
 - **The computer must not sleep.** Keep today's screen wake lock.
 
 ### Layout (13 to 15 inch laptop, landscape)
-- **Top bar (slim):** listening status, game title ("Away at Home"), and buttons that open the other windows (Teams, Storylines, Settings) so the announcer can click over to them mid-game without leaving. Plus Full Screen, and an install nudge if the app isn't installed.
-- **Storyline column (left, about 22% of the width):** pinned storylines, the largest text on the screen (headlines about 1.5x the pronunciation size on an expanded tile).
+- **Top bar (slim):** listening status, game title ("Away at Home"), tabs (Board, Roster, Schedule, Notes), the possession flip (football), Start/Stop listening, and a prominent Full Screen button. Also an End game button (it asks first, then opens the post-game screen) and one Game menu holding the mic picker, booth controls and Refresh rosters.
+- **Footer:** one thin line showing the last words heard.
+- **Storyline column (left, about 22% of the width):** pinned storylines, the largest text on the screen. This is a product rule, not a look: a headline is never smaller than the pronunciation on an expanded tile. Up to 8 can be pinned. If they don't all fit at that size, the column shows as many as fit and a "+N more" line. Headlines are never shrunk to fit.
 - **The board (the rest):**
-  - **Basketball:** both teams side by side. Home on the left by default; a setting swaps it to match where the benches sit from the announcer's seat.
-  - **Football:** offense of the team with the ball on top, the other team's defense below. The board flips automatically when the last few named players belong to the other team's offense. Tab flips it manually.
+  - **Basketball:** both teams side by side. Home on the right by default; a setting swaps it to match where the benches sit from the announcer's seat.
+  - **Football:** offense of the team with the ball on top, the other team's defense below. The board flips automatically after three names in a row that aren't on either unit showing. The first two of those open as pop-ups stacked in the board's top-right corner, never over the storyline column. Tab flips it manually.
 
 ### Tiles at rest
 - **Pronunciation is the biggest text on the tile.** If there's no pronunciation, the LAST name in caps takes that spot.
@@ -145,7 +139,7 @@ Each template defines: grouping, order within groups, which fields show at rest,
 - The named player's storyline is **highlighted in the storyline column**. Nothing new pops up.
 - Saying the same name again while the tile is already expanded doesn't change anything.
 - Players who share a surname: today's matcher behavior (show both) carries over.
-- Existing triggers carry over: scoring words before a name ("bucket," "three," "touchdown," "goal") lead that tile's stat lines with scoring stats.
+- Existing triggers carry over: scoring words before a name ("bucket," "three," "touchdown," "goal") lead that tile's stat lines with scoring stats. An expanded tile always shows both its scoring and its regular lines; the scoring word only changes which comes first.
 - **"Already said" tracker:** when the transcript shows the announcer has said a stat line or storyline, it dims. Phase 2.
 
 ### Practice mode
@@ -168,27 +162,30 @@ A headline of 8 words or fewer, one support line, a type tag, the player or team
 ### In prep
 The announcer can pin, hide, edit, add or reorder storylines.
 
+**Add from my notes** (kept from today's "Other info" import): the announcer pastes their own notes, AI suggests storylines from them, each tagged "Your note", and the announcer approves them one by one. Nothing from it reaches the board unapproved, and it runs under the same no-retention AI rules as uploads.
+
 ### Phase 2: web research
 Claude Sonnet 5.5 with web search runs about 10 to 15 searches per game, across local news, school sites and league pages. Every fact must keep its URL: no source, no storyline. Facts are summarized in its own words, never copied. Nothing speculative about minors: injuries appear only as already-reported "returns from" facts.
 
 ## 9. Prep screens (dashboard)
 
-- **Home:** next games, drafts, the checklist, and the install banner.
+- **Home:** next games, drafts and the checklist.
 - **Teams:** a list and a detail view with roster, stats, schedule and pronunciations, all editable.
 - **Game setup:** pick two teams (or upload new ones), pick a board template, and review storylines.
 - **Past games:** names spotted, storylines used, and a download of the game log.
-- **Settings:** account, base font calibration, home/away side, default templates per sport, booth partners (phase 2).
+- **Settings:** account, base font calibration, seat, home/away side, default templates per sport, booth partners, privacy.
 - **Visual direction:** final designs come from approved mockups. The working direction from Oct 5: dense and functional rather than decorative, tables over cards, a light theme, one accent color, the same header on every screen, and page actions in a toolbar under it. It must look designed by a professional, not generated.
 
 ## 10. Post-game
 
-A recap (who was named most, which storylines were used), a one-tap rating, a "wrong fact" button per storyline, and a feedback box. After an announcer's first game, Jed emails them personally. That isn't automated.
+A recap (who was named most, which storylines were used), a one-tap rating, a "wrong fact" button per storyline, two optional final-score boxes, and a feedback box. A wrong-fact report is emailed to Jed and listed on an admin-only page; marking it fixed there emails the announcer. The recap's per-game tally (which tiles opened by voice and how often, and when pinned storylines were up) is saved with the game, for its owner only, and deleted with it. After an announcer's first game, Jed emails them personally. That isn't automated.
 
 ## 11. Privacy and safety rules (kept from today)
 
 - Uploaded files are never stored. Audio is never stored or sent anywhere except Deepgram's live stream.
 - Analytics carry codes and counts only: never player names, jersey numbers, heard words, transcripts or file contents.
-- The browser game log stays in the browser except through the user's own download, and the scrubbed shared copy that's on by default and can be turned off (today's behavior).
+- The browser game log stays in the browser except through the user's own download, and the scrubbed shared copy, which is opt-in and off by default (decided Nov 30; it was on by default before).
+- Upload file names are not stored. A source reads as its kind, team and date ("from Harbor Prep stats, Nov 29").
 - AI calls go only to providers that keep nothing and don't train on prompts (today's OpenRouter settings: `zdr: true`, `data_collection: "deny"`). Rosters name minors.
 - Keys stay on the server. The browser gets only a short-lived Deepgram token.
 - Identity always comes from the session. Every query is scoped to its owner.
@@ -217,7 +214,6 @@ A recap (who was named most, which storylines were used), a one-tap rating, a "w
   - Once saved, it's used for every future game. AI runs once per template, not once per game.
 - **Print:** a PDF in the chosen template, 8.5 x 11 or 11 x 17, both teams, with pinned storylines. Printed from the browser's print dialog.
 - **Web-researched storylines** (section 8).
-- **Booth partners:** today's feature (join code, invite link, saved partner; both mics on), rebuilt in the new UI.
 - **Billing (phase 3):**
   - Free trial of 2 full games, no card.
   - Board only: $3 per game. Game Pass: $5 per game, or 10 for $39.
@@ -229,8 +225,10 @@ A recap (who was named most, which storylines were used), a one-tap rating, a "w
 
 ## 14. Build order to the mid-December launch (pull requests into `testrun2`)
 
+Superseded Nov 30 by the 10 phases in `docs/BUILD_PROGRESS.md`, one pull request per phase. Booth partners are built at launch (max 2 per game, own accounts, 6-character codes that end with the game). The earlier order is kept below for the record.
+
 1. **Foundation:** archive branches, strip the live-stats engine, new short `CLAUDE.md`, `.claude` setup (hooks, reviewer agent), Playwright fake-mic harness, the `APP_NAME` constant. No visible change.
-2. **Website and onboarding:** new public pages, sign-in, onboarding, install flow. Mockups first.
+2. **Website and onboarding:** new public pages, sign-in, onboarding. Mockups first.
 3. **Teams and game setup:** uploads, rosters, pronunciations, drafts, template picker (B1 to B3 and F1 to F3). Mockups first.
 4. **Live board:** football and basketball boards, tiles, expansion, the football possession flip, storyline column, top bar, practice mode. Mockups first.
 5. **Storylines (code-computed) and post-game.** Mockups first.
@@ -243,5 +241,5 @@ Every pull request is done only when `npm run check`, `npm run build`, `npm run 
 1. The final name and domain.
 2. Whether AI may suggest pronunciations for the announcer to confirm.
 3. Whether the storyline-research model can run under the no-retention routing (check before building phase 2).
-4. The approved visual design for each screen (`docs/DESIGN.md`).
+4. Settled Nov 30: the approved designs are in `design/canvas/project/` with `docs/DESIGN_HANDOFF.md`.
 5. Decided Nov 29: five sports are offered (football, basketball, ice hockey, volleyball, baseball). Football and basketball get the new board first.

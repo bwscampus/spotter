@@ -2,7 +2,7 @@ import type { PlayerFlag } from "./types";
 
 /**
  * The short label each roster warning shows as a badge in its player's row
- * (docs/UI_STYLE.md, A4). The full sentence is the review's own reason, in the
+ * (docs/legacy/UI_STYLE.md, A4). The full sentence is the review's own reason, in the
  * badge's tooltip and read to a screen reader.
  */
 export const FLAG_LABELS: Record<PlayerFlag, string> = {

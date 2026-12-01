@@ -5,10 +5,10 @@
 }
 
 /*
- * The dashboard's design tokens (docs/UI_STYLE.md). Components use these, never
+ * The dashboard's design tokens (docs/legacy/UI_STYLE.md). Components use these, never
  * raw hex. Amber is warnings, red is errors and destructive actions, green is
  * "ok", accent is the one primary button and links. Nothing else has colour.
- * The live stage has its own colours and font (docs/CARD_SPEC.md).
+ * The live stage has its own colours and font (docs/legacy/CARD_SPEC.md).
  */
 @theme {
   --color-ink: #14171a;

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.bt.dk{background:#1A1917}.bt.dk:hover{background:#3B372F}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.gh.dg{color:#B3261E;border-color:#B3261E}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.band{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.box{border:2px solid #1A1917;background:#FFFFFF}
+.tbar{flex:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 32px;box-sizing:border-box;border-bottom:2px solid #1A1917;background:#FBF8F1}
+.h1{margin:0;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.crumb{font:500 13px 'IBM Plex Mono',monospace;color:#5C564B}
+.tb{width:100%;border-collapse:collapse;font:400 15px 'IBM Plex Sans',sans-serif}
+.tb th{text-align:left;font:600 12px 'IBM Plex Mono',monospace;padding:8px 10px;border-bottom:2px solid #1A1917;white-space:nowrap;background:#FFFFFF;position:sticky;top:0}
+.tb td{padding:0 10px;height:44px;border-bottom:1px solid #D9D4C7;vertical-align:middle}
+.tb .n{font-family:'IBM Plex Mono',monospace;text-align:right}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px 'IBM Plex Mono',monospace;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:44px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus,.cell:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.err{margin:6px 0 0;font:600 14px 'IBM Plex Sans',sans-serif;color:#B3261E}
+.hint{margin:6px 0 0;font:400 14px 'IBM Plex Sans',sans-serif;color:#5C564B}
+.cell{width:100%;height:36px;box-sizing:border-box;border:1px solid transparent;background:transparent;padding:0 6px;font:400 15px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.cell:hover{border-color:#8E8A80;background:#FFFFFF}
+.seg{display:inline-flex;border:1.5px solid #1A1917}
+.seg button{min-height:40px;padding:0 14px;border:0;border-right:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"],.seg button[aria-selected="true"]{background:#1A1917;color:#FFFFFF}
+.tab{min-height:44px;padding:0 14px;border:0;border-bottom:4px solid transparent;background:none;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;background:rgba(26,25,23,.45);z-index:40}
+.modal{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);background:#FFFFFF;border:2px solid #1A1917;box-shadow:8px 8px 0 #1A1917}
+.sk{background:#E7E1D3;height:14px}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+</style>
+</helmet>
+<div style="position:relative;width:100%;height:100vh;min-height:900px;display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+<dc-import name="AppHeader" active="games" hint-size="100%,60px"></dc-import>
+<div class="tbar" style="padding-bottom:0;align-items:flex-end">
+<h1 class="h1" style="align-self:center">Games</h1>
+<div role="tablist" aria-label="Games" style="display:flex;margin-left:28px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" class="tab" aria-selected="{{t.on}}" onClick="{{t.go}}">{{t.label}} <span style="font:500 12px 'IBM Plex Mono',monospace;margin-left:6px">{{t.n}}</span></button></sc-for></div>
+<span style="flex:1"></span>
+<a class="gh" href="G-Join.dc.html" style="align-self:center">Join a booth</a>
+<a class="bt" href="G-New.dc.html" style="align-self:center">New game</a>
+</div>
+<main style="flex:1 1 auto;min-height:0;padding:20px 32px 28px;box-sizing:border-box">
+<sc-if value="{{isUp}}" hint-placeholder-val="{{true}}"><sc-if value="{{hasRows}}" hint-placeholder-val="{{true}}">
+<div class="box"><table class="tb"><thead><tr><th>DATE</th><th>KICKOFF</th><th>MATCHUP</th><th>SPORT</th><th>BOARD</th><th>PREP</th><th>PARTNER</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+<tr><td style="font-family:'IBM Plex Mono',monospace">Fri Dec 4</td><td style="font-family:'IBM Plex Mono',monospace">7:00 PM</td><td style="font-weight:600">Harbor Prep at Valley Ridge</td><td>Football</td><td>F1</td><td><a href="T-Detail.dc.html" class="tag" style="color:#8A3B05;text-decoration:none">2 PRONUNCIATIONS</a></td><td>Dana Ortiz</td><td style="text-align:right;white-space:nowrap"><a href="G-Preview.dc.html" style="display:inline-flex;align-items:center;min-height:44px;margin-right:14px">Preview</a><a href="BS-MicCheck.dc.html" class="bt" style="min-height:36px;padding:0 12px">Start</a></td></tr>
+<tr><td style="font-family:'IBM Plex Mono',monospace">Tue Dec 8</td><td style="font-family:'IBM Plex Mono',monospace">6:30 PM</td><td style="font-weight:600">Mesa Verde at Valley Ridge</td><td>Basketball</td><td>B1</td><td><span class="tag" style="color:#3F6B2F">READY</span></td><td style="color:#5C564B">None</td><td style="text-align:right;white-space:nowrap"><a href="G-Preview.dc.html" style="display:inline-flex;align-items:center;min-height:44px;margin-right:14px">Preview</a><a href="BS-MicCheck.dc.html" class="bt" style="min-height:36px;padding:0 12px">Start</a></td></tr>
+</tbody></table></div>
+<p class="hint">Start is available on game day. Before that, it opens the mic check so you can test.</p>
+</sc-if></sc-if>
+
+<sc-if value="{{isDrafts}}" hint-placeholder-val="{{false}}"><sc-if value="{{hasRows}}" hint-placeholder-val="{{true}}">
+<div class="box"><table class="tb"><thead><tr><th>LAST EDITED</th><th>MATCHUP</th><th>SPORT</th><th>DATE</th><th>WHAT'S MISSING</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+<tr><td style="font-family:'IBM Plex Mono',monospace">Today 10:14 AM</td><td style="font-weight:600">Harbor Prep vs. ?</td><td>Basketball</td><td style="font-family:'IBM Plex Mono',monospace">Fri Dec 11</td><td><span class="tag" style="color:#B3261E">NEEDS HOME TEAM</span></td><td style="text-align:right;white-space:nowrap"><a href="G-New-Missing.dc.html" style="display:inline-flex;align-items:center;min-height:44px;margin-right:14px">Continue</a><button type="button" class="nn">Delete</button></td></tr>
+<tr><td style="font-family:'IBM Plex Mono',monospace">Nov 27</td><td style="font-weight:600">Valley Ridge vs. Mesa Verde</td><td>Basketball</td><td style="color:#5C564B">No date</td><td><span class="tag" style="color:#8A3B05">NEEDS DATE · STORYLINES NOT REVIEWED</span></td><td style="text-align:right;white-space:nowrap"><a href="G-New.dc.html" style="display:inline-flex;align-items:center;min-height:44px;margin-right:14px">Continue</a><button type="button" class="nn">Delete</button></td></tr>
+</tbody></table></div>
+</sc-if></sc-if>
+
+<sc-if value="{{isPast}}" hint-placeholder-val="{{false}}"><sc-if value="{{hasRows}}" hint-placeholder-val="{{true}}">
+<div class="box"><table class="tb"><thead><tr><th>DATE</th><th>MATCHUP</th><th>SPORT</th><th class="n" style="text-align:right">NAMES SAID</th><th>RATING</th><th>FEEDBACK</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+<tr><td style="font-family:'IBM Plex Mono',monospace">Fri Nov 27</td><td style="font-weight:600">Mesa Verde at Valley Ridge</td><td>Football</td><td class="n">212</td><td><span class="tag" style="color:#8A3B05">NOT RATED</span></td><td style="color:#5C564B">None</td><td style="text-align:right"><a href="R-Recap.dc.html" style="display:inline-flex;align-items:center;min-height:44px">Rate and review</a></td></tr>
+<tr><td style="font-family:'IBM Plex Mono',monospace">Fri Nov 20</td><td style="font-weight:600">Harbor Prep at Lark Hill</td><td>Football</td><td class="n">187</td><td style="font:700 15px 'IBM Plex Mono',monospace">4 / 5</td><td>1 wrong fact sent</td><td style="text-align:right"><a href="R-Past.dc.html" style="display:inline-flex;align-items:center;min-height:44px">Recap</a></td></tr>
+<tr><td style="font-family:'IBM Plex Mono',monospace">Tue Nov 17</td><td style="font-weight:600">Valley Ridge at Harbor Prep</td><td>Basketball</td><td class="n">244</td><td style="font:700 15px 'IBM Plex Mono',monospace">5 / 5</td><td style="color:#5C564B">None</td><td style="text-align:right"><a href="R-Past.dc.html" style="display:inline-flex;align-items:center;min-height:44px">Recap</a></td></tr>
+</tbody></table></div>
+</sc-if></sc-if>
+
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+<div class="box" style="display:flex;gap:36px;align-items:center;padding:40px 44px">
+<svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true"><rect x="6" y="14" width="92" height="84" fill="#FFFFFF" stroke="#1A1917" stroke-width="3"></rect><rect x="6" y="14" width="92" height="20" fill="#1A1917"></rect><path d="M28 6v16M76 6v16" stroke="#1A1917" stroke-width="4"></path><rect x="40" y="52" width="24" height="24" fill="#FFE97A" stroke="#1A1917" stroke-width="3"></rect></svg>
+<div><h2 style="margin:0;font:700 28px/1.05 'IBM Plex Sans Condensed',sans-serif">{{emptyHead}}</h2><p style="margin:8px 0 0;max-width:560px;font:400 17px/1.5 'IBM Plex Sans';color:#3B372F">{{emptyBody}}</p><sc-if value="{{emptyCta}}" hint-placeholder-val="{{true}}"><a class="bt" href="G-New.dc.html" style="margin-top:16px">New game</a></sc-if></div>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["upcoming","drafts","past"],"default":"upcoming"},"empty":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.setState({ tab: this.props.tab || 'upcoming' }); }
+  componentDidUpdate(prev) { if (prev.tab !== this.props.tab) this.setState({ tab: this.props.tab || 'upcoming' }); }
+  renderVals() {
+    const s = this.state || {};
+    const tab = s.tab || 'upcoming';
+    const empty = !!this.props.empty;
+    const N = empty ? { upcoming: 0, drafts: 0, past: 0 } : { upcoming: 2, drafts: 2, past: 3 };
+    const E = { upcoming: ['No games coming up', 'Set up your next game: pick two teams, review storylines, and your board is ready.', true], drafts: ['No drafts', 'Games you save before finishing setup show up here, with what’s still missing.', true], past: ['No past games yet', 'After you call a game, its recap lands here: who you named most, which storylines you used, and your rating.', false] }[tab];
+    return {
+      tabs: [['upcoming', 'UPCOMING'], ['drafts', 'DRAFTS'], ['past', 'PAST']].map(([k, label]) => ({ label, n: String(N[k]), on: k === tab ? 'true' : 'false', go: () => this.setState({ tab: k }) })),
+      isUp: tab === 'upcoming', isDrafts: tab === 'drafts', isPast: tab === 'past', hasRows: !empty, empty,
+      emptyHead: E[0], emptyBody: E[1], emptyCta: E[2]
+    };
+  }
+}
+</script>
+</body>
+</html>

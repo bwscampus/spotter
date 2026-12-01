@@ -1,7 +1,7 @@
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 
 /**
- * The dashboard's faces (docs/UI_STYLE.md): Plex Sans for text, Plex Mono for
+ * The dashboard's faces (docs/legacy/UI_STYLE.md): Plex Sans for text, Plex Mono for
  * jersey numbers, scores, counts, dates and ids. next/font downloads them at
  * build time and serves them from Spotter's own domain, so nothing is fetched
  * from Google at game time. They are CSS variables only, applied by the .dash

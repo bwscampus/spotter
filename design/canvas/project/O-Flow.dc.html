@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:0;background:#B3261E;color:#FFFFFF;font:600 16px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;transition:background-color 150ms ease-out,transform 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}.bt:active{transform:scale(.97)}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border:2px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 16px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 16px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer}
+.ch{appearance:none;display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 16px 0 12px;border:1px solid #1A1917;background:#FFFFFF;color:#1A1917;font:500 16px/1 'IBM Plex Sans',sans-serif;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out}
+.ch .bx{width:18px;height:18px;box-sizing:border-box;border:2px solid currentColor;display:grid;place-items:center}
+.ch:hover{background:#FBF8F1}
+.ch[aria-pressed="true"]{background:#1A1917;color:#F3EFE6}
+.ch.soon{border-style:dashed;color:#3B372F;padding:0 14px}.ch.soon[aria-pressed="true"]{background:#F6E3E1;color:#7A160F;border:1px solid #B3261E}
+.lg{display:block;margin:0 0 10px;padding:0;font:700 19px 'IBM Plex Sans Condensed',sans-serif}
+.in{display:block;width:100%;max-width:420px;height:48px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 12px;font:400 17px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus{outline:3px solid #FFE97A;outline-offset:0}
+.tp{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:start;width:100%;padding:14px 14px;border:0;border-bottom:1px solid #1A1917;background:#FFFFFF;text-align:left;cursor:pointer;color:#1A1917;font-family:'IBM Plex Sans',sans-serif}
+.tp:hover{background:#FBF8F1}
+.tp[aria-checked="true"]{background:#FFE97A}
+.tab{min-height:44px;padding:0 18px;border:0;border-bottom:4px solid transparent;background:none;font:700 16px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+@media (prefers-reduced-motion:reduce){.bt,.ch{transition:none}.bt:active{transform:none}}
+</style>
+</helmet>
+<div style="width:100%;height:100vh;min-height:900px;display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+
+<header style="flex:none;height:60px;box-sizing:border-box;display:flex;align-items:center;gap:32px;padding:0 32px;background:#F3EFE6;border-bottom:3px solid #1A1917">
+<span style="font:700 22px/1 'IBM Plex Sans Condensed',sans-serif">STATCAST</span>
+<ol aria-label="Setup progress" style="list-style:none;margin:0 auto;padding:0;display:flex;gap:4px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><li aria-current="{{s.cur}}" style="display:flex;align-items:center;gap:8px;padding:0 14px;height:36px;border:1px solid #1A1917;background:{{s.bg}};color:{{s.ink}};font:600 13px 'IBM Plex Mono',monospace"><span style="width:20px;height:20px;display:grid;place-items:center;border:1.5px solid currentColor;font-size:12px">{{s.mark}}</span>{{s.name}}</li></sc-for>
+</ol>
+<a href="W-Auth.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font:500 15px 'IBM Plex Sans'">Sign out</a>
+</header>
+
+<sc-if value="{{isAbout}}" hint-placeholder-val="{{true}}">
+<main style="flex:1 1 auto;min-height:0;display:flex;gap:48px;padding:36px 48px 0;box-sizing:border-box;overflow:auto">
+<div style="flex:1.5 1 0;min-width:0;display:flex;flex-direction:column">
+<div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">STEP 1 OF 3 · ABOUT YOU</div>
+<h1 style="margin:6px 0 0;font:700 44px/1 'IBM Plex Sans Condensed',sans-serif">What do you call?</h1>
+<p style="margin:10px 0 0;font:400 17px/1.5 'IBM Plex Sans';color:#3B372F">We use this to pick your board templates and what each player box shows. Change it any time in Settings.</p>
+<div style="margin-top:26px;display:flex;flex-direction:column;gap:24px">
+<div><label class="lg" for="ob-name">What should we call you?</label><input id="ob-name" class="in" type="text" autocomplete="given-name" value="Jed"><p style="margin:6px 0 0;font:400 14px 'IBM Plex Sans';color:#5C564B">From your Google account.</p></div>
+<fieldset style="border:0;margin:0;padding:0"><legend class="lg">Sports you call <span style="font:400 15px 'IBM Plex Sans';color:#5C564B">· pick all that apply</span></legend>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{sports}}" as="c" hint-placeholder-count="3"><button type="button" class="ch" aria-pressed="{{c.on}}" onClick="{{c.go}}"><span class="bx"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true" style="opacity:{{c.tick}}"><path d="M4 13l5 5L20 6"></path></svg></span>{{c.label}}</button></sc-for></div>
+<sc-if value="{{sportErr}}" hint-placeholder-val="{{false}}"><p role="alert" style="margin:8px 0 0;font:600 15px 'IBM Plex Sans';color:#B3261E">Pick at least one sport so we can set up your board.</p></sc-if>
+<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font:600 12px 'IBM Plex Mono',monospace;color:#5C564B;margin-right:4px">COMING SOON · TAP THE ONES YOU'D USE</span><sc-for list="{{soon}}" as="c" hint-placeholder-count="5"><button type="button" class="ch soon" aria-pressed="{{c.on}}" onClick="{{c.go}}">{{c.label}}</button></sc-for></div>
+</fieldset>
+<fieldset style="border:0;margin:0;padding:0"><legend class="lg">Your seat <span style="font:400 15px 'IBM Plex Sans';color:#5C564B">· pick all that apply</span></legend>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{roles}}" as="c" hint-placeholder-count="5"><button type="button" class="ch" aria-pressed="{{c.on}}" onClick="{{c.go}}"><span class="bx"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true" style="opacity:{{c.tick}}"><path d="M4 13l5 5L20 6"></path></svg></span>{{c.label}}</button></sc-for></div>
+</fieldset>
+</div>
+<div style="margin-top:auto;padding:22px 0 28px;display:flex;align-items:center;gap:18px;border-top:1px solid #1A1917"><button type="button" class="bt" onClick="{{aboutNext}}">Continue</button><button type="button" class="nn" onClick="{{toTemplate}}">Skip for now</button></div>
+</div>
+<aside aria-label="Your setup" style="flex:1 1 0;min-width:0;align-self:flex-start;border:2px solid #1A1917;background:#FFFFFF">
+<div style="background:#1A1917;color:#F3EFE6;padding:9px 14px;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em">YOUR SETUP</div>
+<sc-if value="{{noSport}}" hint-placeholder-val="{{false}}"><p style="margin:0;padding:14px;font:400 16px/1.5 'IBM Plex Sans';color:#5C564B">Pick a sport to see which boards you'll get.</p></sc-if>
+<sc-for list="{{picked}}" as="p" hint-placeholder-count="2"><div style="padding:12px 14px;border-bottom:1px solid #D9D4C7"><div style="font:700 17px 'IBM Plex Sans Condensed',sans-serif">{{p.label}}</div><div style="margin-top:3px;font:400 15px/1.5 'IBM Plex Sans';color:#3B372F">{{p.what}}</div></div></sc-for>
+<div style="padding:12px 14px"><div style="font:600 12px 'IBM Plex Mono',monospace;color:#5C564B">PLAYER BOXES</div><div style="margin-top:4px;font:400 15px/1.5 'IBM Plex Sans'">{{roleNote}}</div></div>
+</aside>
+</main>
+</sc-if>
+
+<sc-if value="{{isTemplate}}" hint-placeholder-val="{{false}}">
+<main style="flex:1 1 auto;min-height:0;display:flex;gap:32px;padding:28px 48px 24px;box-sizing:border-box">
+<div style="flex:0 0 440px;min-width:0;display:flex;flex-direction:column">
+<div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">STEP 2 OF 3 · TEMPLATE</div>
+<h1 style="margin:6px 0 0;font:700 40px/1 'IBM Plex Sans Condensed',sans-serif">Pick your board.</h1>
+<p style="margin:8px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">This is your default. You can switch for any game.</p>
+<div role="tablist" aria-label="Sport" style="margin-top:16px;display:flex;border-bottom:2px solid #1A1917"><sc-for list="{{sportTabs}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" class="tab" aria-selected="{{t.on}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div>
+<div role="radiogroup" aria-label="Templates" style="border:2px solid #1A1917;border-top:0;background:#FFFFFF">
+<sc-for list="{{tpls}}" as="t" hint-placeholder-count="3"><button type="button" role="radio" class="tp" aria-checked="{{t.on}}" onClick="{{t.go}}"><span style="width:22px;height:22px;box-sizing:border-box;border:2px solid #1A1917;border-radius:50%;display:grid;place-items:center;margin-top:2px"><span style="width:10px;height:10px;border-radius:50%;background:{{t.dot}}"></span></span><span><span style="display:block;font:700 19px 'IBM Plex Sans Condensed',sans-serif">{{t.code}} · {{t.name}}</span><span style="display:block;margin-top:3px;font:400 15px/1.45 'IBM Plex Sans';color:#3B372F">{{t.desc}}</span></span><span style="font:600 11px 'IBM Plex Mono',monospace;border:1px solid #1A1917;padding:2px 6px;visibility:{{t.defVis}}">DEFAULT</span></button></sc-for>
+<div style="display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:start;padding:14px;color:#5C564B;border-top:1px dashed #1A1917;background:#FBF8F1"><span style="width:22px;height:22px;box-sizing:border-box;border:2px dashed #8E8A80;border-radius:50%;margin-top:2px"></span><span><span style="display:block;font:700 19px 'IBM Plex Sans Condensed',sans-serif">Your own layout</span><span style="display:block;margin-top:3px;font:400 15px/1.45 'IBM Plex Sans'">Drag boxes where you want them. Coming soon.</span></span><span style="font:600 11px 'IBM Plex Mono',monospace;border:1px dashed #5C564B;padding:2px 6px">SOON</span></div>
+</div>
+<div style="margin-top:auto;padding-top:16px;display:flex;align-items:center;gap:18px"><button type="button" class="bt" onClick="{{toTry}}">Use {{chosenCode}}</button><button type="button" class="nn" onClick="{{toAbout}}">← Back</button></div>
+</div>
+<section aria-label="Preview" style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;border:2px solid #1A1917;background:#FFFFFF">
+<div style="flex:none;display:flex;justify-content:space-between;align-items:center;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em"><span>PREVIEW · {{previewTitle}}</span><span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:0">SAMPLE TEAMS · LIVE MODE</span></div>
+<div style="flex:1 1 auto;min-height:0;font-size:10.6px"><dc-import name="GameBoard" sport="{{pvSport}}" tpl="{{pvTpl}}" open="{{pvOpen}}" status="idle" fs="10.6px" hint-size="100%,100%"></dc-import></div>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{isTry}}" hint-placeholder-val="{{false}}">
+<div style="flex:none;display:flex;align-items:center;gap:20px;padding:10px 32px;border-bottom:2px solid #1A1917;background:#FFFFFF">
+<div style="min-width:0"><div style="font:600 12px 'IBM Plex Mono',monospace;color:#B3261E">STEP 3 OF 3 · TRY IT</div><div style="font:700 22px/1.15 'IBM Plex Sans Condensed',sans-serif">Press Start listening and read three names out loud.</div><div style="margin-top:2px;font:500 13px 'IBM Plex Mono',monospace;color:#3B372F">Tip: Full screen (top right of the board) hides your tabs and address bar.</div></div>
+<span role="status" style="margin-left:auto;font:500 14px 'IBM Plex Mono',monospace;color:#3B372F">{{micMsg}}</span>
+<button type="button" class="nn" onClick="{{toDone}}">Skip</button>
+<button type="button" class="bt" onClick="{{toDone}}" style="min-height:44px">Finish setup</button>
+</div>
+<div style="flex:1 1 auto;min-height:0;font-size:16px"><dc-import name="GameBoard" sport="{{trySp}}" tpl="{{tryTpl}}" practice="on" open="{{tryOpen}}" status="{{tryStatus}}" on-open="{{onTryOpen}}" fs="16px" on-listen="{{listen}}" next-href="O-Done.dc.html" next-label="Finish setup" hint-size="100%,100%"></dc-import></div>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{false}}">
+<main style="flex:1 1 auto;min-height:0;display:flex;gap:56px;padding:56px 64px;box-sizing:border-box;align-items:flex-start">
+<div style="flex:1.2 1 0;min-width:0">
+<div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">SETUP DONE</div>
+<h1 style="margin:8px 0 0;font:700 56px/1 'IBM Plex Sans Condensed',sans-serif">You're set, Jed.</h1>
+<p style="margin:14px 0 0;max-width:560px;font:400 18px/1.55 'IBM Plex Sans';color:#3B372F">Next, add the two teams for your next game. Upload whatever the schools sent you; it takes a few minutes per team.</p>
+<div style="margin-top:28px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px"><a class="bt" href="{{teamHref}}" style="min-height:56px;font-size:18px">Add your first team</a><a class="gh" href="{{homeHref}}">Go to Home</a></div>
+</div>
+<div style="flex:1 1 0;min-width:0;border:2px solid #1A1917;background:#FFFFFF">
+<div style="background:#1A1917;color:#F3EFE6;padding:9px 14px;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em">YOUR SETUP</div>
+<dl style="margin:0;font-size:16px">
+<sc-for list="{{summary}}" as="r" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:130px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid #D9D4C7"><dt style="font:600 12px 'IBM Plex Mono',monospace">{{r.k}}</dt><dd style="margin:0">{{r.v}}</dd><span style="font:600 12px 'IBM Plex Mono',monospace;color:{{r.c}}">{{r.s}}</span></div></sc-for>
+</dl>
+<p style="margin:0;padding:12px 14px;font:400 14px 'IBM Plex Sans';color:#5C564B">Change any of this in Settings.</p>
+</div>
+</main>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["about","template","try","done"],"default":"about"},"sport":{"editor":"enum","options":["football","basketball"],"default":"football"},"aboutErr":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.seed(); }
+  componentDidUpdate(prev) { if (prev.step !== this.props.step || prev.sport !== this.props.sport || prev.aboutErr !== this.props.aboutErr) this.seed(); }
+  componentWillUnmount() { if (this.rec) try { this.rec.abort(); } catch (e) {} }
+  seed() {
+    const sp = this.props.sport || 'football';
+    const err = !!this.props.aboutErr;
+    this.setState({ step: this.props.step || 'about', sp: err ? {} : (sp === 'basketball' ? { Basketball: true } : { Football: true, Basketball: true }), ro: err ? {} : { 'TV play-by-play': true }, so: {}, sportErr: err, tab: sp, tpl: { football: 'F1', basketball: 'B1' }, listening: false, micMsg: '' });
+  }
+  go(step) { this.setState({ step }); }
+  trySport() { const sp = (this.state && this.state.sp) || {}; return sp.Football ? 'football' : (sp.Basketball ? 'basketball' : 'football'); }
+  listen() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { this.setState({ micMsg: 'No speech recognition in this browser. Tap the names.' }); return; }
+    if (this.state.listening) { try { this.rec.stop(); } catch (e) {} return; }
+    const rec = new SR(); this.rec = rec; rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
+    const N = { castellano: 'vr22', whitford: 'vr7', okonkwo: 'hp11', lindqvist: 'hp2', pemberton: this.trySport() === 'basketball' ? 'bvr00' : 'vr14', villanueva: 'bmv00', mbatha: 'bmv21', abara: 'bvr0', fuentes: 'bmv5' };
+    rec.onresult = (ev) => { const t = ev.results[ev.results.length - 1][0].transcript; const low = t.toLowerCase(); let hit = ''; Object.keys(N).forEach((k) => { if (low.indexOf(k) >= 0) hit = N[k]; }); const upd = { micMsg: 'Heard: "' + t.trim() + '"' }; if (hit) { const cur = (this.state.tryOpen || []).filter((x) => x !== hit); cur.push(hit); while (cur.length > 3) cur.shift(); upd.tryOpen = cur; } this.setState(upd); };
+    rec.onerror = () => this.setState({ listening: false, micMsg: 'Mic blocked. Allow it in the address bar, or tap the names.' });
+    rec.onend = () => this.setState({ listening: false });
+    try { rec.start(); this.setState({ listening: true, micMsg: 'Listening…' }); } catch (e) { this.setState({ micMsg: 'Mic unavailable. Tap the names.' }); }
+  }
+  renderVals() {
+    const s = this.state || {};
+    const step = s.step || 'about';
+    const order = ['about', 'template', 'try', 'done'];
+    const idx = order.indexOf(step);
+    const steps = ['ABOUT YOU', 'TEMPLATE', 'TRY IT', 'DONE'].map((name, i) => ({ name, cur: i === idx ? 'step' : 'false', mark: (i < idx || step === 'done') ? '✓' : String(i + 1), bg: (i < idx || step === 'done') ? '#1A1917' : (i === idx ? '#FFE97A' : 'transparent'), ink: (i < idx || step === 'done') ? '#F3EFE6' : '#1A1917' }));
+    const sp = s.sp || {}, ro = s.ro || {}, so = s.so || {};
+    const tog = (key, k) => () => { const m = { ...(this.state[key] || {}) }; m[k] = !m[k]; const upd = { [key]: m }; if (key === 'sp') upd.sportErr = false; this.setState(upd); };
+    const what = { Football: 'Boards: F1 Position boxes, F2 Formation, F3 Number order.', Basketball: 'Boards: B1 Number lookup, B2 Starters first, B3 Compact grid.', 'Ice hockey': 'Board: lines and pairs, with a number lookup.' };
+    const sports = Object.keys(what).map((k) => ({ label: k, on: !!sp[k], tick: sp[k] ? 1 : 0, go: tog('sp', k) }));
+    const soon = ['Volleyball', 'Baseball', 'Soccer', 'Softball', 'Lacrosse'].map((k) => ({ label: k, on: !!so[k], go: tog('so', k) }));
+    const roles = ['PA', 'TV play-by-play', 'TV color', 'Radio play-by-play', 'Radio color'].map((k) => ({ label: k, on: !!ro[k], tick: ro[k] ? 1 : 0, go: tog('ro', k) }));
+    const picked = Object.keys(what).filter((k) => sp[k]).map((k) => ({ label: k.toUpperCase(), what: what[k] }));
+    const rs = Object.keys(ro).filter((k) => ro[k]);
+    const roleNote = rs.length === 1 && rs[0] === 'PA' ? 'PA only: boxes show number, name and pronunciation. Stats stay tucked away.' : (rs.length ? 'Boxes open to pronunciation, stats and a storyline.' : 'Pick your seat and we’ll set what each box shows.');
+    const T = { football: [['F1', 'Position boxes', 'Grouped by position, starters filled, backups as chips. What most announcers build by hand.'], ['F2', 'Formation', 'Boxes sit where players line up, offense facing the defense.'], ['F3', 'Number order', 'Every player by jersey number. Fastest when you only catch a number.']], basketball: [['B1', 'Number lookup', 'Both rosters by number, big blocks. Best for fast substitutions.'], ['B2', 'Starters first', 'The five on the floor get the big boxes. The bench sits below.'], ['B3', 'Compact grid', 'Both teams on one tight grid for small laptop screens.']] };
+    const sportKeys = ['football', 'basketball'].filter((k) => sp[k === 'football' ? 'Football' : 'Basketball']);
+    const tabs = sportKeys.length ? sportKeys : ['football'];
+    const tab = tabs.indexOf(s.tab) >= 0 ? s.tab : tabs[0];
+    const tplSel = (s.tpl || {})[tab] || (tab === 'basketball' ? 'B1' : 'F1');
+    const tpls = T[tab].map(([code, name, desc], i) => ({ code, name, desc, on: code === tplSel, dot: code === tplSel ? '#1A1917' : 'transparent', defVis: i === 0 ? 'visible' : 'hidden', go: () => this.setState({ tpl: { ...(this.state.tpl || {}), [tab]: code } }) }));
+    const tplName = T[tab].filter((r) => r[0] === tplSel)[0][1];
+    const summary = [
+      ['SPORTS', Object.keys(sp).filter((k) => sp[k]).join(', ') || 'Not set', 'SET', '#3F6B2F'],
+      ['YOUR SEAT', rs.join(', ') || 'Not set', rs.length ? 'SET' : 'LATER', rs.length ? '#3F6B2F' : '#8A3B05'],
+      ['BROWSER', 'Chrome on a laptop', 'OK', '#3F6B2F'],
+      ['BOARD', tplSel + ' · ' + tplName, 'SET', '#3F6B2F']
+    ].map(([k, v, st, c]) => ({ k, v, s: st, c }));
+    return {
+      steps, isAbout: step === 'about', isTemplate: step === 'template', isTry: step === 'try', isDone: step === 'done',
+      sports, soon, roles, picked, noSport: picked.length === 0, sportErr: !!s.sportErr, roleNote,
+      aboutNext: () => { if (!Object.keys(this.state.sp || {}).some((k) => this.state.sp[k])) this.setState({ sportErr: true }); else this.go('template'); },
+      toAbout: () => this.go('about'), toTemplate: () => this.go('template'), toTry: () => this.go('try'), toDone: () => { if (this.rec) try { this.rec.stop(); } catch (e) {} this.go('done'); },
+      sportTabs: tabs.map((k) => ({ label: k.toUpperCase(), on: k === tab ? 'true' : 'false', go: () => this.setState({ tab: k }) })),
+      tpls, chosenCode: tplSel, previewTitle: tplSel + ' ' + tplName.toUpperCase(),
+      pvSport: tab, pvTpl: tplSel, pvOpen: tab === 'basketball' ? 'bmv00' : 'vr22',
+      trySp: this.trySport(), tryTpl: (s.tpl || {})[this.trySport()] || (this.trySport() === 'basketball' ? 'B1' : 'F1'), tryOpen: (s.tryOpen || []).join(','), onTryOpen: (ids) => this.setState({ tryOpen: ids }),
+      tryStatus: s.listening ? 'listening' : 'idle', listen: () => this.listen(), micMsg: s.micMsg || 'No mic? Tap the names on the left.',
+      summary, teamHref: 'A-Home-New.dc.html', homeHref: 'A-Home-New.dc.html'
+    };
+  }
+}
+</script>
+</body>
+</html>

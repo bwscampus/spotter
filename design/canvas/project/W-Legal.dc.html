@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Legal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.lg h2{margin:0;padding-top:28px;font:700 26px/1.15 'IBM Plex Sans Condensed',sans-serif;scroll-margin-top:84px}
+.lg p,.lg li{font:400 17px/1.65 'IBM Plex Sans',sans-serif;color:#26231E}
+.lg p{margin:10px 0 0}
+.lg ul{margin:10px 0 0;padding-left:22px}
+.toc a{display:flex;align-items:center;min-height:40px;padding:0 10px;border-left:3px solid transparent;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:none;color:#1A1917}
+.toc a[aria-current="true"]{border-left-color:#B3261E;font-weight:700;background:#FFFFFF}
+.toc a:hover{background:#FFFFFF}
+.lgwrap{container-type:inline-size}
+@container (max-width:760px){.toc{position:static !important;border:2px solid #1A1917;padding:12px 4px 8px !important}}
+</style>
+</helmet>
+<div style="background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;min-height:100vh">
+<div style="position:sticky;top:0;z-index:30"><dc-import name="SiteHeader" active="none" hint-size="100%,67px"></dc-import></div>
+<main style="max-width:1180px;margin:0 auto;padding:clamp(32px,5vw,64px) clamp(16px,4vw,48px) clamp(56px,6vw,88px);box-sizing:border-box">
+<div style="border-bottom:3px solid #1A1917;padding-bottom:20px">
+<div style="font:600 13px 'IBM Plex Mono',monospace;color:#B3261E">{{kicker}}</div>
+<h1 style="margin:8px 0 0;font:700 clamp(40px,5vw,64px)/1 'IBM Plex Sans Condensed',sans-serif">{{title}}</h1>
+<p style="margin:12px 0 0;font:400 18px/1.55 'IBM Plex Sans';color:#3B372F;max-width:720px">{{lede}}</p>
+<p style="margin:12px 0 0;font:500 14px 'IBM Plex Mono',monospace">Effective [PLACEHOLDER: date] · Last updated [PLACEHOLDER: date]</p>
+</div>
+<div class="lgwrap"><div style="display:flex;flex-wrap:wrap;gap:24px clamp(32px,5vw,64px);align-items:flex-start;margin-top:8px">
+<nav aria-label="On this page" class="toc" style="flex:0 1 260px;min-width:0;width:100%;position:sticky;top:84px;padding-top:24px;margin-top:24px;z-index:5;background:#F3EFE6;box-sizing:border-box">
+<div style="font:600 12px 'IBM Plex Mono',monospace;color:#5C564B;padding:0 10px 8px">ON THIS PAGE</div>
+<sc-for list="{{toc}}" as="t" hint-placeholder-count="8"><a href="#{{t.id}}" aria-current="{{t.cur}}" onClick="{{t.go}}">{{t.n}}. {{t.h}}</a></sc-for>
+<div style="margin:14px 10px 0;padding-top:12px;border-top:1px solid #1A1917"><a href="{{otherHref}}" style="padding:0;border:0;min-height:44px">{{otherLabel}} →</a></div>
+</nav>
+<article class="lg" style="flex:1 1 560px;min-width:0;max-width:720px">
+<sc-if value="{{isPrivacy}}" hint-placeholder-val="{{true}}">
+<div style="margin-top:24px;border:2px solid #1A1917;background:#FFFFFF">
+<div style="background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em">THE SHORT VERSION</div>
+<dl style="margin:0;font-size:16px">
+<div style="display:grid;grid-template-columns:150px 1fr;gap:12px;padding:10px 14px;border-bottom:1px solid #D9D4C7"><dt style="font:600 13px 'IBM Plex Mono',monospace;padding-top:3px">YOUR VOICE</dt><dd style="margin:0">Never stored. Streamed for recognition only while the board is listening.</dd></div>
+<div style="display:grid;grid-template-columns:150px 1fr;gap:12px;padding:10px 14px;border-bottom:1px solid #D9D4C7"><dt style="font:600 13px 'IBM Plex Mono',monospace;padding-top:3px">YOUR FILES</dt><dd style="margin:0">Read, then deleted. We keep the roster rows you approve.</dd></div>
+<div style="display:grid;grid-template-columns:150px 1fr;gap:12px;padding:10px 14px;border-bottom:1px solid #D9D4C7"><dt style="font:600 13px 'IBM Plex Mono',monospace;padding-top:3px">GAME LOGS</dt><dd style="margin:0">Off by default. If you turn it on, names are scrubbed first.</dd></div>
+<div style="display:grid;grid-template-columns:150px 1fr;gap:12px;padding:10px 14px"><dt style="font:600 13px 'IBM Plex Mono',monospace;padding-top:3px">SELLING DATA</dt><dd style="margin:0">We don't.</dd></div>
+</dl>
+</div>
+</sc-if>
+<sc-for list="{{secs}}" as="c" hint-placeholder-count="8"><section id="{{c.id}}" style="border-bottom:1px solid #D9D4C7;padding-bottom:22px"><h2>{{c.n}}. {{c.h}}</h2><sc-for list="{{c.ps}}" as="p" hint-placeholder-count="2"><p>{{p}}</p></sc-for><sc-if value="{{c.hasList}}" hint-placeholder-val="{{false}}"><ul><sc-for list="{{c.list}}" as="li" hint-placeholder-count="3"><li>{{li}}</li></sc-for></ul></sc-if></section></sc-for>
+<p style="margin-top:28px;font:500 14px/1.6 'IBM Plex Mono',monospace;color:#5C564B">Template text for design review. Needs review by a lawyer before launch. Questions: <a href="W-Contact.dc.html">contact us</a>.</p>
+</article>
+</div></div>
+</main>
+<dc-import name="SiteFooter" hint-size="100%,88px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"doc":{"editor":"enum","options":["privacy","terms"],"default":"privacy"},"$preview":{"width":1440,"height":3200}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.setState({ cur: 0 }); }
+  renderVals() {
+    const s = this.state || {};
+    const doc = this.props.doc || 'privacy';
+    const P = [
+      ['Who we are', ['StatCast is run by [PLACEHOLDER: legal name], [PLACEHOLDER: address]. "We" means us. "You" means the person using the website or app.']],
+      ['What we collect', ['Only what the product needs to work.'], ['Account: your name, email, and password (stored as a hash) or your Google sign-in ID.', 'Team data you approve: player names, numbers, positions, stats, schedules and pronunciations.', 'Settings: board size, templates, which team sits on which side.', 'Basic usage: pages visited and errors, to fix bugs. [PLACEHOLDER: analytics provider]']],
+      ['Your voice', ['When the live board is listening, audio is streamed to [PLACEHOLDER: speech provider] to turn speech into text. We never record or store audio. The text is matched to names on your board and then discarded unless you turn on game logs.', 'On the website demo, speech recognition runs through your browser’s own speech service, under that browser’s policy.']],
+      ['Files you upload', ['Rosters, stat sheets, photos and pasted text are read to extract team data, then deleted. We never store the files themselves. We keep only the rows you approve on the review screen.']],
+      ['Game logs (opt-in)', ['If you turn on "Share a scrubbed game log after each game," we keep a record of which boxes opened and when, with player names replaced by IDs, to improve name matching. It is off by default. You can turn it off in Settings at any time.']],
+      ['How we use it', ['To run the product, keep your account secure, fix problems and answer you. We don’t sell your data and we don’t use it for ads.']],
+      ['Who we share with', ['Service providers that run parts of StatCast for us, under contract: hosting [PLACEHOLDER], speech recognition [PLACEHOLDER], email [PLACEHOLDER], Google sign-in. We share data with authorities only when the law requires it.']],
+      ['Minors', ['Rosters often name high school athletes. We keep only what’s on the roster and stat sheets you upload, show it only to you, and delete it when you delete the team. StatCast accounts are for adults. [PLACEHOLDER: age policy, COPPA/CCPA review]']],
+      ['How long we keep it', ['Account data stays until you delete your account. Teams stay until you delete them. Deleted data is gone from backups within [PLACEHOLDER] days.']],
+      ['Your choices and rights', ['You can export or delete your teams and account from Settings, or ask us to. California residents have extra rights under the CCPA. [PLACEHOLDER: rights request process]']],
+      ['Changes and contact', ['If we change this policy in a way that matters, we’ll email you before it takes effect. Questions: privacy@[PLACEHOLDER: domain].']]
+    ];
+    const T = [
+      ['The deal', ['These terms cover the StatCast website and app. By making an account you agree to them. StatCast is provided by [PLACEHOLDER: legal name].']],
+      ['Your account', ['Keep your password safe. One account per person. Tell us if you think someone else got in.']],
+      ['Price', ['Free while we launch. If we start charging, we’ll tell you at least [PLACEHOLDER] days ahead, and nothing you already made goes away. [PLACEHOLDER: pricing terms]']],
+      ['What you upload', ['You keep ownership of everything you upload and write. You give us permission to process it only to run StatCast for you. Only upload rosters and stats you’re allowed to use.']],
+      ['Storylines and stats', ['StatCast builds storylines from your uploads. They can be wrong if the source is wrong or the file was misread. Check anything you plan to say on air. Use "Wrong fact?" to tell us.']],
+      ['Acceptable use', ['Don’t use StatCast to harass anyone, including players. Don’t try to break, copy or resell the service.'], ['No scraping or automated access.', 'No uploading files you don’t have rights to.', 'No sharing your account.']],
+      ['Availability', ['We work to keep StatCast running during games, but we can’t promise it never goes down. Print a sheet as a backup for big games.']],
+      ['Ending', ['You can delete your account any time. We may suspend accounts that break these terms, and we’ll tell you why.']],
+      ['Liability', ['[PLACEHOLDER: disclaimer of warranties and limitation of liability, to be written by counsel.]']],
+      ['Law and disputes', ['[PLACEHOLDER: governing law and venue.] Questions: legal@[PLACEHOLDER: domain].']]
+    ];
+    const src = doc === 'terms' ? T : P;
+    const cur = typeof s.cur === 'number' ? s.cur : 0;
+    const secs = src.map(([h, ps, list], i) => ({ id: 's' + (i + 1), n: String(i + 1), h, ps, list: list || [], hasList: !!list }));
+    return {
+      kicker: doc === 'terms' ? 'TERMS OF SERVICE' : 'PRIVACY POLICY',
+      title: doc === 'terms' ? 'Terms of service' : 'Privacy policy',
+      lede: doc === 'terms' ? 'The rules for using StatCast, in plain language. Where we haven’t settled the details yet, you’ll see a placeholder.' : 'What we collect, what we never keep, and what you can do about it.',
+      isPrivacy: doc !== 'terms', secs,
+      toc: secs.map((c, i) => ({ id: c.id, n: c.n, h: c.h, cur: i === cur ? 'true' : 'false', go: () => this.setState({ cur: i }) })),
+      otherHref: doc === 'terms' ? 'W-Privacy.dc.html' : 'W-Terms.dc.html', otherLabel: doc === 'terms' ? 'Privacy policy' : 'Terms of service'
+    };
+  }
+}
+</script>
+</body>
+</html>

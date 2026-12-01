@@ -3,7 +3,7 @@ import { lineText, seasonLine, type StatLine } from "@/lib/cards/lines";
 import type { FootballStats } from "@/lib/cards/statKeys";
 
 // The season line is what an announcer reads off the card mid-play, so each
-// position group is pinned exactly (docs/CARD_SPEC.md): every group the
+// position group is pinned exactly (docs/legacy/CARD_SPEC.md): every group the
 // player has, biggest first, each in spoken order, and every item in it (Jed,
 // Oct 8: "No stats should get cut off!"). The card lays them out so all fit
 // (test/statLayout.test.ts).

@@ -10,7 +10,7 @@ import { spokenForms } from "@/lib/rosters/spokenForms";
 
 // Team colours, back from V2 on the testrun branch (Jed, Oct 3): saved with
 // the team, read off a PDF's crest on import, carried into the game, and
-// drawn as each card's number slab (docs/CARD_SPEC.md). Made-up teams.
+// drawn as each card's number slab (docs/legacy/CARD_SPEC.md). Made-up teams.
 
 const HOME = { id: "home", school: "Harborview", mascot: "Gulls", sport: "football", primary_color: "#0B2A5B" };
 const AWAY = { id: "away", school: "Millbrook", mascot: "Foxes", sport: "football", primary_color: "#c8102e" };
