@@ -12,6 +12,7 @@
 | Rules and workflow | Merged (PR #74, Dec 1): `docs/TECH_RULES.md`, `docs/DECISIONS.md`, `docs/DEV_NOTES.md`, a short CLAUDE.md with Jed's seven-step routine, Prettier and check hooks, and the `spec-reviewer` agent |
 | CI | Merged (PR #75, Dec 1): `.github/workflows/ci.yml` with one `ci` job, a pull request template. `main`'s ruleset still requires `check` and `db`, which no longer run. Neither Jed nor this Mac has admin access to change it, so before the launch merge into `main` an admin of the bwscampus organization has to switch it to `ci` |
 | Design system | In review (PR "Design system"): Jed picked direction A, "Clear booth" (Booth · Azure, Albert Sans light, glass), made more digestible with a shorter game panel. Tokens, Night booth, type scale, spacing, glass, motion presets and components; `/dev/styleguide` and a sample Home at `/dev/styleguide/home` |
+| Phase 2, app shell | In review (PR "App shell"): the header (name, Home/Teams/Games with the current one underlined, Create game, profile button) and the one-line bottom bar, on Home, Teams, Games, Privacy, Terms, Contact and About, all empty "Coming soon." pages. The landing page has the bottom bar only |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -92,6 +93,8 @@ These were open before the clean slate and are still decisions, whatever the new
 - **A wrong address at sign-up can't be fixed by the person**: the account already exists under the typo. "Check your email" says to write to us. Changing an account's email is not in any design.
 - **Commitment** is a roster field in the spec and appears in no design.
 - **The new build's plan.** Phases, order and scope. Nothing gets built until Jed approves one.
+- **The profile button, dropdown or window (found Dec 1).** The spec's Home header says "drop-down account menu"; its "Top-Right Corner Profile" section says "No longer a dropdown" and describes a centred pop-up window. The later section is the one to build.
+- **The bottom bar's name goes to Home (Dec 1).** Once sign-in exists, a signed-out visitor on Privacy who clicks it meets the sign-in gate. Revisit with sign-in.
 
 ## Jed's answers to the open questions
 
@@ -123,6 +126,16 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | AI notes import | Kept, as "Add from my notes" in Storylines review |
 | + | Scoring and regular lines | Both always shown in an open box |
 | + | Live-board keys | X, Tab, and 2 and 3 stay; 1, S and P go |
+| + | Product name (Dec 1) | StatCast, in `lib/brand.ts` |
+| + | Header rule (Dec 1) | "Unless you are signed out or in a live game, the header is always there." Until sign-in exists everyone sees it; then only signed-in visitors on Privacy, Terms, Contact and About |
+| + | Create game position (Dec 1) | Beside the profile button at the far right, not right after the tabs as the spec says |
+| + | Create game link (Dec 1) | Opens Games until the Create game screen exists |
+| + | Profile button (Dec 1) | Initials (placeholder "JS" until sign-in); opens nothing yet |
+| + | Public pages' tab (Dec 1) | No tab underlined on Privacy, Terms, Contact and About |
+| + | Landing page header (Dec 1) | Never, signed in or not |
+| + | Social links (Dec 1) | Their space is kept empty until Jed sends them |
+| + | Placeholder pages (Dec 1) | The title and "Coming soon." |
+| + | Product name link (Dec 1) | Header and bottom bar both go to Home |
 | + | `foundation`'s extra commit | Carried into `testrun2` |
 | + | Design files | Committed to `design/canvas/project/` |
 | + | Phase 7 | Two PRs: 7a teams list and team page, 7b the upload |

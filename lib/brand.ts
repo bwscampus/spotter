@@ -6,3 +6,9 @@
 
 /** The app's name, on screen, in tab titles and in the emails it sends. */
 export const APP_NAME = "StatCast";
+
+/**
+ * The bottom bar's social links. Empty until Jed sends them; the bottom bar
+ * keeps their space either way (SPEC, Bottom Bar).
+ */
+export const SOCIAL_LINKS: readonly { label: string; href: string }[] = [];
