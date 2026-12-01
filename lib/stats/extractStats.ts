@@ -60,9 +60,10 @@ const MAX_TOKENS = 16_000;
 
 // =============================================================================
 
+/** `team`: the team the sheet's header names, or null (SHEET_TEAM_PROPERTY). */
 export type ExtractedStats =
-  | { kind: "numbers"; blocks: NumberBlock[]; warnings: string[] }
-  | { kind: "lines"; blocks: LineBlock[]; warnings: string[] };
+  | { kind: "numbers"; blocks: NumberBlock[]; warnings: string[]; team: string | null }
+  | { kind: "lines"; blocks: LineBlock[]; warnings: string[]; team: string | null };
 
 export interface RosterForStats {
   jersey: string | null;
@@ -207,7 +208,9 @@ export function mergeNumberReads(reads: Array<Extract<ExtractedStats, { kind: "n
     }
   }
   const warnings = [...new Set(reads.flatMap((read) => read.warnings))];
-  return { kind: "numbers", blocks: [...byRow.values()], warnings };
+  // Every group reads the same header; the first that names a team is kept.
+  const team = reads.map((read) => read.team).find((name) => name !== null) ?? null;
+  return { kind: "numbers", blocks: [...byRow.values()], warnings, team };
 }
 
 /** The sheet first, then the instruction and the roster. */
@@ -254,7 +257,7 @@ export function normalizeNumbers(
     blocks.push({ jersey: textOrNull(entry.jersey), last_name: lastName, stats });
   }
 
-  return { kind: "numbers", blocks, warnings: readWarnings(raw) };
+  return { kind: "numbers", blocks, warnings: readWarnings(raw), team: textOrNull(raw.team)?.slice(0, MAX_TEAM_CHARS) ?? null };
 }
 
 /**
@@ -283,8 +286,11 @@ export function normalizeLines(raw: unknown): ExtractedStats {
     blocks.push({ jersey: textOrNull(entry.jersey), last_name: lastName, lines });
   }
 
-  return { kind: "lines", blocks, warnings: readWarnings(raw) };
+  return { kind: "lines", blocks, warnings: readWarnings(raw), team: textOrNull(raw.team)?.slice(0, MAX_TEAM_CHARS) ?? null };
 }
+
+/** A team name longer than this is not a team name. */
+const MAX_TEAM_CHARS = 80;
 
 function readWarnings(raw: Record<string, unknown>): string[] {
   return (Array.isArray(raw.warnings) ? raw.warnings : [])

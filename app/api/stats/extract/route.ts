@@ -19,18 +19,17 @@ import type { StatsExtractResponse } from "@/lib/stats/types";
 import { readFormBody } from "@/lib/usage/body";
 import { UsageMeter } from "@/lib/usage/prices";
 import { beginUsage, finishUsage } from "@/lib/server/usage";
-import { getRosterForStats } from "@/lib/server/repo/rosters";
+import { readSentTeam, SENT_TEAM_FIELD, type SentTeam } from "@/lib/upload/sentTeam";
 import { APP_NAME } from "@/lib/brand";
+import { SENT_TEAM_BYTES } from "@/lib/upload/limits";
 
 // One model call over a whole stats sheet, which is longer than a roster.
 export const maxDuration = 150;
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-/** The largest body any format can legitimately send. */
-const MAX_BODY_BYTES = Math.max(MAX_PDF_BYTES, MAX_IMAGES * MAX_IMAGE_BYTES) + MULTIPART_SLACK_BYTES;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The largest body any format can legitimately send, with room for the team's roster beside it. */
+const MAX_BODY_BYTES = Math.max(MAX_PDF_BYTES, MAX_IMAGES * MAX_IMAGE_BYTES) + MULTIPART_SLACK_BYTES + SENT_TEAM_BYTES;
 
 /**
  * Reads a team's season stats sheet, in any of the four roster formats
@@ -40,9 +39,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * the announcer has checked them, through set_season_stats.
  *
  * The body carries the upload exactly as the roster import sends it (see
- * lib/rosters/readUpload.ts) plus `roster_id`. The team's roster is loaded here
- * rather than sent by the browser: it is what the model matches against, so it
- * has to be the one actually saved. Row level security decides whose team it is.
+ * lib/rosters/readUpload.ts) plus `team`: the upload's review table, the
+ * roster about to be saved (build phase 7b, lib/upload/sentTeam.ts). Every
+ * file is read before anything is saved, so the sheet is matched against
+ * that table rather than a saved team. The matching itself is the browser's
+ * (lib/stats/matchStats.ts); the model only spells names the roster's way.
  *
  * PRIVACY: the upload is parsed in memory and dropped when this function
  * returns. Nothing is written to disk or to the database, and neither the bytes,
@@ -67,7 +68,7 @@ export async function POST(request: Request) {
   const meter = new UsageMeter();
   let response: Response | null = null;
   try {
-    response = await importStats(request, gate.user.id, meter);
+    response = await importStats(request, meter);
     return response;
   } finally {
     const spent = meter.usage;
@@ -82,7 +83,7 @@ export async function POST(request: Request) {
   }
 }
 
-async function importStats(request: Request, ownerId: string, meter: UsageMeter): Promise<Response> {
+async function importStats(request: Request, meter: UsageMeter): Promise<Response> {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) return fail("missing_key");
 
@@ -92,13 +93,12 @@ async function importStats(request: Request, ownerId: string, meter: UsageMeter)
   if (body.kind === "too_large") return fail("too_large");
   if (body.kind !== "ok") return fail("unreadable_upload");
 
-  let rosterId: string;
+  let team: SentTeam | null;
   let upload: RosterUpload;
   try {
     const form = body.value;
-    const id = form.get("roster_id");
-    if (typeof id !== "string" || !UUID.test(id)) return fail("no_team");
-    rosterId = id;
+    team = readSentTeam(form.get(SENT_TEAM_FIELD));
+    if (!team) return fail("no_team");
     upload = await readUpload(form);
   } catch (error) {
     if (error instanceof ExtractionError) return fail(error.code, error.message);
@@ -122,14 +122,7 @@ async function importStats(request: Request, ownerId: string, meter: UsageMeter)
     pages = upload.images.length;
   }
 
-  // Only this account's team (lib/server/repo/rosters.ts scopes it by owner).
-  let team: Awaited<ReturnType<typeof getRosterForStats>>;
-  try {
-    team = await getRosterForStats(ownerId, rosterId);
-  } catch {
-    return fail("roster_unreadable");
-  }
-  if (!team || team.players.length === 0) return fail("no_roster");
+  if (team.players.length === 0) return fail("no_roster");
   const players = team.players;
 
   const client = createOpenRouterClient(apiKey);
@@ -156,7 +149,8 @@ async function importStats(request: Request, ownerId: string, meter: UsageMeter)
 
     const body: StatsExtractResponse = {
       ...extracted,
-      roster: players.map((player) => ({ id: player.id, jersey: player.jersey, last_name: player.last_name })),
+      // The review row's key stands in for a saved id: nothing is saved yet.
+      roster: players.map((player) => ({ id: player.key, jersey: player.jersey, last_name: player.last_name })),
       format: upload.format,
       route,
       pages,

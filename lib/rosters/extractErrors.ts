@@ -18,13 +18,13 @@ import { APP_NAME } from "@/lib/brand";
 // are generous enough for a scan and small enough that a misdropped file fails
 // fast instead of costing a minute of model time.
 //
-// Vercel refuses any request body over 4.5 MB before it reaches the route, so
-// on the deployed site a PDF between that and MAX_PDF_BYTES fails with a 413
-// from Vercel rather than from here. Images are shrunk in the browser first
-// (lib/rosters/importFiles.ts), so they stay well under it.
+// The site runs on Railway, which takes a body up to MAX_PDF_BYTES (Vercel's
+// 4.5 MB limit no longer applies). Images are still shrunk in the browser
+// first (lib/rosters/importFiles.ts), so they stay small.
 // -----------------------------------------------------------------------------
 
-export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+/** 20 MB since build phase 7b (Jed, Nov 30). Railway takes a body that size; Vercel's 4.5 MB limit is gone. */
+export const MAX_PDF_BYTES = 20 * 1024 * 1024;
 export const MAX_PDF_PAGES = 10;
 
 /** Screenshots or photos in one import. */
@@ -135,7 +135,7 @@ const FAILURES: Record<ExtractFailureCode, { status: number; message: string }> 
   },
   unreadable_upload: {
     status: 400,
-    message: "The upload did not arrive whole. Try again, and check the file is under 10 MB.",
+    message: `The upload did not arrive whole. Try again, and check the file is under ${MAX_PDF_BYTES / (1024 * 1024)} MB.`,
   },
   not_pdf: {
     status: 400,

@@ -47,6 +47,8 @@ export type StatsExtractResponse = {
   pages: number;
   /** The team's sport, so the review knows whose keys and labels the numbers are on. Absent from a server before Nov 2: football. */
   sport?: string | null;
+  /** The team the sheet's header names ("Harbor Prep JV Football"), or null. Absent from a server before build phase 7b. */
+  team?: string | null;
 } & ({ kind: "numbers"; blocks: NumberBlock[] } | { kind: "lines"; blocks: LineBlock[] });
 
 /** Whether a 200 body from POST /api/stats/extract is a stats read: the stats page and the team page's Stats box both check. */

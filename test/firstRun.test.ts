@@ -2,9 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { GameSetup } from "@/components/game/GameSetup";
-import { AddStatsChoice, RosterEditor } from "@/components/rosters/RosterEditor";
 import { hasHeldFiles, holdFiles, takeHeldFiles } from "@/lib/rosters/heldFiles";
-import { EMPTY_TEAM } from "@/lib/rosters/editor";
 import type { TeamSummary } from "@/lib/rosters/types";
 
 // The smaller first-run fixes (Nov 3): big add-team boxes on New game for an
@@ -66,29 +64,5 @@ describe("New game with fewer than two saved teams", () => {
     expect(takeHeldFiles("roster")).toBeNull();
     holdFiles("roster", []);
     expect(hasHeldFiles("roster")).toBe(false);
-  });
-});
-
-describe("adding a team from setup", () => {
-  const then = { side: "home" as const, away: "a1", home: null, draft: null };
-
-  it("says Save team, with no step numbers", () => {
-    const html = renderToStaticMarkup(createElement(RosterEditor, { initial: { id: null, team: EMPTY_TEAM, players: [] }, then }));
-    expect(html).toContain(">Save team</button>");
-    expect(html).not.toMatch(/Step [12] of 2|Save and add stats/);
-  });
-
-  it("asks Add season stats? with two equal buttons, both back the way they went", () => {
-    const html = renderToStaticMarkup(
-      createElement(AddStatsChoice, { school: "Harborview", addHref: "/teams/t9/stats?for=game&side=home&away=a1", skipHref: "/games/new?away=a1&home=t9" }),
-    );
-    expect(html).toContain("Add season stats?");
-    expect(html).toContain("Cards will show numbers like <em>812 yds, 9 TD</em>.");
-    const buttons = [...html.matchAll(/<a class="([^"]*)" href="([^"]*)">(Add stats|Not now)<\/a>/g)];
-    expect(buttons.map((match) => [match[3], match[2]])).toEqual([
-      ["Add stats", "/teams/t9/stats?for=game&amp;side=home&amp;away=a1"],
-      ["Not now", "/games/new?away=a1&amp;home=t9"],
-    ]);
-    expect(buttons[0][1]).toBe(buttons[1][1]);
   });
 });

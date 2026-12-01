@@ -315,11 +315,14 @@ function post(form: FormData) {
   return POST(new Request("https://spotter.example/api/schedule/extract", { method: "POST", headers: { "sec-fetch-site": "same-origin" }, body: form }));
 }
 
-function textForm(team = TEAM) {
+/** The team the upload sends beside a schedule (lib/upload/sentTeam.ts): nothing is saved yet. */
+const SENT_TEAM = JSON.stringify({ ...TEAM_ROW, players: [] });
+
+function textForm(team = SENT_TEAM) {
   const form = new FormData();
   form.set("format", "text");
   form.set("text", "Aug 29 vs Harlow Ridge W 28-14\nSep 5 @ Kettle Creek L 17-20\nNov 6 vs Coastline");
-  form.set("roster_id", team);
+  form.set("team", team);
   form.set("today", "2026-10-28");
   return form;
 }
@@ -370,9 +373,8 @@ describe("POST /api/schedule/extract", () => {
     const sent = userParts(params)[0].text as string;
     expect(sent).toContain("Sep 5 @ Kettle Creek L 17-20");
     expect(sent).toContain("The team: Delmar Falcons (football, season 2026).");
-    // The team is read for this account only.
-    const teamRead = db.statements.find((statement) => statement.text.includes("from rosters"))!;
-    expect(teamRead.params).toEqual([TEAM, USER]);
+    // The team comes with the upload (build phase 7b): no saved team is read.
+    expect(db.statements.some((statement) => statement.text.includes("from rosters"))).toBe(false);
     // Counted by the spend guard as a stats import, with its tokens recorded.
     expect(calls(db.statements, "usage_begin").map((s) => s.params)).toEqual([[USER, "stats_import"]]);
     expect(calls(db.statements, "usage_finish")[0].params.slice(3, 8)).toEqual([true, "openrouter", 10, 5, 0]);
@@ -383,7 +385,7 @@ describe("POST /api/schedule/extract", () => {
     const form = new FormData();
     form.set("format", "pdf");
     form.append("file", new File([onePagePdf() as BlobPart], "schedule.pdf", { type: "application/pdf" }));
-    form.set("roster_id", TEAM);
+    form.set("team", SENT_TEAM);
     const response = await post(form);
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ format: "pdf", route: "vision", pages: 1 });
@@ -398,17 +400,18 @@ describe("POST /api/schedule/extract", () => {
     expect((await response.json()).code).toBe("no_games");
   });
 
-  it("answers 404 for a team that is not this account's, before calling the model", async () => {
-    db = fakeDatabase(usageAnswer());
-    const response = await post(textForm());
-    expect(response.status).toBe(404);
-    expect((await response.json()).code).toBe("team_missing");
+  it("refuses a team that isn't one, before calling the model", async () => {
+    for (const team of ["{}", JSON.stringify({ ...TEAM_ROW, sport: "curling", players: [] }), JSON.stringify({ ...TEAM_ROW, school: "", players: [] })]) {
+      const response = await post(textForm(team));
+      expect(response.status).toBe(400);
+      expect((await response.json()).code).toBe("no_team");
+    }
     expect(create).not.toHaveBeenCalled();
   });
 
   it("refuses a form with no team, and a signed-out caller, before the model", async () => {
     const form = textForm();
-    form.set("roster_id", "nope");
+    form.delete("team");
     expect((await (await post(form)).json()).code).toBe("no_team");
     session = async () => null;
     expect((await post(textForm())).status).toBe(401);

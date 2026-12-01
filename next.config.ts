@@ -38,11 +38,17 @@ const nextConfig: NextConfig = {
       { source: "/login", has: [{ type: "query", key: "mode", value: "signup" }], destination: "/sign-up", permanent: false },
       { source: "/login", has: [{ type: "query", key: "error", value: "recovery" }], destination: "/forgot-password?expired=1", permanent: false },
       { source: "/login", destination: "/sign-in", permanent: false },
-      // The old "About you" page became setup (build phase 5). /onboarding/game,
-      // the old "Set up your next game" walk-through, stays until Home is rebuilt.
+      // The old "About you" page became setup (build phase 5); the old "Set up
+      // your next game" walk-through went with the old team editor (7b): Home's
+      // checklist does that job now.
       { source: "/onboarding", destination: "/setup", permanent: false },
-      // The Cards preview was folded into the team page (build phase 7).
+      { source: "/onboarding/game", destination: "/home", permanent: false },
+      // The Cards preview was folded into the team page (build phase 7a). Stats
+      // and a schedule are added through the upload now (7b), and shown on the
+      // team page's tabs.
       { source: "/teams/:id/cards", destination: "/teams/:id", permanent: false },
+      { source: "/teams/:id/stats", destination: "/teams/:id/upload", permanent: false },
+      { source: "/teams/:id/schedule", destination: "/teams/:id?tab=schedule", permanent: false },
     ];
   },
   async headers() {

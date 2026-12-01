@@ -61,7 +61,8 @@ export function toBoardPlayer(player: WatchlistPlayer, spotted: boolean): BoardP
     scoring: lineText(player.face?.scoring ?? []),
     facts: [...factsOf(player.face)],
     priority: player.priority ?? 0,
-    starter: false,
+    // Ticked on the upload; with none ticked, the board takes the stat leaders (lib/board/layout.ts).
+    starter: player.starter === true,
     spotted,
   };
 }

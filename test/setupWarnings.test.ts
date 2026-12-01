@@ -54,7 +54,7 @@ describe("setup warnings", () => {
     const [warning] = setupWarnings(game({ home: side("home", "Harborview", "Lions", "2026-10-12") }), "2026-11-02", NAMES);
     expect(warning.headline).toBe("Harborview's stats are 3 weeks old.");
     expect(warning.side).toBe("home");
-    expect(warning.fixes).toEqual([{ kind: "link", label: "Update stats", href: "/teams/home/stats?for=game&side=home&away=away&home=home" }]);
+    expect(warning.fixes).toEqual([{ kind: "link", label: "Update stats", href: "/teams/home/upload?for=game&side=home&away=away&home=home" }]);
   });
 
   it("carries a draft through Update stats", () => {

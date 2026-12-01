@@ -88,7 +88,7 @@ describe("the stale stats warning", () => {
     expect(html).toContain("The season stats are as of 9/20, 13 days ago.");
     expect(html).not.toContain("Millbrook&#x27;s stats");
     expect(html).toContain(
-      `href="/teams/${HOME.id}/stats?for=game&amp;side=home&amp;away=${AWAY.id}&amp;home=${HOME.id}"`,
+      `href="/teams/${HOME.id}/upload?for=game&amp;side=home&amp;away=${AWAY.id}&amp;home=${HOME.id}"`,
     );
     // A warning, never a block: Start is still there and enabled.
     expect(html).toMatch(/<button type="button" class="[^"]*">Start<\/button>/);

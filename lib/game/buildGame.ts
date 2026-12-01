@@ -93,6 +93,8 @@ export interface GamePlayerRow {
   season_stats: unknown;
   season_lines: string[];
   stats_as_of: string | null;
+  /** Ticked as a starter on the upload's review (0038). Absent in older callers. */
+  starter?: boolean;
 }
 
 export interface GameSide extends GameRosterRow {
@@ -259,6 +261,7 @@ export function assembleGame(
         priority: numbers ? callRateFor(numbers, sheets[index], games) : 0,
         // Which saved row, so a booth partner's card event can name him without a name (Nov 15).
         ...(row.id ? { rosterId: row.id } : {}),
+        ...(row.starter ? { starter: true } : {}),
       };
       // The live board has a box for everyone, a player with spotting off included.
       board.push(toBoardPlayer(card, mode !== "off"));

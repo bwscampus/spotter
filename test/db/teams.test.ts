@@ -13,6 +13,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 vi.mock("@/lib/server/session", () => ({ readSession: async () => current }));
 
 import { PATCH as patchPlayer } from "@/app/api/rosters/[id]/players/[playerId]/route";
+import { PUT as putRoster } from "@/app/api/rosters/route";
 import { getPool, query, queryOne } from "@/lib/server/db";
 import { gamesForTeam, gamesPerTeam, getTeamDetail, listRosters } from "@/lib/server/repo/rosters";
 
@@ -128,5 +129,55 @@ describe("PATCH /api/rosters/[id]/players/[playerId]", () => {
     expect((await call("not-an-id", mine.players[0], { pronunciation: "X" })).status).toBe(404);
     current = null;
     expect((await call(mine.id, mine.players[0], { pronunciation: "X" })).status).toBe(401);
+  });
+});
+
+describe("starters (migration 0038)", () => {
+  const save = (players: unknown[]) =>
+    putRoster(
+      new Request("https://spotter.test/api/rosters", {
+        method: "PUT",
+        headers: { "sec-fetch-site": "same-origin", "content-type": "application/json" },
+        body: JSON.stringify({
+          p_roster: { school: "Mesa Verde", mascot: null, sport: "basketball", gender: null, level: null, season: "2026", primary_color: null },
+          p_players: players,
+        }),
+      }),
+    );
+  const player = (jersey: string, last_name: string, extra: Record<string, unknown> = {}) => ({
+    jersey,
+    first_name: null,
+    last_name,
+    position: null,
+    grade: null,
+    height: null,
+    weight: null,
+    pronunciations: [],
+    spoken_forms: [],
+    spot_mode: "normal",
+    season_stats: null,
+    season_lines: [],
+    stats_as_of: null,
+    heard_as: [],
+    facts: [],
+    ...extra,
+  });
+
+  it("saves the upload's starter ticks, and a client that sends none (v1) saves no starters", async () => {
+    current = alice;
+    const response = await save([player("00", "Villanueva", { starter: true }), player("4", "Mbatha", { starter: false }), player("12", "Okafor")]);
+    expect(response.status).toBe(200);
+    const { id } = (await response.json()) as { id: string };
+    const rows = await query<{ last_name: string; starter: boolean }>("select last_name, starter from roster_players where roster_id = $1 order by sort_order", [id]);
+    expect(rows).toEqual([
+      { last_name: "Villanueva", starter: true },
+      { last_name: "Mbatha", starter: false },
+      { last_name: "Okafor", starter: false },
+    ]);
+  });
+
+  it("refuses a starter that isn't true or false", async () => {
+    current = alice;
+    expect((await save([player("5", "Ruiz", { starter: "yes" })])).status).toBe(400);
   });
 });

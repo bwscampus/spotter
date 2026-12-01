@@ -59,9 +59,20 @@ WARNINGS
  * Structured outputs schema. Nullable fields are type arrays; enums would need
  * anyOf, as lib/rosters/extractionPrompt.ts explains, but there are none here.
  */
+/**
+ * The team the sheet says it is for, as its title or header prints it (build
+ * phase 7b). The upload's review compares it with the team being saved, so a
+ * JV sheet or another school's sheet is caught before its numbers are used.
+ */
+export const SHEET_TEAM_PROPERTY = {
+  type: ["string", "null"],
+  description: 'The team this sheet is for, exactly as its title or header prints it ("Harbor Prep JV Football"), or null if it does not say',
+} as const;
+
 export const STATS_SCHEMA = {
   type: "object",
   properties: {
+    team: SHEET_TEAM_PROPERTY,
     players: {
       type: "array",
       items: {
@@ -81,7 +92,7 @@ export const STATS_SCHEMA = {
     },
     warnings: { type: "array", items: { type: "string" } },
   },
-  required: ["players", "warnings"],
+  required: ["team", "players", "warnings"],
   additionalProperties: false,
 } as const;
 
@@ -151,6 +162,7 @@ export function numberStatsSchema(keys: readonly StatKey[]) {
   return {
     type: "object",
     properties: {
+      team: SHEET_TEAM_PROPERTY,
       players: {
         type: "array",
         items: {
@@ -178,7 +190,7 @@ export function numberStatsSchema(keys: readonly StatKey[]) {
       },
       warnings: { type: "array", items: { type: "string" } },
     },
-    required: ["players", "warnings"],
+    required: ["team", "players", "warnings"],
     additionalProperties: false,
   } as const;
 }

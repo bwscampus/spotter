@@ -82,7 +82,7 @@ describe("the chrome around every page", () => {
   };
 
   it("is the header and nothing under it for a signed-in account", () => {
-    expect(chrome("/teams/new", EMAIL)).toBe(header("teams", EMAIL));
+    expect(chrome("/games/new", EMAIL)).toBe(header("new-game", EMAIL));
   });
 
   it("draws nothing on the sign-in screens, which have their own header (build phase 4)", () => {
@@ -100,7 +100,7 @@ describe("the chrome around every page", () => {
   });
 
   it("is marked, so a new-look page at any address (page not found) can hide it", () => {
-    expect(chrome("/teams/new", EMAIL)).toContain('data-old-chrome=""');
+    expect(chrome("/games/new", EMAIL)).toContain('data-old-chrome=""');
     expect(readFileSync("app/globals.css", "utf8")).toMatch(/body:has\(\[data-new-look\]\) \[data-old-chrome\]\s*\{\s*display: none;/);
   });
 
@@ -115,11 +115,6 @@ describe("which link is current", () => {
     expect(placeFor("/games/new").current).toBe("new-game");
     expect(placeFor("/games/new/names").current).toBe("new-game");
     expect(placeFor("/games/sound-check").current).toBe("new-game");
-    // The teams list and a team's page are rebuilt (build phase 7a); adding and uploading are still old.
-    expect(placeFor("/teams/new").current).toBe("teams");
-    expect(placeFor("/teams/new").current).toBe("teams");
-    expect(placeFor("/teams/abc/stats").current).toBe("teams");
-    expect(placeFor("/teams/abc/cards").current).toBe("teams");
     expect(placeFor("/games").current).toBe("past-games");
     expect(placeFor("/games/").current).toBe("past-games");
   });
@@ -136,8 +131,9 @@ describe("which link is current", () => {
     expect(placeFor("/home").header).toBe(false);
     expect(placeFor("/teams").header).toBe(false);
     expect(placeFor("/teams/0b5c6f2e-7f2d-4c55-9a59-0d2a4c1e9b11").header).toBe(false);
-    expect(placeFor("/teams/0b5c6f2e-7f2d-4c55-9a59-0d2a4c1e9b11/upload").header).toBe(true);
-    expect(placeFor("/teams/new").header).toBe(true);
+    // Every Teams page, adding and uploading too (build phase 7b).
+    expect(placeFor("/teams/0b5c6f2e-7f2d-4c55-9a59-0d2a4c1e9b11/upload").header).toBe(false);
+    expect(placeFor("/teams/new").header).toBe(false);
   });
 });
 

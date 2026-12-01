@@ -352,6 +352,8 @@ export interface SaveArgs {
     heard_as: string[];
     /** Under the name on the card (Nov 15), cleaned. Always sent, so an empty list clears them. */
     facts: string[];
+    /** Ticked on the upload's review (0038). Always sent: every save re-adds the players. */
+    starter: boolean;
   }>;
 }
 
@@ -404,6 +406,7 @@ export function toSaveArgs(team: TeamDraft, rows: EditorRow[], rosterId: string 
         stats_as_of: season?.stats_as_of ?? null,
         heard_as: heardAs.get(key) ?? [],
         facts: cleanFacts(player.facts),
+        starter: player.starter === true,
       };
     }),
   };

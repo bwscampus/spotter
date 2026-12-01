@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { combineRosters } from "@/lib/upload/review";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeDatabase } from "./fakeServer";
 
@@ -16,7 +17,7 @@ vi.mock("@/lib/server/db", () => ({
   withTransaction: (fn: never) => db.module.withTransaction(fn),
 }));
 
-import { editField, EMPTY_TEAM, freshRow, REIMPORT_STATS_NOTE, setPronunciations, setSplit, toSaveArgs } from "@/lib/rosters/editor";
+import { editField, EMPTY_TEAM, freshRow, REIMPORT_STATS_NOTE, savedRow, setPronunciations, setSplit, toSaveArgs } from "@/lib/rosters/editor";
 import { MAX_IMAGE_BYTES, MAX_TEXT_CHARS, MAX_UPLOAD_BYTES, extractFailure } from "@/lib/rosters/extractErrors";
 import { IMAGE_HEADROOM_BYTES, imageShare, pastedTextProblem, prepareImages } from "@/lib/rosters/importFiles";
 import { loadRoster, loadRosterState, loadTeamList, RosterLoadError } from "@/lib/rosters/loadRosters";
@@ -272,22 +273,34 @@ describe("M12: one save, one transaction", () => {
   });
 
   it("no longer writes the colour or the heard-as forms in calls of their own", () => {
-    const editor = readFileSync("components/rosters/RosterEditor.tsx", "utf8");
+    // The upload's save (build phase 7b) replaced the old editor's.
+    const save = readFileSync("lib/upload/save.ts", "utf8");
     // V3 checked for a Supabase update on rosters; here that would be a PATCH.
-    expect(editor).not.toMatch(/api\(\s*"PATCH"/);
-    expect(editor).not.toContain("/api/players/");
-    expect(editor).not.toContain("writeHeardAs");
-    expect(editor.match(/api(<[^>]*>)?\(\s*"PUT"/g)).toHaveLength(1);
+    expect(save).not.toMatch(/api\(\s*"PATCH"/);
+    expect(save).not.toContain("/api/players/");
+    expect(save).not.toContain("writeHeardAs");
+    // One PUT for the team and its players; the schedule's own PUT follows, to the id it made.
+    expect(save.match(/api(<[^>]*>)?\(\s*"PUT", "\/api\/rosters"/g)).toHaveLength(1);
     // A new team that matches a saved one saves the merged rows under the saved id (audit, Nov 1), still in that one PUT.
-    expect(editor).toContain("toSaveArgs(saveTeam, saveRows, saveId, merged ? undefined : reviews)");
+    expect(save).toContain("carryOverFromSaved(");
+    expect(save).toContain('api<{ id: string }>("PUT", "/api/rosters", toSaveArgs(team, rows, id))');
   });
 });
 
-describe("M13: both re-import prompts say the stats go", () => {
-  it("is in the import's confirm and the save-over-a-saved-team confirm", () => {
-    const editor = readFileSync("components/rosters/RosterEditor.tsx", "utf8");
+describe("M13: a new roster and the stats already saved", () => {
+  // The old editor warned that a re-import dropped the stats (REIMPORT_STATS_NOTE).
+  // The upload (build phase 7b) keeps them instead, unless a new sheet comes with the roster.
+  it("keeps each saved player's stats, pronunciations and starter tick through a new roster", () => {
+    const saved = savedRow(rosterPlayer("7", "Noah", "Vexley", { pronunciations: ["VEX-lee"], starter: true }), {
+      season_stats: { rec: 12 },
+      season_lines: [],
+      stats_as_of: "2026-11-01",
+    });
+    const [row] = combineRosters([saved], [{ players: [rosterPlayer("7", "Noah", "Vexley")] }], "football");
+    expect(row.season?.season_stats).toEqual({ rec: 12 });
+    expect(row.player.pronunciations).toEqual(["VEX-lee"]);
+    expect(row.player.starter).toBe(true);
     expect(REIMPORT_STATS_NOTE).toBe("Season stats will need importing again.");
-    expect(editor.match(/\$\{REIMPORT_STATS_NOTE\}/g)).toHaveLength(2);
   });
 });
 
@@ -319,7 +332,7 @@ describe("L10: long pastes and Claude's own reason", () => {
   });
 
   it("no longer cuts the paste box at MAX_TEXT_CHARS", () => {
-    expect(readFileSync("components/rosters/ImportPanel.tsx", "utf8")).not.toContain("maxLength");
+    expect(readFileSync("components/teams/upload/DropStep.tsx", "utf8")).not.toContain("maxLength");
   });
 
   it("shows Claude's reason when it found nobody", () => {
