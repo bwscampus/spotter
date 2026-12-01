@@ -1,0 +1,103 @@
+# Dev notes
+
+How this repo is set up, and what has already gone wrong once. The rules are in `docs/TECH_RULES.md`; the reasons for technical choices are in `docs/DECISIONS.md`.
+
+## The app today
+
+- **Next.js 16.4 (App Router, TypeScript strict)** with Next's new-app defaults: Cache Components, partial prefetching, and Tailwind 4 through Turbopack's CSS loader (`next.config.ts`; no PostCSS config). Read the guide in `node_modules/next/dist/docs/` before using a Next API (AGENTS.md).
+  - With Cache Components, `export const dynamic` is not allowed. A route that must answer every request calls `await connection()` from `next/server` (`app/api/health/route.ts`).
+- **shadcn/ui** (`components.json`, style `base-nova`, on Base UI) puts components in `components/ui/`. Add them with `npx shadcn@latest add <name>`. Its `cn` helper is the `cn` package (shadcn's own), re-exported from `lib/utils.ts`.
+- **Routes:** `/` (a placeholder), `/api/health` (Railway's health check; it pings the database), `/api/deepgram/token` and `/api/deepgram/check-keyterms`. They are signed-in routes: the server half of sign-in (`lib/server/auth.ts`, `session.ts`) is kept, but there are no sign-in screens yet.
+- **Database:** plain SQL in `db/migrations/`, applied by `scripts/migrate.mjs` (`npm run db:migrate`, and `npm start` runs it before `next start`). The `pg` driver, through `lib/server/db.ts`.
+- **Prettier** formats at 160 columns (`.prettierrc.json`). `.prettierignore` keeps it off the engine, which is held byte for byte, and off the design files, docs, migrations and Markdown. A hook runs it on every file Claude edits; `npm run format` does the whole repo.
+- **Railway** (`testrun2` environment): Railpack, build `npm run build`, start `npm run start`, health check `/api/health` (120 s), 0.5 vCPU and 500 MB. `lib/server/config.ts` refuses to start on Railway without `DATABASE_URL` (as `app_rw_login`, private host), both Google client IDs, `RESEND_API_KEY`, `EMAIL_FROM` and an https `APP_URL`.
+- The desktop app's Browser pane starts `npm run dev` on port 3000 from `.claude/launch.json`.
+
+## Parked tests
+
+`test/parked/` holds nine engine tests that went through code the clean slate removed (the game builder, the old board and mic screens). They aren't run. Rewrite each against the new build when what it needs exists again, and move it back into `test/` (`test/parked/README.md`).
+
+## Branches and deploys
+
+- The repo has exactly three branches: `main`, `v1` and `testrun2`, plus short-lived work branches that are deleted once merged.
+- `v1` is a frozen copy of the old `main` (Nov 29, `2697185`). Never change it.
+- `testrun2` is where this version is built. Work happens on short branches off `testrun2`, with a pull request into `testrun2`. Never open one into `main`.
+- At launch, `testrun2` merges into `main`.
+- Merge commits, not squashes. Railway's `testrun2` environment deploys `testrun2`; production deploys `main`.
+- A full backup of every branch as of Nov 29 is `~/spotter-all-branches-2026-11-29.bundle` on Jed's Mac (never on GitHub). The old `testrun2` as of Dec 1 is the tag `mvp-testrun2-final`.
+
+## Local database
+
+There is no staging; CI and a local run are the test.
+
+- **Jed's Mac (no Docker): a persistent PGlite** in `~/spotter-local-db/`, outside the repo (Dec 1).
+  - Start it with `node ~/spotter-local-db/serve.mjs` before `npm run dev` or `npm run test:e2e`. It serves `127.0.0.1:55434` and keeps its data in `~/spotter-local-db/data`.
+  - `.env.local` points `DATABASE_URL` and `MIGRATION_DATABASE_URL` at `postgresql://postgres:postgres@localhost:55434/postgres`, which holds no secret.
+  - To wipe it: stop it, delete `data`, start it again, then `npm run db:migrate`.
+  - Migrate applies every migration, then stops at the app role step ("tuple concurrently deleted", a PGlite quirk).
+  - PGlite holds one database only, so it can't run `scripts/check-app-role.mjs` or `test/db/draftMigration.test.ts`. CI's Postgres 18 job runs both.
+- **A session's own throwaway database:** an in-memory PGlite (`npm i @electric-sql/pglite@0.3 @electric-sql/pglite-socket@0.0.22` in a scratch folder, served with `new PGLiteSocketServer({ db: await PGlite.create(), port, host: "127.0.0.1", maxConnections: 20 })`). Use a port other than 55434, which may be Jed's, and pass both database URLs on the command line.
+- **Docker:** `docker run -d --name spotter-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=spotter -p 55432:5432 postgres:18`, then `MIGRATION_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/spotter APP_DB_PASSWORD=local npm run db:migrate`, and `DATABASE_URL=postgresql://app_rw_login:local@localhost:55432/spotter` for `test:db`, `dev` and `test:e2e`.
+- **Don't use the Railway project `spotter-dev`** (Jed, Dec 1). It has no public address, and its Postgres presents a self-signed certificate, which `scripts/ssl.mjs` refuses.
+
+`npm run test:db` makes throwaway databases as the owner, so set `MIGRATION_DATABASE_URL` too.
+
+### testrun2's database
+
+testrun2's Postgres has no public address: it is reachable only from inside Railway, on `postgres.railway.internal`. To run SQL or migrations there, run the command inside testrun2's app with the Railway CLI:
+
+```bash
+railway ssh -p 0cf6dedf-4e5a-4396-a2a0-f8ef34d88fb0 -e testrun2 -s spotter -- sh -c "cd /app && npm run db:migrate"
+```
+
+- The container already holds the database URLs, so no secret reaches the Mac.
+- Before anything that changes data, print `RAILWAY_ENVIRONMENT_NAME` and the database's `pg_control_system().system_identifier` (testrun2's is `7695089524351545403`), show Jed, and wait for his YES.
+- Never pass production's environment.
+- On Dec 1, Jed had testrun2's `admin` and `public` schemas dropped and every migration re-applied, leaving 0 accounts.
+
+## Claude Code setup (`.claude/`)
+
+- `settings.json`:
+  - Env files are denied to Read.
+  - PreToolUse: `hooks/protect-ported.mjs` refuses edits under `lib/matching/`, `lib/deepgram/` and `lib/audio/`.
+  - PostToolUse: `hooks/format-edited.mjs` runs Prettier on every file Claude writes or edits, skipping anything `.prettierignore` names or outside the repo.
+  - Stop: `hooks/stop-check.mjs` runs `npm run check` and sends Claude back to fix it if it fails.
+- `agents/spec-reviewer.md`: compares a branch's changes with `docs/SPEC.md` and `docs/TECH_RULES.md` and lists the gaps. Run it before telling Jed a PR is ready.
+- `skills/new-migration/`: the steps for a new table.
+- `launch.json`: the dev server for the desktop app's Browser pane (`npm run dev`, port 3000).
+
+## Traps this project has already fallen into
+
+Many name files the clean slate removed (they are at `mvp-testrun2-final`); the lessons still hold.
+
+- **PDF.js detaches the array you open a PDF with.** Always use `openPdf` from `lib/pdf.ts`.
+- **A nullable enum in a structured output schema needs `anyOf`.** `test/extractionSchema.test.ts` guards this.
+- **`proxy.ts` makes Next buffer the request bodies it matches** and silently truncate them. Its matcher skips `/api/*`; keep it that way.
+- **Deleting a route breaks `tsc` and `next build` until `.next/dev/types` is cleared** (`rm -rf .next/dev/types`, with no dev server running).
+- **`numerals=true` rewrites more than numbers** ("half" is `0.5`), and with `smart_format` off a score arrives as `"14","12"`. Write fixtures from what Deepgram sends.
+- **Tailwind only writes CSS for class names it can read in the source**, which is why the card's em sizes are inline styles.
+- **`app_rw` has rows on every `public` table** (`scripts/migrate.mjs`). Put a table the app must not touch in another schema, like `admin`.
+- **A redirect from a route handler uses a relative `Location`**: behind Railway, `request.url` is `https://localhost:<PORT>/...`.
+- **Catching every error in the session check hides Next's own signal.** `lib/server/auth.ts` reads cookies outside its `try`.
+- **A markup test that looks for "disabled" matches Tailwind's `disabled:` classes.** Match ` disabled=""`.
+- **Two links with the same `key` in one list make the dev server reload the page forever.** Key a list of links by something unique, not by `href` alone.
+- **`transition-colors` also fades the outline**, so a focus ring fades in. The new buttons use `transition-[background-color,color]`.
+- **Tailwind leaves out a theme variable no class uses.** The new look's tokens are in `@theme static`, so every `--color-sb-*` exists for plain styles too.
+- **A stale `.next/dev/cache` makes the dev server reload the page forever** ("HMR hash mismatch") after source edits between Playwright runs. `playwright.config.ts` clears it before starting the server.
+- **An open box covers its neighbours**, so a Playwright `click()` on a covered box waits forever. The board tests tap with `dispatchEvent("click")`.
+- **"Number fourteen" opens #14 and #40** when a roster has both: the matcher shows both when "teen" and "ty" sound alike. Write expectations from that.
+- **The dev server reads `.env.local`, so a browser test that submits a form can send a real email.** `playwright.config.ts` starts the server with an empty `RESEND_API_KEY`. Keep it.
+- **Next adds its own `role="alert"` element to every page**, and a section named by its heading answers to `getByLabel`. In a browser test, find an error by its text and a field with `{ exact: true }`.
+- **The lint rule about refs treats a whole object as a ref if one of its fields is one.** Take the ref out first (`const { boardRef, ...demo } = useDemoBoard()`), then pass the rest.
+- **`router.refresh()` puts back an address changed with `history.replaceState`.** To take a token out of the address bar on a page that then refreshes, use `router.replace(pathname)`.
+- **A redirect in `next.config.ts` keeps the old address's query and adds its own**, so `/login?error=recovery` lands on `/forgot-password?error=recovery&expired=1`. Read the one parameter you need; don't match the whole address.
+- **`email_tokens` refuses a link that ends before it was made.** A test's "expired" link needs `created_at` in the past too.
+- **Two saves to one row at the same instant can hang the in-memory test database (PGlite).** Real Postgres is fine, but a form that saves in two calls should make them one after the other.
+- **Football's F3 "Number order" still has an offense and a defense**, so it still flips possession. Only a roster with too few positions falls back to one list with nothing to flip.
+- **A screen-reader-only label inside a scrolling table can widen the whole page**: an absolutely placed element escapes a scroll box that isn't positioned. Give the scroll box `relative`.
+- **The database's `current_date` is UTC, the browser's "today" is local.** Test data with dates must be made in local time (`e2e/session.ts` `localDay`).
+- **Port 55433 may already hold another session's PGlite.** Start your own on another port and pass both database URLs on the command line.
+- **Prettier must never touch the engine.** A reformatted `lib/matching/` file fails G1. `.prettierignore` keeps Prettier off it; keep those lines there.
+- **Two players can share a surname and a number in one roster** (brothers across offense and defense). `playerIdentity` treats them as one, so never dedupe a single file's players by it.
+
+More, with their history, in `docs/LEGACY_NOTES.md`.
