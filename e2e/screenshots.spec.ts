@@ -12,6 +12,11 @@ const SHOTS = [
   { file: "styleguide-night", path: "/dev/styleguide", night: true },
   { file: "home-sample", path: "/dev/styleguide/home" },
   { file: "home-sample-night", path: "/dev/styleguide/home", night: true },
+  { file: "home", path: "/home" },
+  { file: "teams", path: "/teams" },
+  { file: "games", path: "/games" },
+  { file: "privacy", path: "/privacy" },
+  { file: "landing", path: "/" },
 ];
 
 test.skip(!name, "Set SCREENSHOTS=<folder name> to take screenshots.");

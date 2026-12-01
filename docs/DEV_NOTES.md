@@ -7,7 +7,7 @@ How this repo is set up, and what has already gone wrong once. The rules are in 
 - **Next.js 16.4 (App Router, TypeScript strict)** with Next's new-app defaults: Cache Components, partial prefetching, and Tailwind 4 through Turbopack's CSS loader (`next.config.ts`; no PostCSS config). Read the guide in `node_modules/next/dist/docs/` before using a Next API (AGENTS.md).
   - With Cache Components, `export const dynamic` is not allowed. A route that must answer every request calls `await connection()` from `next/server` (`app/api/health/route.ts`).
 - **shadcn/ui** (`components.json`, style `base-nova`, on Base UI) puts components in `components/ui/`. Add them with `npx shadcn@latest add <name>`. Its `cn` helper is the `cn` package (shadcn's own), re-exported from `lib/utils.ts`.
-- **Routes:** `/` (a placeholder), `/api/health` (Railway's health check; it pings the database), `/api/deepgram/token` and `/api/deepgram/check-keyterms`. They are signed-in routes: the server half of sign-in (`lib/server/auth.ts`, `session.ts`) is kept, but there are no sign-in screens yet.
+- **Routes:** `/` (a placeholder for the landing page, `app/(landing)`), `/home`, `/teams` and `/games` (`app/(app)`), `/privacy`, `/terms`, `/contact` and `/about` (`app/(site)`), all empty for now; each group's layout is a `PageFrame` (`components/shell/`). Link paths are in `lib/nav.ts`. Also `/api/health` (Railway's health check; it pings the database), `/api/deepgram/token` and `/api/deepgram/check-keyterms`. They are signed-in routes: the server half of sign-in (`lib/server/auth.ts`, `session.ts`) is kept, but there are no sign-in screens yet.
 - **Database:** plain SQL in `db/migrations/`, applied by `scripts/migrate.mjs` (`npm run db:migrate`, and `npm start` runs it before `next start`). The `pg` driver, through `lib/server/db.ts`.
 - **Prettier** formats at 160 columns (`.prettierrc.json`). `.prettierignore` keeps it off the engine, which is held byte for byte, and off the design files, docs, migrations and Markdown. A hook runs it on every file Claude edits; `npm run format` does the whole repo.
 - **Railway** (`testrun2` environment): Railpack, build `npm run build`, start `npm run start`, health check `/api/health` (120 s), 0.5 vCPU and 500 MB. `lib/server/config.ts` refuses to start on Railway without `DATABASE_URL` (as `app_rw_login`, private host), both Google client IDs, `RESEND_API_KEY`, `EMAIL_FROM` and an https `APP_URL`.
@@ -24,7 +24,8 @@ How this repo is set up, and what has already gone wrong once. The rules are in 
   - `Switch`, `NavTabs` (page links), `LineTabs` (a group of toggle buttons, like the time period; not ARIA tabs).
   - `Tile`, `UploadRow`: the only boxes.
   - `GlassPanel` (frosted) and `GlassAccent` (liquid, a few hero spots only).
-  - `Sparkline`, `StaleWarning` (its own file: hover, focus and Escape), `TopBar`, `BottomBar`, `MotionRoot`.
+  - `Sparkline`, `StaleWarning` (its own file: hover, focus and Escape), `TopBar`, `BottomBar`, `ProfileButton`, `MotionRoot`.
+  - The app's header is `components/shell/AppHeader.tsx` (TopBar, NavTabs, Create game, ProfileButton); pages get it through `PageFrame`. Empty pages use `components/shell/Placeholder.tsx`.
   - `GlassAccent` measures its column and content itself: give it no sizes.
   - New shared components go in `components/ds/` and on the styleguide.
 - **Motion:** `lib/motion/presets.ts` inside `<MotionRoot>`. Never on the live board: `test/motionBoundary.test.ts` and the `[data-live-board]` CSS guard hold that. Give the board's root `data-live-board`.

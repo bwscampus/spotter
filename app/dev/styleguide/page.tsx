@@ -5,6 +5,7 @@ import { Button, ButtonLink } from "@/components/ds/Button";
 import { BottomBar, TopBar } from "@/components/ds/Chrome";
 import { GlassAccent, GlassPanel } from "@/components/ds/Glass";
 import { LineInput, SearchLine } from "@/components/ds/LineInput";
+import { ProfileButton } from "@/components/ds/ProfileButton";
 import { Sparkline } from "@/components/ds/Signals";
 import { StaleWarning } from "@/components/ds/StaleWarning";
 import { NavTabs } from "@/components/ds/Tabs";
@@ -178,6 +179,10 @@ export default function StyleguidePage() {
           <div className="flex flex-col gap-8">
             <SwitchDemo />
             <NavTabs items={sampleTabs} current="Home" label="Example navigation" />
+            <div className="flex items-center gap-4">
+              <ProfileButton initials="JS" />
+              <span className="text-slate">The profile button, top-right in the header. Opens nothing yet.</span>
+            </div>
             <PeriodDemo />
           </div>
         </Section>

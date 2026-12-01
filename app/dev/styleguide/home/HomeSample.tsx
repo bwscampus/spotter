@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ds/Button";
 import { BottomBar, TopBar } from "@/components/ds/Chrome";
 import { GlassAccent } from "@/components/ds/Glass";
+import { ProfileButton } from "@/components/ds/ProfileButton";
 import { Sparkline } from "@/components/ds/Signals";
 import { Switch } from "@/components/ds/Switch";
 import { LineTabs, NavTabs } from "@/components/ds/Tabs";
@@ -22,9 +23,7 @@ export function HomeSample() {
         actions={
           <>
             <ButtonLink href="/dev/styleguide/home#create">Create game</ButtonLink>
-            <button type="button" aria-label="Your account" className="frosted-strong inline-flex size-12 items-center justify-center rounded-pill text-slate">
-              {sampleUser.initials}
-            </button>
+            <ProfileButton initials={sampleUser.initials} />
           </>
         }
       />

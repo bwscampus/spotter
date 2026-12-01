@@ -1,24 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { sideScroll, smallText } from "./helpers";
 
 // The design system as a browser sees it: /dev/styleguide and its sample Home.
-
-/** Visible text elements whose computed size is under 18px. */
-async function smallText(page: Page): Promise<string[]> {
-  return page.evaluate(() =>
-    [...document.querySelectorAll("body *")]
-      .filter((el) => {
-        if (el.closest("script, style, nextjs-portal")) return false;
-        const hasText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
-        const rect = el.getBoundingClientRect();
-        return hasText && rect.width > 0 && rect.height > 0 && parseFloat(getComputedStyle(el).fontSize) < 18;
-      })
-      .map((el) => `${el.tagName} ${getComputedStyle(el).fontSize} "${el.textContent?.trim().slice(0, 30)}"`),
-  );
-}
-
-async function sideScroll(page: Page): Promise<number> {
-  return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-}
 
 for (const [width, height] of [
   [1280, 800],
