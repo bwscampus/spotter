@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { missingForPracticeCall } from "../playwright.config";
-import { makeAccount, type TestAccount } from "./session";
+import { makeAccount, seedAccount, type TestAccount } from "./session";
 
 // =============================================================================
 // Screenshots for a pull request (docs/BUILD_PROGRESS.md: every changed screen
@@ -248,6 +248,37 @@ SHOTS["phase-5"] = [
   },
   { name: "setup-try", path: "/setup/try", before: async () => {} },
   { name: "setup-done", path: "/setup/done" },
+];
+
+// Home. The first picture is the account with nothing yet; the second gives it made-up teams and games, then reloads.
+let seeded = false;
+SHOTS["phase-6"] = [
+  { name: "home-new", path: "/home", phone: true, full: true, before: async () => {} },
+  {
+    name: "home-returning",
+    path: "/home",
+    phone: true,
+    full: true,
+    before: async (page) => {
+      if (!seeded) {
+        seeded = true;
+        await seedAccount(admin.userId, {
+          teams: [
+            { school: "Valley Ridge", color: "#1b2a4a", players: ["Castellano", "Whitford", "Abara"] },
+            { school: "Harbor Prep", color: "#6e1a2b", players: ["Okonkwo", "Lindqvist", "Adeyemi-Walsh"], unsaid: ["Adeyemi-Walsh", "Lindqvist"] },
+            { school: "Mesa Verde", sport: "basketball", color: "#1f5b3a", players: ["Villanueva", "Mbatha"] },
+          ],
+          drafts: [
+            { inDays: 3, away: "Valley Ridge", home: "Harbor Prep" },
+            { inDays: 7, home: "Mesa Verde", sport: "basketball" },
+          ],
+          games: [{ away: "Valley Ridge", home: "Mesa Verde", daysAgo: 4 }],
+        });
+      }
+      await page.reload();
+      await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
+    },
+  },
 ];
 
 const phase = process.env.SCREENSHOTS ?? "";

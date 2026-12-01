@@ -1,67 +1,80 @@
 import type { Metadata } from "next";
-import { CurrentGame } from "@/components/game/CurrentGame";
-import { HomeTeams } from "@/components/game/HomeTeams";
-import { NextGame } from "@/components/game/NextGame";
-import { ButtonLink, TextLink } from "@/components/ui/Button";
-import { Toolbar, PAGE_COLUMN } from "@/components/ui/Toolbar";
-import { loadRosters } from "@/lib/rosters/loadRosters";
+import { Checklist } from "@/components/home/Checklist";
+import { NewUserAside } from "@/components/home/NewUserAside";
+import { NextGameCard } from "@/components/home/NextGameCard";
+import { OpenGameStrip } from "@/components/home/OpenGameStrip";
+import { LastGame, TeamsTable } from "@/components/home/TeamsAndLastGame";
+import { UpcomingTable } from "@/components/home/UpcomingTable";
+import { AppPage } from "@/components/layout/Page";
+import { draftHref } from "@/components/games/UpcomingGames";
+import { checklist } from "@/lib/home/home";
 import { pageUser } from "@/lib/server/pageUser";
+import { getBoardChoices } from "@/lib/server/repo/account";
 import { listDrafts, listPastGames } from "@/lib/server/repo/games";
-import { plural } from "@/lib/ui/format";
+import { listRosters } from "@/lib/server/repo/rosters";
+import { nameToUse } from "@/lib/setup/choices";
 
 export const metadata: Metadata = { title: "Home" };
 
 /**
- * Home, the signed-in dashboard ("/" is the public landing page), made simpler
- * on Nov 1 for the first outside announcer: one column with the game still
- * open in this browser (only when there is one), every saved team, and a link
- * to Past games. Since Nov 3 the top is the next draft game, large ("Tonight:
- * Serra at St. John Bosco", Start), or, for an account with no draft to come
- * and no game called yet, one big "Set up your next game", in place of the
- * Getting started checklist. The build's commit is in the page's x-commit
- * meta tag (app/layout.tsx), not on screen.
+ * Home, the signed-in start page (design: A-Home; "/" is the public site).
+ *
+ * Until the first real game is called it is a checklist (docs/SPEC.md section
+ * 3), with what game night needs beside it. After that it is the next game and
+ * what is left to do for it, the games to come, the teams and the last game.
+ * Everything on it is this account's own, read by its session.
  */
 export default async function Home() {
   const user = await pageUser();
-  const [past, drafts, teams] = await Promise.all([listPastGames(user.id), listDrafts(user.id), loadRosters()]);
+  const [past, drafts, teams, choices] = await Promise.all([listPastGames(user.id), listDrafts(user.id), listRosters(user.id), getBoardChoices(user.id)]);
   const games = past.ok ? past.games : [];
-  // When each game started, for the one open in this browser.
-  const startedAt = Object.fromEntries(games.map((game) => [game.id, game.startedAt]));
   const upcoming = drafts.ok ? drafts.drafts : [];
-  // One primary button a screen: the next game's, when there is one to show.
-  const newGameIsPrimary = upcoming.length === 0 && games.length > 0;
+  const name = nameToUse(choices.displayName, choices.accountName);
+  // A failed read of past games is not "no games": show the returning view, which says what it couldn't load.
+  const newUser = past.ok && games.length === 0;
 
   return (
-    <main className="dash flex min-h-[calc(100dvh-40px)] flex-col bg-surface">
-      <Toolbar
-        title="Home"
-        actions={
+    <AppPage active="home" userName={name ?? user.email}>
+      <div className="box-border flex flex-col gap-[22px] px-[clamp(16px,2.4vw,32px)] pt-6 pb-8">
+        <OpenGameStrip />
+        {!drafts.ok && (
+          <p role="alert" className="m-0 border-2 border-sb-stamp bg-sb-stamp-fill px-3.5 py-3 text-[15px] font-semibold">
+            Couldn&apos;t load your upcoming games. Reload to try again.
+          </p>
+        )}
+        {newUser ? (
+          <div className="flex flex-wrap items-start gap-8">
+            <Checklist
+              name={name}
+              items={checklist({
+                onboarded: user.onboarded !== false,
+                teams,
+                drafts: upcoming,
+                nextDraftHref: upcoming[0] ? draftHref(upcoming[0]) : null,
+                draftsLoaded: drafts.ok,
+              })}
+            />
+            <NewUserAside upcomingCount={upcoming.length} />
+          </div>
+        ) : (
           <>
-            {/* Booth partners (Nov 15): a partner's game, by its code. */}
-            <ButtonLink href="/join">Join a game</ButtonLink>
-            <ButtonLink variant={newGameIsPrimary ? "primary" : "outlined"} href="/games/new">
-              New game
-            </ButtonLink>
+            <NextGameCard drafts={upcoming} teams={teams} canListen={user.emailVerified} choices={choices} />
+            <div className="flex flex-wrap items-start gap-[22px]">
+              <UpcomingTable drafts={upcoming} teams={teams} />
+              <div className="flex min-w-0 flex-[1_1_min(380px,100%)] flex-col gap-[22px]">
+                <TeamsTable teams={teams} />
+                {past.ok ? (
+                  <LastGame game={games[0] ?? null} />
+                ) : (
+                  <p role="alert" className="m-0 border-2 border-sb-stamp bg-sb-stamp-fill px-3.5 py-3 text-[15px] font-semibold">
+                    Couldn&apos;t load your past games. Reload to try again.
+                  </p>
+                )}
+              </div>
+            </div>
           </>
-        }
-      />
-      <div className={`${PAGE_COLUMN} flex flex-col gap-4 py-4`}>
-        <CurrentGame startedAt={startedAt} />
-        {past.ok && <NextGame drafts={upcoming} teams={teams} calledAny={games.length > 0} canListen={user.emailVerified} />}
-        <HomeTeams teams={teams} />
-        <p className="px-1">
-          {!past.ok ? (
-            <span className="text-muted">
-              Could not load your past games. <TextLink href="/games">Try Past games</TextLink>
-            </span>
-          ) : (
-            <TextLink href="/games">
-              {upcoming.length > 0 ? `Upcoming (${upcoming.length}) and past games` : "Past games"}
-              {upcoming.length === 0 && games.length > 0 ? ` (${plural(games.length, "game")})` : ""} →
-            </TextLink>
-          )}
-        </p>
+        )}
       </div>
-    </main>
+    </AppPage>
   );
 }

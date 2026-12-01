@@ -189,3 +189,82 @@ export async function makePasswordAccount(passwordHash: string, options: { uncon
     },
   };
 }
+
+// -----------------------------------------------------------------------------
+// Made-up teams and games for a test account (Home's tests, build phase 6).
+// Written straight into the database as the owner. Every name is made up.
+// -----------------------------------------------------------------------------
+
+export interface SeedTeam {
+  school: string;
+  sport?: string;
+  color?: string;
+  /** Players' surnames; the ones in `unsaid` get no pronunciation. */
+  players: string[];
+  unsaid?: string[];
+}
+
+export interface SeedDraft {
+  /** Days from today: 0 is today, 3 is three days on. */
+  inDays: number;
+  away?: string;
+  home?: string;
+  sport?: string;
+}
+
+export interface SeedGame {
+  away: string;
+  home: string;
+  daysAgo: number;
+  rating?: number;
+}
+
+/** "YYYY-MM-DD" for today plus some days, in this computer's own time zone: the browser's "today", which the database's (UTC) may not be. */
+function localDay(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+/** Gives an account teams, games still to come, and games already called. Returns each team's id by school. */
+export async function seedAccount(userId: string, seed: { teams?: SeedTeam[]; drafts?: SeedDraft[]; games?: SeedGame[] }): Promise<Record<string, string>> {
+  const url = process.env.MIGRATION_DATABASE_URL?.trim() || process.env.DATABASE_URL!;
+  const db = new pg.Client({ connectionString: url, ssl: sslFor(url) });
+  await db.connect();
+  const ids: Record<string, string> = {};
+  try {
+    for (const team of seed.teams ?? []) {
+      const sport = team.sport ?? "football";
+      const roster = await db.query<{ id: string }>(
+        `insert into rosters (owner_id, school, sport, roster_key, primary_color) values ($1, $2, $3, $4, $5) returning id`,
+        [userId, team.school, sport, `${team.school}|${sport}|${randomUUID()}`.toLowerCase(), team.color ?? null],
+      );
+      ids[team.school] = roster.rows[0].id;
+      for (const [index, last] of team.players.entries()) {
+        await db.query(
+          `insert into roster_players (roster_id, owner_id, sort_order, jersey, last_name, pronunciations) values ($1, $2, $3, $4, $5, $6)`,
+          [roster.rows[0].id, userId, index, String(index + 1), last, team.unsaid?.includes(last) ? [] : [`${last.toUpperCase()}`]],
+        );
+      }
+    }
+    for (const draft of seed.drafts ?? []) {
+      await db.query(
+        `insert into called_games (owner_id, status, started_at, game_date, sport, away_roster_id, home_roster_id, home_school, away_school)
+         values ($1, 'draft', null, $2::date, $3, $4, $5, null, null)`,
+        [userId, localDay(draft.inDays), draft.sport ?? "football", draft.away ? ids[draft.away] : null, draft.home ? ids[draft.home] : null],
+      );
+    }
+    for (const game of seed.games ?? []) {
+      const row = await db.query<{ id: string }>(
+        `insert into called_games (owner_id, status, started_at, ended_at, game_date, sport, home_school, away_school)
+         values ($1, 'ended', now() - make_interval(days => $2), now() - make_interval(days => $2) + interval '2 hours', current_date - $2::int, 'football', $3, $4)
+         returning id`,
+        [userId, game.daysAgo, game.home, game.away],
+      );
+      if (game.rating) await db.query("insert into game_feedback (game_id, owner_id, rating) values ($1, $2, $3)", [row.rows[0].id, userId, game.rating]);
+    }
+  } finally {
+    await db.end();
+  }
+  return ids;
+}

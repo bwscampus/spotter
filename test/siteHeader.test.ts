@@ -111,7 +111,6 @@ describe("the chrome around every page", () => {
 
 describe("which link is current", () => {
   it("follows the path", () => {
-    expect(placeFor("/home").current).toBe("home");
     expect(placeFor("/settings").current).toBeNull();
     expect(placeFor("/games/new").current).toBe("new-game");
     expect(placeFor("/games/new/names").current).toBe("new-game");
@@ -132,8 +131,9 @@ describe("which link is current", () => {
   it("stays off the pages rebuilt in the new look, which draw their own header", () => {
     expect(placeFor("/dev/components").header).toBe(false);
     for (const path of ["/", "/how-it-works", "/demo", "/privacy", "/terms", "/contact"]) expect(placeFor(path).header, path).toBe(false);
-    // Only the home page itself: an old signed-in page whose address merely starts with "/" keeps the old header.
-    expect(placeFor("/home").header).toBe(true);
+    // Signed-in Home is rebuilt too (build phase 6). An old signed-in page keeps the old header.
+    expect(placeFor("/home").header).toBe(false);
+    expect(placeFor("/teams").header).toBe(true);
   });
 });
 

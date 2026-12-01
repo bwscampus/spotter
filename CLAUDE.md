@@ -83,6 +83,7 @@ There is no staging; CI and a local run are the test. Either:
 - The website's demo board uses the browser's own speech recognition (`lib/demo/webSpeech.ts`) and the real matcher. It must never import the Deepgram stream, the mic hook, storage, analytics or any `/api/` route.
 - Setup is `/setup/about`, `/template`, `/try` and `/done` (`components/setup/`, rules in `lib/setup/choices.ts`). A new account is sent there once (`lib/server/pageUser.ts`). What it saves lives on `users` (migration 0037) and goes through `PATCH /api/me/profile`, which takes four keys and nothing else.
 - The practice game is made-up teams in football or basketball (`lib/practice/`). `SampleBoard` (`components/setup/`) is the real board as an `inert` picture; inside it `--board-target: 0px` lets buttons keep the picture's scale. Nowhere else may a board button be under 44px.
+- Home (`/home`) is a checklist until the account calls its first game, then the next game and the rest (`components/home/`, rules in `lib/home/home.ts`). Its Start makes the game in this browser and opens the mic check.
 - Screenshots for a PR: `SCREENSHOTS=phase-N npm run test:e2e -- screenshots` (`e2e/screenshots.spec.ts`).
 
 ## Claude Code setup (`.claude/`)
@@ -117,6 +118,8 @@ There is no staging; CI and a local run are the test. Either:
 - **`email_tokens` refuses a link that ends before it was made.** A test's "expired" link needs `created_at` in the past too.
 - **Two saves to one row at the same instant can hang the in-memory test database (PGlite).** Real Postgres is fine, but a form that saves in two calls should make them one after the other.
 - **Football's F3 "Number order" still has an offense and a defense**, so it still flips possession. Only a roster with too few positions falls back to one list with nothing to flip.
+- **A screen-reader-only label inside a scrolling table can widen the whole page**: an absolutely placed element escapes a scroll box that isn't positioned. Give the scroll box `relative`.
+- **The database's `current_date` is UTC, the browser's "today" is local.** Test data with dates must be made in local time (`e2e/session.ts` `localDay`).
 - **Port 55433 may already hold another session's PGlite.** Start your own on another port and pass both database URLs on the command line.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.
