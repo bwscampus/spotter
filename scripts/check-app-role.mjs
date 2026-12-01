@@ -594,7 +594,11 @@ try {
       rows: [used],
     } = await app.query("update email_tokens set used_at = now() where token_hash = $1 and used_at is null returning user_id", ["b".repeat(64)]);
     expect(used?.user_id === passwordUser, "insert and consume email_tokens", "email_tokens consume failed");
-    await expectRefused(app, "a user with neither Google nor a password", "insert into users (email) values ('nobody@example.com')", [], ["23514"]);
+    // 0039 (Dec 1): an emailed-link account has neither Google on this row nor a password, so the app may now make one.
+    await app.query("savepoint link_only");
+    await app.query("insert into users (email) values ('link.only.probe@example.com')");
+    await app.query("rollback to savepoint link_only");
+    expect(true, "a user with neither Google nor a password (an emailed-link account, 0039)");
     await expectRefused(
       app,
       "a second account on the same address, in other case",
