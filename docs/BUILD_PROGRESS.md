@@ -9,6 +9,7 @@
 | testrun2's database | Wiped Dec 1 on Jed's YES: `admin` and `public` dropped, all 35 migrations re-applied, 0 accounts. Production untouched |
 | Local database | A persistent PGlite on Jed's Mac (CLAUDE.md, Local database); spotter-dev not used (Jed, Dec 1) |
 | The spec | Replaced Dec 1 (PR "Add the spec") by Jed's "Announcing Website Vision" doc and its research report. Its images are in `docs/reference/`; the board photo stays on Jed's Mac (real players' names) |
+| Rules and workflow | In review (PR "Rules and workflow"): `docs/TECH_RULES.md`, `docs/DECISIONS.md`, `docs/DEV_NOTES.md`, a short CLAUDE.md with Jed's seven-step routine, Prettier and check hooks, and the `spec-reviewer` agent |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -37,7 +38,7 @@ What was found: the engine (16 files in `lib/matching/`, `lib/deepgram/`, `lib/a
 - **The engine's helpers outside those folders:** `lib/rosters/buildWatchlist.ts`, `spokenForms.ts`, `suffix.ts`, `jerseyForms.ts`, `similarJerseys.ts`, `types.ts`; `lib/watchlist.ts`; `lib/cards/cardFace.ts` and `lines.ts`; `lib/messages.ts`; `lib/brand.ts`. The compile also needed `lib/game/teamCues.ts` (for `test/jerseyMatching.test.ts`).
 - **The token routes:** `app/api/deepgram/token/route.ts` and `app/api/deepgram/check-keyterms/route.ts`, and what they need to compile: the server half of sign-in and the spend ledger (`lib/server/auth.ts`, `session.ts`, `sessionCookie.ts`, `db.ts`, `request.ts`, `usage.ts`; `lib/auth/approval.ts`; `lib/usage/body.ts`, `limits.ts`; `lib/cards/statKeys.ts`).
 - **The engine's tests:** `jerseyMatching`, `numbers`, `crossRosterLookAlikes`, `heardAs`, `sportsCalls`, `spotFixes`, `stars`, `suffixes`, `scoringCue`, `deepgramConfig`, `deepgramStream`, `silentWav`, `pcmWorklet`, `micSource`, `isolation`, `cardPathIsolation`, and `e2e/fixtures/`. Nine of them went through removed code, so they're parked in `test/parked/` (not run) until they're rewritten against the new build (`test/parked/README.md`).
-- **The guard rails:** `.claude/hooks/protect-ported.mjs`, `.claude/settings.json`, the `reviewer` agent and the `new-migration` skill.
+- **The guard rails:** `.claude/hooks/protect-ported.mjs`, `.claude/settings.json`, the `reviewer` agent (replaced Dec 1 by `spec-reviewer`) and the `new-migration` skill.
 - **The database:** `db/migrations/` and `scripts/migrate.mjs`, all of them, untouched.
 - **The docs:** `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md`, `design/canvas/project/`, `docs/SECURITY-GAPS.md`, `docs/LEGACY_NOTES.md`.
 

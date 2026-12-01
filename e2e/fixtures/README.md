@@ -14,7 +14,7 @@ The file starts when the page opens the mic (Start listening) and plays once. Wh
 - **Never a person's voice.** The committed recordings are made by the Mac's own speech (`say`), not recorded from anyone.
 - **Mono, 48 kHz, 16-bit WAV.** That is what Chrome's fake microphone plays and what the app captures.
 - **Silence first.** Start with about three seconds of nothing, so the Deepgram socket is open before the first word.
-- Every name the script says must be on the roster in `e2e/practice-roster.ts`, and every number it cues ("number fourteen") must belong to exactly one player across both teams.
+- Every name the script says must be on the practice roster (`e2e/practice-roster.ts`, which the clean slate removed; it comes back with the new board, and the old one is at the tag `mvp-testrun2-final`), and every number it cues ("number fourteen") must belong to exactly one player across both teams.
 
 ## `practice-call.wav`
 
