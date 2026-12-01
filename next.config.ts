@@ -41,6 +41,8 @@ const nextConfig: NextConfig = {
       // The old "About you" page became setup (build phase 5). /onboarding/game,
       // the old "Set up your next game" walk-through, stays until Home is rebuilt.
       { source: "/onboarding", destination: "/setup", permanent: false },
+      // The Cards preview was folded into the team page (build phase 7).
+      { source: "/teams/:id/cards", destination: "/teams/:id", permanent: false },
     ];
   },
   async headers() {

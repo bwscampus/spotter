@@ -4,6 +4,8 @@ import type { ScheduleRow } from "@/lib/schedule/types";
 import type { SavedSeason, TeamDraft } from "@/lib/rosters/editor";
 import { newestAsOf } from "@/lib/game/staleStats";
 import { isGender, isLevel, isSport, isSpotMode, type RosterPlayer, type TeamSummary } from "@/lib/rosters/types";
+import type { SeasonNumbers } from "@/lib/cards/sportStats";
+import type { TeamGame, TeamPlayer } from "@/lib/teams/detail";
 import { query, queryOne } from "../db";
 
 // Rosters, always scoped to their owner (Production Standard API-1). Every
@@ -135,6 +137,104 @@ export async function getRoster(ownerId: string, id: string): Promise<LoadedRost
           : null,
     })),
   };
+}
+
+/** One team for the team page: its details, and its players with their ids, in roster order. Null when it isn't this account's. */
+export async function getTeamDetail(ownerId: string, id: string): Promise<{ team: TeamSummary & { mascot: string | null }; players: TeamPlayer[] } | null> {
+  const teams = await listRosters(ownerId);
+  const team = teams.find((each) => each.id === id);
+  if (!team) return null;
+  const rows = await query<{
+    id: string;
+    jersey: string | null;
+    first_name: string | null;
+    last_name: string;
+    position: string | null;
+    grade: string | null;
+    height: string | null;
+    weight: string | null;
+    pronunciations: string[];
+    season_stats: Json | null;
+    season_lines: string[];
+    stats_as_of: string | null;
+  }>(
+    `select id, jersey, first_name, last_name, position, grade, height, weight, pronunciations, season_stats, season_lines, stats_as_of::text
+       from roster_players
+      where roster_id = $1 and owner_id = $2
+      order by sort_order asc`,
+    [id, ownerId],
+  );
+  return {
+    team,
+    players: rows.map((row) => ({
+      id: row.id,
+      jersey: row.jersey,
+      first: row.first_name,
+      last: row.last_name,
+      position: row.position,
+      grade: row.grade,
+      height: row.height,
+      weight: row.weight,
+      pronunciations: row.pronunciations,
+      stats: row.season_stats && typeof row.season_stats === "object" && !Array.isArray(row.season_stats) ? (row.season_stats as SeasonNumbers) : null,
+      lines: row.season_lines,
+      statsAsOf: row.stats_as_of,
+    })),
+  };
+}
+
+/** How many games (set up, under way or ended) use each of this account's teams. */
+export async function gamesPerTeam(ownerId: string): Promise<Record<string, number>> {
+  const rows = await query<{ roster_id: string; games: number }>(
+    `select roster_id, count(*)::int as games
+       from (select home_roster_id as roster_id from called_games where owner_id = $1 and home_roster_id is not null
+             union all
+             select away_roster_id from called_games where owner_id = $1 and away_roster_id is not null) used
+      group by roster_id`,
+    [ownerId],
+  );
+  return Object.fromEntries(rows.map((row) => [row.roster_id, row.games]));
+}
+
+/** The games that use one team, newest first. Only this account's own games. */
+export async function gamesForTeam(ownerId: string, rosterId: string): Promise<TeamGame[]> {
+  const rows = await query<{ id: string; date: string; away_school: string | null; home_school: string | null; status: string; away: string | null; home: string | null }>(
+    `select g.id, coalesce(g.game_date, (g.started_at at time zone 'UTC')::date)::text as date, g.status,
+            coalesce(a.school, g.away_school) as away, coalesce(h.school, g.home_school) as home,
+            g.away_school, g.home_school
+       from called_games g
+       left join rosters a on a.id = g.away_roster_id and a.owner_id = g.owner_id
+       left join rosters h on h.id = g.home_roster_id and h.owner_id = g.owner_id
+      where g.owner_id = $1 and (g.home_roster_id = $2 or g.away_roster_id = $2)
+      order by date desc nulls last
+      limit 100`,
+    [ownerId, rosterId],
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    date: row.date,
+    awaySchool: row.away,
+    homeSchool: row.home,
+    status: row.status === "draft" ? "draft" : row.status === "live" ? "live" : "ended",
+  }));
+}
+
+/**
+ * Sets one player's pronunciations (every way to say the name; none clears
+ * them), on a team of this account's. False when the player isn't on that
+ * team, or the team isn't this account's.
+ */
+export async function setPronunciations(ownerId: string, rosterId: string, playerId: string, pronunciations: readonly string[]): Promise<boolean> {
+  const rows = await query(
+    `update roster_players set pronunciations = $4::text[]
+      where id = $1 and roster_id = $2 and owner_id = $3
+      returning id`,
+    [playerId, rosterId, ownerId, pronunciations],
+  );
+  if (rows.length === 0) return false;
+  // The team's "updated" day moves with it.
+  await query("update rosters set updated_at = now() where id = $1 and owner_id = $2", [rosterId, ownerId]);
+  return true;
 }
 
 /** A team's sport and its players' ids and names, for matching a stats sheet. */

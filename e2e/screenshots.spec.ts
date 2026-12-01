@@ -281,6 +281,72 @@ SHOTS["phase-6"] = [
   },
 ];
 
+// Phase 7 (Teams). The first picture is the empty list; the rest share one set of made-up teams.
+let teamIds: Record<string, string> | null = null;
+const seedTeams = async (): Promise<Record<string, string>> => {
+  teamIds ??= await seedAccount(admin.userId, {
+    teams: [
+      {
+        school: "Valley Ridge",
+        color: "#1b2a4a",
+        players: ["Whitford", "Castellano", "Abara", "Delacroix", "Nakamura"],
+        unsaid: ["Abara", "Nakamura"],
+        stats: {
+          Whitford: { pass_cmp: 142, pass_att: 221, pass_yds: 1884, pass_td: 17, pass_int: 4 },
+          Castellano: { rush_att: 146, rush_yds: 943, rush_td: 11 },
+          Abara: { rec: 38, rec_yds: 612, rec_td: 6 },
+        },
+        schedule: [
+          { inDays: -21, opponent: "Lakeshore", score: [35, 14] },
+          { inDays: -14, opponent: "Mesa Verde", score: [28, 24] },
+          { inDays: -7, opponent: "Cedar Falls", score: [17, 21] },
+          { inDays: 3, opponent: "Harbor Prep" },
+          { inDays: 10, opponent: "North Bluff" },
+        ],
+      },
+      { school: "Harbor Prep", color: "#6e1a2b", players: ["Okonkwo", "Lindqvist", "Adeyemi-Walsh"], unsaid: ["Lindqvist"] },
+      { school: "Mesa Verde", sport: "basketball", color: "#1f5b3a", players: ["Villanueva", "Mbatha"] },
+      { school: "Cedar Falls", players: [] },
+    ],
+    drafts: [{ inDays: 3, away: "Valley Ridge", home: "Harbor Prep" }],
+    games: [{ away: "Valley Ridge", home: "Cedar Falls", daysAgo: 7 }],
+  });
+  return teamIds;
+};
+const teamTab = (tab: string) => async (page: import("@playwright/test").Page) => {
+  const ids = await seedTeams();
+  await page.goto(`/teams/${ids["Valley Ridge"]}${tab ? `?tab=${tab}` : ""}`);
+  await expect(page.getByRole("heading", { name: "Valley Ridge", level: 1 })).toBeVisible();
+};
+
+SHOTS["phase-7"] = [
+  { name: "teams-empty", path: "/teams", phone: true, full: true, before: async () => {} },
+  {
+    name: "teams-list",
+    path: "/teams",
+    phone: true,
+    full: true,
+    before: async (page) => {
+      await seedTeams();
+      await page.reload();
+      await expect(page.getByRole("table", { name: "Your teams" })).toBeVisible();
+    },
+  },
+  { name: "team-roster", path: "/teams", full: true, before: teamTab("") },
+  { name: "team-stats", path: "/teams", full: true, before: teamTab("stats") },
+  { name: "team-schedule", path: "/teams", full: true, before: teamTab("schedule") },
+  { name: "team-games", path: "/teams", full: true, before: teamTab("games") },
+  {
+    name: "team-delete",
+    path: "/teams",
+    before: async (page) => {
+      await teamTab("")(page);
+      await page.getByRole("button", { name: "Delete team" }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    },
+  },
+];
+
 const phase = process.env.SCREENSHOTS ?? "";
 const missing = missingForPracticeCall();
 test.skip(!SHOTS[phase], "Skipped: set SCREENSHOTS to a phase (see the top of this file) to take screenshots.");

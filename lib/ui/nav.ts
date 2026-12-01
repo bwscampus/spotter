@@ -59,6 +59,8 @@ const NEW_LOOK_PATHS = [
 
 /** The live board and the mic check, which sit under a game's own address. */
 const NEW_LOOK_GAME_PAGE = /^\/games\/[^/]+\/(live|mic-check)$/;
+/** The teams list and a team's own page (build phase 7a). Adding a team and uploading are still the old editor until 7b. */
+const NEW_LOOK_TEAM_PAGE = /^\/teams(\/[0-9a-f-]{36})?$/i;
 
 function under(path: string, base: string): boolean {
   return path === base || path.startsWith(`${base}/`);
@@ -70,7 +72,7 @@ export function placeFor(pathname: string | null): Place {
   const none: Place = { header: false, current: null };
   if (under(path, "/live")) return none;
   // The public home page is the new website's too (build phase 3).
-  if (path === "/" || NEW_LOOK_PATHS.some((base) => under(path, base)) || NEW_LOOK_GAME_PAGE.test(path)) return none;
+  if (path === "/" || NEW_LOOK_PATHS.some((base) => under(path, base)) || NEW_LOOK_GAME_PAGE.test(path) || NEW_LOOK_TEAM_PAGE.test(path)) return none;
   if (path === HOME_PATH) return place("home");
   // Setup, its Names page, the sound check, and anything else that is part of starting a game.
   if (["/games/new", "/games/sound-check", "/games/details"].some((base) => under(path, base))) return place("new-game");

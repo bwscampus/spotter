@@ -84,6 +84,7 @@ There is no staging; CI and a local run are the test. Either:
 - Setup is `/setup/about`, `/template`, `/try` and `/done` (`components/setup/`, rules in `lib/setup/choices.ts`). A new account is sent there once (`lib/server/pageUser.ts`). What it saves lives on `users` (migration 0037) and goes through `PATCH /api/me/profile`, which takes four keys and nothing else.
 - The practice game is made-up teams in football or basketball (`lib/practice/`). `SampleBoard` (`components/setup/`) is the real board as an `inert` picture; inside it `--board-target: 0px` lets buttons keep the picture's scale. Nowhere else may a board button be under 44px.
 - Home (`/home`) is a checklist until the account calls its first game, then the next game and the rest (`components/home/`, rules in `lib/home/home.ts`). Its Start makes the game in this browser and opens the mic check.
+- Teams are `/teams` and `/teams/[id]` with Roster, Stats, Schedule and Games tabs as `?tab=` (`components/teams/`, rules in `lib/teams/`). A pronunciation typed on the Roster tab saves through `PATCH /api/rosters/[id]/players/[playerId]`, which takes one key. The old editor sits at `/teams/[id]/upload` until phase 7b replaces it.
 - Screenshots for a PR: `SCREENSHOTS=phase-N npm run test:e2e -- screenshots` (`e2e/screenshots.spec.ts`).
 
 ## Claude Code setup (`.claude/`)

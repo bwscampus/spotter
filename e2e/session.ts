@@ -202,6 +202,10 @@ export interface SeedTeam {
   /** Players' surnames; the ones in `unsaid` get no pronunciation. */
   players: string[];
   unsaid?: string[];
+  /** Season stats by surname, as the stats sheet would have saved them. */
+  stats?: Record<string, Record<string, number>>;
+  /** Schedule rows: days from today, opponent, and the score if played. */
+  schedule?: Array<{ inDays: number; opponent: string; score?: [number, number] }>;
 }
 
 export interface SeedDraft {
@@ -242,8 +246,25 @@ export async function seedAccount(userId: string, seed: { teams?: SeedTeam[]; dr
       ids[team.school] = roster.rows[0].id;
       for (const [index, last] of team.players.entries()) {
         await db.query(
-          `insert into roster_players (roster_id, owner_id, sort_order, jersey, last_name, pronunciations) values ($1, $2, $3, $4, $5, $6)`,
-          [roster.rows[0].id, userId, index, String(index + 1), last, team.unsaid?.includes(last) ? [] : [`${last.toUpperCase()}`]],
+          `insert into roster_players (roster_id, owner_id, sort_order, jersey, last_name, pronunciations, season_stats, stats_as_of)
+           values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [
+            roster.rows[0].id,
+            userId,
+            index,
+            String(index + 1),
+            last,
+            team.unsaid?.includes(last) ? [] : [`${last.toUpperCase()}`],
+            team.stats?.[last] ? JSON.stringify(team.stats[last]) : null,
+            team.stats?.[last] ? localDay(-2) : null,
+          ],
+        );
+      }
+      for (const game of team.schedule ?? []) {
+        await db.query(
+          `insert into schedule_games (team_id, owner_id, game_date, opponent, site, team_score, opponent_score, is_league)
+           values ($1, $2, $3, $4, 'H', $5, $6, false)`,
+          [roster.rows[0].id, userId, localDay(game.inDays), game.opponent, game.score?.[0] ?? null, game.score?.[1] ?? null],
         );
       }
     }
@@ -256,10 +277,11 @@ export async function seedAccount(userId: string, seed: { teams?: SeedTeam[]; dr
     }
     for (const game of seed.games ?? []) {
       const row = await db.query<{ id: string }>(
-        `insert into called_games (owner_id, status, started_at, ended_at, game_date, sport, home_school, away_school)
-         values ($1, 'ended', now() - make_interval(days => $2), now() - make_interval(days => $2) + interval '2 hours', current_date - $2::int, 'football', $3, $4)
+        // Linked to a seeded team of the same name, as a real game is; the names stay too, as a finished game keeps them.
+        `insert into called_games (owner_id, status, started_at, ended_at, game_date, sport, home_school, away_school, home_roster_id, away_roster_id)
+         values ($1, 'ended', now() - make_interval(days => $2), now() - make_interval(days => $2) + interval '2 hours', current_date - $2::int, 'football', $3, $4, $5, $6)
          returning id`,
-        [userId, game.daysAgo, game.home, game.away],
+        [userId, game.daysAgo, game.home, game.away, ids[game.home] ?? null, ids[game.away] ?? null],
       );
       if (game.rating) await db.query("insert into game_feedback (game_id, owner_id, rating) values ($1, $2, $3)", [row.rows[0].id, userId, game.rating]);
     }
