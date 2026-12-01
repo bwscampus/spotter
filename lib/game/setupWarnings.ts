@@ -85,7 +85,7 @@ export function setupWarnings(
         {
           kind: "link",
           label: "Update stats",
-          href: stepHref(`/teams/${team.rosterId}/stats`, { side: team.side, away: loaded.away.id, home: loaded.home.id, draft: back.draft }),
+          href: stepHref(`/teams/${team.rosterId}/upload`, { side: team.side, away: loaded.away.id, home: loaded.home.id, draft: back.draft }),
         },
       ],
     });

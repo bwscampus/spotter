@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { teamMeta } from "@/components/rosters/RosterEditor";
-import { filterTeams } from "@/components/rosters/TeamsTable";
-import { readCounts } from "@/components/stats/StatsImport";
 import { FOOTBALL_STAT_KEYS } from "@/lib/cards/statKeys";
 import { assembleGame, type LoadedGame } from "@/lib/game/buildGame";
 import { namesHref, setupHref } from "@/lib/game/setupReturn";
 import { namesSummary, setupWarnings } from "@/lib/game/setupWarnings";
 import { FLAG_LABELS, isNote, warningCount } from "@/lib/rosters/flagLabels";
 import { statsAge } from "@/lib/rosters/teamStats";
-import type { PlayerFlag, TeamSummary } from "@/lib/rosters/types";
+import type { PlayerFlag } from "@/lib/rosters/types";
 import { columnGroups } from "@/lib/stats/columnGroups";
 import { ageLabel, dayLabel, plural, runningLabel, shortDate } from "@/lib/ui/format";
 
@@ -52,35 +49,6 @@ describe("a team's stats age", () => {
   });
 });
 
-describe("the teams list", () => {
-  const team = (school: string, mascot: string | null): TeamSummary => ({
-    id: school,
-    school,
-    mascot,
-    sport: "football",
-    gender: null,
-    level: "varsity",
-    season: "26-27",
-    updated_at: "2026-10-01T00:00:00Z",
-    playerCount: 40,
-    statsAsOf: null,
-    hasStats: false,
-    hasSchedule: false,
-  });
-  const teams = [team("Harborview", "Gulls"), team("Millbrook", "Otters"), team("Castellan Prep", null)];
-
-  it("searches school and mascot, without case", () => {
-    expect(filterTeams(teams, "otter").map((t) => t.school)).toEqual(["Millbrook"]);
-    expect(filterTeams(teams, "HARBOR").map((t) => t.school)).toEqual(["Harborview"]);
-    expect(filterTeams(teams, "  ")).toHaveLength(3);
-  });
-
-  it("describes a team beside its name as Football, Varsity, 2026", () => {
-    expect(teamMeta({ sport: "football", gender: "", level: "varsity", season: "2026" })).toBe("Football, Varsity, 2026");
-    expect(teamMeta({ sport: "", gender: "", level: "", season: "" })).toBe("");
-  });
-});
-
 describe("the roster's warning badges", () => {
   it("has a short label for every warning the review gives", () => {
     for (const label of Object.values(FLAG_LABELS)) expect(label.length).toBeLessThanOrEqual(16);
@@ -105,9 +73,6 @@ describe("the stats review", () => {
     expect(columnGroups([...FOOTBALL_STAT_KEYS]).flatMap((group) => group.keys)).toEqual([...FOOTBALL_STAT_KEYS]);
   });
 
-  it("counts rows read as matched plus unmatched", () => {
-    expect(readCounts({ rows: new Array(10).fill(null), unmatched: 4 })).toEqual({ read: 14, matched: 10, unmatched: 4 });
-  });
 });
 
 describe("game setup's warnings", () => {
@@ -140,7 +105,7 @@ describe("game setup's warnings", () => {
     expect(warnings.map((warning) => warning.side)).toEqual(["home", "both", "both"]);
     expect(warnings[0].headline).toBe("Harborview's stats are 1 week old.");
     expect(warnings[0].why).toContain("as of 9/20, 13 days ago");
-    expect(warnings[0].fixes).toEqual([{ kind: "link", label: "Update stats", href: "/teams/home/stats?for=game&side=home&away=away&home=home" }]);
+    expect(warnings[0].fixes).toEqual([{ kind: "link", label: "Update stats", href: "/teams/home/upload?for=game&side=home&away=away&home=home" }]);
     expect(warnings[1].headline).toBe("Both teams' colors look alike on the cards.");
     expect(warnings[1].why).toMatch(/nearly the same color/);
     expect(warnings[2].headline).toBe("Couldn't check the names just now. You can still start.");

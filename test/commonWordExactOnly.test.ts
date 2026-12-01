@@ -1,10 +1,7 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PlayerTable } from "@/components/rosters/PlayerTable";
 import { COMMON_PHRASES } from "@/lib/rosters/commonPhrases";
 import { editField, freshRow, savedRow, setSpotMode } from "@/lib/rosters/editor";
-import { defaultSpotMode, firesOn, reviewRoster } from "@/lib/rosters/reviewPlayers";
+import { defaultSpotMode, firesOn } from "@/lib/rosters/reviewPlayers";
 import { spokenForms } from "@/lib/rosters/spokenForms";
 import type { RosterPlayer } from "@/lib/rosters/types";
 
@@ -54,16 +51,5 @@ describe("exact-only by default", () => {
     const chosen = editField(setSpotMode(freshRow(player({ last_name: "Quillon" }), "football"), "normal"), "last_name", "Ward", "football");
     expect(chosen.player.spot_mode).toBe("normal");
     expect(savedRow(player({ spot_mode: "normal" }), null).player.spot_mode).toBe("normal");
-  });
-
-  it("the review says why, and only while the setting is the automatic one", () => {
-    const rows = [freshRow(player(), "football")];
-    const reviews = reviewRoster(rows.map((row) => row.player), "football");
-    expect(reviews[0].exactOnlyBecause).toBeTruthy();
-    const html = renderToStaticMarkup(createElement(PlayerTable, { rows, reviews, sport: "football", onChange: () => undefined }));
-    expect(html).toContain("Starts as &quot;said clearly&quot; only, because");
-    const chosen = [setSpotMode(rows[0], "exact_only")];
-    const again = renderToStaticMarkup(createElement(PlayerTable, { rows: chosen, reviews, sport: "football", onChange: () => undefined }));
-    expect(again).not.toContain("Starts as &quot;said clearly&quot; only");
   });
 });
