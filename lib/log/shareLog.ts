@@ -8,8 +8,9 @@ import { countsInSupabase } from "@/lib/deployEnv";
 // =============================================================================
 // Sharing a scrubbed copy of a game's log, at End game (Jed, Oct 5, testrun).
 //
-// Off for no game unless the announcer turns it off: the switch on game setup
-// is on by default, and the ⋯ menu can turn it off until the game ends. What
+// Opt-in (Jed, Nov 30; migration 0034): nothing is shared unless the announcer
+// turns the switch on, at game setup or in the board's Game menu, before the
+// game ends. What
 // goes is lib/log/scrub.ts's copy (last names kept, first names and schools
 // tagged, times relative, no game id, no audio), gzipped and written to shared_game_logs, which has
 // no read grant: it can be read only from the Supabase dashboard, and the

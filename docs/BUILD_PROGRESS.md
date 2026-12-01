@@ -7,9 +7,10 @@
 | Plan | Approved by Jed, Nov 30, 2026, with three changes (all folded in below) |
 | Step 0: housekeeping and docs | Merged (PR #62) |
 | Phase 1: tokens and shared components | Merged (PR #63) |
-| Phase 2: GameBoard and LBox on the live pipeline | In review (this PR) |
-| Phase 3: website pages | Not started. Waits for Jed's "next" |
-| Phases 4 to 10 | Not started |
+| Phase 2: GameBoard and LBox on the live pipeline | Merged (PR #64) |
+| Phase 3: website pages | In review (this PR) |
+| Phase 4: auth | Not started. Waits for Jed's "next" |
+| Phases 5 to 10 | Not started |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files for the phase it is on.
 
@@ -19,7 +20,11 @@ A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HAN
 - **Board text size.** The board draws at 18px (the handoff's number). The calibration default Jed chose (378px for 10 cm, read from 3 ft) works out to about 23px. Which one a new account starts at is settled in phase 10 with the calibration page.
 - **The old sound check saved "heard as" spellings** for names the mic got wrong. The new three-name mic check doesn't. Phase 8 (which replaces the old sound check page) needs Jed's answer: keep that, or drop it.
 - **A guest in a booth has no "Leave booth" button** on the new board, and partner alerts say "A booth partner" because the booth doesn't carry names. Both come with the booth screens in phase 8.
-- **Founder facts on the website** ("About 2½ hours a game for our founder", the founder note and name).
+- **Founder facts on the website.** The home page shows `[PLACEHOLDER]` for the founder's name, his note, and how long his board took per game. Jed has to write or confirm them.
+- **What the shared game log keeps.** The handoff's copy says "player names replaced by numbers". The code (`lib/log/scrub.ts`) keeps last names, because a missed name can't be found without them, and replaces first names and school names with tags. The privacy policy says what the code does. The Recap and Settings copy (phases 9 and 10) need Jed's choice: change the words, or change what the log keeps.
+- **Contact details.** The designs show `hello@` and `privacy@` at a placeholder domain. The pages use the one address the code already has (`CONTACT_EMAIL` in `lib/ui/site.ts`) for both. The reply time on Contact stays `[PLACEHOLDER: response time]`.
+- **"Coming soon" sports.** The design's home page lists soccer, softball, lacrosse and water polo as coming soon. The spec says those are hidden and offers nothing about when, so the sentence is left out.
+- **A test message may have been emailed** to the contact address on Nov 30 while the contact form's screenshots were first taken (from "coach@example.com", about a roster photo). Whether it went depends on `.env.local` having an email key, which I can't read. The browser tests now start the server with no email provider, so it can't happen again.
 - **Commitment** is a roster field in the spec and appears in no design.
 
 ## Context
@@ -154,10 +159,47 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 - **Create:** `/` (new Home), `/how-it-works`, `/demo`, `/contact` (form + `POST /api/contact`, rate limited, sent through Resend), `/privacy` and `/terms` (one `LegalPage` template, sticky contents), new `not-found`. `lib/demo/webSpeech.ts`: a small adapter that turns browser speech text into the same matcher input; nothing from it touches Deepgram. Tap-only fallback. Phone: the laptop-width board with sideways scroll.
 - **Legal copy:** providers named from the code (Railway, Deepgram, Resend, OpenRouter, Google sign-in, our own analytics); accounts are for ages 13 and up; entity, address, domain, dates and the exact under-18 terms stay `[PLACEHOLDER]` for a lawyer.
 - **The "about 15 minutes" sentence is removed** from sign-up and the demo bar.
-- **Migration 0034:** sign-up source saved once on the account (landing, demo, how-it-works, plus cleaned UTM codes). Ports the idea of `e839b70`, and must run cleanly on `testrun2`'s database, which already applied the old `0032`.
-- **Migration 0035:** the scrubbed log becomes opt-in now, because this is where the website first promises it. Today it is on by default in four places (`called_games.share_log` default, `insertDraft`, `GameSetup`, the live menu). All four flip, and existing drafts are set to off.
+- **Migration (moved to phase 4, as 0035):** sign-up source saved once on the account (landing, demo, how-it-works, plus cleaned UTM codes). Ports the idea of `e839b70`, and must run cleanly on `testrun2`'s database, which already applied the old `0032`.
+- **Migration 0034:** the scrubbed log becomes opt-in now, because this is where the website first promises it. Today it is on by default in four places (`called_games.share_log` default, `insertDraft`, `GameSetup`, the live menu). All four flip, and existing drafts are set to off.
 - **Promises verified here:** audio never stored; files read then deleted; log opt-in. I show the code path for each.
 - **Delete:** old `app/page.tsx` landing, `PublicPage`, `PublicFooter`.
+
+**Built (phase 3 PR):**
+- **The pages.** `/` (Home), `/how-it-works`, `/demo`, `/contact`, `/privacy`, `/terms` and "page not found", from W-Home, W-How, W-Demo, W-Contact, W-Legal and W-404. Each is small parts in `components/site/`, inside `SitePage`. The old landing page, `PublicPage`, `PublicFooter` and the old public bar are deleted.
+- **The demo board** is the real `GameBoard` and the real matcher on the made-up practice teams (`components/site/useDemoBoard.ts`). A tap opens a box; so does a name, heard by the browser's own speech recognition and turned into the shape the matcher expects (`lib/demo/webSpeech.ts`). It never touches Deepgram, asks for no token, keeps nothing and sends nothing. On the home page it opens a box every few seconds until the visitor touches it (never with reduced motion).
+- **Contact** is a form that emails us through Resend (`POST /api/contact`): same-origin only, five an hour per network, every typed character escaped, nothing stored, nothing typed in a log line. No copy goes to the visitor.
+- **Legal pages** share one frame (`components/site/legal/LegalPage.tsx`) with a contents list that stays in view. The words say what the code does today; every fact nobody has given is a `[PLACEHOLDER]`, and both pages say a lawyer hasn't read them.
+- **Migration `0034_share_log_opt_in.sql`:** the shared game log is off unless the announcer turns it on. The column's default, every draft still being set up, a booth guest's game (`booth_join()`), `insertDraft` and the setup screen all changed together.
+- **Sections rise in** as they scroll into view (220 ms), only when motion is welcome (`RiseOnScroll`).
+- **Signed in?** `/` still sends you to your own Home. The other public pages show "Go to your home" in place of "Sign in" and "Try it free".
+- **"Try it free"** goes to `/sign-up?from=landing` (or `how`, `demo`, `header`). Until phase 4 builds sign-up, `next.config.ts` forwards `/sign-up` and `/sign-in` to today's `/login`, and the `from` word stays in the address.
+- **Tests:** `test/site.test.ts` (36: what the pages promise, the speech adapter through the real matcher, the contact form and its route), `e2e/site.spec.ts` (18), opt-in checks in `test/db/drafts.test.ts` and `test/db/booth.test.ts`. Screenshots: `SCREENSHOTS=phase-3 npm run test:e2e -- screenshots`.
+
+**The three promises, and where the code keeps them:**
+- **"Audio is never stored."** The mic feeds one thing: Deepgram's live socket (`lib/audio/useMicrophone.ts` into `lib/deepgram/useDeepgramStream.ts`). There is no recorder, no upload of audio and no audio column anywhere; Deepgram is sent `mip_opt_out`. The demo uses the browser's own recognition and StatCast receives nothing from it.
+- **"Files are read, then deleted."** The extract routes parse an upload in memory and return rows; nothing writes a file or logs its text (CLAUDE.md, "Never store an uploaded file"). Phase 7 adds a test that fails if those routes gain a file write.
+- **"Game logs are off by default."** Migration 0034 and the app defaults above; `test/db/drafts.test.ts`, `test/db/booth.test.ts` and `test/scrub.test.ts` hold it.
+
+**Website words that wait on later phases (check each at the launch check, phase 10):**
+- "Print it as a sheet" (How it works, step 3) and "Print a sheet as a backup" (Terms): the sheet is built in phase 8.
+- The recap in How it works, step 5 (names spotted, storylines used, the rating, flagging a wrong fact): phase 9.
+- Contact and Terms say to email a wrong fact. When phase 9 adds "Wrong fact?" to the recap, change both back to the design's words.
+- "Each one says which upload it came from" (storylines): phase 8.
+
+**Moved out of phase 3:**
+- **Sign-up source** (which page brought an account in) is saved in **phase 4**, with the sign-up screens it belongs to. Phase 3 only puts `?from=` on the links. So the opt-in migration took the number 0034, and sign-up source will be 0035.
+
+**Where phase 3 differs from the design files, and why:**
+- **Chrome or Edge, never Safari**, and one "What do I need?" answer (the design had two that disagreed).
+- **Founder facts are placeholders**, including "about 2½ hours a game".
+- **"About 15 minutes" is gone** from the demo's bottom bar (Jed's decision).
+- **Storyline sources name the team and the day** ("Valley Ridge stats, Nov 29"), not a file: file names are not kept (Jed's decision). "Each one names the file it came from" became "says which upload it came from".
+- **Contact "sent"** says "I'll reply to (your address)", not "a copy went to" it. "Say so in the subject" became "in your first line": the form has no subject.
+- **Privacy's short version** says first names and school names are taken out and last names stay, because that is what the scrub does.
+- **Accounts are for 13 and older** (Jed's decision; the design said adults).
+- **The home page's template tabs** use the shared tab component's keys (arrows move between them).
+- **On the demo board, buttons are never under 44px tall** even though its text is smaller than the live board's. On the live board (18px and up) nothing changed.
+- **A visitor who isn't signed in never sees "page not found"** for a made-up address: any address that isn't public goes to sign-in first, as before. The new not-found page is what a signed-in account sees.
 
 ### Phase 4: auth
 - **Create:** `/sign-in`, `/sign-up`, `/forgot-password`, `/check-email`; restyle `/reset-password` and `/auth/verify` in place (emailed links keep working). One `AuthCard` component for all modes and errors.

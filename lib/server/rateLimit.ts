@@ -42,6 +42,9 @@ export const RATE_LIMITS = {
   boothCardsUser: { limit: 600, per: 10 * 60_000 },
   // A saved-partner invite sends an email: a few a day, so it is no way to mail strangers.
   boothPartnerInviteUser: { limit: 10, per: 24 * 60 * 60_000 },
+  // The website's contact form (build phase 3): open to anyone, and every
+  // message is an email to us, so a handful an hour from one network.
+  contactIp: { limit: 5, per: 60 * 60_000 },
   // Paid routes are limited by the spend ledger in the database instead
   // (public.usage_begin through lib/server/usage.ts), shared by every replica.
 } as const;

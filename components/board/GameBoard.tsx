@@ -63,8 +63,12 @@ export interface GameBoardProps {
   sport: string | null;
   template?: TemplateId | null;
   seat?: Seat;
-  /** The base font size in px, from calibration. */
-  fs?: number;
+  /**
+   * The base font size in px, from calibration. "inherit" is for the website
+   * demo only: the board takes the size of the box it sits in, which may be
+   * under the live board's 18px floor because nobody calls a game from it.
+   */
+  fs?: number | "inherit";
   order?: RestOrder;
   /** Court sports: which side of the screen the home team is on. */
   homeSide?: "left" | "right";
@@ -86,9 +90,10 @@ export interface GameBoardProps {
   onFullScreen: () => void;
   onEndGame?: () => void;
   ending?: boolean;
-  menuOpen: boolean;
-  onMenuOpen: (open: boolean) => void;
-  menu: ReactNode;
+  /** The Game menu. Leave all three out (the website demo does) and the button isn't drawn. */
+  menuOpen?: boolean;
+  onMenuOpen?: (open: boolean) => void;
+  menu?: ReactNode;
   /** A box or a chip was tapped. */
   onPick: (key: string) => void;
   /** The newest box's "X Wrong player" button. */
@@ -179,7 +184,7 @@ export function GameBoard({
     [],
   );
 
-  const size = Math.max(MIN_FS, fs);
+  const size = fs === "inherit" ? undefined : Math.max(MIN_FS, fs);
   // Practice swaps the storylines for its list of names, a little wider.
   const railWidth = practice ? "24%" : "22%";
 

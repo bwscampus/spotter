@@ -90,13 +90,16 @@ describe("the chrome around every page", () => {
     expect(chrome("/reset-password", EMAIL)).not.toContain(EMAIL);
   });
 
-  it("gives a signed-out visitor the public bar on the landing, privacy, terms and contact pages, and a signed-in one the header", () => {
-    for (const path of ["/", "/privacy", "/terms", "/contact"]) {
-      const html = chrome(path, null);
-      expect(html, path).toContain('href="/login"');
-      expect(html, path).not.toContain("Past games");
-      expect(items(chrome(path, EMAIL)), path).toEqual(items(header(null, EMAIL)));
+  it("draws nothing on the public website, signed in or not: those pages have their own header (build phase 3)", () => {
+    for (const path of ["/", "/how-it-works", "/demo", "/privacy", "/terms", "/contact"]) {
+      expect(chrome(path, null), path).toBe("");
+      expect(chrome(path, EMAIL), path).toBe("");
     }
+  });
+
+  it("is marked, so a new-look page at any address (page not found) can hide it", () => {
+    expect(chrome("/teams", EMAIL)).toContain('data-old-chrome=""');
+    expect(readFileSync("app/globals.css", "utf8")).toMatch(/body:has\(\[data-new-look\]\) \[data-old-chrome\]\s*\{\s*display: none;/);
   });
 
   it("leaves the live screen's own bar alone: nothing is drawn there", () => {
@@ -120,16 +123,10 @@ describe("which link is current", () => {
   });
 
   it("is none on sign in and reset password, which show the signed-out header", () => {
-    expect(placeFor("/login")).toEqual({ header: true, signedOut: true, public: false, current: null });
-    expect(placeFor("/reset-password")).toEqual({ header: true, signedOut: true, public: false, current: null });
+    expect(placeFor("/login")).toEqual({ header: true, signedOut: true, current: null });
+    expect(placeFor("/reset-password")).toEqual({ header: true, signedOut: true, current: null });
   });
 
-  it("is none on the public pages, and only those are public", () => {
-    for (const path of ["/", "/privacy", "/terms", "/contact"]) {
-      expect(placeFor(path), path).toEqual({ header: true, signedOut: false, public: true, current: null });
-    }
-    for (const path of ["/home", "/teams", "/games", "/settings", "/login"]) expect(placeFor(path).public, path).toBe(false);
-  });
 
   it("has no header on the live screen", () => {
     expect(placeFor("/live").header).toBe(false);
@@ -137,6 +134,9 @@ describe("which link is current", () => {
 
   it("stays off the pages rebuilt in the new look, which draw their own header", () => {
     expect(placeFor("/dev/components").header).toBe(false);
+    for (const path of ["/", "/how-it-works", "/demo", "/privacy", "/terms", "/contact"]) expect(placeFor(path).header, path).toBe(false);
+    // Only the home page itself: an old signed-in page whose address merely starts with "/" keeps the old header.
+    expect(placeFor("/home").header).toBe(true);
   });
 });
 

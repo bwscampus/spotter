@@ -224,7 +224,10 @@ export class BoardWriter {
     });
 
     // The newest player's storyline lights up in the rail. Nothing new pops up.
-    for (const row of this.stories.get(this.open[0] ?? "") ?? []) {
+    // With no box open nothing is lit: a storyline about the game itself has no player to light it.
+    const newest = this.open[0];
+    if (newest === undefined) return;
+    for (const row of this.stories.get(newest) ?? []) {
       row.dataset.on = "true";
       this.litStories.push(row);
     }

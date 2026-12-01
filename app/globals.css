@@ -166,3 +166,31 @@
     animation: none !important;
   }
 }
+
+/*
+ * Website sections rise into place as they scroll into view (220 ms).
+ * components/site/RiseOnScroll.tsx adds .sb-rise-on to the page only when
+ * motion is welcome, so without it (no JavaScript, or reduced motion) every
+ * section is simply there. Never used inside the live board.
+ */
+.sb-rise-on .sb [data-rise] {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 220ms ease-out,
+    transform 220ms ease-out;
+}
+.sb-rise-on .sb [data-rise].sb-risen {
+  opacity: 1;
+  transform: none;
+}
+
+/*
+ * A page in the new look draws its own header (components/layout/Page.tsx).
+ * Most are known by their address (lib/ui/nav.ts), but "page not found" can
+ * be any address, so the old header also steps aside whenever a new-look page
+ * frame is on the page.
+ */
+body:has([data-new-look]) [data-old-chrome] {
+  display: none;
+}

@@ -86,5 +86,9 @@ export default defineConfig({
           timeout: 180_000,
           stdout: "ignore",
           stderr: "pipe",
+          // No test may send a real email (the contact form, an invite). An
+          // empty key here wins over the one in .env.local, so the server has
+          // no email provider and only logs that an email would have gone.
+          env: { RESEND_API_KEY: "" },
         },
 });

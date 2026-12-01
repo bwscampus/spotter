@@ -29,7 +29,7 @@ export function AlertStrip({ alert, onAction, onHide }: { alert: BoardAlert | nu
             <button
               type="button"
               onClick={() => alert.action && onAction(alert.action.does)}
-              className="min-h-[2.45em] cursor-pointer border border-sb-ink bg-white px-[.7em] font-sb-board text-[1em] font-semibold whitespace-nowrap text-sb-ink"
+              className="min-h-[max(2.45em,44px)] cursor-pointer border border-sb-ink bg-white px-[.7em] font-sb-board text-[1em] font-semibold whitespace-nowrap text-sb-ink"
             >
               {alert.action.label}
             </button>

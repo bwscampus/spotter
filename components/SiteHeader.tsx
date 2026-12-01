@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { PruneOldLogs, SignOutForm } from "@/components/auth/BrowserData";
 import { HELP_HREF, HOME_PATH, NAV_LINKS, SETTINGS_HREF, type NavKey } from "@/lib/ui/nav";
-import { SITE_NAME } from "@/lib/ui/site";
 import { APP_NAME } from "@/lib/brand";
 
 // =============================================================================
@@ -27,7 +26,7 @@ export function SiteHeader({
 }) {
   const signedOut = email === null;
   return (
-    <header className="dash h-10 overflow-x-auto border-b border-line bg-surface">
+    <header data-old-chrome="" className="dash h-10 overflow-x-auto border-b border-line bg-surface">
       <nav aria-label={APP_NAME} className="flex h-full min-w-max items-center px-4">
         {signedOut ? (
           <span aria-disabled="true" className="shrink-0 pr-2 text-[16px] font-bold tracking-[0.1em] text-disabled">
@@ -92,30 +91,6 @@ export function SiteHeader({
         </SignOutForm>
       </nav>
       <PruneOldLogs />
-    </header>
-  );
-}
-
-/**
- * The bar above the landing, privacy, terms and contact pages for a visitor
- * who is not signed in. Not the dashboard header: a stranger has no dashboard
- * to see disabled links to.
- */
-export function PublicHeader() {
-  return (
-    <header className="dash h-10 border-b border-line bg-surface">
-      <nav aria-label={SITE_NAME} className="mx-auto flex h-full max-w-[960px] items-center gap-1 px-4">
-        <Link href="/" className="flex h-full shrink-0 items-center pr-2 text-[16px] font-bold tracking-[0.1em] text-ink hover:bg-surface-2">
-          {APP_NAME.toUpperCase()}
-        </Link>
-        <span className="min-w-2 flex-1" />
-        <Link href={HELP_HREF} className="flex h-full shrink-0 items-center px-3 text-[16px] font-medium text-ink-2 hover:bg-surface-2">
-          Help
-        </Link>
-        <Link href="/login" className="flex h-full shrink-0 items-center px-3 text-[16px] font-medium text-ink hover:bg-surface-2">
-          Sign in
-        </Link>
-      </nav>
     </header>
   );
 }

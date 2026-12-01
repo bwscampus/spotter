@@ -17,9 +17,11 @@ export const CONTACT_EMAIL = "thespottercommunications@gmail.com";
 
 export const CONTACT_MAILTO = `mailto:${CONTACT_EMAIL}`;
 
-/** What Spotter does, in one sentence: the landing page and the link previews. */
-export const TAGLINE =
-  `${APP_NAME} puts a player's card on screen the moment a high school announcer says their name or cued jersey number.`;
+/** What it does, in one sentence: the link previews and search results. */
+export const TAGLINE = `${APP_NAME} turns rosters and stats into a spotting board with storylines, and opens a player's box the moment you say the name.`;
+
+/** The home page's headline, also the title of its browser tab. */
+export const HEADLINE = "Say the name. The stats are already up.";
 
 /** The pages anyone can open, signed in or not. */
-export const PUBLIC_PAGES = ["/", "/privacy", "/terms", "/contact"] as const;
+export const PUBLIC_PAGES = ["/", "/how-it-works", "/demo", "/privacy", "/terms", "/contact"] as const;

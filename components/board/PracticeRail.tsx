@@ -65,10 +65,10 @@ export function PracticeRail({
             That&apos;s it. Set up your real game.
           </div>
           <div className="mt-[.6em] flex flex-wrap gap-[.5em]">
-            <Link href={nextHref} className="inline-flex min-h-[2.45em] items-center bg-sb-stamp px-[.8em] font-semibold text-white no-underline">
+            <Link href={nextHref} className="inline-flex min-h-[max(2.45em,44px)] items-center bg-sb-stamp px-[.8em] font-semibold text-white no-underline">
               {nextLabel}
             </Link>
-            <button type="button" onClick={onReset} className="min-h-[2.45em] cursor-pointer border border-sb-ink bg-white px-[.6em] font-sb-board text-[1em] font-medium text-sb-board">
+            <button type="button" onClick={onReset} className="min-h-[max(2.45em,44px)] cursor-pointer border border-sb-ink bg-white px-[.6em] font-sb-board text-[1em] font-medium text-sb-board">
               Keep practicing
             </button>
           </div>

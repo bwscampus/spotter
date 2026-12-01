@@ -31,11 +31,6 @@ export interface Place {
   header: boolean;
   /** Sign in and reset password: the header in its signed-out state, whoever is signed in. */
   signedOut: boolean;
-  /**
-   * The landing page and the legal and contact pages. A signed-out visitor
-   * gets the public bar there instead of the dashboard header.
-   */
-  public: boolean;
   current: NavKey | null;
 }
 
@@ -46,11 +41,10 @@ const SIGNED_OUT_PATHS = ["/login", "/reset-password"];
  * its own header (components/layout), so the old one stays away. Every build
  * phase adds its routes here until the old header is deleted.
  */
-const NEW_LOOK_PATHS = ["/dev", "/setup", "/use-chrome"];
+const NEW_LOOK_PATHS = ["/dev", "/setup", "/use-chrome", "/how-it-works", "/demo", "/contact", "/privacy", "/terms"];
 
 /** The live board and the mic check, which sit under a game's own address. */
 const NEW_LOOK_GAME_PAGE = /^\/games\/[^/]+\/(live|mic-check)$/;
-const PUBLIC_PATHS = ["/privacy", "/terms", "/contact"];
 
 function under(path: string, base: string): boolean {
   return path === base || path.startsWith(`${base}/`);
@@ -58,13 +52,12 @@ function under(path: string, base: string): boolean {
 
 export function placeFor(pathname: string | null): Place {
   const path = (pathname || "/").replace(/\/+$/, "") || "/";
-  const place = (current: NavKey | null): Place => ({ header: true, signedOut: false, public: false, current });
-  if (under(path, "/live")) return { header: false, signedOut: false, public: false, current: null };
-  if (NEW_LOOK_PATHS.some((base) => under(path, base)) || NEW_LOOK_GAME_PAGE.test(path)) return { header: false, signedOut: false, public: false, current: null };
-  if (SIGNED_OUT_PATHS.some((base) => under(path, base))) return { header: true, signedOut: true, public: false, current: null };
-  if (path === "/" || PUBLIC_PATHS.some((base) => under(path, base))) {
-    return { header: true, signedOut: false, public: true, current: null };
-  }
+  const place = (current: NavKey | null): Place => ({ header: true, signedOut: false, current });
+  const none: Place = { header: false, signedOut: false, current: null };
+  if (under(path, "/live")) return none;
+  // The public home page is the new website's too (build phase 3).
+  if (path === "/" || NEW_LOOK_PATHS.some((base) => under(path, base)) || NEW_LOOK_GAME_PAGE.test(path)) return none;
+  if (SIGNED_OUT_PATHS.some((base) => under(path, base))) return { header: true, signedOut: true, current: null };
   if (path === HOME_PATH) return place("home");
   // Setup, its Names page, the sound check, and anything else that is part of starting a game.
   if (["/games/new", "/games/sound-check", "/games/details"].some((base) => under(path, base))) return place("new-game");

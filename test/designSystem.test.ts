@@ -310,10 +310,17 @@ describe("the headers and footer", () => {
 
   it("the site header says Try it free, never Get the app", () => {
     const html = renderToStaticMarkup(h(SiteHeader, { active: "how" }));
-    for (const href of ["/how-it-works", "/demo", "/#faq", "/sign-in", "/sign-up"]) expect(html).toContain(`href="${href}"`);
+    for (const href of ["/how-it-works", "/demo", "/#faq", "/sign-in", "/sign-up?from=header"]) expect(html).toContain(`href="${href}"`);
     expect(html).toContain("Try it free");
     expect(html).not.toMatch(/get the app|install/i);
     expect(html).toMatch(/aria-current="page"[^>]*>How it works<\/a>|>How it works<\/a>/);
+  });
+
+  it("the site header gives someone signed in a way to their own Home, not Sign in", () => {
+    const html = renderToStaticMarkup(h(SiteHeader, { signedIn: true }));
+    expect(html).toContain('href="/home"');
+    expect(html).not.toContain("Sign in");
+    expect(html).not.toContain("Try it free");
   });
 
   it("the footer keeps the legal name a placeholder", () => {

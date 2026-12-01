@@ -11,9 +11,17 @@ const RESEND_URL = "https://api.resend.com/emails";
 const SEND_TIMEOUT_MS = 10_000;
 
 /** What an email is for. Logged in place of anything about the person. */
-export type EmailKind = "verify" | "reset" | "signup_notice" | "booth_partner";
+export type EmailKind = "verify" | "reset" | "signup_notice" | "booth_partner" | "contact";
 
-export type EmailMessage = { kind: EmailKind; to: string; subject: string; text: string; html: string };
+export type EmailMessage = {
+  kind: EmailKind;
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  /** Where a reply should go. Only the contact form sets it: the visitor's own address. */
+  replyTo?: string;
+};
 
 export type SendResult = { sent: true } | { sent: false; code: "no_provider" | "no_sender" | "send_failed" };
 
@@ -64,7 +72,14 @@ export async function sendEmail(message: EmailMessage, fetcher: typeof fetch = f
     const response = await fetcher(RESEND_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [message.to], subject: message.subject, text: message.text, html: message.html }),
+      body: JSON.stringify({
+        from,
+        to: [message.to],
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+        ...(message.replyTo ? { reply_to: message.replyTo } : {}),
+      }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
     if (!response.ok) {
@@ -80,7 +95,9 @@ export async function sendEmail(message: EmailMessage, fetcher: typeof fetch = f
 }
 
 // The messages. Links are built from our own origin and a base64url token, so
-// nothing in them needs escaping; no user-typed text goes into an email.
+// nothing in them needs escaping. The contact form is the one email that
+// carries text a visitor typed, and it escapes every character of it
+// (lib/site/contact.ts).
 
 export function verifyEmailMessage(to: string, link: string, hours: number): EmailMessage {
   return {

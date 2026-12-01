@@ -28,10 +28,10 @@ const STATUS: Record<BoardStatus, { dot: string; text: string }> = {
 };
 
 const BAR_BUTTON =
-  "inline-flex min-h-[2.45em] flex-none cursor-pointer items-center gap-[.4em] border border-sb-ink bg-white px-[.55em] font-sb-board text-[1em] font-semibold whitespace-nowrap text-sb-board disabled:cursor-not-allowed disabled:text-sb-ink-3";
+  "inline-flex min-h-[max(2.45em,44px)] flex-none cursor-pointer items-center gap-[.4em] border border-sb-ink bg-white px-[.55em] font-sb-board text-[1em] font-semibold whitespace-nowrap text-sb-board disabled:cursor-not-allowed disabled:text-sb-ink-3";
 
 const BOARD_TAB =
-  "inline-flex min-h-[2.45em] cursor-pointer items-center border-0 border-b-[.2em] border-solid bg-transparent px-[.5em] font-sb-board text-[1em] font-medium text-sb-board aria-selected:font-bold";
+  "inline-flex min-h-[max(2.45em,44px)] cursor-pointer items-center border-0 border-b-[.2em] border-solid bg-transparent px-[.5em] font-sb-board text-[1em] font-medium text-sb-board aria-selected:font-bold";
 
 /** One button that opens a panel under it. Esc or a click anywhere else closes it. */
 export function BoardMenu({ label, open, onOpenChange, children }: { label: string; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }) {
@@ -103,10 +103,10 @@ export function BoardTopBar({
   /** Leave it out in practice, where there is no game to end. */
   onEndGame?: () => void;
   ending?: boolean;
-  menuOpen: boolean;
-  onMenuOpen: (open: boolean) => void;
-  /** What the Game menu holds. Built by the live screen. */
-  menu: ReactNode;
+  menuOpen?: boolean;
+  onMenuOpen?: (open: boolean) => void;
+  /** What the Game menu holds. Built by the live screen. Left out, there is no Game button. */
+  menu?: ReactNode;
 }) {
   const look = STATUS[status];
   return (
@@ -135,7 +135,7 @@ export function BoardTopBar({
         aria-pressed={listening}
         disabled={listenDisabled}
         onClick={onListen}
-        className={`inline-flex min-h-[2.45em] flex-none cursor-pointer items-center gap-[.4em] border-0 px-[.6em] font-sb-board text-[1em] font-semibold whitespace-nowrap text-white disabled:cursor-not-allowed disabled:bg-sb-ink-3 ${listening ? "bg-sb-ink" : "bg-sb-stamp"}`}
+        className={`inline-flex min-h-[max(2.45em,44px)] flex-none cursor-pointer items-center gap-[.4em] border-0 px-[.6em] font-sb-board text-[1em] font-semibold whitespace-nowrap text-white disabled:cursor-not-allowed disabled:bg-sb-ink-3 ${listening ? "bg-sb-ink" : "bg-sb-stamp"}`}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <rect x="9" y="3" width="6" height="11" rx="3" />
@@ -147,16 +147,18 @@ export function BoardTopBar({
         type="button"
         aria-pressed={isFullScreen}
         onClick={onFullScreen}
-        className={`inline-flex min-h-[2.45em] flex-none cursor-pointer items-center gap-[.4em] border-2 border-sb-ink px-[.6em] font-sb-board text-[1em] font-bold whitespace-nowrap text-sb-ink ${isFullScreen ? "bg-white" : "bg-sb-highlighter"}`}
+        className={`inline-flex min-h-[max(2.45em,44px)] flex-none cursor-pointer items-center gap-[.4em] border-2 border-sb-ink px-[.6em] font-sb-board text-[1em] font-bold whitespace-nowrap text-sb-ink ${isFullScreen ? "bg-white" : "bg-sb-highlighter"}`}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" aria-hidden="true">
           <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
         </svg>
         {isFullScreen ? "Exit full screen" : "Full screen"}
       </button>
-      <BoardMenu label="Game" open={menuOpen} onOpenChange={onMenuOpen}>
-        {menu}
-      </BoardMenu>
+      {menu !== undefined && onMenuOpen && (
+        <BoardMenu label="Game" open={menuOpen === true} onOpenChange={onMenuOpen}>
+          {menu}
+        </BoardMenu>
+      )}
       {onEndGame && (
         <button type="button" disabled={ending} onClick={onEndGame} className={BAR_BUTTON}>
           {ending ? "Ending…" : "End game"}

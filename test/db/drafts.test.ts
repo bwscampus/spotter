@@ -93,6 +93,21 @@ describe("draft games", () => {
     expect(viaRoute.drafts.some((draft) => draft.id === id)).toBe(true);
   });
 
+  it("shares no game log unless the announcer asks: a new draft is off, and on only when it says so (0034)", async () => {
+    current = alice;
+    const quiet = await draftId({ game_date: "2026-11-07", sport: "football" });
+    const asked = await draftId({ game_date: "2026-11-07", sport: "football", share_log: true });
+    const rows = await query<{ id: string; share_log: boolean }>("select id, share_log from called_games where id = any($1::uuid[])", [[quiet, asked]]);
+    expect(rows.find((row) => row.id === quiet)?.share_log).toBe(false);
+    expect(rows.find((row) => row.id === asked)?.share_log).toBe(true);
+    // A row written with no share_log at all takes the column's own default.
+    const bare = await queryOne<{ share_log: boolean }>(
+      "insert into called_games (owner_id, status, started_at, game_date) values ($1, 'draft', null, '2026-11-08') returning share_log",
+      [alice.id],
+    );
+    expect(bare?.share_log).toBe(false);
+  });
+
   it("refuses a draft with no date, or one naming another account's roster (a 404)", async () => {
     current = alice;
     expect((await create({ sport: "football" })).status).toBe(400);
