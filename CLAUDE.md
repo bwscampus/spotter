@@ -35,7 +35,7 @@ StatCast is an announcer's spotting board on screen: rosters, stats and storylin
    - Show a plan and wait for his OK.
 3. **Mockup first:** for any screen, build it with fake data first. Show screenshots from the Browser pane at 1280x800 and 1440x900, and wait for his OK.
 4. **Build and test:** wire real data, write tests, run `check`, `test`, `test:db`, `build` and `test:e2e`, and fix every failure.
-5. **PR into `testrun2`:** say what changed, how it was tested, the screenshots, and any new decisions.
+5. **PR into `testrun2`:** say what changed, how it was tested, the screenshots, and any new decisions (`.github/pull_request_template.md`). Then turn on Auto-fix for it right away (Jed, Dec 1: always on for this build), so CI failures, conflicts and review comments wake you.
 6. **Review:** run `/code-review` and the `spec-reviewer` subagent, fix the real problems, then tell Jed it's ready to merge.
 7. **Never push straight to `testrun2` or `main`.**
 
