@@ -2,28 +2,46 @@
 
 # StatCast (working name: Boothwise)
 
-An announcer's spotting board that lives on screen: rosters and stats go in before the game, and a player's tile expands the moment the announcer says the name. It is a website used in a normal Chrome or Edge tab; there is no installable app. This repo is being rebuilt on `testrun2` for a mid-December 2026 launch.
+An announcer's spotting board that lives on screen: rosters and stats go in before the game, and a player's tile expands the moment the announcer says the name. It is a website used in a normal Chrome or Edge tab; there is no installable app. It is being rebuilt from a clean slate on `testrun2` for a mid-December 2026 launch.
+
+## Where the build is
+
+- **Dec 1: the clean slate.** Everything on `testrun2` was removed except the keep list Jed approved (`docs/BUILD_PROGRESS.md`): the voice engine and what it needs, its tests, the guard rails, every migration, and the spec and designs. Phases 1 to 7b of the Nov 30 rebuild are gone. The tag `mvp-testrun2-final` holds the whole old `testrun2` (`git show mvp-testrun2-final:<path>`).
+- **`docs/BUILD_PROGRESS.md` says where the build is** and lists every decision Jed has made. Read it first, and update it in every PR.
+- The new build's plan isn't written yet. Until Jed approves one, don't start feature work.
 
 ## Where the answers are
 
 - **`docs/SPEC.md` is the source of truth** for what the product does.
-- **The approved designs are `design/canvas/project/*.dc.html`**, with `docs/DESIGN_HANDOFF.md` saying how each screen behaves. The design files use a custom component format: read them and rebuild them as small React components with Tailwind; never paste their markup in or run them. Where a design file and the handoff disagree, the design file wins on looks and the handoff on behavior. Where either disagrees with the spec about what something does, the spec wins. Tell Jed about every disagreement.
-- **`docs/BUILD_PROGRESS.md` says where the build is**: the 10 phases, what each creates and deletes, the old routes that redirect, and every decision Jed has made. Read it first, and update it in every PR.
+- **The approved designs are `design/canvas/project/*.dc.html`**, with `docs/DESIGN_HANDOFF.md` saying how each screen behaves. The design files use a custom component format: read them and rebuild them as React components; never paste their markup in or run them. Where a design file and the handoff disagree, the design file wins on looks and the handoff on behavior. Where either disagrees with the spec about what something does, the spec wins. Tell Jed about every disagreement.
 - **If none of these answers a question, stop and ask Jed.** Don't decide.
-- The build is one pull request per phase. Stop after each one and wait for Jed to merge it and say "next".
-- `docs/legacy/` holds the old look's rules (`UI_STYLE.md`, `CARD_SPEC.md`). They apply only to old screens that haven't been replaced yet.
-- `docs/LEGACY_NOTES.md` is the old CLAUDE.md, kept unchanged: how today's code got the way it is (cards, matching, booth partners, imports). It's history. Where it disagrees with the spec, the spec wins.
+- One pull request at a time into `testrun2`. Stop after each one and wait for Jed to merge it.
+- `docs/LEGACY_NOTES.md` is the old CLAUDE.md, kept unchanged: how the old code got the way it is (cards, matching, booth partners, imports). It's history. Where it disagrees with the spec, the spec wins.
+
+## The app today
+
+- **Next.js 16.4 (App Router, TypeScript strict)** with Next's new-app defaults: Cache Components, partial prefetching, and Tailwind 4 through Turbopack's CSS loader (`next.config.ts`; no PostCSS config). Read the guide in `node_modules/next/dist/docs/` before using a Next API (AGENTS.md).
+  - With Cache Components, `export const dynamic` is not allowed. A route that must answer every request calls `await connection()` from `next/server` (`app/api/health/route.ts`).
+- **shadcn/ui** (`components.json`, style `base-nova`, on Base UI) puts components in `components/ui/`. Add them with `npx shadcn@latest add <name>`. Its `cn` helper is the `cn` package (shadcn's own), re-exported from `lib/utils.ts`.
+- **Routes:** `/` (a placeholder), `/api/health` (Railway's health check; it pings the database), `/api/deepgram/token` and `/api/deepgram/check-keyterms`. They are signed-in routes: the server half of sign-in (`lib/server/auth.ts`, `session.ts`) is kept, but there are no sign-in screens yet.
+- **Database:** plain SQL in `db/migrations/`, applied by `scripts/migrate.mjs` (`npm run db:migrate`, and `npm start` runs it before `next start`). The `pg` driver, through `lib/server/db.ts`.
+- **Prettier** formats at 160 columns (`.prettierrc.json`). `.prettierignore` keeps it off the engine, which is held byte for byte, and off the design files, docs and migrations. `npm run format` writes; nothing runs it for you.
+- **Railway** (`testrun2` environment): Railpack, build `npm run build`, start `npm run start`, health check `/api/health` (120 s), 0.5 vCPU and 500 MB. `lib/server/config.ts` refuses to start on Railway without `DATABASE_URL` (as `app_rw_login`, private host), both Google client IDs, `RESEND_API_KEY`, `EMAIL_FROM` and an https `APP_URL`.
+- The desktop app's Browser pane starts `npm run dev` on port 3000 from `.claude/launch.json`.
 
 ## Checks
 
 ```bash
-npm run check      # typecheck, lint, vitest
+npm run check      # next typegen, tsc, eslint
+npm test           # vitest
 npm run build
 npm run test:db    # against a real Postgres (see Local database)
-npm run test:e2e   # Playwright, Chromium with a fake mic (e2e/README in e2e/fixtures/)
+npm run test:e2e   # Playwright, Chromium with a fake mic (e2e/fixtures/README.md)
 ```
 
-A PR is done only when all four pass, the `reviewer` agent finds no gaps against the spec, and every changed screen has a screenshot attached. A change to `lib/matching`, `lib/deepgram`, `lib/audio` or `public/pcm-capture-worklet.js` also changes `test/fixtures/g1-v3.sha256` (G1), and those folders are not to be changed at all without Jed's say-so.
+A PR is done only when all five pass, the `reviewer` agent finds no gaps against the spec, and every changed screen has a screenshot attached. A change to `lib/matching`, `lib/deepgram`, `lib/audio` or `public/pcm-capture-worklet.js` also changes `test/fixtures/g1-v3.sha256` (G1), and those folders are not to be changed at all without Jed's say-so.
+
+`test/parked/` holds nine engine tests that went through code the clean slate removed (the game builder, the old board and mic screens). They aren't run. Rewrite each against the new build when what it needs exists again, and move it back into `test/` (`test/parked/README.md`).
 
 ## Branches (SPEC section 12)
 
@@ -32,20 +50,22 @@ A PR is done only when all four pass, the `reviewer` agent finds no gaps against
 - `testrun2` is where this version is built. Work happens on short branches off `testrun2`, with a pull request into `testrun2`. Never open one into `main`.
 - At launch, `testrun2` merges into `main`.
 - Merge commits, not squashes. Railway's `testrun2` environment deploys `testrun2`; production deploys `main`.
-- A full backup of every branch as of Nov 29 is `~/spotter-all-branches-2026-11-29.bundle` on Jed's Mac (never on GitHub).
+- A full backup of every branch as of Nov 29 is `~/spotter-all-branches-2026-11-29.bundle` on Jed's Mac (never on GitHub). The old `testrun2` as of Dec 1 is the tag `mvp-testrun2-final`.
 
 ## Rules that do not bend
 
-- **The live path stays synchronous.** Mic, then Deepgram, then the matcher in the browser, then the screen. The function that handles Deepgram results and everything in `SpotterEngine.process` must not gain an `await`, a fetch or a storage call. Everything a game needs is built before the mic turns on. Opening a box is a direct DOM write, not a React render: every box is drawn hidden before the mic turns on (`components/board/GameBoard.tsx`) and `components/board/boardWriter.ts` only flips `hidden` and `data-` attributes. `test/cardPathIsolation.test.ts` holds this.
-- **The matcher is untouched.** Never edit `lib/matching/matcher.ts` scoring or thresholds; import its functions. Numbers have their own knobs in the TUNING blocks of `lib/matching/numbers.ts` and `resolveJersey.ts`. A PreToolUse hook refuses edits under `lib/matching/`, `lib/deepgram/` and `lib/audio/`.
+These hold for the new build even where the code they name is gone. The files named in brackets are at `mvp-testrun2-final` until the rebuild adds them back.
+
+- **The live path stays synchronous.** Mic, then Deepgram, then the matcher in the browser, then the screen. The function that handles Deepgram results and everything in `SpotterEngine.process` must not gain an `await`, a fetch or a storage call. Everything a game needs is built before the mic turns on. Opening a box is a direct DOM write, not a React render: every box is drawn hidden before the mic turns on, and the code that opens one only flips `hidden` and `data-` attributes (the old board: `components/board/boardWriter.ts`). `test/parked/cardPathIsolation.test.ts` comes back to hold this for the new board.
+- **The matcher is untouched.** Never edit `lib/matching/matcher.ts` scoring or thresholds; import its functions. Numbers have their own knobs in the TUNING blocks of `lib/matching/numbers.ts` and `resolveJersey.ts`. A PreToolUse hook (`.claude/hooks/protect-ported.mjs`) refuses edits under `lib/matching/`, `lib/deepgram/` and `lib/audio/`.
 - **A bare number never fires.** A number reaches the screen only with a cue beside it: "number", a surname, or a team. Scores, clocks, downs and stats are vetoes in `numbers.ts`.
-- **Keys stay server side.** `DEEPGRAM_API_KEY`, `OPENROUTER_API_KEY`, `RESEND_API_KEY` and the database URLs are read only in server code. The browser gets only a short-lived Deepgram token, and only `NEXT_PUBLIC_*` values reach it.
+- **Keys stay server side.** `DEEPGRAM_API_KEY`, `OPENROUTER_API_KEY`, `RESEND_API_KEY` and the database URLs are read only in server code. The browser gets only a short-lived Deepgram token, and only `NEXT_PUBLIC_*` values reach it. `.env.example` lists every variable.
 - **AI calls go only to providers that keep nothing.** Every OpenRouter request sends `provider: { zdr: true, data_collection: "deny", require_parameters: true }` (`lib/ai/openrouter.ts`). Rosters name minors. Never relax it, and send no `temperature`.
 - **Never store an uploaded file.** No disk, no object storage, no logging of file contents or extracted text. Parse in memory and drop it. Errors and events carry codes and counts, never roster content.
-- **The browser game log stays in the browser**, except through the user's own Download and the scrubbed shared copy (`lib/log/scrub.ts`). The shared copy is opt-in and off by default (migration 0034): never add anything that turns it on without the announcer asking. It keeps last names and takes out first names and schools, and the privacy policy says exactly that. Audio is never kept, and goes nowhere but Deepgram's live stream.
+- **The browser game log stays in the browser**, except through the user's own Download and the scrubbed shared copy (`lib/log/scrub.ts`). The shared copy is opt-in and off by default (migration 0034): never add anything that turns it on without the announcer asking. It keeps last names and takes out first names and schools, and the privacy policy must say exactly that. Audio is never kept, and goes nowhere but Deepgram's live stream.
 - **Analytics carry codes and counts only:** never player names, jersey numbers, heard words, transcripts or file contents. A string prop survives only if its value is declared in `ENUM_PROPS` (`lib/analytics/events.ts`).
 - **Schema changes are SQL files in `db/migrations/` only**, numbered after the last one, applied by `scripts/migrate.mjs` on deploy. Never edit an old migration or change a production schema by hand. Keep `users` and `sessions`, and drop no old table until a week after launch, so `v1` can still run. Use the `new-migration` skill.
-  - **`app_events_name_check` is `NOT VALID`** (0033): production keeps old `stats.*` rows from the removed live stats. Any future migration that changes it must also add it back `NOT VALID`, or it fails on those rows. It must equal `EVENT_NAMES` exactly; a test compares them.
+  - **`app_events_name_check` is `NOT VALID`** (0033): production keeps old `stats.*` rows from the removed live stats. Any future migration that changes it must also add it back `NOT VALID`, or it fails on those rows. It must equal the app's list of event names exactly, and a test must compare them.
   - There is no `0032` here: testrun2's database applied a `0032_signup_source.sql` from commits reset away on Nov 29.
 - **Secrets live in Railway's variables and in `.env.local`.** Never commit an env file, and never read one, by any tool: `.env.example` is the only one that may be opened. Never ask anyone to paste a key into a session.
 - **Live stats from the announcer's voice is gone for good** (SPEC section 13). Live stats will only ever come from an official feed.
@@ -57,44 +77,32 @@ This project follows the class Production Standard (the `production-standard` sk
 
 - Before finishing any change that touches auth, the database or migrations, API routes, rendering of user content, uploads, env vars, or deploy/CI config, run the `production-standard` skill and fix any Critical/High finding it reports.
 - Known gaps and their status live in `docs/SECURITY-GAPS.md`. Update it when you fix or find one.
-- **Identity comes from the session, never the request body.** Every query that takes an id from the request also filters by the signed-in owner, and a foreign id is a 404. Owner data goes only through the owner-scoped repos in `lib/server/repo/`, which take the owner's id first.
-- **Sign-in is Google or email and password.** Google accounts are found by Google's `sub`, never by email alone; an email joins a Google identity to a password account only when Google has verified that email. Passwords are scrypt (`lib/server/password.ts`), emailed links are stored as SHA-256 only, and an email and password account must open its confirmation link before anything that spends money (`requireVerifiedUser()`).
-- **Sign-in never says who has an account.** A wrong password, an unknown address and a Google-only account get the same answer; sign-up and "forgot password" answer the same either way. Five wrong tries pause password sign-in for that address for 15 minutes (`lib/server/lockout.ts`), counted by a hash of the address whether or not it has an account. Never add a message, a status code or a timing that tells the two apart. New passwords need 10 characters; reset links last 30 minutes and confirmation links 24 hours. The screens' words for these come from the same numbers, and `test/authScreens.test.ts` holds them together.
-- **The sign-in screens are `/sign-in`, `/sign-up`, `/forgot-password` and `/check-email`** (`components/auth/`, one `AuthCard`). Emailed links land on `/auth/verify` and `/reset-password`, which never move. `/login` only forwards. An email address never goes in a URL: "Check your email" reads it from the tab's own storage (`lib/auth/checkEmail.ts`).
+- **Identity comes from the session, never the request body.** Every query that takes an id from the request also filters by the signed-in owner, and a foreign id is a 404. Owner data goes only through owner-scoped repos (the old ones were `lib/server/repo/`), which take the owner's id first.
+- **Sign-in is Google or email and password.** Google accounts are found by Google's `sub`, never by email alone; an email joins a Google identity to a password account only when Google has verified that email. Passwords are scrypt, emailed links are stored as SHA-256 only, and an email and password account must open its confirmation link before anything that spends money (`requireVerifiedUser()` in `lib/server/auth.ts`).
+- **Sign-in never says who has an account.** A wrong password, an unknown address and a Google-only account get the same answer; sign-up and "forgot password" answer the same either way. Five wrong tries pause password sign-in for that address for 15 minutes, counted by a hash of the address whether or not it has an account (migration 0036). Never add a message, a status code or a timing that tells the two apart. New passwords need 10 characters; reset links last 30 minutes and confirmation links 24 hours.
+- **Emailed links land on `/auth/verify` and `/reset-password`**, which must not move when sign-in is rebuilt: links already sent point there. An email address never goes in a URL.
 
 ## Local database
 
 There is no staging; CI and a local run are the test. Either:
 
-- **Docker:** `docker run -d --name spotter-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=spotter -p 55432:5432 postgres:18`, then `MIGRATION_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/spotter APP_DB_PASSWORD=local npm run migrate`, and `DATABASE_URL=postgresql://app_rw_login:local@localhost:55432/spotter` for `test:db`, `dev` and `test:e2e`.
-- **No Docker (Jed's Mac): PGlite**, an in-memory Postgres, installed outside the repo (`npm i @electric-sql/pglite@0.3 @electric-sql/pglite-socket@0.0.22` in a scratch folder) and served with `new PGLiteSocketServer({ db: await PGlite.create(), port: 55433, host: "127.0.0.1", maxConnections: 20 })`. Then `MIGRATION_DATABASE_URL=postgresql://postgres:postgres@localhost:55433/postgres APP_DB_PASSWORD=local npm run migrate` applies every migration and stops at the app role step ("tuple concurrently deleted", a PGlite quirk), and `DATABASE_URL` set to the same superuser URL runs `test:db`, `dev` and `test:e2e`. It can't run `scripts/check-app-role.mjs` or `test/db/draftMigration.test.ts` (one database only); CI's Postgres 18 job runs both.
+- **Docker:** `docker run -d --name spotter-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=spotter -p 55432:5432 postgres:18`, then `MIGRATION_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/spotter APP_DB_PASSWORD=local npm run db:migrate`, and `DATABASE_URL=postgresql://app_rw_login:local@localhost:55432/spotter` for `test:db`, `dev` and `test:e2e`.
+- **No Docker (Jed's Mac): PGlite**, an in-memory Postgres, installed outside the repo (`npm i @electric-sql/pglite@0.3 @electric-sql/pglite-socket@0.0.22` in a scratch folder) and served with `new PGLiteSocketServer({ db: await PGlite.create(), port: 55433, host: "127.0.0.1", maxConnections: 20 })`. Then `MIGRATION_DATABASE_URL=postgresql://postgres:postgres@localhost:55433/postgres APP_DB_PASSWORD=local npm run db:migrate` applies every migration and stops at the app role step ("tuple concurrently deleted", a PGlite quirk), and `DATABASE_URL` set to the same superuser URL runs `test:db`, `dev` and `test:e2e`. It can't run `scripts/check-app-role.mjs` or `test/db/draftMigration.test.ts` (one database only); CI's Postgres 18 job runs both.
 - A Railway project `spotter-dev` exists, but its Postgres presents a self-signed certificate, which `scripts/ssl.mjs` refuses, and it has no `DATABASE_PUBLIC_URL`. Don't use it without asking Jed.
 
 `npm run test:db` makes throwaway databases as the owner, so set `MIGRATION_DATABASE_URL` too.
 
-## The new look (build phase 1 on)
-
-- New screens use only the `sb-` tokens in `app/globals.css` and the shared components in `components/ds/` and `components/layout/`, inside one `.sb` wrapper (`AppPage` or `SitePage`). No raw hex in a component, except a team's own colour, which is data.
-- Real `button`, `a`, `input` and `label` elements; contrast 4.5:1 or better; everything clickable at least 44px tall; motion 150 to 250 ms, off with reduced motion. `test/designSystem.test.ts` and `e2e/components.spec.ts` hold these.
-- Nothing inside the live board ever animates, and nothing on it is smaller than 18px. `e2e/board.spec.ts` holds both.
-- The live board is `/games/[id]/live`; `/setup/try` is the same board with the made-up practice game (`lib/practice/`), which keeps no log and counts nothing. Keys: X closes the newest box, 2 the second newest, 3 the oldest, Tab flips possession (`lib/keys.ts`).
-- `/dev/components` (admins only) shows every shared component. Add a new one there when you make it.
-- The public website is `components/site/` inside `SitePage`. Its words are promises: every claim about audio, files or the game log must be true in the code, and `test/site.test.ts` holds the ones made so far. The legal pages' words are in `components/site/legal/`; change them in the same PR as the code they describe.
-- The website's demo board uses the browser's own speech recognition (`lib/demo/webSpeech.ts`) and the real matcher. It must never import the Deepgram stream, the mic hook, storage, analytics or any `/api/` route.
-- Setup is `/setup/about`, `/template`, `/try` and `/done` (`components/setup/`, rules in `lib/setup/choices.ts`). A new account is sent there once (`lib/server/pageUser.ts`). What it saves lives on `users` (migration 0037) and goes through `PATCH /api/me/profile`, which takes four keys and nothing else.
-- The practice game is made-up teams in football or basketball (`lib/practice/`). `SampleBoard` (`components/setup/`) is the real board as an `inert` picture; inside it `--board-target: 0px` lets buttons keep the picture's scale. Nowhere else may a board button be under 44px.
-- Home (`/home`) is a checklist until the account calls its first game, then the next game and the rest (`components/home/`, rules in `lib/home/home.ts`). Its Start makes the game in this browser and opens the mic check.
-- Teams are `/teams` and `/teams/[id]` with Roster, Stats, Schedule and Games tabs as `?tab=` (`components/teams/`, rules in `lib/teams/`). A pronunciation typed on the Roster tab saves through `PATCH /api/rosters/[id]/players/[playerId]`, which takes one key.
-- Adding or updating a team is the four-step upload at `/teams/new` and `/teams/[id]/upload` (`components/teams/upload/`, rules in `lib/upload/`). Every file is read before anything is saved: the stats and schedule readers take the team being uploaded (`lib/upload/sentTeam.ts`), and the browser tests answer the three reading routes with made-up replies (`e2e/uploadFakes.ts`), never the AI reader. `test/upload.test.ts` fails if the upload gains a file write or a log line that could carry content.
-- Screenshots for a PR: `SCREENSHOTS=phase-N npm run test:e2e -- screenshots` (`e2e/screenshots.spec.ts`).
 
 ## Claude Code setup (`.claude/`)
 
-- `settings.json`: env files are denied to Read. The Stop hook runs `npm run typecheck && npm run lint` (full tests stay in the checks above and CI). The PreToolUse hook `.claude/hooks/protect-ported.sh` refuses edits under `lib/matching/`, `lib/deepgram/` and `lib/audio/`.
+- `settings.json`: env files are denied to Read. The Stop hook runs `npm run typecheck && npm run lint` (full tests stay in the checks above and CI). The PreToolUse hook `.claude/hooks/protect-ported.mjs` refuses edits under `lib/matching/`, `lib/deepgram/` and `lib/audio/`.
 - `agents/reviewer.md`: a read-only reviewer that compares a diff against `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files. Run it before calling a PR done.
 - `skills/new-migration/`: the steps for a new table.
+- `launch.json`: the dev server for the desktop app's Browser pane.
 
 ## Traps this project has already fallen into
+
+Many name files the clean slate removed (they are at `mvp-testrun2-final`); the lessons still hold.
 
 - **PDF.js detaches the array you open a PDF with.** Always use `openPdf` from `lib/pdf.ts`.
 - **A nullable enum in a structured output schema needs `anyOf`.** `test/extractionSchema.test.ts` guards this.
@@ -123,7 +131,7 @@ There is no staging; CI and a local run are the test. Either:
 - **A screen-reader-only label inside a scrolling table can widen the whole page**: an absolutely placed element escapes a scroll box that isn't positioned. Give the scroll box `relative`.
 - **The database's `current_date` is UTC, the browser's "today" is local.** Test data with dates must be made in local time (`e2e/session.ts` `localDay`).
 - **Port 55433 may already hold another session's PGlite.** Start your own on another port and pass both database URLs on the command line.
-- **The repo has no Prettier config**, so `npx prettier` wraps at 80 columns. The code is written about 160 wide: pass `--print-width 160`, or don't run it.
+- **Prettier must never touch the engine.** A reformatted `lib/matching/` file fails G1. `.prettierignore` keeps Prettier off it; keep those lines there.
 - **Two players can share a surname and a number in one roster** (brothers across offense and defense). `playerIdentity` treats them as one, so never dedupe a single file's players by it.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.
