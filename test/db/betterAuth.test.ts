@@ -67,6 +67,9 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
+  // Close the app's own pool first: dropping the database with force would cut
+  // its idle connections, and the pool would report that as an uncaught error.
+  await (await import("@/lib/server/db")).getPool().end();
   vi.unstubAllEnvs();
   await db?.end();
   if (admin) {
