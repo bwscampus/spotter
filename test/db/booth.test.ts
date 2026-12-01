@@ -131,6 +131,8 @@ describe("joining a host's game", () => {
       homeSchool: "Harborview",
       booth: { gameId: id, hostLabel: "host", hostLive: false },
     });
+    // The guest's log is shared only if he turns that on himself (0034).
+    expect((await queryOne<{ share_log: boolean }>("select share_log from called_games where id = $1", [body.guestGameId]))?.share_log).toBe(false);
     // Joining twice is the same membership.
     expect((await json<{ guestGameId: string }>(await join({ code: theCode }))).guestGameId).toBe(body.guestGameId);
   });

@@ -204,7 +204,8 @@ export async function insertDraft(ownerId: string, draft: DraftFields & { game_d
         draft.away_roster_id ?? null,
         draft.wearing_home ?? null,
         draft.wearing_away ?? null,
-        draft.share_log ?? true,
+        // Off unless the announcer turns it on (0034).
+        draft.share_log ?? false,
       ],
       client,
     );

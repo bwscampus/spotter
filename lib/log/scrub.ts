@@ -19,8 +19,8 @@ import type { StoredRecord } from "./records";
 // WHAT THIS CANNOT DO: it knows the two rosters, and it finds what is on them.
 // A first name that is not on either roster passes through as written, since
 // Deepgram's transcript has no capital letters to find it by. A few cues
-// (coach, referee, Mr.) are masked. The share is on by default and can be
-// turned off, and the stored copy is deleted after RETAIN_DAYS.
+// (coach, referee, Mr.) are masked. The share is off unless the announcer turns it
+// on (0034), and the stored copy is deleted after RETAIN_DAYS.
 // docs/V3_DEFINITION.md 9.3.
 // =============================================================================
 

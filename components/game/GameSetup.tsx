@@ -99,7 +99,7 @@ export function GameSetup({
   // Share a scrubbed copy of the game's log at the end (lib/log/shareLog.ts).
   // On by default, every game (Jed, Oct 5): the announcer can turn it off here
   // or in the live screen's menu until the game ends.
-  const [share, setShare] = useState(draft?.share ?? true);
+  const [share, setShare] = useState(draft?.share ?? false);
   // The game's date (Nov 3): today until changed, or the draft's.
   const [date, setDate] = useState<string | null>(draft?.gameDate ?? null);
   const gameDate = date ?? today ?? "";
@@ -330,7 +330,7 @@ export function Summary({
   loaded,
   wearing,
   onWearing,
-  share = true,
+  share = false,
   onShare = () => undefined,
   starting,
   onStart,

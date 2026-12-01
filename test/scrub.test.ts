@@ -405,15 +405,15 @@ describe("game setup", () => {
   const loaded = { ...assembleGame(home, away, []), keyterm: { kind: "ok" as const } };
   const props = { loaded, wearing: { home: null, away: null }, onWearing: () => undefined, starting: false, approved: true, onStart: () => undefined, today: "2026-10-05" };
 
-  it("has the share switch on by default, with what it sends said beside it", () => {
+  it("has the share switch off unless the announcer turns it on (0034), with what it sends said beside it", () => {
     const html = renderToStaticMarkup(createElement(Summary, props));
-    expect(html).toMatch(/aria-checked="true"[^>]*aria-label="Share a copy of this game&#x27;s log, last names kept"|aria-label="Share a copy of this game&#x27;s log, last names kept"[^>]*aria-checked="true"/);
+    expect(html).toMatch(/aria-checked="false"[^>]*aria-label="Share a copy of this game&#x27;s log, last names kept"|aria-label="Share a copy of this game&#x27;s log, last names kept"[^>]*aria-checked="false"/);
     expect(html).toContain("Share game log");
     expect(html.replace(/&#x27;/g, "'")).toContain(SHARE_NOTE);
   });
 
-  it("shows it off when it is passed off", () => {
-    const html = renderToStaticMarkup(createElement(Summary, { ...props, share: false }));
-    expect(html).toMatch(/aria-checked="false"[^>]*aria-label="Share a copy|aria-label="Share a copy[^>]*aria-checked="false"/);
+  it("shows it on when it is passed on", () => {
+    const html = renderToStaticMarkup(createElement(Summary, { ...props, share: true }));
+    expect(html).toMatch(/aria-checked="true"[^>]*aria-label="Share a copy|aria-label="Share a copy[^>]*aria-checked="true"/);
   });
 });
