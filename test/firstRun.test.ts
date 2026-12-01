@@ -2,7 +2,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { GameSetup } from "@/components/game/GameSetup";
-import { NameDisplay } from "@/components/NameDisplay";
 import { AddStatsChoice, RosterEditor } from "@/components/rosters/RosterEditor";
 import { hasHeldFiles, holdFiles, takeHeldFiles } from "@/lib/rosters/heldFiles";
 import { EMPTY_TEAM } from "@/lib/rosters/editor";
@@ -91,30 +90,5 @@ describe("adding a team from setup", () => {
       ["Not now", "/games/new?away=a1&amp;home=t9"],
     ]);
     expect(buttons[0][1]).toBe(buttons[1][1]);
-  });
-});
-
-describe("the live screen's first-card hint", () => {
-  it("sits inside the placeholder that show() hides when a card goes up, so nothing new runs on the card path", () => {
-    const html = renderToStaticMarkup(
-      createElement(NameDisplay, {
-        ref: null,
-        dimmed: false,
-        placeholder: "Listening for 40 names",
-        hint: createElement("span", null, "Say a last name, like Johnson, or a number, like number 22."),
-      }),
-    );
-    const placeholder = /<p class="absolute inset-0[^"]*">([\s\S]*?)<\/p>/.exec(html)?.[1] ?? "";
-    expect(placeholder).toContain("Listening for 40 names");
-    expect(placeholder).toContain('data-testid="first-card-hint"');
-    expect(placeholder).toContain("Say a last name, like Johnson, or a number, like number 22.");
-  });
-
-  it("changes nothing about the cards' markup", () => {
-    const props = { ref: null, dimmed: false, placeholder: "x", tonight: false };
-    const cards = (html: string) => html.replace(/<p class="absolute inset-0[\s\S]*?<\/p>/, "");
-    expect(cards(renderToStaticMarkup(createElement(NameDisplay, { ...props, hint: "Say a last name" })))).toBe(
-      cards(renderToStaticMarkup(createElement(NameDisplay, props))),
-    );
   });
 });

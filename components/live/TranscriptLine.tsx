@@ -29,16 +29,16 @@ export function applyResult(prev: Transcript, text: string, isFinal: boolean): T
  * lines on the left of the bottom bar, across all its spare width, the newest
  * at the end of the bottom line and the oldest falling off the top.
  */
+/**
+ * The thin line under the board: the last words heard. One line, sized with
+ * the board, showing the newest words (the start is cut off, not the end).
+ */
 export function TranscriptLine({ transcript }: { transcript: Transcript }) {
   return (
-    <div
-      className="flex h-10 min-w-0 flex-1 flex-col justify-end overflow-hidden text-sm leading-5"
-      data-testid="live-transcript"
-      title="What speech recognition heard"
-    >
-      <p className="text-neutral-800">
+    <div className="flex min-w-0 flex-1 justify-end overflow-hidden" data-testid="live-transcript" title="What speech recognition heard">
+      <p className="m-0 whitespace-nowrap text-sb-board-2">
         {transcript.final}
-        {transcript.interim && <span className="text-neutral-600 italic"> {transcript.interim}</span>}
+        {transcript.interim && <span className="italic"> {transcript.interim}</span>}
       </p>
     </div>
   );

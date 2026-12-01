@@ -76,7 +76,11 @@ export default defineConfig({
     missingForPracticeCall().length > 0
       ? undefined
       : {
-          command: `npx next dev -p ${PORT}`,
+          // Next keeps a cache of its dev build on disk. Playwright stops the dev
+          // server abruptly, so that cache can be left out of step with the
+          // source, and the next run's pages then reload forever ("HMR hash
+          // mismatch"). Starting from no cache costs a few seconds and can't go stale.
+          command: `rm -rf .next/dev/cache && npx next dev -p ${PORT}`,
           url: `${BASE_URL}/api/health`,
           reuseExistingServer: false,
           timeout: 180_000,

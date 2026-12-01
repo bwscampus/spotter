@@ -46,6 +46,54 @@ const SHOTS: Record<string, Shot[]> = {
   ],
 };
 
+/** Taps a player's box on the board by its label. An open box can cover its neighbours, so the tap goes to the box itself. */
+const tapBox = (page: import("@playwright/test").Page, label: string) =>
+  page.locator(`[data-testid="game-board"] [data-rest][aria-label="${label}"]:visible`).first().dispatchEvent("click");
+
+SHOTS["phase-2"] = [
+  { name: "board-idle", path: "/setup/try", before: async () => {} },
+  {
+    name: "board-three-open",
+    path: "/setup/try",
+    before: async (page) => {
+      for (const label of ["#22 Marco Castellano", "#7 Theo Whitford", "#11 Luis Okonkwo"]) await tapBox(page, label);
+    },
+  },
+  {
+    name: "board-same-surname",
+    path: "/setup/try",
+    before: async (page) => {
+      await tapBox(page, "#21 Rafael Duarte");
+      await tapBox(page, "#6 Mateo Duarte");
+    },
+  },
+  {
+    name: "board-flipped-with-toast",
+    path: "/setup/try",
+    before: async (page) => {
+      await tapBox(page, "#22 Marco Castellano");
+      await tapBox(page, "#7 Theo Whitford");
+      await page.keyboard.press("x");
+      await page.getByRole("button", { name: /Flip possession/ }).click();
+    },
+  },
+  {
+    name: "board-roster-tab",
+    path: "/setup/try",
+    before: async (page) => {
+      await page.getByRole("tab", { name: "Roster" }).click();
+    },
+  },
+  {
+    name: "board-game-menu",
+    path: "/setup/try",
+    before: async (page) => {
+      await page.getByRole("button", { name: "Game" }).click();
+    },
+  },
+  { name: "use-chrome", path: "/use-chrome", phone: true },
+];
+
 const phase = process.env.SCREENSHOTS ?? "";
 const missing = missingForPracticeCall();
 test.skip(!SHOTS[phase], "Skipped: set SCREENSHOTS to a phase (see the top of this file) to take screenshots.");
@@ -71,8 +119,6 @@ for (const shot of SHOTS[phase] ?? []) {
     for (const size of sizes) {
       await page.setViewportSize({ width: size.width, height: size.height });
       await page.goto(shot.path);
-      // A dev server that has just started may reload the page once while it compiles. Wait for it to settle.
-      await page.waitForLoadState("networkidle");
       await expect(page.locator(".sb").first()).toBeVisible();
       // The fonts are part of the look, so wait for them.
       await page.evaluate(() => document.fonts.ready);
