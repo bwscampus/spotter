@@ -5,9 +5,10 @@
 | Step | Status |
 |---|---|
 | Plan | Approved by Jed, Nov 30, 2026, with three changes (all folded in below) |
-| Step 0: housekeeping and docs | In review (this PR) |
-| Phase 1: tokens and shared components | Not started. Waits for Jed's "go" |
-| Phases 2 to 10 | Not started |
+| Step 0: housekeeping and docs | Merged (PR #62) |
+| Phase 1: tokens and shared components | In review (this PR) |
+| Phase 2: GameBoard and LBox on the live pipeline | Not started. Waits for Jed's "next" |
+| Phases 3 to 10 | Not started |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files for the phase it is on.
 
@@ -41,7 +42,7 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 ## Rules I follow in every phase
 
 - **Checks before and after:** `npm run check`, `npm run build`, `npm run test:db`, `npm run test:e2e`, results reported. A phase isn't done if any fail.
-- **Test database.** The prompt says `spotter-dev` through `.env.dev-db`; `CLAUDE.md` says its certificate is refused by `scripts/ssl.mjs`, and I may not open env files. I run with `node --env-file=.env.dev-db` (I never see the values). If the certificate still blocks it, I fall back to the in-memory PGlite run plus CI's Postgres 18 job, and say so.
+- **Test database.** The prompt says `spotter-dev` through `.env.dev-db`. Tried in phase 1: that file sets no `DATABASE_URL`, so `npm run test:db` can't run against it, and I may not open env files to see what it does set. So the local runs use the in-memory PGlite database from `CLAUDE.md` ("Local database"), on port 55434 with both URLs passed on the command line, so nothing can fall through to the database in `.env.local`. On PGlite, `test/db/draftMigration.test.ts` can't run (it needs a second database); CI's Postgres 18 job runs it. To use `spotter-dev` instead, Jed would need to add its public `DATABASE_URL` and `MIGRATION_DATABASE_URL` to `.env.dev-db`.
 - **Never edited:** `lib/matching`, `lib/deepgram`, `lib/audio`, `public/pcm-capture-worklet.js`. No new files in those folders (the checksum test fails on any).
 - **Guard tests are ported, never weakened.** `test/cardPathIsolation.test.ts` and friends name the old card files; when the board replaces them, the same bans (no `await`, fetch, storage, layout reads or React setters before paint) are re-pinned on the new files.
 - **Schema:** new numbered migrations only, starting at `0034` (no `0032`), through the `new-migration` skill. No table dropped.
@@ -54,6 +55,21 @@ One small PR into `testrun2`, then I stop and wait for "go" on phase 1.
 - **Change:** `app/globals.css` (new tokens beside the old ones; old ones go in phase 10), `components/appFont.ts` (add Plex Sans Condensed, widen Plex Mono), one Atkinson definition for board text.
 - **Create:** `components/ds/` (Button, Band, Box, Toolbar, Table, Tag, Field + ErrorSummary, Segmented, Tabs, Modal, Toast, Skeleton, OfflineBanner, EmptyState), `components/layout/` (AppHeader, SiteHeader, SiteFooter), `app/dev/components/page.tsx` (admin only, via the unused `requireAdmin()`).
 - **Motion:** 150 to 250 ms ease-out, off under `prefers-reduced-motion` (nothing handles that today).
+
+**Built (phase 1 PR):**
+- Tokens are all named `sb-` (Scorebook) in `app/globals.css`, beside the old ones: `bg-sb-paper`, `text-sb-ink`, `bg-sb-stamp`, `shadow-sb-hard`, `font-sb-cond` and so on. Every new screen sits inside one `.sb` wrapper, which turns on the fonts, the focus ring and the reduced-motion rule.
+- `components/ds/`: Button, Surface (Band and Box), Toolbar, Table, Tag, Field, ErrorSummary, Segmented, Tabs, Modal, Toast, Skeleton, Delayed, OfflineBanner, EmptyState. `components/layout/`: AppHeader, SiteHeader, SiteFooter, Page (AppPage and SitePage).
+- `/dev/components` shows all of it. It is admin only: anyone else gets "not found". An account becomes an admin only by the database owner, by hand: `update users set is_admin = true where email = '...'`.
+- New pages turn the old header off by adding their path to `NEW_LOOK_PATHS` in `lib/ui/nav.ts`.
+- Tests: `test/designSystem.test.ts` (tokens, contrast, real elements), `e2e/components.spec.ts` (modal focus, toasts, reduced motion, 44px targets, keyboard). Screenshots: `SCREENSHOTS=phase-1 npm run test:e2e -- screenshots` writes `docs/screens/phase-1/`.
+
+**Where phase 1 differs from the design files, and why:**
+- **Focus ring.** The design's ring is highlighter yellow alone, which can't be seen on paper (1.1:1). An ink ring is drawn outside the yellow one, so focus is visible on every background.
+- **44px targets.** The segmented control (40px in the design), the account square (40px) and a toast's buttons (36px) are 44px, the rule's minimum.
+- **Account square.** In the design it is a button that does nothing. It is a link to Settings.
+- **Skip link.** Both page frames start with a hidden "Skip to the page" link for keyboard users. It isn't in the designs.
+- **Toasts pause** while the mouse or keyboard focus is on them, so "Undo" can't vanish as someone reaches for it.
+- **Plex Sans Condensed is not preloaded yet**, so it adds nothing to the old screens or the live screen. Phase 3 turns preloading on with the public pages.
 
 ### Phase 2: GameBoard and LBox on the live pipeline
 - **Create:** `components/board/` (GameBoard, LBox, BoardTopBar, AlertStrip, StorylineRail, BoardToast, Roster/Schedule/Notes tabs), `lib/board/` (pure layout functions for F1 F2 F3 B1 B2 B3, alert priority, seat rules, the flip rule, the open/close writer), `lib/practice/` (Valley Ridge and Harbor Prep sample game), routes `/games/[id]/live`, `/games/[id]/mic-check`, `/setup/try`, `/use-chrome`.
