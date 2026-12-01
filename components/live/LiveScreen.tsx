@@ -149,6 +149,8 @@ export function LiveScreen({
   boothMenu,
   seat = "pbp",
   template = null,
+  homeSide,
+  fill = "window",
   fs,
   practice,
 }: {
@@ -167,6 +169,10 @@ export function LiveScreen({
   seat?: Seat;
   /** The board template. The sport's default when left out. */
   template?: TemplateId | null;
+  /** Court sports: which side of the screen the home team sits on. Right when left out. */
+  homeSide?: "left" | "right";
+  /** "window": the board is the whole window. "box": it fills the box it is put in (setup's Try it step, under a bar). */
+  fill?: "window" | "box";
   /** The board's base font size in px, from calibration. */
   fs?: number;
   /**
@@ -870,7 +876,7 @@ export function LiveScreen({
   // frame on a reload, while the effect above reads storage and redirects.
   if (game === null || teams === null) {
     return (
-      <div className="sb flex h-dvh items-center justify-center bg-sb-paper">
+      <div className={`sb flex items-center justify-center bg-sb-paper ${fill === "box" ? "h-full" : "h-dvh"}`}>
         <p className="m-0 font-sb-cond text-2xl font-bold">Loading the game…</p>
       </div>
     );
@@ -963,13 +969,14 @@ export function LiveScreen({
   );
 
   return (
-    <div className="sb h-dvh bg-white">
+    <div className={`sb bg-white ${fill === "box" ? "h-full" : "h-dvh"}`}>
       <GameBoard
         ref={boardRef}
         players={boardPlayers}
         teams={teams}
         sport={game.sport}
         template={template}
+        homeSide={homeSide}
         seat={seat}
         fs={fs}
         schedules={schedules}

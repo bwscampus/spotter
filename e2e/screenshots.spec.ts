@@ -206,6 +206,50 @@ SHOTS["phase-4"] = [
   { name: "confirm-email-failed", path: `/auth/verify?token=${"A".repeat(43)}`, visitor: true },
 ];
 
+// Setup. The account in these pictures is the "Jed Sandler" made below; the teams on the boards are made up.
+const pickSports = async (page: import("@playwright/test").Page, ...names: string[]) => {
+  for (const name of names) await page.getByRole("button", { name, exact: true }).click();
+};
+
+SHOTS["phase-5"] = [
+  {
+    name: "setup-about",
+    path: "/setup/about",
+    full: true,
+    before: async (page) => {
+      await pickSports(page, "Football", "Basketball", "TV play-by-play");
+    },
+  },
+  {
+    name: "setup-about-error",
+    path: "/setup/about",
+    full: true,
+    before: async (page) => {
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByText("Pick at least one sport so we can set up your board.")).toBeVisible();
+    },
+  },
+  {
+    name: "setup-template-football",
+    path: "/setup/about",
+    before: async (page) => {
+      await pickSports(page, "Football", "Basketball", "TV play-by-play");
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByRole("heading", { name: "Pick your board." })).toBeVisible();
+    },
+  },
+  {
+    name: "setup-template-basketball",
+    path: "/setup/template",
+    before: async (page) => {
+      await page.getByRole("tab", { name: "BASKETBALL" }).click();
+      await page.getByRole("radio", { name: /B2/ }).click();
+    },
+  },
+  { name: "setup-try", path: "/setup/try", before: async () => {} },
+  { name: "setup-done", path: "/setup/done" },
+];
+
 const phase = process.env.SCREENSHOTS ?? "";
 const missing = missingForPracticeCall();
 test.skip(!SHOTS[phase], "Skipped: set SCREENSHOTS to a phase (see the top of this file) to take screenshots.");

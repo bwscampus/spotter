@@ -229,7 +229,8 @@ test("a practice name ticks when tapped, and three finish practice", async ({ pa
   await expect(rail.getByText("0 of 3 opened")).toBeVisible();
   for (const name of ["Castellano", "Whitford", "Okonkwo"]) await rail.getByRole("button", { name }).click();
   await expect(rail.getByText("That's it. Set up your real game.")).toBeVisible();
-  await expect(rail.getByRole("link", { name: "Set up your real game" })).toHaveAttribute("href", "/games/new");
+  // Practice is setup's third step now (build phase 5), so the way on is the last step.
+  await expect(rail.getByRole("link", { name: "Finish setup" })).toHaveAttribute("href", "/setup/done");
   await expect(openBoxes(page)).toHaveCount(3);
 });
 
@@ -269,7 +270,8 @@ test("Safari is sent to Use Chrome or Edge, which says what still works", async 
   });
   const page = await context.newPage();
   await account.signIn(context, baseURL!);
-  await page.goto("/setup/try");
+  // The live board's own address. (Setup's practice step tells Safari in place instead, since build phase 5: e2e/setup.spec.ts.)
+  await page.goto("/games/any-game/live");
   await page.waitForURL("**/use-chrome");
   await expect(page.getByText("YOU'RE USING SAFARI")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("in Chrome or Edge.");
