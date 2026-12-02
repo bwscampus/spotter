@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps } from "react";
 import { cn } from "@/lib/utils";
+import { Spinner } from "./Spinner";
 
 // Three kinds, so a screen has one obvious action:
 // - primary: filled deep azure. One per area at most.
@@ -23,8 +24,32 @@ export function buttonClass(variant: ButtonVariant = "primary", className?: stri
   return cn(base, variants[variant], className);
 }
 
-export function Button({ variant = "primary", className, type = "button", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
-  return <button type={type} className={buttonClass(variant, className)} {...props} />;
+/**
+ * `working`: the button's action is under way. It shows a slow ring beside its
+ * label (Jed, Dec 1: never a frozen screen), is busy for screen readers, and
+ * can't be pressed again.
+ */
+export function Button({
+  variant = "primary",
+  className,
+  type = "button",
+  working = false,
+  disabled,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; working?: boolean }) {
+  return (
+    <button
+      type={type}
+      className={buttonClass(variant, cn(working && "disabled:opacity-90", className))}
+      disabled={disabled || working}
+      aria-busy={working || undefined}
+      {...props}
+    >
+      {working ? <Spinner /> : null}
+      {children}
+    </button>
+  );
 }
 
 export function ButtonLink({ variant = "primary", className, ...props }: ComponentProps<typeof Link> & { variant?: ButtonVariant }) {

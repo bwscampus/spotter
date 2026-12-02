@@ -9,6 +9,7 @@ import { Button } from "@/components/ds/Button";
 import { ChoicePill } from "@/components/ds/ChoicePill";
 import { LineInput } from "@/components/ds/LineInput";
 import { MotionRoot } from "@/components/ds/MotionRoot";
+import { Working } from "@/components/ds/Working";
 import { cleanTeamName, MASCOT_MAX, TEAM_NAME_MAX, type FirstBoard, type TeamDraft } from "@/lib/firstBoard";
 import { presets, transitions } from "@/lib/motion/presets";
 import { SPORTS, type SportCode } from "@/lib/onboarding";
@@ -103,10 +104,12 @@ export function RosterForm({ actions, initial = { kind: "drop" } }: { actions: R
         <div className="min-h-[19rem] content-center">
           <AnimatePresence mode="wait" initial={false}>
             {view.kind === "reading" ? (
-              <motion.div key="reading" variants={presets.fade} initial="hidden" animate="shown" exit="exit" role="status" aria-live="polite">
-                <p className="text-title">{view.step === "read" ? "Reading your roster" : "Building your board"}</p>
-                <p className="mt-2 text-slate">{view.step === "read" ? "This takes a few seconds." : "Almost there."}</p>
-                <Progress />
+              <motion.div key="reading" variants={presets.fade} initial="hidden" animate="shown" exit="exit">
+                <Working
+                  key={view.step}
+                  label={view.step === "read" ? "Reading your roster" : "Building your board"}
+                  hint={view.step === "read" ? "This takes a few seconds." : "Almost there."}
+                />
               </motion.div>
             ) : view.kind === "ask" ? (
               <motion.div key="ask" variants={presets.rise} initial="hidden" animate="shown" exit="exit">
@@ -128,7 +131,7 @@ export function RosterForm({ actions, initial = { kind: "drop" } }: { actions: R
                 />
                 <p className="mt-3 text-slate">{PRIVACY}</p>
                 <div className="mt-8">
-                  <Button variant="quiet" disabled={busy !== null || !hydrated} onClick={() => void finish("skip")}>
+                  <Button variant="quiet" disabled={busy !== null || !hydrated} working={busy === "skip"} onClick={() => void finish("skip")}>
                     Not now
                   </Button>
                 </div>
@@ -143,20 +146,6 @@ export function RosterForm({ actions, initial = { kind: "drop" } }: { actions: R
         </div>
       </div>
     </MotionRoot>
-  );
-}
-
-/** A thin line with a slow light moving along it: working, and calm about it. Still with reduced motion. */
-function Progress() {
-  return (
-    <div className="relative mt-8 h-0.5 w-full max-w-[420px] overflow-hidden rounded-pill bg-rule" aria-hidden="true">
-      <motion.div
-        className="absolute inset-y-0 w-1/3 rounded-pill bg-signal"
-        initial={{ x: "-100%" }}
-        animate={{ x: "300%" }}
-        transition={{ duration: 1.8, ease: "easeInOut", repeat: Infinity }}
-      />
-    </div>
   );
 }
 
@@ -261,10 +250,10 @@ function Board({
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <p className="text-title">Looks right?</p>
-            <Button className="min-w-28" disabled={busy !== null} onClick={() => onFinish("home")}>
-              {busy === "home" ? "Saving…" : "Yes"}
+            <Button className="min-w-28" disabled={busy !== null} working={busy === "home"} onClick={() => onFinish("home")}>
+              Yes
             </Button>
-            <Button variant="glass" disabled={busy !== null} onClick={() => onFinish("fix")}>
+            <Button variant="glass" disabled={busy !== null} working={busy === "fix"} onClick={() => onFinish("fix")}>
               Something&apos;s off
             </Button>
           </div>

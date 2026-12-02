@@ -127,11 +127,11 @@ export function WelcomeForm({ initialName = "", nameOnly = false, actions }: { i
         ) : null}
 
         <div className="mt-10 flex flex-wrap items-center gap-3">
-          <Button type="submit" className="min-w-40" disabled={!hasName || blocked}>
-            {busy === "continue" ? "Saving…" : "Continue"}
+          <Button type="submit" className="min-w-40" disabled={!hasName || blocked} working={busy === "continue"}>
+            Continue
           </Button>
           {nameOnly ? null : (
-            <Button variant="quiet" disabled={blocked} onClick={() => void save("skip")}>
+            <Button variant="quiet" disabled={blocked} working={busy === "skip"} onClick={() => void save("skip")}>
               Not now
             </Button>
           )}
