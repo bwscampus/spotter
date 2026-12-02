@@ -29,8 +29,8 @@ async function expectBottomBar(page: Page) {
   await expect(footer.getByText("StatCast 2026", { exact: true })).toBeVisible();
   // The social links' spot is kept, empty, until Jed sends them.
   await expect(footer.locator('[data-slot="social"]')).toBeAttached();
-  // All on one line.
-  expect((await footer.locator("> div").boundingBox())!.height).toBeLessThanOrEqual(80);
+  // One line, 45px tall with its border: 9/13 of the first version's 65 (Jed, Dec 2).
+  expect(Math.round((await footer.boundingBox())!.height)).toBe(45);
 }
 
 test.describe("signed in", () => {

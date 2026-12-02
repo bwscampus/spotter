@@ -8,7 +8,10 @@ import { signIn } from "./helpers";
 // plus a full-page shot of each. Fake data only.
 
 const name = process.env.SCREENSHOTS;
-type Shot = { file: string; path: string; night?: boolean; signedIn?: boolean; sent?: boolean; account?: boolean };
+type Shot = { file: string; path: string; night?: boolean; signedIn?: boolean; sent?: boolean; account?: boolean; phone?: boolean; userAgent?: string };
+
+const FIREFOX = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:145.0) Gecko/20100101 Firefox/145.0";
+const SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15";
 const SHOTS: Shot[] = [
   { file: "styleguide", path: "/dev/styleguide" },
   { file: "styleguide-night", path: "/dev/styleguide", night: true },
@@ -24,20 +27,32 @@ const SHOTS: Shot[] = [
   { file: "sign-in-expired", path: "/sign-in?failed=link" },
   { file: "sign-in-email", path: "/dev/styleguide/sign-in/email" },
   { file: "account-window", path: "/home", signedIn: true, account: true },
+  { file: "use-chrome-firefox", path: "/sign-in", userAgent: FIREFOX },
+  { file: "sign-in-safari", path: "/sign-in", userAgent: SAFARI },
+  { file: "phone-sign-in", path: "/dev/styleguide/sign-in?variant=phone", phone: true },
+  { file: "phone-continue", path: "/dev/styleguide/continue", phone: true },
+  { file: "phone-home", path: "/dev/styleguide/phone-home", phone: true },
+  { file: "continue-email", path: "/dev/styleguide/sign-in/email?kind=continue" },
 ];
 
 test.skip(!name, "Set SCREENSHOTS=<folder name> to take screenshots.");
 
 for (const shot of SHOTS) {
-  test(`screenshot ${shot.file}`, async ({ page }) => {
+  test(`screenshot ${shot.file}`, async ({ browser }) => {
+    // A browser of its own for each shot, so a shot can be Firefox, Safari or a phone.
+    const context = await browser.newContext(shot.userAgent ? { userAgent: shot.userAgent } : {});
+    const page = await context.newPage();
     const dir = `docs/screens/${name}`;
     mkdirSync(dir, { recursive: true });
     // A made-up address. Signing in again with it is fine: the account already exists.
     if (shot.signedIn) await signIn(page, "dana.reyes@example.com");
-    for (const [width, height] of [
-      [1280, 800],
-      [1440, 900],
-    ] as const) {
+    const sizes: (readonly [number, number])[] = shot.phone
+      ? [[390, 844]]
+      : [
+          [1280, 800],
+          [1440, 900],
+        ];
+    for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
       await page.goto(shot.path);
       if (shot.night) {
@@ -59,5 +74,6 @@ for (const shot of SHOTS) {
       await page.screenshot({ path: `${dir}/${shot.file}-${width}.png` });
       if (width === 1440) await page.screenshot({ path: `${dir}/${shot.file}-full.png`, fullPage: true });
     }
+    await context.close();
   });
 }

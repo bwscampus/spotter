@@ -59,7 +59,10 @@ export function AppHeader({ account }: { account: HeaderAccount | null }) {
       }
       actions={
         <>
-          <ButtonLink href={CREATE_GAME_PATH}>Create game</ButtonLink>
+          {/* Phones are view only (Jed): no Create game there. */}
+          <ButtonLink href={CREATE_GAME_PATH} className="max-md:hidden">
+            Create game
+          </ButtonLink>
           {account ? <Account account={account} /> : <span className="size-12" aria-hidden="true" />}
         </>
       }

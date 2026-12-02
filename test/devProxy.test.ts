@@ -8,7 +8,11 @@ const readSession = vi.fn();
 vi.mock("@/lib/server/auth", () => ({ readSession: (h: Headers) => readSession(h) }));
 
 const { config, proxy } = await import("@/proxy");
-const request = (path: string) => new NextRequest(new URL(path, "http://localhost:3000"));
+const request = (path: string, userAgent?: string) =>
+  new NextRequest(new URL(path, "http://localhost:3000"), { headers: { "user-agent": userAgent ?? CHROME } });
+const CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
+const FIREFOX = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:145.0) Gecko/20100101 Firefox/145.0";
+const ANDROID_FIREFOX = "Mozilla/5.0 (Android 15; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -76,5 +80,34 @@ describe("the sign-in gate", () => {
   it("leaves a signed-out visitor on the Sign-In screen", async () => {
     readSession.mockResolvedValue(null);
     expect((await proxy(request("/sign-in"))).headers.get("x-middleware-next")).toBe("1");
+  });
+});
+
+describe("the browser check", () => {
+  it("shows Firefox on a laptop Use Chrome or Edge in place of sign-in and app pages, at the same address", async () => {
+    readSession.mockResolvedValue({ id: "u1" });
+    for (const path of ["/sign-in", "/teams", "/home", "/continue-on-laptop"]) {
+      const response = await proxy(request(path, FIREFOX));
+      expect(response.headers.get("x-middleware-rewrite"), path).toBe("http://localhost:3000/use-chrome");
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+  });
+
+  it("never blocks a phone, whatever its browser", async () => {
+    readSession.mockResolvedValue(null);
+    const response = await proxy(request("/sign-in", ANDROID_FIREFOX));
+    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("sends a signed-out phone from the continue page to sign-in", async () => {
+    readSession.mockResolvedValue(null);
+    expect((await proxy(request("/continue-on-laptop?next=%2Fhome", ANDROID_FIREFOX))).headers.get("location")).toContain("/sign-in?next=");
+  });
+
+  it("sends a laptop that opens the phone's continue page straight on to its page", async () => {
+    readSession.mockResolvedValue({ id: "u1" });
+    expect((await proxy(request("/continue-on-laptop?next=%2Fteams"))).headers.get("location")).toBe("http://localhost:3000/teams");
+    expect((await proxy(request("/continue-on-laptop?next=%2Fteams", ANDROID_FIREFOX))).headers.get("x-middleware-next")).toBe("1");
   });
 });

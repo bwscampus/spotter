@@ -41,7 +41,7 @@ export function AccountWindow({
           ) : null}
           <div className="mt-8 flex flex-wrap items-center justify-end gap-3">
             <Dialog.Close render={<Button variant="quiet" />}>Close</Dialog.Close>
-            <Button variant="glass" onClick={onSignOut} disabled={signingOut}>
+            <Button variant="glass" onClick={onSignOut} disabled={signingOut} className="hover:border-danger hover:bg-danger/[0.06] hover:text-danger">
               {signingOut ? "Signing out…" : "Sign out"}
             </Button>
           </div>

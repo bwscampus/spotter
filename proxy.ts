@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { devPagesAllowed } from "@/lib/devPages";
-import { SIGN_IN_PATH, needsSignIn, safeNext, signInHref } from "@/lib/nav";
+import { visitorFromHeaders } from "@/lib/device";
+import { CONTINUE_ON_LAPTOP_PATH, SIGN_IN_PATH, USE_CHROME_PATH, needsSignIn, needsSupportedBrowser, safeNext, signInHref } from "@/lib/nav";
 import { readSession } from "@/lib/server/auth";
 
 // Runs before a route renders (Next 16's proxy, Node runtime). Pages are gated
@@ -12,6 +13,8 @@ import { readSession } from "@/lib/server/auth";
 //   back to the page they asked for. The session is checked against the
 //   database, not just the cookie's presence.
 // - /sign-in, when already signed in: straight on to where they were going.
+// - Firefox and other laptop browsers: "Use Chrome or Edge" instead of sign-in
+//   and the app (lib/device.ts). Public pages stay readable for everyone.
 //
 // The matcher never includes /api: a proxy makes Next buffer, and silently
 // truncate, the request bodies it matches (docs/DEV_NOTES.md, traps).
@@ -48,6 +51,22 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return new NextResponse("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", ...NO_STORE } });
   }
 
+  // Firefox and other laptop browsers see "Use Chrome or Edge" in place of the
+  // page, at the same address, signed in or not (Jed, Dec 2). Phones never do.
+  if (needsSupportedBrowser(pathname) && visitorFromHeaders(request.headers).verdict === "blocked") {
+    const response = NextResponse.rewrite(new URL(USE_CHROME_PATH, request.url));
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Vary", "User-Agent, Cookie");
+    return response;
+  }
+
+  // The phone's continue page, opened on a laptop (a link asked for on the
+  // phone, opened from the email on the laptop): they're already there, so on
+  // to where they were going.
+  if (pathname === CONTINUE_ON_LAPTOP_PATH && visitorFromHeaders(request.headers).device === "laptop") {
+    return redirect(request, safeNext(request.nextUrl.searchParams.get("next")));
+  }
+
   if (needsSignIn(pathname)) {
     if (await signedIn(request)) return NextResponse.next();
     return redirect(request, signInHref(`${pathname}${search}`));
@@ -62,5 +81,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
 export const config = {
   // Literal, as Next requires. Keep the signed-in paths equal to SIGNED_IN_PATHS (lib/nav.ts); test/nav.test.ts checks.
-  matcher: ["/dev", "/dev/:path*", "/home", "/home/:path*", "/teams", "/teams/:path*", "/games", "/games/:path*", "/sign-in"],
+  matcher: ["/dev", "/dev/:path*", "/home", "/home/:path*", "/teams", "/teams/:path*", "/games", "/games/:path*", "/sign-in", "/continue-on-laptop"],
 };

@@ -14,6 +14,7 @@
 | Design system | In review (PR "Design system"): Jed picked direction A, "Clear booth" (Booth · Azure, Albert Sans light, glass), made more digestible with a shorter game panel. Tokens, Night booth, type scale, spacing, glass, motion presets and components; `/dev/styleguide` and a sample Home at `/dev/styleguide/home` |
 | Phase 2, app shell | In review (PR "App shell"): the header (name, Home/Teams/Games with the current one underlined, Create game, profile button) and the one-line bottom bar, on Home, Teams, Games, Privacy, Terms, Contact and About, all empty "Coming soon." pages. The landing page has the bottom bar only |
 | Phase 2, sign-in | In review (PR "Sign-in"): Better Auth with Google and an emailed link, the Sign-In screen, the gate on Home/Teams/Games with a return to the page asked for, the account window with Sign out, and migration 0039 |
+| Phase 2, browser check and phones | In review (PR "Browser check and phones"): Chrome/Edge/Chromium in, Safari in and flagged for the mic check (0040), Firefox and others see "Use Chrome or Edge", phones and tablets sign up and are sent on to the laptop; hover states, a thinner bottom bar |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -149,6 +150,14 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Browser check (Dec 1) | Comes later, with the mic check |
 | + | Old emailed links (Dec 1) | `/auth/verify` and `/reset-password` say passwords are gone, with a Sign in button |
 | + | Secrets (Dec 1) | A different BETTER_AUTH_SECRET per environment; Jed pastes testrun2's in Railway |
+| + | Bottom bar (Dec 2) | 9/13 of its height: 45px with its border |
+| + | Hover (Dec 2) | Every button shows the mouse is on it: frosted ones and the profile button turn a slightly darker gray; Sign out's words and edge turn red with a faint tint |
+| + | Laptop browsers (Dec 2) | Chrome, Edge and Chrome-engine browsers (Brave, Arc, Opera, Vivaldi) in; Safari in, with one line on sign-in and a mic check before its first game; Firefox and others see "Use Chrome or Edge" on sign-in and every app page, even when signed in |
+| + | Phones and tablets (Dec 2) | Never blocked. Sign-In reads "Send StatCast to your laptop"; after signing in: the laptop email, Copy link, "Remind me tonight at 7", and "Look around on this phone" (view only, two-row header, no Create game) |
+| + | Laptop link (Dec 2) | Signs them in on the laptop, once, for 24 hours, and opens where they left off |
+| + | Landing page button (Dec 2) | Waits for the landing page |
+| + | testrun2's address (Dec 1) | https://test.thestatcast.com |
+| + | Migration 0040 on testrun2 (Dec 2) | **YES**, after Claude showed environment `testrun2`, database id `7695089524351545403`, newest migration 0039 and 1 account (which gets `mic_check_required = false`). The deploy runs it |
 | + | `foundation`'s extra commit | Carried into `testrun2` |
 | + | Design files | Committed to `design/canvas/project/` |
 | + | Phase 7 | Two PRs: 7a teams list and team page, 7b the upload |
