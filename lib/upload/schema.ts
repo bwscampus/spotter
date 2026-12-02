@@ -9,6 +9,9 @@
 // the jersey number, the stat cells and the enums can be null.
 // =============================================================================
 
+import { SPORTS } from "@/lib/onboarding";
+
+const SPORT_CODES = SPORTS.map((sport) => sport.code);
 const text = { type: "string" };
 const maybeText = { type: ["string", "null"] };
 const maybeEnum = (values: string[]) => ({ anyOf: [{ type: "string", enum: values }, { type: "null" }] });
@@ -23,8 +26,11 @@ export const UPLOAD_SCHEMA = closed({
   kinds: { type: "array", items: { type: "string", enum: ["roster", "stats", "schedule"] } },
   team: closed({
     school: text,
+    mascot: text,
     level: maybeEnum(["varsity", "jv", "freshman", "other"]),
     sport: text,
+    sport_code: maybeEnum(SPORT_CODES),
+    season: text,
   }),
   players: {
     type: "array",

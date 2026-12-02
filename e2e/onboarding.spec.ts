@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
-import { NO_DATABASE, hasDatabase, passWelcome, requestLink, sideScroll, signIn, smallText, testEmail } from "./helpers";
+import { NO_DATABASE, hasDatabase, passRoster, passWelcome, requestLink, sideScroll, signIn, smallText, testEmail } from "./helpers";
 
 // Onboarding screens 1 and 2 (SPEC, User Onboarding; Jed, Dec 2): a new
 // account's first signed-in page on a laptop is Welcome (name, sports, kind of
@@ -12,10 +12,12 @@ async function account(email: string) {
   await db.connect();
   try {
     const { rows } = await db.query(
-      "select name, sports, other_sports, announcer_roles, onboarded_at, how_heard, how_heard_which, how_heard_at from users where email = $1",
+      "select id, name, sports, other_sports, announcer_roles, onboarded_at, how_heard, how_heard_which, how_heard_at, first_roster_at from users where email = $1",
       [email],
     );
     return rows[0] as {
+      id: string;
+      first_roster_at: Date | null;
       name: string;
       sports: string[];
       other_sports: string[];
@@ -79,6 +81,10 @@ test.describe("a new account", () => {
     await expect(page.getByRole("textbox", { name: "Which search engine?" })).toHaveCount(0);
     await page.getByRole("textbox", { name: "Which AI?" }).fill("ChatGPT");
     await page.getByRole("textbox", { name: "Which AI?" }).press("Enter");
+    // Screen 3, still on the way to the page asked for.
+    await expect(page).toHaveURL(/\/welcome\/roster\?next=%2Fteams$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Upload Your First Roster to Get Started" })).toBeVisible();
+    await passRoster(page);
     await expect(page).toHaveURL(/\/teams$/);
     await expect(page.getByRole("banner").getByRole("button", { name: "Your account" })).toHaveText("DR");
 
@@ -100,6 +106,8 @@ test.describe("a new account", () => {
     await expect(page).toHaveURL(/\/teams$/);
     await page.goto("/welcome/how-heard");
     await expect(page).toHaveURL(/\/home$/);
+    await page.goto("/welcome/roster");
+    await expect(page).toHaveURL(/\/home$/);
   });
 
   test("screen 2: Another announcer moves on in one tap", async ({ page }) => {
@@ -108,20 +116,20 @@ test.describe("a new account", () => {
     await passWelcome(page, "Continue", { stayOnHowHeard: true });
     await expect(pill(page, "Another announcer")).toBeEnabled();
     await pill(page, "Another announcer").click();
-    await expect(page).toHaveURL(/\/home$/);
-    expect(await account(email)).toMatchObject({ how_heard: "announcer", how_heard_which: null });
+    await expect(page).toHaveURL(/\/welcome\/roster$/);
+    expect(await account(email)).toMatchObject({ how_heard: "announcer", how_heard_which: null, first_roster_at: null });
   });
 
   test("only the end of onboarding leaves with a short slide left and fade (Jed, Dec 1)", async ({ page }) => {
     await signIn(page, testEmail("leave"), { stayOnWelcome: true });
     await page.getByLabel("Your name", { exact: true }).fill("Ari Cole");
-    // Every frame, the lowest opacity and the furthest left the screen (the form's wrapper) got. Client-side moves keep this running.
+    // Every frame, the lowest opacity and the furthest left the screen (main's first child) got. Client-side moves keep this running.
     const watch = () =>
       page.evaluate(() => {
         const w = window as unknown as { leave: { opacity: number; x: number } };
         w.leave = { opacity: 1, x: 0 };
         const frame = () => {
-          const screen = document.querySelector("main form")?.parentElement;
+          const screen = document.querySelector("main > div");
           if (screen) {
             const style = getComputedStyle(screen);
             w.leave.opacity = Math.min(w.leave.opacity, Number(style.opacity));
@@ -133,16 +141,22 @@ test.describe("a new account", () => {
       });
     const seen = () => page.evaluate(() => (window as unknown as { leave: { opacity: number; x: number } }).leave);
 
-    // Screen 1's Continue goes to screen 2 without it.
+    // Screen 1 to screen 2, and screen 2 to screen 3, swap without it.
     await watch();
     await passWelcome(page, "Continue", { stayOnHowHeard: true });
     await expect(page.getByRole("heading", { level: 1, name: "How did you hear about StatCast?" })).toBeVisible();
     expect(await seen()).toEqual({ opacity: 1, x: 0 });
-
-    // The last tap slides it up to 16px left as it fades, then Home.
     await watch();
     await expect(pill(page, "Another announcer")).toBeEnabled();
     await pill(page, "Another announcer").click();
+    await expect(page.getByRole("heading", { level: 1, name: "Upload Your First Roster to Get Started" })).toBeVisible();
+    expect(await seen()).toEqual({ opacity: 1, x: 0 });
+
+    // Screen 3's Not now, the last screen, slides it up to 16px left as it fades, then Home.
+    await watch();
+    const notNow = page.getByRole("button", { name: "Not now", exact: true });
+    await expect(notNow).toBeEnabled();
+    await notNow.click();
     await expect(page).toHaveURL(/\/home$/);
     const left = await seen();
     expect(left.opacity).toBeLessThan(0.5);
@@ -159,12 +173,13 @@ test.describe("a new account", () => {
     // What was typed isn't kept: Not now leaves "which" blank (Jed, Dec 2).
     await page.getByRole("textbox", { name: "Which social media?" }).fill("Instagram");
     await page.getByRole("button", { name: "Not now", exact: true }).click();
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page).toHaveURL(/\/welcome\/roster$/);
     const saved = await account(email);
     expect(saved).toMatchObject({ how_heard: "social", how_heard_which: null });
     expect(saved.how_heard_at).not.toBeNull();
+    // Screen 3 comes back until it's done.
     await page.goto("/teams");
-    await expect(page).toHaveURL(/\/teams$/);
+    await expect(page).toHaveURL(/\/welcome\/roster\?next=%2Fteams$/);
   });
 
   test("screen 2 comes back on the next visit until it's answered or skipped", async ({ page }) => {
@@ -175,12 +190,14 @@ test.describe("a new account", () => {
     await expect(page).toHaveURL(/\/welcome\/how-heard\?next=%2Fgames$/);
   });
 
-  test("Not now skips it and screen 2 for good, and keeps what was picked", async ({ page }) => {
+  test("Not now skips it and screen 2 for good, keeps what was picked, and still shows screen 3 (Jed, Dec 1)", async ({ page }) => {
     const email = await signIn(page, testEmail("notnow"), { stayOnWelcome: true });
     await expect(page).toHaveURL(/\/welcome$/);
     await expect(pill(page, "Football")).toBeEnabled();
     await pill(page, "Volleyball").click();
-    await passWelcome(page, "Not now");
+    await passWelcome(page, "Not now", { stayOnRoster: true });
+    await expect(page).toHaveURL(/\/welcome\/roster$/);
+    await passRoster(page);
     await expect(page).toHaveURL(/\/home$/);
 
     const saved = await account(email);
@@ -205,6 +222,7 @@ test.describe("a new account", () => {
     expect(saved).toMatchObject({ name: "Sam Ortiz", sports: [] });
     expect(saved.onboarded_at).not.toBeNull();
     expect(saved.how_heard_at).not.toBeNull();
+    expect(saved.first_roster_at).not.toBeNull();
   });
 });
 

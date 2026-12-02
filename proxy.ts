@@ -5,8 +5,7 @@ import {
   CONTINUE_ON_LAPTOP_PATH,
   SIGN_IN_PATH,
   USE_CHROME_PATH,
-  HOW_HEARD_PATH,
-  WELCOME_PATH,
+  WELCOME_PATHS,
   isWelcomePath,
   needsSignIn,
   needsSupportedBrowser,
@@ -37,7 +36,7 @@ import type { SessionUser } from "@/lib/server/session";
 // The matcher never includes /api: a proxy makes Next buffer, and silently
 // truncate, the request bodies it matches (docs/DEV_NOTES.md, traps).
 
-const welcomePathFor = (step: WelcomeStep) => (step === "how-heard" ? HOW_HEARD_PATH : WELCOME_PATH);
+const welcomePathFor = (step: WelcomeStep) => WELCOME_PATHS[step];
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -131,5 +130,6 @@ export const config = {
     "/continue-on-laptop",
     "/welcome",
     "/welcome/how-heard",
+    "/welcome/roster",
   ],
 };

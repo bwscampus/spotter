@@ -190,7 +190,7 @@ export default function StyleguidePage() {
             </div>
             <Working
               label="Reading your roster"
-              hint="This takes a few seconds."
+              hint="This may take a few moments."
               still={[[4000, "Still working. This can take up to a minute, so keep this page open."]]}
             />
           </div>

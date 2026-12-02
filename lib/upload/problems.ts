@@ -1,5 +1,5 @@
 import type { FileAnswer } from "./normalize";
-import type { PlayerRef, Problem, StatRowRef } from "./types";
+import type { Player, PlayerRef, Problem, StatRow, StatRowRef } from "./types";
 
 // =============================================================================
 // The checks Jed asked for (Dec 1), worked out in code from what was read, so
@@ -52,6 +52,22 @@ function rosterProblems(files: readonly ReadFile[]): Problem[] {
   return problems;
 }
 
+/**
+ * Whether a stats row is this roster player: the same surname (accents, case
+ * and suffixes aside), then the number or the first initial when both sides
+ * give one. A row with no surname goes by its number alone.
+ */
+export function statRowIsPlayer(row: Pick<StatRow, "number" | "first" | "last">, player: Pick<Player, "number" | "first" | "last">): boolean {
+  const last = row.last ? surname(row.last) : "";
+  const first = row.first ? plain(row.first) : "";
+  if (last !== "" && surname(player.last) === last) {
+    if (row.number !== null && player.number !== null) return row.number === player.number;
+    if (first !== "" && player.first !== "") return plain(player.first)[0] === first[0];
+    return true;
+  }
+  return last === "" && row.number !== null && row.number === player.number;
+}
+
 function notOnRoster(files: readonly ReadFile[]): Problem[] {
   const roster = files.filter((file) => file.answer.kinds.includes("roster")).flatMap((file) => file.answer.players);
   // Without a roster in the upload there's nothing to check against.
@@ -60,18 +76,7 @@ function notOnRoster(files: readonly ReadFile[]): Problem[] {
   for (const { index, answer } of files) {
     answer.stats.forEach((table, t) =>
       table.rows.forEach((row, r) => {
-        const last = row.last ? surname(row.last) : "";
-        const first = row.first ? plain(row.first) : "";
-        const found = roster.some((player) => {
-          if (last !== "" && surname(player.last) === last) {
-            // Same surname: the number or the first initial settles it, when either side gives one.
-            if (row.number !== null && player.number !== null) return row.number === player.number;
-            if (first !== "" && player.first !== "") return plain(player.first)[0] === first[0];
-            return true;
-          }
-          // A row with no surname is matched on its number alone.
-          return last === "" && row.number !== null && row.number === player.number;
-        });
+        const found = roster.some((player) => statRowIsPlayer(row, player));
         const ref: StatRowRef = { file: index, table: t, row: r };
         if (!found) problems.push({ code: "not_on_roster", row: ref });
       }),

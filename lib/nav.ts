@@ -54,12 +54,22 @@ export const WELCOME_PATH = "/welcome";
 /** Onboarding screen 2 (SPEC, User Onboarding): how they heard about us. After screen 1's Continue, until answered or skipped. */
 export const HOW_HEARD_PATH = "/welcome/how-heard";
 
-/** The onboarding screen an account still has to see: screen 1 ("about"), then screen 2 ("how-heard"). */
-export type WelcomeStep = "about" | "how-heard";
+/**
+ * Onboarding screen 3 (SPEC, User Onboarding): upload the first roster and see
+ * its board. Until a team is made or its own Not now is pressed (Jed, Dec 1:
+ * screen 1's Not now doesn't skip it).
+ */
+export const ROSTER_PATH = "/welcome/roster";
+
+/** The onboarding screen an account still has to see: screen 1 ("about"), screen 2 ("how-heard"), then screen 3 ("roster"). */
+export type WelcomeStep = "about" | "how-heard" | "roster";
+
+/** Each onboarding screen's address. */
+export const WELCOME_PATHS: Record<WelcomeStep, string> = { about: WELCOME_PATH, "how-heard": HOW_HEARD_PATH, roster: ROSTER_PATH };
 
 /** Whether a path is one of the onboarding screens. */
 export function isWelcomePath(pathname: string): boolean {
-  return pathname === WELCOME_PATH || pathname === HOW_HEARD_PATH;
+  return Object.values(WELCOME_PATHS).includes(pathname);
 }
 
 /**
@@ -110,7 +120,7 @@ export function signInHref(next: string): string {
 
 /** An onboarding screen's address (screen 1 unless `step` says otherwise) that goes on to `next` afterwards. */
 export function welcomeHref(next: string, step: WelcomeStep = "about"): string {
-  const path = step === "how-heard" ? HOW_HEARD_PATH : WELCOME_PATH;
+  const path = WELCOME_PATHS[step];
   const back = safeNext(next);
   return back === HOME_PATH ? path : `${path}?next=${encodeURIComponent(back)}`;
 }

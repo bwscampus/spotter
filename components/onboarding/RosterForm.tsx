@@ -108,7 +108,7 @@ export function RosterForm({ actions, initial = { kind: "drop" } }: { actions: R
                 <Working
                   key={view.step}
                   label={view.step === "read" ? "Reading your roster" : "Building your board"}
-                  hint={view.step === "read" ? "This takes a few seconds." : "Almost there."}
+                  hint={view.step === "read" ? "This may take a few moments." : "Almost there."}
                 />
               </motion.div>
             ) : view.kind === "ask" ? (

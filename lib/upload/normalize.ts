@@ -1,3 +1,5 @@
+import { cleanTeamName, MASCOT_MAX } from "@/lib/firstBoard";
+import { SPORTS, type SportCode } from "@/lib/onboarding";
 import { UPLOAD_KINDS, type Level, type Player, type ScheduleGame, type Site, type StatTable, type TeamInfo, type UploadKind } from "./types";
 
 // =============================================================================
@@ -35,6 +37,22 @@ function field(value: unknown): string | null {
 
 function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T | null {
   return typeof value === "string" && (allowed as readonly string[]).includes(value) ? (value as T) : null;
+}
+
+const SPORT_CODES = SPORTS.map((sport) => sport.code);
+
+/** The school as StatCast keeps it: no "HS" or "High School" (SPEC), or null. */
+function schoolName(value: unknown): string | null {
+  const name = field(value);
+  return name ? cleanTeamName(name) || null : null;
+}
+
+/** "2026-27" from "2026-27", "26-27", "2026-2027" or "2026–27"; null for anything else. */
+export function seasonOf(value: unknown): string | null {
+  const match = field(value)?.match(/^(?:20)?(\d{2})\s*[-–/]\s*(?:20)?(\d{2})$/);
+  if (!match) return null;
+  const [start, end] = [Number(match[1]), Number(match[2])];
+  return end === (start + 1) % 100 ? `20${match[1]}-${match[2]}` : null;
 }
 
 /** The parsed answer, or null when it isn't an answer at all. */
@@ -103,7 +121,14 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
 
   return {
     kinds,
-    team: { school: field(team.school), level: oneOf<Level>(team.level, ["varsity", "jv", "freshman", "other"]), sport: field(team.sport) },
+    team: {
+      school: schoolName(team.school),
+      mascot: field(team.mascot)?.slice(0, MASCOT_MAX) ?? null,
+      level: oneOf<Level>(team.level, ["varsity", "jv", "freshman", "other"]),
+      sport: field(team.sport),
+      sportCode: oneOf<SportCode>(team.sport_code, SPORT_CODES),
+      season: seasonOf(team.season),
+    },
     players,
     stats,
     schedule,

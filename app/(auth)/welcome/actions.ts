@@ -4,15 +4,16 @@ import { headers } from "next/headers";
 import { cleanAboutYou } from "@/lib/onboarding";
 import { isInviteNext, safeNext, signInHref, welcomeHref } from "@/lib/nav";
 import { readSession } from "@/lib/server/auth";
-import { saveAboutYou } from "@/lib/server/onboarding";
+import { saveAboutYou, welcomeStepOf } from "@/lib/server/onboarding";
 
 export type WelcomeResult = { ok: true; goTo: string } | { ok: false };
 
 /**
  * Welcome's Continue and Not now. Both save what's on screen to the signed-in
  * account (the session's id, never the request's) and say where to go next:
- * Continue goes on to screen 2, Not now (and a booth partner) skips it and
- * goes to `next` (Jed, Dec 2), and a session that has ended goes to sign-in.
+ * Continue goes on to screen 2; Not now skips it and goes on to screen 3 (Jed,
+ * Dec 1 and 2); a booth partner goes straight to `next`; and a session that
+ * has ended goes to sign-in.
  * ok: false when it didn't save.
  */
 export async function saveWelcome(answers: unknown, next: unknown, how: unknown): Promise<WelcomeResult> {
@@ -26,7 +27,9 @@ export async function saveWelcome(answers: unknown, next: unknown, how: unknown)
     const clean = cleanAboutYou(answers);
     if (!clean) return { ok: false };
     if (!(await saveAboutYou(user.id, clean, { nameOnly, skipRest }))) return { ok: false };
-    return { ok: true, goTo: nameOnly || skipRest ? goTo : welcomeHref(goTo, "how-heard") };
+    // On to whichever screen is due: screen 2 after Continue, screen 3 after Not now (unless it's done), else `next`.
+    const step = await welcomeStepOf(user.id);
+    return { ok: true, goTo: step ? welcomeHref(goTo, step) : goTo };
   } catch {
     // The database couldn't be asked. Nothing about the answers is logged (TECH_RULES 4).
     return { ok: false };

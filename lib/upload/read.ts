@@ -75,8 +75,8 @@ export async function readUpload(items: readonly UploadItem[], options: ReadOpti
   const files: FileResult[] = answers.map((outcome, index) => {
     if (!outcome.ok) return { index, ok: false, source: outcome.source, code: outcome.code };
     read.push({ index, answer: outcome.answer });
-    const { kinds, players, stats, schedule } = outcome.answer;
-    return { index, ok: true, source: outcome.source, kinds, players, stats, schedule };
+    const { kinds, team, players, stats, schedule } = outcome.answer;
+    return { index, ok: true, source: outcome.source, kinds, team, players, stats, schedule };
   });
 
   return { result: { files, problems: findProblems(read) }, totals };

@@ -12,6 +12,7 @@ import {
   CONTINUE_ON_LAPTOP_PATH,
   WELCOME_PATH,
   HOW_HEARD_PATH,
+  ROSTER_PATH,
   welcomeHref,
   isInviteNext,
   needsSupportedBrowser,
@@ -74,6 +75,7 @@ describe("the pages that need sign-in", () => {
     expect(config.matcher).toContain(CONTINUE_ON_LAPTOP_PATH);
     expect(config.matcher).toContain(WELCOME_PATH);
     expect(config.matcher).toContain(HOW_HEARD_PATH);
+    expect(config.matcher).toContain(ROSTER_PATH);
   });
 
   it("the browser check covers sign-in and every signed-in page, never a public one", () => {
@@ -109,6 +111,7 @@ describe("safeNext: where sign-in sends you back to", () => {
     "/welcome?next=/teams",
     "/welcome/how-heard",
     "/welcome/how-heard?next=/teams",
+    "/welcome/roster?next=/teams",
     `/${"a".repeat(600)}`,
   ])("sends %j to Home instead", (next) => {
     expect(safeNext(next)).toBe(HOME_PATH);
@@ -131,6 +134,13 @@ describe("Welcome (onboarding screen 1)", () => {
     expect(welcomeHref("/teams?x=1")).toBe("/welcome?next=%2Fteams%3Fx%3D1");
     expect(welcomeHref(HOME_PATH)).toBe(WELCOME_PATH);
     expect(welcomeHref("//evil.example")).toBe(WELCOME_PATH);
+  });
+
+  it("builds screen 3's address the same way", () => {
+    expect(needsSignIn(ROSTER_PATH)).toBe(true);
+    expect(pageFileFor(ROSTER_PATH)).toBeDefined();
+    expect(welcomeHref("/teams", "roster")).toBe("/welcome/roster?next=%2Fteams");
+    expect(welcomeHref(HOME_PATH, "roster")).toBe(ROSTER_PATH);
   });
 
   it("builds screen 2's address the same way", () => {
