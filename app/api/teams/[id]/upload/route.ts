@@ -21,6 +21,7 @@ const MESSAGES = {
   not_found: "That team is gone.",
   nothing_usable: "Nothing in that file could be used for this team. A roster, stats or a schedule works best.",
   other_team: "That file looks like it's for another team, so nothing was changed.",
+  no_roster: "This team has no players yet. Drop its roster first, then the stats.",
 } as const;
 
 export async function POST(request: Request, ctx: RouteContext<"/api/teams/[id]/upload">) {

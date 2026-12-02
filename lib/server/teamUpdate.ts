@@ -14,7 +14,7 @@ import { isTeamId } from "./repo/teams";
 
 export type TeamUpdate =
   | { ok: true; players: PlayerRow[]; notes: string[] }
-  | { ok: false; code: "not_found" | "nothing_usable" | "other_team" | "not_saved"; message: string | null };
+  | { ok: false; code: "not_found" | "nothing_usable" | "other_team" | "no_roster" | "not_saved"; message: string | null };
 
 type Team = { school: string; mascot: string | null; sport: string; gender: string | null; level: string | null; season: string | null; color: string | null };
 

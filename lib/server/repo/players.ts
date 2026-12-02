@@ -64,19 +64,23 @@ export async function savedPlayers(ownerId: string, teamId: string, client?: Que
   );
 }
 
-/** Dates the team: a roster edit moves roster_at; a stats edit moves stats_at, or clears it when no stats are left. */
-async function touchTeam(ownerId: string, teamId: string, kind: { roster: boolean; stats: boolean }, client?: Queryable) {
+/**
+ * Dates the team. A roster change moves roster_at. Typing stats moves
+ * stats_at; deleting or putting back a player never makes the stats look
+ * newer, it only clears stats_at once no stats are left.
+ */
+async function touchTeam(ownerId: string, teamId: string, kind: { roster: boolean; statsTyped: boolean }, client?: Queryable) {
   await query(
     `update rosters r
         set updated_at = now(),
             roster_at = case when $3 then now() else roster_at end,
             stats_at = case
-              when not $4 then stats_at
-              when exists (select 1 from roster_players p where p.roster_id = r.id and (cardinality(p.season_lines) > 0 or p.season_stats is not null)) then now()
-              else null
+              when not exists (select 1 from roster_players p where p.roster_id = r.id and (cardinality(p.season_lines) > 0 or p.season_stats is not null)) then null
+              when $4 then now()
+              else stats_at
             end
       where r.id = $2 and r.owner_id = $1`,
-    [ownerId, teamId, kind.roster, kind.stats],
+    [ownerId, teamId, kind.roster, kind.statsTyped],
     client,
   );
 }
@@ -100,11 +104,8 @@ export async function updatePlayer(ownerId: string, teamId: string, playerId: st
   if ("height" in patch) set("height", patch.height ?? null);
   if ("weight" in patch) set("weight", patch.weight ?? null);
   if ("pronunciation" in patch) set("pronunciations", patch.pronunciation ? [patch.pronunciation] : []);
-  if (patch.stats) {
-    set("season_lines", patch.stats);
-    // Hand-typed lines replace any numbers the old importer kept.
-    sets.push("season_stats = null");
-  }
+  // The importer's numbers (season_stats) are left as they are, so undoing a stats edit gives back exactly what was there.
+  if (patch.stats) set("season_lines", patch.stats);
   if (patch.storylines) {
     set("facts", patch.storylines);
     // The column older code still reads (0029): the first storyline.
@@ -113,7 +114,7 @@ export async function updatePlayer(ownerId: string, teamId: string, playerId: st
   if (sets.length === 0) return (await queryOne("select 1 from roster_players where owner_id = $1 and roster_id = $2 and id = $3", params, client)) !== null;
   const rows = await query(`update roster_players set ${sets.join(", ")} where owner_id = $1 and roster_id = $2 and id = $3 returning id`, params, client);
   if (rows.length === 0) return false;
-  await touchTeam(ownerId, teamId, { roster: Object.keys(patch).some((key) => ROSTER_FIELDS.has(key)), stats: "stats" in patch }, client);
+  await touchTeam(ownerId, teamId, { roster: Object.keys(patch).some((key) => ROSTER_FIELDS.has(key)), statsTyped: "stats" in patch }, client);
   return true;
 }
 
@@ -147,7 +148,7 @@ export async function addPlayer(ownerId: string, teamId: string, player: Omit<Pl
     client,
   );
   if (!row) return null;
-  await touchTeam(ownerId, teamId, { roster: true, stats: player.stats.length > 0 }, client);
+  await touchTeam(ownerId, teamId, { roster: true, statsTyped: id === undefined && player.stats.length > 0 }, client);
   return toPlayer(row);
 }
 
@@ -156,6 +157,6 @@ export async function deletePlayer(ownerId: string, teamId: string, playerId: st
   if (!isTeamId(teamId) || !isTeamId(playerId)) return false;
   const rows = await query("delete from roster_players where owner_id = $1 and roster_id = $2 and id = $3 returning id", [ownerId, teamId, playerId], client);
   if (rows.length === 0) return false;
-  await touchTeam(ownerId, teamId, { roster: true, stats: true }, client);
+  await touchTeam(ownerId, teamId, { roster: true, statsTyped: false }, client);
   return true;
 }

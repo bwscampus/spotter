@@ -1,6 +1,7 @@
 import { cleanNewPlayer } from "@/lib/players";
 import { requireApprovedUser } from "@/lib/server/auth";
 import { addPlayer } from "@/lib/server/repo/players";
+import { isTeamId } from "@/lib/server/repo/teams";
 import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
 import { readJsonBody } from "@/lib/usage/body";
 
@@ -26,15 +27,20 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teams/[id]/
   const clean = cleanNewPlayer(player);
   if (!clean.ok) return fail(400, "invalid", clean.message);
 
+  // A put-back carries the player's own id; anything that isn't one is refused here, not read as a missing team.
+  if (id !== undefined && (typeof id !== "string" || !isTeamId(id))) return fail(400, "invalid", NOT_SAVED);
   try {
-    const added = await addPlayer(gate.user.id, teamId, clean.player, typeof id === "string" ? id : undefined);
+    const added = await addPlayer(gate.user.id, teamId, clean.player, id);
     if (!added) return fail(404, "not_found", "That team is gone.");
     return Response.json({ ok: true, player: added }, { status: 201, headers: NO_STORE });
   } catch (error) {
     const code = (error as { code?: string })?.code;
     // Codes only in the log (TECH_RULES 4).
     console.error(`[StatCast] Player not added (${code ?? "threw"}).`);
-    // 23505: an undone delete whose player is already back (a second tab).
-    return code === "23505" ? fail(409, "exists", "That player is already back.") : fail(500, "not_saved", NOT_SAVED);
+    // 23505: that id is taken (the player is already back, from a second tab). The same answer as a missing
+    // team, so it never tells whether an id exists in someone else's account (TECH_RULES 7).
+    return code === "23505"
+      ? fail(404, "not_found", "That player can't be put back. Reload the page to see the team as it is.")
+      : fail(500, "not_saved", NOT_SAVED);
   }
 }

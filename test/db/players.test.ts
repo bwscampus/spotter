@@ -126,6 +126,18 @@ describe("the team page's edits", () => {
     expect(added?.sortOrder).toBe(2);
   });
 
+  it("deleting a player never makes old stats look new; deleting the last stats clears the date", async () => {
+    const me = await newUser("stats-date");
+    const { team, okafor, harrow } = await newTeam(me);
+    await db.query("update roster_players set season_lines = '{\"Passing: YDS 1,412\"}' where id = $1", [okafor]);
+    await db.query("update rosters set stats_at = now() - interval '20 days' where id = $1", [team]);
+    await deletePlayer(me, team, harrow, db);
+    const old = (await db.query("select stats_at < now() - interval '19 days' as old from rosters where id = $1", [team])).rows[0].old;
+    expect(old).toBe(true);
+    await deletePlayer(me, team, okafor, db);
+    expect((await db.query("select stats_at from rosters where id = $1", [team])).rows[0].stats_at).toBeNull();
+  });
+
   it("never reaches another account's team or player", async () => {
     const me = await newUser("me");
     const other = await newUser("other");

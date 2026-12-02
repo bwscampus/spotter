@@ -50,7 +50,7 @@ export interface TeamUpdatePlan {
   notes: string[];
 }
 
-export type TeamUpdateResult = { ok: true; plan: TeamUpdatePlan } | { ok: false; code: "nothing_usable" | "other_team" };
+export type TeamUpdateResult = { ok: true; plan: TeamUpdatePlan } | { ok: false; code: "nothing_usable" | "other_team" | "no_roster" };
 
 const MAX_NOTES_PER_KIND = 4;
 const MAX_SCHEDULE_GAMES = 80;
@@ -75,10 +75,24 @@ const asPlayer = (player: SavedPlayer): Player => ({
 });
 
 /** The same person: the same number and last name, or the same whole name. */
+/**
+ * The same person: the same whole name, or the same number and last name when
+ * the first names don't say otherwise (one is missing, or they start alike).
+ * Brothers who share a number (Owen and Wesley Harrow, both #7) stay two people.
+ */
 function samePerson(saved: SavedPlayer, read: Player): boolean {
+  if (plain(`${saved.first_name ?? ""} ${saved.last_name}`) === plain(`${read.first} ${read.last}`)) return true;
   const last = plain(read.last || read.first);
-  if (saved.jersey !== null && read.number !== null && saved.jersey === read.number && plain(saved.last_name) === last) return true;
-  return plain(`${saved.first_name ?? ""} ${saved.last_name}`) === plain(`${read.first} ${read.last}`);
+  if (saved.jersey === null || read.number === null || saved.jersey !== read.number || plain(saved.last_name) !== last) return false;
+  const [a, b] = [plain(saved.first_name ?? ""), plain(read.last ? read.first : "")];
+  return a === "" || b === "" || a[0] === b[0];
+}
+
+/** The saved player this read one is: a whole-name match first, so a brother never takes the other's place. */
+function matchFor(saved: readonly SavedPlayer[], read: Player, used: ReadonlySet<number> = new Set()): number {
+  const free = (k: number) => !used.has(k);
+  const whole = saved.findIndex((old, k) => free(k) && plain(`${old.first_name ?? ""} ${old.last_name}`) === plain(`${read.first} ${read.last}`));
+  return whole >= 0 ? whole : saved.findIndex((old, k) => free(k) && samePerson(old, read));
 }
 
 function fresh(read: Player): SavedPlayer {
@@ -143,7 +157,7 @@ export function planTeamUpdate(
     if (mode === "replace") {
       const used = new Set<number>();
       players = read.map((player) => {
-        const i = saved.findIndex((old, k) => !used.has(k) && samePerson(old, player));
+        const i = matchFor(saved, player, used);
         if (i < 0) return fresh(player);
         used.add(i);
         return updated(saved[i], player);
@@ -158,7 +172,7 @@ export function planTeamUpdate(
     } else {
       let added = 0;
       for (const player of read) {
-        const i = players.findIndex((old) => samePerson(old, player));
+        const i = matchFor(players, player);
         if (i >= 0) players[i] = updated(players[i], player);
         else {
           players.push(fresh(player));
@@ -218,7 +232,8 @@ export function planTeamUpdate(
 
   const statsChanged = newLines.size > 0;
   if (!rosterChanged && !statsChanged && schedule.length === 0) {
-    return { ok: false, code: notOnTeam.length > 0 ? "other_team" : "nothing_usable" };
+    // Stats for a team with no players yet can't go anywhere: a roster has to come first.
+    return { ok: false, code: players.length === 0 ? "no_roster" : notOnTeam.length > 0 ? "other_team" : "nothing_usable" };
   }
   const color = team.color ? null : (usable.find((file) => file.answer.team.color)?.answer.team.color ?? null);
   return {

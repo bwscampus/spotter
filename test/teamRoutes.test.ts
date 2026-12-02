@@ -68,6 +68,14 @@ describe("the team page's routes", () => {
     expect(store.add).toHaveBeenLastCalledWith("u1", TEAM, expect.objectContaining({ sortOrder: 2 }), PLAYER);
   });
 
+  it("a put-back with an id that isn't one is refused, and a taken id reads as not found", async () => {
+    expect((await players.POST(req("POST", { player: { last: "Okafor" }, id: "abc" }), ctx)).status).toBe(400);
+    expect(store.add).not.toHaveBeenCalled();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    store.add.mockRejectedValue(Object.assign(new Error("dup"), { code: "23505" }));
+    expect((await players.POST(req("POST", { player: { last: "Okafor" }, id: PLAYER }), ctx)).status).toBe(404);
+  });
+
   it("an upload goes on this team as a new roster unless it says add", async () => {
     const response = await upload.POST(req("POST", { files: [], unread: 1, mode: "add" }), ctx);
     expect(await response.json()).toEqual({ ok: true, players: [], notes: ["Two players wear #7."] });
