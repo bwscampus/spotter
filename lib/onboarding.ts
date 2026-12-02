@@ -130,3 +130,9 @@ export function cleanHowHeard(input: unknown): CleanHowHeard | null {
   const typed = asks ? tidy(which).slice(0, HEARD_WHICH_MAX).trim() : "";
   return { heard: code, which: typed || null };
 }
+
+/** True when a save's next address leaves onboarding (anywhere but a /welcome screen), so the form plays its exit. */
+export function endsOnboarding(goTo: string): boolean {
+  const path = goTo.split(/[?#]/)[0];
+  return path !== "/welcome" && !path.startsWith("/welcome/");
+}

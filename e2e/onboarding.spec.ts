@@ -112,6 +112,44 @@ test.describe("a new account", () => {
     expect(await account(email)).toMatchObject({ how_heard: "announcer", how_heard_which: null });
   });
 
+  test("only the end of onboarding leaves with a short slide left and fade (Jed, Dec 1)", async ({ page }) => {
+    await signIn(page, testEmail("leave"), { stayOnWelcome: true });
+    await page.getByLabel("Your name", { exact: true }).fill("Ari Cole");
+    // Every frame, the lowest opacity and the furthest left the screen (the form's wrapper) got. Client-side moves keep this running.
+    const watch = () =>
+      page.evaluate(() => {
+        const w = window as unknown as { leave: { opacity: number; x: number } };
+        w.leave = { opacity: 1, x: 0 };
+        const frame = () => {
+          const screen = document.querySelector("main form")?.parentElement;
+          if (screen) {
+            const style = getComputedStyle(screen);
+            w.leave.opacity = Math.min(w.leave.opacity, Number(style.opacity));
+            w.leave.x = Math.min(w.leave.x, new DOMMatrix(style.transform === "none" ? undefined : style.transform).m41);
+          }
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      });
+    const seen = () => page.evaluate(() => (window as unknown as { leave: { opacity: number; x: number } }).leave);
+
+    // Screen 1's Continue goes to screen 2 without it.
+    await watch();
+    await passWelcome(page, "Continue", { stayOnHowHeard: true });
+    await expect(page.getByRole("heading", { level: 1, name: "How did you hear about StatCast?" })).toBeVisible();
+    expect(await seen()).toEqual({ opacity: 1, x: 0 });
+
+    // The last tap slides it up to 16px left as it fades, then Home.
+    await watch();
+    await expect(pill(page, "Another announcer")).toBeEnabled();
+    await pill(page, "Another announcer").click();
+    await expect(page).toHaveURL(/\/home$/);
+    const left = await seen();
+    expect(left.opacity).toBeLessThan(0.5);
+    expect(left.x).toBeLessThan(-4);
+    expect(left.x).toBeGreaterThanOrEqual(-16);
+  });
+
   test("screen 2: Not now keeps the first tap, and it isn't asked again", async ({ page }) => {
     const email = await signIn(page, testEmail("heard-half"), { stayOnWelcome: true });
     await page.getByLabel("Your name", { exact: true }).fill("Lee Park");

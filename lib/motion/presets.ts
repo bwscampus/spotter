@@ -40,5 +40,15 @@ export const settle: Variants = {
   exit: { opacity: 0, scale: 0.99, transition: transitions.quick },
 };
 
-export const presets = { fade, rise, settle };
+/** Where a finished screen goes: a short slide left as it fades. */
+export const leaveTo = { opacity: 0, x: -16 } as const;
+
+/** Leave to the left: the end of onboarding, once the last answer is saved (Jed, Dec 1). */
+export const leave: Variants = {
+  hidden: { opacity: 0 },
+  shown: { opacity: 1, x: 0, transition: transitions.standard },
+  exit: { ...leaveTo, transition: transitions.standard },
+};
+
+export const presets = { fade, rise, settle, leave };
 export type PresetName = keyof typeof presets;
