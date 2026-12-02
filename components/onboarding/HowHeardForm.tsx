@@ -20,7 +20,7 @@ export type HowHeardActions = {
  * Onboarding screen 2 (SPEC, User Onboarding): how they heard about us. A
  * choice with no follow-up moves on in one tap. The others open a line to
  * type which one (Jed, Dec 2), with Continue beside it. Not now keeps the
- * pick, if there is one.
+ * pick, if there is one, and leaves "which" blank (Jed, Dec 2).
  */
 export function HowHeardForm({ actions }: { actions: HowHeardActions }) {
   const [heard, setHeard] = useState<HeardCode | null>(null);
@@ -107,7 +107,7 @@ export function HowHeardForm({ actions }: { actions: HowHeardActions }) {
         ) : null}
 
         <div className="mt-10">
-          <Button variant="quiet" disabled={blocked} onClick={() => void save({ heard, which: picked?.ask ? which : "" }, "skip")}>
+          <Button variant="quiet" disabled={blocked} onClick={() => void save({ heard, which: "" }, "skip")}>
             Not now
           </Button>
         </div>

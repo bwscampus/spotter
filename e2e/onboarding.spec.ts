@@ -118,6 +118,8 @@ test.describe("a new account", () => {
     await passWelcome(page, "Continue", { stayOnHowHeard: true });
     await expect(pill(page, "Social media")).toBeEnabled();
     await pill(page, "Social media").click();
+    // What was typed isn't kept: Not now leaves "which" blank (Jed, Dec 2).
+    await page.getByRole("textbox", { name: "Which social media?" }).fill("Instagram");
     await page.getByRole("button", { name: "Not now", exact: true }).click();
     await expect(page).toHaveURL(/\/home$/);
     const saved = await account(email);
