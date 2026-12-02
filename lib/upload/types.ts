@@ -80,6 +80,8 @@ export interface TeamInfo {
   sportCode: SportCode | null;
   /** "2026-27" when the file gives the season. */
   season: string | null;
+  /** The team's main color, "#rrggbb": from the file, or known for a well-known college or pro team. */
+  color: string | null;
 }
 
 /** Every failure has a code (LEGACY_NOTES: "every guard in the upload routes has a code"). */

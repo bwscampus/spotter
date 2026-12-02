@@ -22,6 +22,7 @@ for (const [width, height] of [
       "Choice pills",
       "Inputs and search",
       "Switches and tabs",
+      "Rows",
       "The only boxes",
       "Graphs and warnings",
     ]) {

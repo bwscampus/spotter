@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 import { Spinner } from "./Spinner";
 
@@ -37,7 +37,7 @@ export function Button({
   disabled,
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; working?: boolean }) {
+}: ComponentProps<"button"> & { variant?: ButtonVariant; working?: boolean }) {
   return (
     <button
       type={type}

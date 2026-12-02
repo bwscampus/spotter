@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { AccountWindow } from "@/components/ds/AccountWindow";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ds/Button";
 import { ChoicePill } from "@/components/ds/ChoicePill";
 import { UploadRow } from "@/components/ds/Boxes";
 import { MotionRoot } from "@/components/ds/MotionRoot";
+import { IconButton, SortHeading } from "@/components/ds/Rows";
 import { Switch } from "@/components/ds/Switch";
 import { LineTabs } from "@/components/ds/Tabs";
 import { presets, type PresetName } from "@/lib/motion/presets";
@@ -120,6 +122,18 @@ export function PillDemo() {
           </ChoicePill>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** A list's sortable heading and a row's Delete. */
+export function RowsDemo() {
+  const [sorted, setSorted] = useState<"asc" | "desc">("desc");
+  return (
+    <div className="flex flex-wrap items-center gap-10">
+      <SortHeading label="Last updated" sorted={sorted} onSort={() => setSorted((s) => (s === "asc" ? "desc" : "asc"))} />
+      <SortHeading label="Games called" sorted={null} onSort={() => undefined} />
+      <IconButton icon={Trash2} label="Delete Lakeview Lakers" tone="danger" />
     </div>
   );
 }

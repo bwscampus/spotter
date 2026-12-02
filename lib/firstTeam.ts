@@ -38,7 +38,8 @@ export interface ScheduleRow {
 }
 
 export interface FirstTeamPlan {
-  roster: { school: string; mascot: string; sport: SportCode; level: "varsity" | "jv" | "freshman" | null; season: string };
+  /** primary_color only when the file gave one, so saving again never clears a color. */
+  roster: { school: string; mascot: string; sport: SportCode; level: "varsity" | "jv" | "freshman" | null; season: string; primary_color?: string };
   players: RosterPlayerRow[];
   schedule: ScheduleRow[];
   board: FirstBoard;
@@ -155,7 +156,19 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
   const level = roster.team.level === "other" ? null : roster.team.level;
   return {
     ok: true,
-    plan: { roster: { school: choice.name, mascot: choice.mascot, sport: choice.sport, level, season: choice.season }, players, schedule, board },
+    plan: {
+      roster: {
+        school: choice.name,
+        mascot: choice.mascot,
+        sport: choice.sport,
+        level,
+        season: choice.season,
+        ...(roster.team.color ? { primary_color: roster.team.color } : {}),
+      },
+      players,
+      schedule,
+      board,
+    },
   };
 }
 

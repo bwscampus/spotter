@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatBody, createOpenRouterClient, PROVIDER_POLICY, UPLOAD_MODEL } from "@/lib/ai/openrouter";
 import { decodeText, detectType } from "@/lib/upload/detect";
-import { normalizeAnswer, seasonOf, type FileAnswer } from "@/lib/upload/normalize";
+import { colorOf, normalizeAnswer, seasonOf, withoutMascot, type FileAnswer } from "@/lib/upload/normalize";
 import { cleanTeamName, currentSeason } from "@/lib/firstBoard";
 import { MAX_FILE_TEXT_CHARS, prepare, spreadsheetText } from "@/lib/upload/prepare";
 import { findProblems, sameSchool, sameSport } from "@/lib/upload/problems";
@@ -311,6 +311,24 @@ describe("the team", () => {
     expect(seasonOf("2026–27")).toBe("2026-27");
     expect(seasonOf("2026")).toBeNull();
     expect(seasonOf("2026-29")).toBeNull();
+  });
+
+  it("a nickname printed with the place comes off the school (Jed, Dec 1: the Rams)", () => {
+    expect(withoutMascot("Los Angeles Rams", "Rams")).toBe("Los Angeles");
+    expect(withoutMascot("Lakeview lakers", "Lakers")).toBe("Lakeview");
+    expect(withoutMascot("Lakeview", "Lakers")).toBe("Lakeview");
+    expect(withoutMascot("Rams", "Rams")).toBe("Rams");
+    expect(withoutMascot("Lakeview", null)).toBe("Lakeview");
+    const answer = normalizeAnswer({ kinds: ["roster"], team: { school: "Los Angeles Rams", mascot: "Rams", color: "#003594" }, players: [], stats: [], schedule: [] });
+    expect(answer?.team).toMatchObject({ school: "Los Angeles", mascot: "Rams", color: "#003594" });
+  });
+
+  it("keeps a color only when it's one", () => {
+    expect(colorOf("#003594")).toBe("#003594");
+    expect(colorOf("FFD100")).toBe("#ffd100");
+    expect(colorOf("navy")).toBeNull();
+    expect(colorOf("#fff")).toBeNull();
+    expect(colorOf("")).toBeNull();
   });
 
   it("the season a date falls in starts in August", () => {

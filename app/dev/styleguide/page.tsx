@@ -12,7 +12,7 @@ import { StaleWarning } from "@/components/ds/StaleWarning";
 import { NavTabs } from "@/components/ds/Tabs";
 import { colorTokens, contrast, onAzure, radii, spacing, typeScale } from "@/lib/design/tokens";
 import { transitions } from "@/lib/motion/presets";
-import { AccountDemo, ModeSwitch, MotionDemo, PeriodDemo, PillDemo, SwitchDemo, UploadDemo } from "./Demos";
+import { AccountDemo, ModeSwitch, MotionDemo, PeriodDemo, PillDemo, RowsDemo, SwitchDemo, UploadDemo } from "./Demos";
 import { sampleTabs } from "./sample";
 
 // Spelled out, because Tailwind only writes CSS for class names it can read in the source.
@@ -216,6 +216,10 @@ export default function StyleguidePage() {
             <AccountDemo />
             <PeriodDemo />
           </div>
+        </Section>
+
+        <Section id="rows" title="Rows" note="Lists are rows with a thin line between them. Headings sort; a row's own action is an icon.">
+          <RowsDemo />
         </Section>
 
         <Section id="boxes" title="The only boxes" note="Tiles and the upload row. Everything else is open space and lines.">

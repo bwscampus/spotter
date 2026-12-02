@@ -113,7 +113,79 @@
         "height": "6'4\"",
         "weight": "285"
       }
-    ]
+    ],
+    "team": {
+      "school": "Lakeview",
+      "mascot": null,
+      "color": false
+    }
+  },
+  "city-nickname-roster.pdf": {
+    "kinds": [
+      "roster"
+    ],
+    "level": "varsity",
+    "players": [
+      {
+        "number": "0",
+        "first": "Marcus",
+        "last": "Okafor",
+        "position": "QB, DB",
+        "grade": "Sr.",
+        "height": "6'1\"",
+        "weight": "185"
+      },
+      {
+        "number": "00",
+        "first": "Dante",
+        "last": "Velasquez",
+        "position": "WR, S",
+        "grade": "Jr.",
+        "height": "5'11\"",
+        "weight": "170"
+      },
+      {
+        "number": "2",
+        "first": "Tobias",
+        "last": "Lindqvist",
+        "position": "RB, LB",
+        "grade": "So.",
+        "height": "5'9\"",
+        "weight": "190"
+      },
+      {
+        "number": "5",
+        "first": "Elijah",
+        "last": "Brennan-Moss",
+        "position": "WR, DB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "175"
+      },
+      {
+        "number": "7",
+        "first": "Owen",
+        "last": "Harrow",
+        "position": "TE, DE",
+        "grade": "Sr.",
+        "height": "6'3\"",
+        "weight": "220"
+      },
+      {
+        "number": "7",
+        "first": "Wesley",
+        "last": "Harrow",
+        "position": "OL, DL",
+        "grade": "Fr.",
+        "height": "6'2\"",
+        "weight": "245"
+      }
+    ],
+    "team": {
+      "school": "Bayport",
+      "mascot": "Mariners",
+      "color": false
+    }
   },
   "hs-football-jv-roster.pdf": {
     "kinds": [
@@ -163,6 +235,11 @@
     "kinds": [
       "schedule"
     ],
+    "team": {
+      "school": "Lakeview",
+      "mascot": "Lakers",
+      "color": false
+    },
     "schedule": [
       {
         "date": "2026-08-21",
