@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanAboutYou, ROLES, SPORTS, splitOtherSports } from "@/lib/onboarding";
+import { cleanAboutYou, cleanHowHeard, HEARD, ROLES, SPORTS, splitOtherSports } from "@/lib/onboarding";
 
 // Onboarding screen 1 (SPEC, User Onboarding): what the screen offers, and how
 // its answers are cleaned before they're saved.
@@ -67,4 +67,38 @@ describe("cleanAboutYou", () => {
   ])("refuses %j, which the screen never sends", (input) => {
     expect(cleanAboutYou(input)).toBeNull();
   });
+});
+
+describe("onboarding screen 2's choices", () => {
+  it("are the spec's five, in order, with a typed follow-up for all but Another announcer", () => {
+    expect(HEARD.map((h) => h.label)).toEqual(["Another announcer", "Search engine", "AI", "Social media", "Other"]);
+    expect(HEARD.filter((h) => !h.ask).map((h) => h.code)).toEqual(["announcer"]);
+  });
+});
+
+describe("cleanHowHeard", () => {
+  it("keeps the pick and the typed one, tidied", () => {
+    expect(cleanHowHeard({ heard: "ai", which: "  Chat \n GPT " })).toEqual({ heard: "ai", which: "Chat GPT" });
+    expect(cleanHowHeard({ heard: "other", which: "x".repeat(60) })?.which).toHaveLength(40);
+  });
+
+  it("keeps a pick with nothing typed (Not now after the first tap)", () => {
+    expect(cleanHowHeard({ heard: "search", which: "   " })).toEqual({ heard: "search", which: null });
+  });
+
+  it("drops typing for Another announcer, and for no pick", () => {
+    expect(cleanHowHeard({ heard: "announcer", which: "Pat" })).toEqual({ heard: "announcer", which: null });
+    expect(cleanHowHeard({ heard: null, which: "Bing" })).toEqual({ heard: null, which: null });
+  });
+
+  it("reads a code it doesn't know as no pick", () => {
+    expect(cleanHowHeard({ heard: "billboard", which: "I-95" })).toEqual({ heard: null, which: null });
+  });
+
+  it.each([null, "ai", { heard: 1, which: "" }, { heard: "ai" }, { heard: "ai", which: "a".repeat(5000) }])(
+    "refuses %j, which the screen never sends",
+    (input) => {
+      expect(cleanHowHeard(input)).toBeNull();
+    },
+  );
 });

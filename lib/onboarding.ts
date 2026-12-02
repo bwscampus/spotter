@@ -94,3 +94,39 @@ export function cleanAboutYou(input: unknown): CleanAboutYou | null {
     roles: [...new Set(roles.filter((r) => ROLE_CODES.has(r)))] as RoleCode[],
   };
 }
+
+// Onboarding screen 2: how they heard about us (SPEC, User Onboarding). The
+// pick is a code (users.how_heard); for the ones with a follow-up, the person
+// types which one (Jed, Dec 2), kept as typed (users.how_heard_which).
+
+export type HeardCode = "announcer" | "search" | "ai" | "social" | "other";
+
+/** In the order the screen shows them. `ask` is the follow-up line's label; none means one tap moves on. */
+export const HEARD: readonly { code: HeardCode; label: string; ask?: string }[] = [
+  { code: "announcer", label: "Another announcer" },
+  { code: "search", label: "Search engine", ask: "Which search engine?" },
+  { code: "ai", label: "AI", ask: "Which AI?" },
+  { code: "social", label: "Social media", ask: "Which social media?" },
+  { code: "other", label: "Other", ask: "What was it?" },
+];
+
+export const HEARD_WHICH_MAX = 40;
+
+/** What screen 2 sends: the pick (null when none) and what was typed. */
+export type HowHeard = { heard: HeardCode | null; which: string };
+
+/** What the database keeps: which is null when nothing was typed or the pick has no follow-up. */
+export type CleanHowHeard = { heard: HeardCode | null; which: string | null };
+
+const HEARD_CODES = new Set<string>(HEARD.map((h) => h.code));
+
+/** Screen 2's answer as the database keeps it, or null when it isn't the shape the screen sends. An unknown code reads as no pick. */
+export function cleanHowHeard(input: unknown): CleanHowHeard | null {
+  if (typeof input !== "object" || input === null) return null;
+  const { heard, which } = input as Record<string, unknown>;
+  if ((heard !== null && typeof heard !== "string") || typeof which !== "string" || which.length > 1000) return null;
+  const code = heard !== null && HEARD_CODES.has(heard) ? (heard as HeardCode) : null;
+  const asks = code !== null && HEARD.some((h) => h.code === code && h.ask);
+  const typed = asks ? tidy(which).slice(0, HEARD_WHICH_MAX).trim() : "";
+  return { heard: code, which: typed || null };
+}

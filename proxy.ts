@@ -5,12 +5,15 @@ import {
   CONTINUE_ON_LAPTOP_PATH,
   SIGN_IN_PATH,
   USE_CHROME_PATH,
+  HOW_HEARD_PATH,
   WELCOME_PATH,
+  isWelcomePath,
   needsSignIn,
   needsSupportedBrowser,
   safeNext,
   signInHref,
   welcomeHref,
+  type WelcomeStep,
 } from "@/lib/nav";
 import { readSession } from "@/lib/server/auth";
 import type { SessionUser } from "@/lib/server/session";
@@ -24,14 +27,17 @@ import type { SessionUser } from "@/lib/server/session";
 //   back to the page they asked for. The session is checked against the
 //   database, not just the cookie's presence.
 // - /sign-in, when already signed in: straight on to where they were going.
-// - Onboarding screen 1: a laptop that hasn't answered or skipped it sees
-//   /welcome first, then the page it asked for. Phones don't (Jed, Dec 2:
-//   they see it on the laptop). /welcome, once done, sends them straight on.
+// - Onboarding: a laptop that hasn't answered or skipped the onboarding
+//   screens sees the one that's due first (/welcome, then
+//   /welcome/how-heard), then the page it asked for. Phones don't (Jed, Dec 2:
+//   they see them on the laptop). Once done, both send them straight on.
 // - Firefox and other laptop browsers: "Use Chrome or Edge" instead of sign-in
 //   and the app (lib/device.ts). Public pages stay readable for everyone.
 //
 // The matcher never includes /api: a proxy makes Next buffer, and silently
 // truncate, the request bodies it matches (docs/DEV_NOTES.md, traps).
+
+const welcomePathFor = (step: WelcomeStep) => (step === "how-heard" ? HOW_HEARD_PATH : WELCOME_PATH);
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -82,19 +88,23 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   if (needsSignIn(pathname)) {
-    // Welcome's own save (a server action posting to /welcome) answers for
-    // itself: signed out or already done, it says where to go. A redirect here
-    // would leave the page unable to read the answer.
-    if (pathname === WELCOME_PATH && request.method === "POST" && request.headers.has("next-action")) return NextResponse.next();
+    // An onboarding screen's own save (a server action posting to its page)
+    // answers for itself: signed out or already done, it says where to go. A
+    // redirect here would leave the page unable to read the answer.
+    if (isWelcomePath(pathname) && request.method === "POST" && request.headers.has("next-action")) return NextResponse.next();
     const user = await sessionOf(request);
-    if (!user) return redirect(request, signInHref(pathname === WELCOME_PATH ? (request.nextUrl.searchParams.get("next") ?? "") : `${pathname}${search}`));
+    if (!user) return redirect(request, signInHref(isWelcomePath(pathname) ? (request.nextUrl.searchParams.get("next") ?? "") : `${pathname}${search}`));
     // onboarded is false only when the account row says so (session.ts).
     const onboarded = user.onboarded !== false;
-    if (pathname === WELCOME_PATH) {
-      return onboarded ? redirect(request, safeNext(request.nextUrl.searchParams.get("next"))) : NextResponse.next();
+    const step = user.welcomeStep ?? "about";
+    if (isWelcomePath(pathname)) {
+      const next = request.nextUrl.searchParams.get("next") ?? "";
+      if (onboarded) return redirect(request, safeNext(next));
+      // The screen that's due, whichever one was asked for: no going back to screen 1, no jumping ahead.
+      return pathname === welcomePathFor(step) ? NextResponse.next() : redirect(request, welcomeHref(next, step));
     }
     if (!onboarded && pathname !== CONTINUE_ON_LAPTOP_PATH && visitorFromHeaders(request.headers).device === "laptop") {
-      return redirect(request, welcomeHref(`${pathname}${search}`));
+      return redirect(request, welcomeHref(`${pathname}${search}`, step));
     }
     return NextResponse.next();
   }
@@ -120,5 +130,6 @@ export const config = {
     "/sign-in",
     "/continue-on-laptop",
     "/welcome",
+    "/welcome/how-heard",
   ],
 };

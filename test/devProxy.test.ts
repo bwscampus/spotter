@@ -159,3 +159,45 @@ describe("onboarding screen 1", () => {
     expect(readSession).not.toHaveBeenCalled();
   });
 });
+
+describe("onboarding screen 2", () => {
+  const atScreen2 = { id: "u1", onboarded: false, welcomeStep: "how-heard" };
+
+  it("sends a laptop past screen 1 but not screen 2 there first, then to its page", async () => {
+    readSession.mockResolvedValue(atScreen2);
+    expect((await proxy(request("/teams?sort=name"))).headers.get("location")).toBe("http://localhost:3000/welcome/how-heard?next=%2Fteams%3Fsort%3Dname");
+    expect((await proxy(request("/home"))).headers.get("location")).toBe("http://localhost:3000/welcome/how-heard");
+    expect((await proxy(request("/welcome/how-heard?next=%2Fgames"))).headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("shows only the screen that's due: no going back to screen 1, no jumping ahead to screen 2", async () => {
+    readSession.mockResolvedValue(atScreen2);
+    expect((await proxy(request("/welcome?next=%2Fgames"))).headers.get("location")).toBe("http://localhost:3000/welcome/how-heard?next=%2Fgames");
+    readSession.mockResolvedValue({ id: "u1", onboarded: false, welcomeStep: "about" });
+    expect((await proxy(request("/welcome/how-heard?next=%2Fgames"))).headers.get("location")).toBe("http://localhost:3000/welcome?next=%2Fgames");
+  });
+
+  it("sends an account past both screens straight on", async () => {
+    readSession.mockResolvedValue({ id: "u1", onboarded: true });
+    expect((await proxy(request("/welcome/how-heard?next=%2Fgames"))).headers.get("location")).toBe("http://localhost:3000/games");
+  });
+
+  it("never sends a phone there", async () => {
+    readSession.mockResolvedValue(atScreen2);
+    expect((await proxy(request("/home", ANDROID_FIREFOX))).headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("sends a signed-out visitor to sign-in, keeping where it was going", async () => {
+    readSession.mockResolvedValue(null);
+    expect((await proxy(request("/welcome/how-heard?next=%2Fteams"))).headers.get("location")).toBe("http://localhost:3000/sign-in?next=%2Fteams");
+  });
+
+  it("lets screen 2's own save through", async () => {
+    const save = new NextRequest(new URL("/welcome/how-heard", "http://localhost:3000"), {
+      method: "POST",
+      headers: { "user-agent": CHROME, "next-action": "abc123" },
+    });
+    expect((await proxy(save)).headers.get("x-middleware-next")).toBe("1");
+    expect(readSession).not.toHaveBeenCalled();
+  });
+});

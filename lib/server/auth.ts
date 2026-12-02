@@ -7,6 +7,7 @@ import { queryOne } from "./db";
 import { NO_STORE } from "./request";
 import type { SessionUser } from "./session";
 import { APP_NAME } from "@/lib/brand";
+import type { WelcomeStep } from "@/lib/nav";
 
 // Who is asking, and what they may do. Identity always comes from the session
 // cookie, never from the request body (Production Standard API-1).
@@ -22,14 +23,19 @@ function refuse(status: number, code: GateCode | "not_found", error: string): Re
   return { ok: false, response: Response.json({ code, error }, { status, headers: NO_STORE }) };
 }
 
-type AccountRow = { approved: boolean; is_admin: boolean; onboarded: boolean };
+type AccountRow = { approved: boolean; is_admin: boolean; welcome_step: WelcomeStep | null };
 
 /** The signed-in user from Better Auth's session (0039), or null with no valid session. Throws when the database can't be reached. */
 export async function readSession(requestHeaders: Headers): Promise<SessionUser | null> {
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
   // What Better Auth doesn't know about: the off switch, admin, onboarding.
-  const account = await queryOne<AccountRow>("select approved, is_admin, onboarded_at is not null as onboarded from users where id = $1", [session.user.id]);
+  const account = await queryOne<AccountRow>(
+    `select approved, is_admin,
+            case when onboarded_at is null then 'about' when how_heard_at is null then 'how-heard' end as welcome_step
+       from users where id = $1`,
+    [session.user.id],
+  );
   if (!account) return null;
   return {
     id: session.user.id,
@@ -39,7 +45,8 @@ export async function readSession(requestHeaders: Headers): Promise<SessionUser 
     isAdmin: account.is_admin,
     emailVerified: session.user.emailVerified === true,
     signedInAt: new Date(session.session.createdAt),
-    onboarded: account.onboarded,
+    onboarded: account.welcome_step === null,
+    ...(account.welcome_step ? { welcomeStep: account.welcome_step } : {}),
   };
 }
 
