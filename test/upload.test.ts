@@ -2,9 +2,9 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatBody, createOpenRouterClient, PROVIDER_POLICY, UPLOAD_MODEL } from "@/lib/ai/openrouter";
-import { detectType } from "@/lib/upload/detect";
+import { decodeText, detectType } from "@/lib/upload/detect";
 import { normalizeAnswer, type FileAnswer } from "@/lib/upload/normalize";
-import { prepare, spreadsheetText } from "@/lib/upload/prepare";
+import { MAX_FILE_TEXT_CHARS, prepare, spreadsheetText } from "@/lib/upload/prepare";
 import { findProblems, sameSchool, sameSport } from "@/lib/upload/problems";
 import { readUpload } from "@/lib/upload/read";
 import { UPLOAD_SCHEMA } from "@/lib/upload/schema";
@@ -149,11 +149,50 @@ describe("what a file is, from its bytes", () => {
     const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode("word/document.xml")]);
     expect(detectType(zip)).toBeNull();
     expect(detectType(new Uint8Array([0x00, 0x01, 0x02, 0xff]))).toBeNull();
-    expect(detectType(new Uint8Array([0xc3, 0x28]))).toBeNull();
+    expect(detectType(new Uint8Array([0x41, 0x01, 0x02, 0x42]))).toBeNull();
+  });
+});
+
+describe("text in other encodings", () => {
+  it("reads Excel-on-Windows CSVs (Windows-1252) and Notepad's UTF-16", () => {
+    const cp1252 = new Uint8Array([
+      ...new TextEncoder().encode("#,Name\n7,Jos"),
+      0xe9,
+      ...new TextEncoder().encode(" Mu"),
+      0xf1,
+      ...new TextEncoder().encode("oz\n"),
+    ]);
+    expect(detectType(cp1252)).toBe("csv");
+    expect(decodeText(cp1252)).toBe("#,Name\n7,José Muñoz\n");
+    const utf16 = new Uint8Array([0xff, 0xfe, ...[..."#7 Zoë Marchetti"].flatMap((ch) => [ch.charCodeAt(0), 0])]);
+    expect(detectType(utf16)).toBe("text");
+    expect(decodeText(utf16)).toBe("#7 Zoë Marchetti");
+  });
+
+  it("sends the decoded text, not the raw bytes", async () => {
+    const [part] = await prepare(new Uint8Array([...new TextEncoder().encode("7 Jos"), 0xe9]), "text");
+    expect(part).toEqual({ type: "text", text: "7 José" });
   });
 });
 
 describe("getting files ready", () => {
+  it("refuses a text file too long to read", async () => {
+    await expect(prepare(new TextEncoder().encode("a,b\n".repeat(MAX_FILE_TEXT_CHARS)), "csv")).rejects.toMatchObject({ code: "file_too_long" });
+  });
+
+  it("puts a see-through picture on white, not black", async () => {
+    const sharp = (await import("sharp")).default;
+    const clear = await sharp({ create: { width: 10, height: 10, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .png()
+      .toBuffer();
+    const [part] = await prepare(new Uint8Array(clear), "png");
+    const url = (part as { image_url: { url: string } }).image_url.url;
+    const { data } = await sharp(Buffer.from(url.split(",")[1], "base64"))
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect(data[0]).toBeGreaterThan(240);
+  });
+
   it("a spreadsheet keeps 0 and 00 apart, sheet by sheet", async () => {
     const text = await spreadsheetText(Buffer.from(fixture("hs-football-roster.xlsx")));
     const lines = text.split("\n");
@@ -203,6 +242,13 @@ describe("one file at a time", () => {
       { client },
     );
     expect(result.files.map((file) => (file.ok ? "ok" : file.code))).toEqual(["file_too_large", "empty_file", "cut_off", "nothing_found", "bad_answer"]);
+  });
+
+  it("doesn't start a call once the read's time is nearly gone (preparing files counts too)", async () => {
+    const { client, fetcher } = fakeOpenRouter(() => roster([person("1", "A", "B")]));
+    const { result } = await readUpload([{ bytes: fixture("hs-football-roster.csv") }], { client, timeoutMs: 1000 });
+    expect(result.files[0]).toMatchObject({ ok: false, code: "ai_timeout" });
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("returns what was read and adds up what it cost", async () => {
@@ -339,6 +385,12 @@ describe("problems", () => {
     expect(sameSchool("Los Angeles Mission", "LA Mission")).toBe(true);
     expect(sameSchool("Orange Coast", "OCC")).toBe(true);
     expect(sameSchool("Roosevelt", "Crescenta Valley")).toBe(false);
+    expect(sameSchool("St. Brendan", "Saint Brendan Prep")).toBe(true);
+    expect(sameSchool("Lakeview", "Lakeview High School")).toBe(true);
+    // One shared word isn't the same school.
+    expect(sameSchool("Santa Ana", "Santa Monica")).toBe(false);
+    expect(sameSchool("Crescenta Valley", "Valley Christian")).toBe(false);
+    expect(sameSchool("St. Mary's", "St. John's")).toBe(false);
   });
 
   it("flags a name the model couldn't read clearly", () => {

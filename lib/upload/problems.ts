@@ -83,18 +83,41 @@ function notOnRoster(files: readonly ReadFile[]): Problem[] {
 /** Words that don't tell two schools apart. */
 const FILLER = new Set(["the", "of", "high", "school", "hs", "college", "university", "academy", "athletics", "community", "cc", "prep"]);
 
+/** Short forms written either way. */
+const SAME_WORD: Record<string, string> = { st: "saint", mt: "mount", ft: "fort" };
+
 function schoolWords(school: string): string[] {
   return plain(school)
     .split(" ")
+    .map((word) => SAME_WORD[word] ?? word)
     .filter((word) => word !== "" && !FILLER.has(word));
 }
 
-/** Two school names are the same school when they share a word, or one is the other's initials ("OCC", "Orange Coast College"). */
+/** Every word of `short` is in `long`, or is the initials of words next to each other there ("la" for "los angeles"). */
+function wordsCover(short: string[], long: string[]): boolean {
+  return short.every(
+    (word) =>
+      long.includes(word) ||
+      long.some((_, start) => {
+        let letters = "";
+        for (let end = start; end < long.length && letters.length < word.length; end++) letters += long[end][0];
+        return word.length > 1 && letters === word;
+      }),
+  );
+}
+
+/**
+ * Two school names are the same school when every word of the shorter one is
+ * in the longer ("Lakeview" and "Lakeview Prep"; "LA Mission" and "Los Angeles
+ * Mission"), or one is the other's initials ("OCC", "Orange Coast College").
+ * One shared word isn't enough: "Santa Ana" and "Santa Monica" differ.
+ */
 export function sameSchool(a: string, b: string): boolean {
   const wordsA = schoolWords(a);
   const wordsB = schoolWords(b);
   if (wordsA.length === 0 || wordsB.length === 0) return true;
-  if (wordsA.some((word) => wordsB.includes(word))) return true;
+  const [short, long] = wordsA.length <= wordsB.length ? [wordsA, wordsB] : [wordsB, wordsA];
+  if (wordsCover(short, long)) return true;
   const squash = (school: string) => plain(school).replace(/ /g, "");
   const initials = (school: string, skip: (word: string) => boolean) =>
     plain(school)

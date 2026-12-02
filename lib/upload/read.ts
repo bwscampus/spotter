@@ -1,7 +1,7 @@
 import { AiError, chat, textPart, UPLOAD_MODEL, type ContentPart, type OpenRouterClient, type OpenRouterUsage } from "@/lib/ai/openrouter";
 import { detectType } from "./detect";
 import { normalizeAnswer, type FileAnswer } from "./normalize";
-import { prepare } from "./prepare";
+import { prepare, PrepareError } from "./prepare";
 import { findProblems, type ReadFile } from "./problems";
 import { UPLOAD_SYSTEM_PROMPT, userIntro } from "./prompt";
 import { UPLOAD_SCHEMA, UPLOAD_SCHEMA_NAME } from "./schema";
@@ -14,8 +14,15 @@ import { MAX_FILE_BYTES, type FileCode, type FileResult, type SourceType, type U
 // Everything stays in memory; nothing is logged but codes and counts.
 // =============================================================================
 
-/** One model call's time. Cloudflare cuts a request at about 100 s. */
+/**
+ * The time for the whole read, from the first file's preparation to the last
+ * model answer. Cloudflare cuts a request at about 100 s; converting photos
+ * counts too, so each call gets only what's left of this.
+ */
 export const READ_TIMEOUT_MS = 85_000;
+
+/** A call with less time left than this isn't started: it would only be cut off. */
+const MIN_CALL_MS = 5_000;
 
 /** Output tokens per file, thinking included. A long stats PDF needs most of it. */
 export const MAX_OUTPUT_TOKENS = 32_000;
@@ -32,7 +39,7 @@ export interface ReadTotals {
 
 export interface ReadOptions {
   client: OpenRouterClient;
-  /** Per call; a test makes it short. */
+  /** For the whole read (READ_TIMEOUT_MS); a test makes it short. */
   timeoutMs?: number;
 }
 
@@ -45,7 +52,8 @@ export async function readUpload(items: readonly UploadItem[], options: ReadOpti
     totals.costUsd += usage.cost ?? 0;
   };
 
-  const answers = await Promise.all(items.map((item, index) => readOne(item, index, options, addUsage)));
+  const deadline = Date.now() + (options.timeoutMs ?? READ_TIMEOUT_MS);
+  const answers = await Promise.all(items.map((item, index) => readOne(item, index, options.client, deadline, addUsage)));
 
   const read: ReadFile[] = [];
   const files: FileResult[] = answers.map((outcome, index) => {
@@ -60,7 +68,13 @@ export async function readUpload(items: readonly UploadItem[], options: ReadOpti
 
 type Outcome = { ok: true; source: SourceType; answer: FileAnswer } | { ok: false; source: SourceType | null; code: FileCode };
 
-async function readOne(item: UploadItem, index: number, options: ReadOptions, addUsage: (usage: OpenRouterUsage) => void): Promise<Outcome> {
+async function readOne(
+  item: UploadItem,
+  index: number,
+  client: OpenRouterClient,
+  deadline: number,
+  addUsage: (usage: OpenRouterUsage) => void,
+): Promise<Outcome> {
   if (item.bytes.byteLength === 0) return { ok: false, source: null, code: "empty_file" };
   if (item.bytes.byteLength > MAX_FILE_BYTES) return { ok: false, source: null, code: "file_too_large" };
   const source: SourceType | null = item.pasted ? "text" : detectType(item.bytes);
@@ -69,14 +83,17 @@ async function readOne(item: UploadItem, index: number, options: ReadOptions, ad
   let parts: ContentPart[];
   try {
     parts = await prepare(item.bytes, source);
-  } catch {
-    return fail(index, source, "unreadable_file");
+  } catch (error) {
+    return fail(index, source, error instanceof PrepareError ? error.code : "unreadable_file");
   }
   if (parts.every((part) => part.type === "text" && part.text.trim() === "")) return { ok: false, source, code: "empty_file" };
 
+  const left = deadline - Date.now();
+  if (left < MIN_CALL_MS) return fail(index, source, "ai_timeout");
+
   try {
     const outcome = await chat(
-      options.client,
+      client,
       {
         model: UPLOAD_MODEL,
         system: UPLOAD_SYSTEM_PROMPT,
@@ -86,7 +103,7 @@ async function readOne(item: UploadItem, index: number, options: ReadOptions, ad
         maxTokens: MAX_OUTPUT_TOKENS,
         reasoning: "low",
       },
-      AbortSignal.timeout(options.timeoutMs ?? READ_TIMEOUT_MS),
+      AbortSignal.timeout(left),
       addUsage,
     );
     if (outcome.kind === "length") return fail(index, source, "cut_off");

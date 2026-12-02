@@ -69,7 +69,15 @@ export interface TeamInfo {
 
 /** Every failure has a code (LEGACY_NOTES: "every guard in the upload routes has a code"). */
 export type FileCode =
-  "unsupported_type" | "file_too_large" | "empty_file" | "unreadable_file" | "nothing_found" | "cut_off" | "bad_answer" | import("@/lib/ai/openrouter").AiCode;
+  | "unsupported_type"
+  | "file_too_large"
+  | "file_too_long"
+  | "empty_file"
+  | "unreadable_file"
+  | "nothing_found"
+  | "cut_off"
+  | "bad_answer"
+  | import("@/lib/ai/openrouter").AiCode;
 
 export type FileResult =
   | {

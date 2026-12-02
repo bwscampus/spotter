@@ -3,7 +3,7 @@ import type { SourceType } from "./types";
 // =============================================================================
 // What a file is, from its first bytes. The name and the browser's MIME type
 // are never trusted (or kept). CSV and plain text have no signature: they are
-// anything that decodes as UTF-8 with no NUL bytes, told apart by commas.
+// text in UTF-8, UTF-16 or Windows-1252 (decodeText), told apart by commas.
 // =============================================================================
 
 const startsWith = (bytes: Uint8Array, signature: number[], at = 0) => signature.every((byte, i) => bytes[at + i] === byte);
@@ -34,14 +34,30 @@ function isXlsx(bytes: Uint8Array): boolean {
   return false;
 }
 
-function detectText(bytes: Uint8Array): SourceType | null {
-  if (bytes.includes(0)) return null;
+/**
+ * A text file's characters, or null when it isn't text. UTF-8 first; a UTF-16
+ * file (Notepad's "Unicode", Excel's "Unicode Text") by its byte-order mark;
+ * otherwise Windows-1252, which Excel on Windows writes CSVs in ("José").
+ * Binary is refused: a NUL byte outside UTF-16, or control characters.
+ */
+export function decodeText(bytes: Uint8Array): string | null {
   let text: string;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return null;
+  if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) {
+    text = new TextDecoder(bytes[0] === 0xff ? "utf-16le" : "utf-16be").decode(bytes);
+  } else {
+    if (bytes.includes(0)) return null;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      text = new TextDecoder("windows-1252").decode(bytes);
+    }
   }
+  return /[\u0000-\u0008\u000e-\u001f\u007f]/.test(text) ? null : text.replace(/^\ufeff/, "");
+}
+
+function detectText(bytes: Uint8Array): SourceType | null {
+  const text = decodeText(bytes);
+  if (text === null) return null;
   const lines = text
     .split(/\r?\n/)
     .filter((line) => line.trim() !== "")

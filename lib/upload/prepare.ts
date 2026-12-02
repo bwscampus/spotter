@@ -2,6 +2,7 @@ import convertHeic from "heic-convert";
 import readExcelFile from "read-excel-file/node";
 import sharp from "sharp";
 import { imagePart, pdfPart, textPart, type ContentPart } from "@/lib/ai/openrouter";
+import { decodeText } from "./detect";
 import type { SourceType } from "./types";
 
 // =============================================================================
@@ -16,11 +17,25 @@ import type { SourceType } from "./types";
 /** Longest side of an image sent to the model. */
 export const MAX_IMAGE_SIDE = 2000;
 
+/**
+ * The most text a file (CSV, text or spreadsheet) may give the model: about
+ * 50,000 tokens. A season's stats workbook is well under it; a file far past
+ * it would cost dollars or overflow the model, so it's refused instead.
+ */
+export const MAX_FILE_TEXT_CHARS = 200_000;
+
 export class PrepareError extends Error {
-  constructor() {
-    super("unreadable_file");
+  readonly code: "unreadable_file" | "file_too_long";
+  constructor(code: "unreadable_file" | "file_too_long" = "unreadable_file") {
+    super(code);
     this.name = "PrepareError";
+    this.code = code;
   }
+}
+
+function capped(text: string): ContentPart[] {
+  if (text.length > MAX_FILE_TEXT_CHARS) throw new PrepareError("file_too_long");
+  return [textPart(text)];
 }
 
 export async function prepare(bytes: Uint8Array, type: SourceType): Promise<ContentPart[]> {
@@ -37,22 +52,29 @@ export async function prepare(bytes: Uint8Array, type: SourceType): Promise<Cont
         return [imagePart("image/jpeg", (await shrink(Buffer.from(jpeg))).toString("base64"))];
       }
       case "xlsx":
-        return [textPart(await spreadsheetText(Buffer.from(bytes)))];
+        return capped(await spreadsheetText(Buffer.from(bytes)));
       case "csv":
-      case "text":
-        return [textPart(new TextDecoder().decode(bytes))];
+      case "text": {
+        const text = decodeText(bytes);
+        if (text === null) throw new PrepareError();
+        return capped(text);
+      }
     }
-  } catch {
-    throw new PrepareError();
+  } catch (error) {
+    throw error instanceof PrepareError ? error : new PrepareError();
   }
 }
 
 async function shrink(image: Buffer): Promise<Buffer> {
-  return sharp(image, { failOn: "error" })
-    .rotate()
-    .resize({ width: MAX_IMAGE_SIDE, height: MAX_IMAGE_SIDE, fit: "inside", withoutEnlargement: true })
-    .jpeg({ quality: 88 })
-    .toBuffer();
+  return (
+    sharp(image, { failOn: "error" })
+      .rotate()
+      .resize({ width: MAX_IMAGE_SIDE, height: MAX_IMAGE_SIDE, fit: "inside", withoutEnlargement: true })
+      // A see-through background turns white, not JPEG's default black, so dark text stays readable.
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 88 })
+      .toBuffer()
+  );
 }
 
 /** Every sheet as "=== sheet: Name ===" and then one "a | b | c" line per row. Never given a path: only the bytes. */
