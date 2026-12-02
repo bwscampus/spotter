@@ -48,6 +48,14 @@ async function seedTeam(email: string): Promise<string> {
 
 const playerRow = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
 
+/** Drops the made-up roster PDF, once the upload row is ready (it's off until the page has loaded). */
+async function dropRoster(page: Page) {
+  await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "roster.pdf", mimeType: "application/pdf", buffer: readFileSync("test/fixtures/uploads/hs-football-roster.pdf") });
+}
+
 /** Every change has saved: the grid is no longer busy. */
 const settled = (page: Page) => expect(page.getByRole("region", { name: "Players" })).not.toHaveAttribute("aria-busy", "true");
 
@@ -155,10 +163,7 @@ test.describe("a team's page", () => {
         },
       }),
     );
-    const drop = () =>
-      page
-        .locator('input[type="file"]')
-        .setInputFiles({ name: "roster.pdf", mimeType: "application/pdf", buffer: readFileSync("test/fixtures/uploads/hs-football-roster.pdf") });
+    const drop = () => dropRoster(page);
 
     await drop();
     await expect(page.getByText("Is this a new roster, or players to add to this one?")).toBeVisible();
@@ -181,7 +186,7 @@ test.describe("a team's page", () => {
     test.skip(process.env.UPLOAD_E2E_LIVE !== "1", "Set UPLOAD_E2E_LIVE=1 to read for real (spends a few cents through OpenRouter).");
     test.setTimeout(120_000);
     await openTeam(page, "team-live");
-    await page.locator('input[type="file"]').setInputFiles({ name: "roster.pdf", mimeType: "application/pdf", buffer: readFileSync("test/fixtures/uploads/hs-football-roster.pdf") });
+    await dropRoster(page);
     await expect(page.getByText("Is this a new roster, or players to add to this one?")).toBeVisible({ timeout: 90_000 });
     await page.getByRole("button", { name: "New roster" }).click();
     await expect(page.locator("tbody tr")).toHaveCount(12, { timeout: 30_000 });
