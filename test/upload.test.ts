@@ -299,6 +299,8 @@ describe("the team", () => {
     expect(cleanTeamName("South East H.S.")).toBe("South East");
     expect(cleanTeamName("Saint Brendan Prep")).toBe("Saint Brendan Prep");
     expect(cleanTeamName("Highland")).toBe("Highland");
+    expect(cleanTeamName("Lakeview Highschool")).toBe("Lakeview");
+    expect(cleanTeamName("Lakeview High-School")).toBe("Lakeview");
     expect(cleanTeamName("HSA Charter")).toBe("HSA Charter");
   });
 

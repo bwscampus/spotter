@@ -104,6 +104,8 @@ test.describe("onboarding screen 3", () => {
     await drop(page);
     await expect(page.getByText("The roster didn't say the team's name or its mascot.")).toBeVisible();
     await expect(page.getByRole("group", { name: "Sport" })).toHaveCount(0);
+    // Not now is there too (SPEC: every screen has one).
+    await expect(page.getByRole("button", { name: "Not now", exact: true })).toBeVisible();
     const build = page.getByRole("button", { name: "Build my board" });
     await expect(build).toBeDisabled();
     await page.getByLabel("Team name", { exact: true }).fill("Harbor Point High School");

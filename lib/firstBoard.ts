@@ -49,7 +49,7 @@ export const MASCOT_MAX = 40;
  */
 export function cleanTeamName(raw: string): string {
   return raw
-    .replace(/\b(high\s+school|h\.?\s?s\.?)(?=\s|$|[,.)])/gi, " ")
+    .replace(/\b(high[\s-]*school|h\.?\s?s\.?)(?=\s|$|[,.)])/gi, " ")
     .replace(/\s+/g, " ")
     .replace(/^[\s,.-]+|[\s,.-]+$/g, "")
     .trim()

@@ -88,7 +88,8 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
   const problems = findProblems(files);
   const otherTeam = new Set(problems.flatMap((problem) => (problem.code === "different_team" ? problem.files : [])));
   const usable = files.filter((file) => !otherTeam.has(file.index));
-  const rosterFile = usable.find((file) => file.answer.kinds.includes("roster") && file.answer.players.length > 0);
+  const rosters = usable.filter((file) => file.answer.kinds.includes("roster") && file.answer.players.length > 0);
+  const rosterFile = rosters[0];
   if (!rosterFile) return { ok: false, code: "no_roster" };
   const roster = rosterFile.answer;
 
@@ -98,7 +99,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
   for (const file of usable) {
     for (const table of file.answer.stats) {
       for (const row of table.rows) {
-        const i = roster.players.findIndex((player) => statRowIsPlayer(row, player));
+        const i = playerFor(roster.players, row);
         if (i < 0) notOnRoster.push(row);
         else if (lines[i].length < MAX_STAT_LINES) {
           const line = statLine(table, row);
@@ -111,7 +112,8 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
   const flags = playerFlags(roster.players, rosterFile.index, problems);
   const players: RosterPlayerRow[] = roster.players.map((player, i) => ({
     jersey: player.number,
-    first_name: player.first || null,
+    // A one-name player ("Neymar") is saved as a last name only.
+    first_name: player.last ? player.first || null : null,
     last_name: player.last || player.first,
     position: player.position,
     grade: player.grade,
@@ -122,7 +124,9 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
   }));
 
   const scheduleFile = usable.find((file) => file.answer.schedule.length > 0);
-  const schedule = (scheduleFile?.answer.schedule ?? []).flatMap((game) => scheduleRow(game)).slice(0, MAX_SCHEDULE_GAMES);
+  const games = scheduleFile?.answer.schedule ?? [];
+  const schedule = games.flatMap((game) => scheduleRow(game)).slice(0, MAX_SCHEDULE_GAMES);
+  const gamesLeftOut = Math.min(games.length, MAX_SCHEDULE_GAMES) - schedule.length;
 
   const board: FirstBoard = {
     name: choice.name,
@@ -140,7 +144,12 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
       statLine: lines[i][0] ?? null,
       flag: flags[i],
     })),
-    notes: boardNotes({ problems, rosterFile, notOnRoster, otherTeamFiles: otherTeam.size, unread }),
+    notes: [
+      ...boardNotes({ problems, rosterFile, notOnRoster, otherTeamFiles: otherTeam.size, unread, gamesLeftOut }),
+      ...(rosters.length > 1
+        ? [`Only the first roster was used. ${rosters.length - 1 === 1 ? "The other one wasn't" : `The other ${rosters.length - 1} weren't`}.`]
+        : []),
+    ],
   };
 
   const level = roster.team.level === "other" ? null : roster.team.level;
@@ -148,6 +157,18 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
     ok: true,
     plan: { roster: { school: choice.name, mascot: choice.mascot, sport: choice.sport, level, season: choice.season }, players, schedule, board },
   };
+}
+
+/**
+ * The roster player a stats row belongs to, or -1. When several match (two
+ * brothers wearing #7), the one whose first name matches the row wins, so
+ * neither gets the other's stats.
+ */
+export function playerFor(players: Player[], row: StatRow): number {
+  const matches = players.flatMap((player, i) => (statRowIsPlayer(row, player) ? [i] : []));
+  if (matches.length <= 1) return matches[0] ?? -1;
+  const first = (row.first ?? "").toLowerCase();
+  return matches.find((i) => players[i].first.toLowerCase() === first) ?? matches[0];
 }
 
 /** "Rushing: ATT 88, YDS 455, TD 9": the printed cells only, never one worked out. */
@@ -174,9 +195,12 @@ export function scheduleRow(game: ScheduleGame): ScheduleRow[] {
   ];
 }
 
-/** "W 35-14", "(L) 45 - 22", "L, 74-52" (the winner's score first): this team's score and the opponent's. */
+/**
+ * "W 35-14", "(L) 45 - 22", "L, 74-52", "W34-21", a forfeit "(FFW) 31 - 6"
+ * (the winner's score is printed first): this team's score and the opponent's.
+ */
 export function parseScore(score: string | null): { team: number; opponent: number } | null {
-  const match = score?.match(/\b([WLT])\b\)?[\s,]*(\d{1,3})\s*-\s*(\d{1,3})/i);
+  const match = score?.match(/(?:^|[^A-Za-z])(?:FF)?([WLT])(?![A-Za-z])\)?[\s,]*(\d{1,3})\s*-\s*(\d{1,3})/i);
   if (!match) return null;
   const [high, low] = [Math.max(Number(match[2]), Number(match[3])), Math.min(Number(match[2]), Number(match[3]))];
   const result = match[1].toUpperCase();
@@ -210,12 +234,14 @@ function boardNotes({
   notOnRoster,
   otherTeamFiles,
   unread,
+  gamesLeftOut,
 }: {
   problems: ReturnType<typeof findProblems>;
   rosterFile: ReadFile;
   notOnRoster: StatRow[];
   otherTeamFiles: number;
   unread: number;
+  gamesLeftOut: number;
 }): string[] {
   const notes: string[] = [];
   for (const row of notOnRoster.slice(0, MAX_NOTES_PER_KIND)) {
@@ -243,6 +269,10 @@ function boardNotes({
         : `${otherTeamFiles} files look like they're for another team, so they weren't used.`,
     );
   if (unread > 0) notes.push(unread === 1 ? "One file couldn't be read." : `${unread} files couldn't be read.`);
+  if (gamesLeftOut > 0)
+    notes.push(
+      `${gamesLeftOut === 1 ? "One game wasn't" : `${gamesLeftOut} games weren't`} saved to the schedule: the file didn't give a full date, or whether it's home or away.`,
+    );
   return notes;
 }
 

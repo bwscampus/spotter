@@ -113,7 +113,7 @@ export function RosterForm({ actions, initial = { kind: "drop" } }: { actions: R
               </motion.div>
             ) : view.kind === "ask" ? (
               <motion.div key="ask" variants={presets.rise} initial="hidden" animate="shown" exit="exit">
-                <AskTeam draft={view.draft} onDone={(draft) => void build(draft)} />
+                <AskTeam draft={view.draft} onDone={(draft) => void build(draft)} skipping={busy === "skip"} onSkip={() => void finish("skip")} />
               </motion.div>
             ) : (
               <motion.div key="drop" variants={presets.fade} initial="hidden" animate="shown" exit="exit">
@@ -159,7 +159,7 @@ function missingLine(draft: TeamDraft): string {
 }
 
 /** Only what the file didn't say: the team's name, its mascot, its sport. */
-function AskTeam({ draft, onDone }: { draft: TeamDraft; onDone: (draft: TeamDraft) => void }) {
+function AskTeam({ draft, onDone, skipping, onSkip }: { draft: TeamDraft; onDone: (draft: TeamDraft) => void; skipping: boolean; onSkip: () => void }) {
   const [name, setName] = useState(draft.name ?? "");
   const [mascot, setMascot] = useState(draft.mascot ?? "");
   const [sport, setSport] = useState<SportCode | null>(draft.sport);
@@ -208,9 +208,13 @@ function AskTeam({ draft, onDone }: { draft: TeamDraft; onDone: (draft: TeamDraf
           </div>
         </fieldset>
       )}
-      <div>
-        <Button type="submit" className="min-w-48" disabled={!ready}>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" className="min-w-48" disabled={!ready || skipping}>
           Build my board
+        </Button>
+        {/* SPEC: "For each thing, there is a not now button." */}
+        <Button variant="quiet" working={skipping} onClick={onSkip}>
+          Not now
         </Button>
       </div>
     </form>

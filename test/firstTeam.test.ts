@@ -99,6 +99,13 @@ describe("planFirstTeam", () => {
     expect(planned.plan.board.notes).toEqual(["One file looks like it's for another team, so it wasn't used.", "One file couldn't be read."]);
   });
 
+  it("uses the first roster and says when there was more than one", () => {
+    const planned = planFirstTeam(choice, cleanReadFiles([rosterFile(0, [player("1", "A", "B")]), rosterFile(1, [player("2", "C", "D")])]));
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.players.map((p) => p.jersey)).toEqual(["1"]);
+    expect(planned.plan.board.notes).toContain("Only the first roster was used. The other one wasn't.");
+  });
+
   it("needs a roster", () => {
     expect(planFirstTeam(choice, cleanReadFiles([statsFile(0, [row("5", "A", "B", ["1", "2", "3"])])]))).toEqual({ ok: false, code: "no_roster" });
   });
@@ -129,7 +136,41 @@ describe("the pieces", () => {
     expect(statLine({ name: "Passing", columns: ["CMP"], rows: [] }, row("1", "A", "B", [null]))).toBeNull();
   });
 
+  it("brothers wearing the same number each keep their own stats", () => {
+    const files = cleanReadFiles([
+      rosterFile(0, [player("7", "Owen", "Harrow"), player("7", "Wesley", "Harrow")]),
+      statsFile(1, [row("7", "Wesley", "Harrow", ["3", "12", null]), row("7", "Owen", "Harrow", ["20", "140", "2"])]),
+    ]);
+    const planned = planFirstTeam(choice, files);
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.players.map((p) => p.season_lines)).toEqual([["Rushing: ATT 20, YDS 140, TD 2"], ["Rushing: ATT 3, YDS 12"]]);
+  });
+
+  it("a one-name player is saved as a last name only", () => {
+    const planned = planFirstTeam(choice, cleanReadFiles([rosterFile(0, [player("12", "Neymar", "")])]));
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.players[0]).toMatchObject({ first_name: null, last_name: "Neymar" });
+  });
+
+  it("says when schedule games couldn't be saved", () => {
+    const files = cleanReadFiles([
+      {
+        ...rosterFile(0, [player("1", "A", "B")]),
+        schedule: [
+          { date: "9/4", opponent: "St. Brendan", score: null, site: "home", league: true },
+          { date: "2026-09-18", opponent: "Mesa Grande", score: null, site: null, league: true },
+        ],
+      },
+    ]);
+    const planned = planFirstTeam(choice, files);
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.board.notes).toEqual(["2 games weren't saved to the schedule: the file didn't give a full date, or whether it's home or away."]);
+  });
+
   it("reads a score from the team's side: the winner's score is printed first", () => {
+    expect(parseScore("(FFW) 31 - 6")).toEqual({ team: 31, opponent: 6 });
+    expect(parseScore("W34-21")).toEqual({ team: 34, opponent: 21 });
+    expect(parseScore("Wilson 3-1")).toBeNull();
     expect(parseScore("W 35-14")).toEqual({ team: 35, opponent: 14 });
     expect(parseScore("(L) 45 - 22")).toEqual({ team: 22, opponent: 45 });
     expect(parseScore("L, 74-52")).toEqual({ team: 52, opponent: 74 });

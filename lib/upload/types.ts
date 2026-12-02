@@ -68,7 +68,7 @@ export interface ScheduleGame {
   league: boolean | null;
 }
 
-/** The team a file is about. Used for the team checks; not returned (Jed, Dec 1). */
+/** The team a file is about: for the team checks, and for onboarding screen 3, which makes the team from it. */
 export interface TeamInfo {
   /** The school or college, without "HS" or "High School" (lib/firstBoard.ts cleanTeamName). */
   school: string | null;

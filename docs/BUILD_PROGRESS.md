@@ -175,7 +175,7 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Landing page button (Dec 2) | Waits for the landing page |
 | + | testrun2's address (Dec 1) | https://test.thestatcast.com |
 | + | End of onboarding (Dec 1) | A short slide left and fade, only on clicks that end onboarding |
-| + | Upload engine (Dec 1) | One call takes up to 10 files (20 MB each) and pasted text. Types: PDF, JPG, PNG, HEIC, WebP, .xlsx, .csv, .txt (no .xls). Problems: names in stats not on the roster, duplicate numbers, JV vs varsity, a different team, unsure names. Players with no stats aren't a problem. Team name, mascot and year aren't returned |
+| + | Upload engine (Dec 1) | One call takes up to 10 files (20 MB each) and pasted text. Types: PDF, JPG, PNG, HEIC, WebP, .xlsx, .csv, .txt (no .xls). Problems: names in stats not on the roster, duplicate numbers, JV vs varsity, a different team, unsure names. Players with no stats aren't a problem. Team name, mascot and year weren't returned at first; since screen 3 (Dec 1) each file returns its team, so the team can be made from the file |
 | + | Onboarding exit and upload engine in one PR (Dec 1) | Yes |
 | + | Screen 3's first board (Dec 1) | A grid of player tiles (no live board yet) |
 | + | Screen 3's "Something's off" (Dec 1) | Opens Teams until the team page is built |
