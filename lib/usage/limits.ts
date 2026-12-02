@@ -8,7 +8,7 @@ import { APP_NAME } from "@/lib/brand";
 // =============================================================================
 
 /** The paid routes, as usage.route names them. */
-export const USAGE_ROUTES = ["deepgram_token", "deepgram_keyterms", "livestats", "roster_import", "stats_import"] as const;
+export const USAGE_ROUTES = ["deepgram_token", "deepgram_keyterms", "livestats", "roster_import", "stats_import", "upload"] as const;
 export type UsageRoute = (typeof USAGE_ROUTES)[number];
 
 /** Why usage_begin refused a call it could have made. */
@@ -74,18 +74,12 @@ const NO_STORE = { "Cache-Control": "no-store" };
 /** 429 with a stable code, the sentence to show, and when to try again. */
 export function limitResponse(code: LimitCode, retryAfterS: number): Response {
   const seconds = retryAfter(retryAfterS);
-  return Response.json(
-    { code, error: USAGE_MESSAGES[code], retryAfterS: seconds },
-    { status: 429, headers: { ...NO_STORE, "Retry-After": String(seconds) } },
-  );
+  return Response.json({ code, error: USAGE_MESSAGES[code], retryAfterS: seconds }, { status: 429, headers: { ...NO_STORE, "Retry-After": String(seconds) } });
 }
 
 /** 503 when the usage check itself could not run. Paid routes fail closed on it, except a Deepgram token. */
 export function usageUnavailableResponse(): Response {
-  return Response.json(
-    { code: "usage_unavailable", error: USAGE_MESSAGES.usage_unavailable },
-    { status: 503, headers: NO_STORE },
-  );
+  return Response.json({ code: "usage_unavailable", error: USAGE_MESSAGES.usage_unavailable }, { status: 503, headers: NO_STORE });
 }
 
 /** The function's own account refusals. */

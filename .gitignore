@@ -65,6 +65,14 @@ score-*.json
 *SpotterTestSet*
 spotter-v3-log*
 *.manifest.json
+# Phase 3 (Dec 1): the real files the upload engine was measured on, named the
+# way MaxPreps and college athletics sites name them, and the eval's output.
+# Made-up copies live in test/fixtures/uploads/.
+test-uploads/
+Roster - *
+*Print Version*
+Printable *
+upload-eval-*
 
 # Reference photos of real spotting boards name real players, many of them
 # minors. They stay on Jed's Mac and never go in this public repo; only the

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanAboutYou, cleanHowHeard, HEARD, ROLES, SPORTS, splitOtherSports } from "@/lib/onboarding";
+import { cleanAboutYou, cleanHowHeard, endsOnboarding, HEARD, ROLES, SPORTS, splitOtherSports } from "@/lib/onboarding";
 
 // Onboarding screen 1 (SPEC, User Onboarding): what the screen offers, and how
 // its answers are cleaned before they're saved.
@@ -101,4 +101,18 @@ describe("cleanHowHeard", () => {
       expect(cleanHowHeard(input)).toBeNull();
     },
   );
+});
+
+describe("endsOnboarding", () => {
+  it("is false for the onboarding screens themselves", () => {
+    expect(endsOnboarding("/welcome/how-heard?next=%2Fteams")).toBe(false);
+    expect(endsOnboarding("/welcome")).toBe(false);
+    expect(endsOnboarding("/welcome#top")).toBe(false);
+  });
+  it("is true anywhere else, so the screen leaves first", () => {
+    expect(endsOnboarding("/home")).toBe(true);
+    expect(endsOnboarding("/teams?x=1")).toBe(true);
+    expect(endsOnboarding("/welcomed")).toBe(true);
+    expect(endsOnboarding("/sign-in?next=%2Fwelcome")).toBe(true);
+  });
 });

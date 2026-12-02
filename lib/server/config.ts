@@ -13,6 +13,8 @@ export const REQUIRED_ON_RAILWAY = [
   "RESEND_API_KEY",
   "EMAIL_FROM",
   "APP_URL",
+  // The upload engine (lib/ai/openrouter.ts, app/api/uploads/read). Jed confirmed it's set on testrun2 (Dec 1).
+  "OPENROUTER_API_KEY",
 ] as const;
 
 /** Problems with this environment's configuration; empty when it is safe to serve. */

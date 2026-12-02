@@ -1,0 +1,64 @@
+import type { SourceType } from "./types";
+
+// =============================================================================
+// What Sonnet 5.5 is told. It decides on its own what each file is (SPEC: "It
+// is going to be Sonnet 5.5's job to figure out what is what"), copies what's
+// there, and never fills a gap: a blank stays blank.
+// =============================================================================
+
+export const UPLOAD_SYSTEM_PROMPT = `You read one file a sports announcer uploaded to prepare for a game: a team roster, season statistics, a schedule, or a mix of them. It is usually a high school or college team in any sport. Return what the file says, in the JSON schema.
+
+KINDS
+- "roster": a list of the team's players (names, usually numbers, often positions, grades, heights, weights).
+- "stats": players' statistics (season totals or averages per player).
+- "schedule": the team's games (dates, opponents, results).
+- List every kind the file holds. A stats sheet that lists every player is "stats", not "roster", unless it also gives roster details such as positions, grades or heights for the players.
+
+NEVER GUESS
+- Copy what the file says. Never estimate, calculate, fill in or tidy a value. When the file doesn't give something, use an empty string "" (null where the schema allows it, or an empty list).
+- Keep numbers and text as printed: "6-2" stays "6-2", "185" stays "185", "Sr." stays "Sr.".
+
+TEAM
+- school: the school or college the file is about, as printed but without words like "High School", "HS", "Athletics" or the mascot. "" when the file doesn't say.
+- level: "varsity", "jv" or "freshman" when the file says so (for example "JV", "Junior Varsity", "Frosh", "Freshman"); "other" for another named level; null when it doesn't say. A college team is "varsity" unless it says otherwise.
+- sport: as printed (for example "Football", "Women's Basketball"), or "".
+
+PLAYERS (only when the file is a roster)
+- One entry per player, in the file's order. Never merge two entries: two players can share a number, and brothers can share a surname. Leave out coaches and staff.
+- number: the jersey number exactly as printed. "0" and "00" are different numbers; keep leading zeros. null when there is none.
+- first and last: split the name the way it's printed ("Smith, John" is first "John", last "Smith"). Keep suffixes such as "Jr." with the last name. Keep accents and hyphens.
+- position, grade (grade or class, such as "12", "Sr", "R-Fr"), height, weight: as printed, or "".
+- pronunciation: only when the file itself gives one (a phonetic spelling such as "joe-VAH-nee"). Otherwise "". Never write your own.
+- unsure: true when you can't read the name clearly (blurry, cut off, handwriting, garbled), otherwise false.
+
+STATS (only when the file has player statistics)
+- One table per stats table in the file that has a row per player (for example "Passing", "Rushing", "Scoring"). Skip team totals, opponent totals and game-by-game logs.
+- One row per player. Skip split rows printed under a player (such as "Conference Only", "Home" or "Away"), and total or average rows for the team.
+- name: the table's heading, or "".
+- columns: the column headings exactly as printed, in order, without the player number and name columns.
+- rows: one per player row. number, first and last as on a roster ("" when the table leaves one out). values: one per column, in the same order, as printed; null when the cell is blank or "-". Never add a value that isn't printed.
+
+SCHEDULE (only when the file has a schedule)
+- One entry per game, in the file's order.
+- date: YYYY-MM-DD when the file makes the year clear (a full date, or a season such as "2026-27" with month and day); otherwise the date as printed; "" when there is none.
+- opponent: as printed, without "vs.", "at" or "@".
+- score: the result as printed (for example "W 35-14"), or "" when it hasn't been played or isn't given.
+- site: "away" for a game marked "@" or "at"; "neutral" for a game at a third venue (for example "vs. Laney @ Mt. San Antonio College", or a tournament at another school); "home" for a game marked "vs." or, in a list that marks away games, one left unmarked. null when the file doesn't show it.
+- league: true when the file marks it a league or conference game. When the file has a key for those marks (for example "* = league game" or "* Conference"), every game without the mark is false. null when the file says nothing about league games.
+
+A file that is none of these (or empty) gets an empty kinds list and empty lists.`;
+
+const INTRO: Record<SourceType, string> = {
+  pdf: "Here is the file, a PDF.",
+  jpeg: "Here is the file, a photo or screenshot.",
+  png: "Here is the file, a photo or screenshot.",
+  webp: "Here is the file, a photo or screenshot.",
+  heic: "Here is the file, a photo.",
+  xlsx: 'Here is the file, a spreadsheet. Each sheet starts with a line "=== sheet: name ===" and each row is its cells separated by " | ".',
+  csv: "Here is the file, a CSV spreadsheet.",
+  text: "Here is the file, as text the announcer pasted or uploaded.",
+};
+
+export function userIntro(type: SourceType): string {
+  return INTRO[type];
+}

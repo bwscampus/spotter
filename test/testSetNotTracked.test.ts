@@ -25,6 +25,12 @@ export const TEST_SET_PATTERNS: ReadonlyArray<{ ignore: string; matches: RegExp 
   // The scorer's own output, which prints the detail tables with names.
   { ignore: "score-*.txt", matches: /(^|\/)score-[^/]*\.txt$/ },
   { ignore: "score-*.json", matches: /(^|\/)score-[^/]*\.json$/ },
+  // Phase 3: the real upload files and the eval's output (scripts/eval-uploads).
+  { ignore: "test-uploads/", matches: /(^|\/)test-uploads\// },
+  { ignore: "Roster - *", matches: /(^|\/)Roster - [^/]*$/ },
+  { ignore: "*Print Version*", matches: /Print Version/ },
+  { ignore: "Printable *", matches: /(^|\/)Printable [^/]*$/ },
+  { ignore: "upload-eval-*", matches: /(^|\/)upload-eval-[^/]*$/ },
 ];
 
 function trackedFiles(): string[] {
@@ -34,7 +40,9 @@ function trackedFiles(): string[] {
 
 describe("the live stats test set stays off GitHub", () => {
   it(".gitignore names every pattern", () => {
-    const lines = readFileSync(new URL(".gitignore", ROOT), "utf8").split("\n").map((line) => line.trim());
+    const lines = readFileSync(new URL(".gitignore", ROOT), "utf8")
+      .split("\n")
+      .map((line) => line.trim());
     for (const { ignore } of TEST_SET_PATTERNS) expect(lines).toContain(ignore);
   });
 
@@ -57,6 +65,12 @@ describe("the live stats test set stays off GitHub", () => {
     expect(hit("statcast-stats-20261010-2015-abcd1234.csv")).toBe(true);
     expect(hit("score-after.txt")).toBe(true);
     expect(hit("test/fixtures/g5-synthetic-log.json")).toBe(false);
+    expect(hit("Roster - Somewhere Falcons (Town, CA) Football 26-27.pdf")).toBe(true);
+    expect(hit("docs/Women's Basketball Roster -- 2026-27 - Some College Athletics- Print Version.pdf")).toBe(true);
+    expect(hit("Printable Some High School Football Schedule.pdf")).toBe(true);
+    expect(hit("upload-eval-20261201.txt")).toBe(true);
+    expect(hit("test/fixtures/uploads/hs-football-roster.pdf")).toBe(false);
+    expect(hit("test/fixtures/uploads/college-wbb-stats.pdf")).toBe(false);
     expect(hit("lib/livestats/truth.ts")).toBe(false);
   });
 });

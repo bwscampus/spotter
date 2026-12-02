@@ -47,6 +47,7 @@ describe("the startup config check on Railway", () => {
     RESEND_API_KEY: "re_x",
     EMAIL_FROM: "StatCast <team@updates.thestatcast.com>",
     APP_URL: "https://spotter-testrun2.up.railway.app",
+    OPENROUTER_API_KEY: "sk-or-test",
   };
 
   it("passes with every sign-in variable set", () => {
@@ -56,6 +57,7 @@ describe("the startup config check on Railway", () => {
   it("refuses to start without the secret, Google's secret, or with a short secret", () => {
     expect(configProblems({ ...good, BETTER_AUTH_SECRET: "" })).toContain("BETTER_AUTH_SECRET is not set");
     expect(configProblems({ ...good, GOOGLE_CLIENT_SECRET: "" })).toContain("GOOGLE_CLIENT_SECRET is not set");
+    expect(configProblems({ ...good, OPENROUTER_API_KEY: "" })).toContain("OPENROUTER_API_KEY is not set");
     expect(configProblems({ ...good, BETTER_AUTH_SECRET: "short" })).toContain("BETTER_AUTH_SECRET must be at least 32 characters");
   });
 
