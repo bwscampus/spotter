@@ -1,0 +1,54 @@
+import { sportLabel } from "@/lib/rosters/types";
+import { searchTeams, teamName, type TeamRow } from "@/lib/teams";
+
+// =============================================================================
+// The Create Game screen (SPEC, Create Game; Jed, Dec 2), as plain functions:
+// which teams a line suggests, the warning for two sports, the lines' labels
+// and the start time's wording. Tested without a browser.
+// =============================================================================
+
+export type Slot = "home" | "away";
+
+export type GameTeam = Pick<TeamRow, "id" | "school" | "mascot" | "sport" | "season" | "color">;
+
+/** Home and Away, or Team 1 and Team 2 at a neutral site (Jed, Dec 2). */
+export function slotLabel(slot: Slot, neutral: boolean): string {
+  if (neutral) return slot === "home" ? "Team 1" : "Team 2";
+  return slot === "home" ? "Home" : "Away";
+}
+
+/**
+ * What a line suggests. Typing finds any team. Before anything is typed, once
+ * the other line has a team, only teams of its sport (Jed, Dec 2). The other
+ * line's team is never offered: a team can't play itself.
+ */
+export function suggestTeams<T extends GameTeam>(teams: readonly T[], query: string, other: GameTeam | null): T[] {
+  const choices = other ? teams.filter((team) => team.id !== other.id) : [...teams];
+  if (query.trim()) return searchTeams(choices, query);
+  return other ? choices.filter((team) => team.sport === other.sport) : choices;
+}
+
+/** "Different sport from Home (Basketball)." when the two teams play different sports, else null. */
+export function sportWarning(team: GameTeam | null, other: GameTeam | null, otherSlot: Slot, neutral: boolean): string | null {
+  if (!team || !other || team.sport === other.sport) return null;
+  return `Different sport from ${slotLabel(otherSlot, neutral)} (${sportLabel(other.sport)}).`;
+}
+
+export { teamName };
+
+/** "Fri, Dec 4, 7:00 PM": a start time as the announcer reads it, in their own time zone. */
+export function startLabel(at: Date, timeZone?: string): string {
+  const day = at.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone });
+  const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
+  return `${day}, ${time}`;
+}
+
+/** "Central Time" from "America/Chicago", for the small note beside the time. Falls back to the zone's id. */
+export function zoneLabel(timeZone: string, at: Date = new Date()): string {
+  try {
+    const part = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longGeneric" }).formatToParts(at).find((p) => p.type === "timeZoneName");
+    return part?.value ?? timeZone;
+  } catch {
+    return timeZone;
+  }
+}

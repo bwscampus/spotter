@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ds/Button";
@@ -49,6 +49,8 @@ export function TeamsList({
   now,
   onDelete,
   empty,
+  create,
+  creating = false,
 }: {
   teams: TeamRow[];
   /** The time the page was drawn, the same on the server and in the browser. */
@@ -57,8 +59,13 @@ export function TeamsList({
   onDelete: (id: string) => Promise<boolean> | void;
   /** What shows when there are no teams at all. */
   empty: ReactNode;
+  /** The drop box Create team opens above the rows (Jed, Dec 2). Given `close`, for its Cancel and once the team is made. */
+  create?: (close: () => void) => ReactNode;
+  /** Open on the drop box: Create Game's "Upload a new team" lands here. */
+  creating?: boolean;
 }) {
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
+  const [open, setOpen] = useState(creating);
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState<string[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
@@ -143,13 +150,22 @@ export function TeamsList({
         <div className="mt-block">{empty}</div>
       ) : (
         <>
-          <SearchLine
-            label="Search teams"
-            placeholder="Search teams"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="mt-block max-w-[28rem]"
-          />
+          <div className="mt-block flex items-end justify-between gap-8">
+            <SearchLine
+              label="Search teams"
+              placeholder="Search teams"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-full max-w-[28rem]"
+            />
+            {create ? (
+              <Button variant={open ? "glass" : "primary"} aria-expanded={open} onClick={() => setOpen((was) => !was)}>
+                <Plus aria-hidden="true" />
+                Create team
+              </Button>
+            ) : null}
+          </div>
+          {create && open ? <div className="mt-10 max-w-[44rem]">{create(() => setOpen(false))}</div> : null}
           <table className="mt-10 w-full table-fixed border-collapse text-left">
             <caption className="sr-only">Your teams. Choose a column heading to sort.</caption>
             <thead>

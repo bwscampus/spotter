@@ -108,7 +108,7 @@ export function sortTeams(rows: readonly TeamRow[], sort: Sort): TeamRow[] {
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** The rows whose name, mascot, sport or season has every word typed, accents and case ignored. */
-export function searchTeams(rows: readonly TeamRow[], query: string): TeamRow[] {
+export function searchTeams<T extends Pick<TeamRow, "school" | "mascot" | "sport" | "season">>(rows: readonly T[], query: string): T[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [...rows];
   return rows.filter((row) => {

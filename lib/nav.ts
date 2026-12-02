@@ -15,8 +15,8 @@ export const APP_TABS: readonly NavLink[] = [
   { label: "Games", href: "/games" },
 ];
 
-/** Create game opens Games until the Create game screen is built (Jed, Dec 1). */
-export const CREATE_GAME_PATH = "/games";
+/** The Create Game screen (SPEC, Create Game; Dec 2). Under Games, so the Games tab is the one underlined. */
+export const CREATE_GAME_PATH = "/games/new";
 
 /** The bottom bar's links, in order. */
 export const FOOTER_LINKS: readonly NavLink[] = [

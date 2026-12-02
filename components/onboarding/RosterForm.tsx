@@ -47,8 +47,21 @@ const PRIVACY = "Your files are read to build your board, then deleted.";
  * `inTeams`: the same upload on the Teams tab before there's a team (Jed,
  * Dec 1). Under the page's own heading, with no Not now, and no "Looks
  * right?": once the team is made, `finish("home")` shows it in the list.
+ *
+ * `onCancel`: the same, opened by Teams' Create team once there are teams
+ * (Jed, Dec 2): no "No teams yet" line, and a Cancel under the drop box.
  */
-export function RosterForm({ actions, initial = { kind: "drop" }, inTeams = false }: { actions: RosterActions; initial?: RosterView; inTeams?: boolean }) {
+export function RosterForm({
+  actions,
+  initial = { kind: "drop" },
+  inTeams = false,
+  onCancel,
+}: {
+  actions: RosterActions;
+  initial?: RosterView;
+  inTeams?: boolean;
+  onCancel?: () => void;
+}) {
   const [view, setView] = useState<RosterView>(initial);
   const [busy, setBusy] = useState<"home" | "fix" | "skip" | null>(null);
   const [problem, setProblem] = useState<string | undefined>();
@@ -139,7 +152,14 @@ export function RosterForm({ actions, initial = { kind: "drop" }, inTeams = fals
             onFiles={(files) => void upload(files, null)}
             disabled={!hydrated}
           />
-          <p className="mt-3 text-slate">{PRIVACY}</p>
+          <div className="mt-3 flex items-center justify-between gap-6">
+            <p className="text-slate">{PRIVACY}</p>
+            {inTeams && onCancel ? (
+              <Button variant="quiet" onClick={onCancel}>
+                Cancel
+              </Button>
+            ) : null}
+          </div>
           {inTeams ? null : (
             <div className="mt-8">
               <Button variant="quiet" disabled={busy !== null || !hydrated} working={busy === "skip"} onClick={() => void finish("skip")}>
@@ -160,8 +180,8 @@ export function RosterForm({ actions, initial = { kind: "drop" }, inTeams = fals
   if (inTeams) {
     return (
       <MotionRoot>
-        <p className="text-lead text-slate">No teams yet. Drop a roster and the team is made for you.</p>
-        <div className="mt-6 max-w-[44rem]">{panel}</div>
+        {onCancel ? null : <p className="mb-6 text-lead text-slate">No teams yet. Drop a roster and the team is made for you.</p>}
+        <div className="max-w-[44rem]">{panel}</div>
       </MotionRoot>
     );
   }
