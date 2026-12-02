@@ -191,7 +191,13 @@ test.describe("Welcome's layout (fake data)", () => {
     await page.goto("/dev/styleguide/welcome");
     await expect(pill(page, "Football")).toBeEnabled();
     const boxes = () => Promise.all(["Football", "Baseball", "Soccer", "Other", "Color"].map((n) => pill(page, n).boundingBox()));
-    const before = await boxes();
+    // Measured once the pills are drawn and still: on CI's first, cold page load they can be missing for a moment (Dec 2 flake).
+    let before: Awaited<ReturnType<typeof boxes>> = [];
+    await expect(async () => {
+      before = await boxes();
+      expect(before.every((box) => box !== null)).toBe(true);
+      expect(await boxes()).toEqual(before);
+    }).toPass();
     for (const n of ["Football", "Soccer", "Color"]) await pill(page, n).click();
     expect(await boxes()).toEqual(before);
   });
