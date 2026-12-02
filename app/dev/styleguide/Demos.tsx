@@ -7,6 +7,7 @@ import { AccountWindow } from "@/components/ds/AccountWindow";
 import { Button } from "@/components/ds/Button";
 import { ChoicePill } from "@/components/ds/ChoicePill";
 import { UploadRow } from "@/components/ds/Boxes";
+import { EditableCell, UndoRedo } from "@/components/ds/Cells";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { IconButton, SortHeading } from "@/components/ds/Rows";
 import { Switch } from "@/components/ds/Switch";
@@ -126,14 +127,21 @@ export function PillDemo() {
   );
 }
 
-/** A list's sortable heading and a row's Delete. */
+/** A list's sortable heading, a row's Delete, the undo and redo arrows, and a cell you click to edit. */
 export function RowsDemo() {
   const [sorted, setSorted] = useState<"asc" | "desc">("desc");
+  const [year, setYear] = useState("Sr.");
   return (
     <div className="flex flex-wrap items-center gap-10">
       <SortHeading label="Last updated" sorted={sorted} onSort={() => setSorted((s) => (s === "asc" ? "desc" : "asc"))} />
       <SortHeading label="Games called" sorted={null} onSort={() => undefined} />
       <IconButton icon={Trash2} label="Delete Lakeview Lakers" tone="danger" />
+      <UndoRedo onUndo={() => setYear("Sr.")} onRedo={() => setYear("Jr.")} canUndo={year !== "Sr."} canRedo={year === "Sr."} />
+      <div className="w-40">
+        <EditableCell oneLine label="Marcus Okafor's year" fields={[{ key: "year", label: "Year", value: year }]} onSave={(v) => setYear(v.year)}>
+          {year}
+        </EditableCell>
+      </div>
     </div>
   );
 }

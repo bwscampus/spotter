@@ -38,5 +38,5 @@ export async function POST(request: Request) {
   const saved = await saveFirstTeam(gate.user.id, planned.plan);
   if (!saved.ok) return fail(saved.message ? 409 : 500, "not_saved", saved.message ?? SAVE_FAILED);
   console.info(`[StatCast] First team saved: ${planned.plan.players.length} players, ${planned.plan.schedule.length} games.`);
-  return Response.json({ ok: true, board: planned.plan.board }, { headers: NO_STORE });
+  return Response.json({ ok: true, board: planned.plan.board, teamId: saved.teamId }, { headers: NO_STORE });
 }

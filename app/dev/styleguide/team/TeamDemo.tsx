@@ -1,0 +1,102 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { ButtonLink } from "@/components/ds/Button";
+import { BottomBar, TopBar } from "@/components/ds/Chrome";
+import { ProfileButton } from "@/components/ds/ProfileButton";
+import { NavTabs } from "@/components/ds/Tabs";
+import { TeamPage, type UploadView } from "@/components/team/TeamPage";
+import type { PlayerRow } from "@/lib/players";
+import { sampleTabs, sampleUser } from "../sample";
+
+// A team's page with made-up players: nothing is read or saved. ?state=
+// reading | ask | notes opens on that view. Every name is made up.
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let next = 100;
+const p = (
+  jersey: string,
+  first: string,
+  last: string,
+  position: string,
+  grade: string,
+  height: string,
+  weight: string,
+  stats: string[] = [],
+  storylines: string[] = [],
+  pronunciation: string | null = null,
+): PlayerRow => ({ id: `p${next++}`, jersey, first, last, position, grade, height, weight, pronunciation, stats, storylines });
+
+const PLAYERS: PlayerRow[] = [
+  p(
+    "0",
+    "Marcus",
+    "Okafor",
+    "QB, DB",
+    "Sr.",
+    "6'1\"",
+    "185",
+    ["Passing: YDS 1,412, TD 14, INT 3"],
+    ["Three-year starter", "Committed to Bayside College"],
+    "oh-KAH-for",
+  ),
+  p("00", "Dante", "Velasquez", "WR, S", "Jr.", "5'11\"", "170", ["Receiving: REC 38, YDS 612, TD 6"], [], "vel-ah-SKEZ"),
+  p("2", "Tobias", "Lindqvist", "RB, LB", "So.", "5'9\"", "190", ["Rushing: ATT 88, YDS 455"], ["Brother of former captain Erik Lindqvist"]),
+  p("7", "Owen", "Harrow", "TE, DE", "Sr.", "6'3\"", "220", ["Defense: SACKS 6.5"], []),
+  p("7", "Wesley", "Harrow", "OL, DL", "Fr.", "6'2\"", "245"),
+  p("11", "Rafael", "Quintanilla", "QB", "Jr.", "6'2\"", "195", [], [], "keen-tah-NEE-yah"),
+  p("22", "Isaiah", "Ferreira", "RB", "Sr.", "5'8\"", "185", ["Rushing: ATT 102, YDS 701, TD 9"], ["Led the league in rushing as a junior"]),
+  p("44", "Theo", "Marchand", "LB", "Jr.", "5'11\"", "200", ["Defense: TKL 47"]),
+];
+
+const ok = async () => {
+  await wait(250);
+  return { ok: true as const };
+};
+
+export function TeamDemo() {
+  const state = useSearchParams().get("state");
+  const view: UploadView = state === "reading" ? { kind: "reading", step: "read" } : state === "ask" ? { kind: "ask" } : { kind: "idle" };
+  const notes =
+    state === "notes" ? ["#40 Jordyn Achebe is in the stats but not on the roster.", "One file looks like it's for another team, so it wasn't used."] : [];
+  return (
+    <div className="bg-booth flex min-h-screen flex-col">
+      <TopBar
+        tabs={<NavTabs items={sampleTabs} current="Teams" label="Main" />}
+        actions={
+          <>
+            <ButtonLink href="/dev/styleguide/team">Create game</ButtonLink>
+            <ProfileButton initials={sampleUser.initials} />
+          </>
+        }
+      />
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-gutter pt-block pb-section">
+        <TeamPage
+          title="Lakeview Lakers 2026-27"
+          players={PLAYERS}
+          initialView={view}
+          initialNotes={notes}
+          actions={{
+            update: ok,
+            remove: ok,
+            add: async (player, id) => {
+              await wait(250);
+              return { ok: true, player: { ...player, id: id ?? `p${next++}` } };
+            },
+          }}
+          upload={{
+            read: async () => {
+              await wait(1500);
+              return { ok: true, roster: true };
+            },
+            apply: async () => {
+              await wait(800);
+              return { ok: true, players: PLAYERS, notes: ["2 players from the old roster weren't in the new one, so they were removed."] };
+            },
+          }}
+        />
+      </main>
+      <BottomBar />
+    </div>
+  );
+}
