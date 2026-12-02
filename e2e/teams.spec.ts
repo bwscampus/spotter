@@ -123,6 +123,13 @@ test.describe("the Teams tab", () => {
     await page.getByRole("button", { name: "Delete Lakeview Lakers" }).click();
     await expect(undoLine(page, "Lakeview Lakers")).toBeVisible();
     await expect(page.getByRole("button", { name: "Undo" })).toBeFocused();
+    // A search that hides and shows the undo line again leaves the keyboard where it was.
+    const search = page.getByRole("searchbox", { name: "Search teams" });
+    await search.fill("harbor");
+    await expect(undoLine(page, "Lakeview Lakers")).toHaveCount(0);
+    await search.fill("");
+    await expect(undoLine(page, "Lakeview Lakers")).toBeVisible();
+    await expect(search).toBeFocused();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByRole("link", { name: "Lakeview Lakers" })).toBeVisible();
     expect(await teamExists(ids.Lakeview)).toBe(true);

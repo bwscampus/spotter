@@ -59,9 +59,10 @@ export function updatedLabel(at: string, now: number): string {
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
   if (days < 30) return `${days} days ago`;
+  // In UTC, so the server and the browser draw the same date whatever the time zone.
   const date = new Date(at);
-  const thisYear = new Date(now).getFullYear() === date.getFullYear();
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(thisYear ? {} : { year: "numeric" }) });
+  const thisYear = new Date(now).getUTCFullYear() === date.getUTCFullYear();
+  return date.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", ...(thisYear ? {} : { year: "numeric" }) });
 }
 
 export type SortKey = "name" | "roster" | "stats" | "schedule" | "games" | "updated";

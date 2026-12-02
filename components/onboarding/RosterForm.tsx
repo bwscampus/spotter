@@ -122,6 +122,7 @@ export function RosterForm({ actions, initial = { kind: "drop" }, inTeams = fals
             onDone={(draft) => void build(draft)}
             skipping={busy === "skip"}
             onSkip={() => (inTeams ? setView({ kind: "drop" }) : void finish("skip"))}
+            skipLabel={inTeams ? "Cancel" : "Not now"}
           />
         </motion.div>
       ) : (
@@ -185,7 +186,20 @@ function missingLine(draft: TeamDraft): string {
 }
 
 /** Only what the file didn't say: the team's name, its mascot, its sport. */
-function AskTeam({ draft, onDone, skipping, onSkip }: { draft: TeamDraft; onDone: (draft: TeamDraft) => void; skipping: boolean; onSkip: () => void }) {
+function AskTeam({
+  draft,
+  onDone,
+  skipping,
+  onSkip,
+  skipLabel = "Not now",
+}: {
+  draft: TeamDraft;
+  onDone: (draft: TeamDraft) => void;
+  skipping: boolean;
+  onSkip: () => void;
+  /** "Not now" on screen 3; on Teams it only goes back to the drop box, so "Cancel". */
+  skipLabel?: string;
+}) {
   const [name, setName] = useState(draft.name ?? "");
   const [mascot, setMascot] = useState(draft.mascot ?? "");
   const [sport, setSport] = useState<SportCode | null>(draft.sport);
@@ -240,7 +254,7 @@ function AskTeam({ draft, onDone, skipping, onSkip }: { draft: TeamDraft; onDone
         </Button>
         {/* SPEC: "For each thing, there is a not now button." */}
         <Button variant="quiet" working={skipping} onClick={onSkip}>
-          Not now
+          {skipLabel}
         </Button>
       </div>
     </form>

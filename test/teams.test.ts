@@ -85,6 +85,8 @@ describe("the Teams list", () => {
     expect(updatedLabel(ago(12), NOW)).toBe("12 days ago");
     expect(updatedLabel("2026-10-15T12:00:00Z", NOW)).toBe("Oct 15");
     expect(updatedLabel("2025-10-15T12:00:00Z", NOW)).toBe("Oct 15, 2025");
+    // In UTC, so a server and a browser in another time zone draw the same date.
+    expect(updatedLabel("2026-10-15T02:00:00Z", NOW)).toBe("Oct 15");
   });
 
   it("darkens a pale team color until it reads on the page, and leaves a dark one alone", () => {

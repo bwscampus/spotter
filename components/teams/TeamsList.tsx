@@ -1,9 +1,11 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Button } from "@/components/ds/Button";
 import { SearchLine } from "@/components/ds/LineInput";
+import { IconButton, SortHeading } from "@/components/ds/Rows";
 import { StaleWarning } from "@/components/ds/StaleWarning";
 import {
   DEFAULT_SORT,
@@ -62,6 +64,9 @@ export function TeamsList({
   const [removed, setRemoved] = useState<string[]>([]);
   const [said, setSaid] = useState("");
   const [notDeleted, setNotDeleted] = useState<string | null>(null);
+  // The team just deleted: its undo line takes focus when it first shows, and never again (a search can hide and show it).
+  const [focusUndo, setFocusUndo] = useState<string | null>(null);
+  const focused = useCallback(() => setFocusUndo(null), []);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const headingRef = useRef<HTMLHeadingElement>(null);
   const deleteRef = useRef(onDelete);
@@ -111,6 +116,7 @@ export function TeamsList({
       }, UNDO_MS),
     );
     setPending((ids) => [...ids, team.id]);
+    setFocusUndo(team.id);
     setNotDeleted(null);
     setSaid(`${teamName(team)} deleted.`);
   };
@@ -155,7 +161,11 @@ export function TeamsList({
                     aria-sort={sort.key === column.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
                     className={cn("p-0 font-normal", column.className)}
                   >
-                    <SortButton column={column} sort={sort} onSort={() => setSort((s) => nextSort(s, column.key))} />
+                    <SortHeading
+                      label={column.label}
+                      sorted={sort.key === column.key ? sort.dir : null}
+                      onSort={() => setSort((s) => nextSort(s, column.key))}
+                    />
                   </th>
                 ))}
                 <th scope="col" className="w-14 p-0">
@@ -166,7 +176,7 @@ export function TeamsList({
             <tbody>
               {rows.map((team) =>
                 pending.includes(team.id) ? (
-                  <UndoRow key={team.id} team={team} onUndo={() => undo(team)} />
+                  <UndoRow key={team.id} team={team} focus={focusUndo === team.id} onFocused={focused} onUndo={() => undo(team)} />
                 ) : (
                   <Row key={team.id} team={team} now={now} onDelete={() => startDelete(team)} />
                 ),
@@ -182,21 +192,6 @@ export function TeamsList({
         </>
       )}
     </>
-  );
-}
-
-function SortButton({ column, sort, onSort }: { column: (typeof COLUMNS)[number]; sort: Sort; onSort: () => void }) {
-  const active = sort.key === column.key;
-  const Arrow = sort.dir === "asc" ? ArrowUp : ArrowDown;
-  return (
-    <button
-      type="button"
-      onClick={onSort}
-      className={cn("inline-flex min-h-12 items-center gap-1.5 py-2 text-left text-slate transition-colors hover:text-ink", active && "text-ink")}
-    >
-      {column.label}
-      <Arrow aria-hidden="true" className={cn("size-4 shrink-0", !active && "invisible")} />
-    </button>
   );
 }
 
@@ -226,14 +221,7 @@ function Row({ team, now, onDelete }: { team: TeamRow; now: number; onDelete: ()
       <td className="py-2 align-middle tabular-nums">{team.gamesCalled}</td>
       <td className="py-2 align-middle">{updatedLabel(team.updatedAt, now)}</td>
       <td className="py-2 text-right align-middle">
-        <button
-          type="button"
-          onClick={onDelete}
-          aria-label={`Delete ${name}`}
-          className="relative z-10 inline-flex size-12 items-center justify-center rounded-pill text-slate transition-colors hover:text-danger"
-        >
-          <Trash2 aria-hidden="true" className="size-5" />
-        </button>
+        <IconButton icon={Trash2} label={`Delete ${name}`} tone="danger" onClick={onDelete} className="relative z-10" />
       </td>
     </tr>
   );
@@ -255,16 +243,21 @@ function PartCell({ part, now }: { part: Part; now: number }) {
   );
 }
 
-function UndoRow({ team, onUndo }: { team: TeamRow; onUndo: () => void }) {
+/** The undo line in a deleted team's place. `focus`: it was just deleted, so Undo takes the keyboard (once). */
+function UndoRow({ team, focus, onFocused, onUndo }: { team: TeamRow; focus: boolean; onFocused: () => void; onUndo: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
-  useEffect(() => ref.current?.focus(), []);
+  useEffect(() => {
+    if (!focus) return;
+    ref.current?.focus();
+    onFocused();
+  }, [focus, onFocused]);
   return (
     <tr data-undo={team.id} className="border-b border-rule">
       <td colSpan={COLUMNS.length + 1} className="h-[76px] py-2 align-middle text-slate">
         {teamName(team)} deleted.
-        <button ref={ref} type="button" onClick={onUndo} className="ml-3 inline-flex min-h-12 items-center px-1 text-azure underline-offset-4 hover:underline">
+        <Button ref={ref} variant="quiet" onClick={onUndo} className="ml-1">
           Undo
-        </button>
+        </Button>
       </td>
     </tr>
   );

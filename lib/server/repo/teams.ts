@@ -64,7 +64,7 @@ export async function listTeams(ownerId: string, client?: Queryable): Promise<Te
   }));
 }
 
-/** One of the owner's teams, by name, or null. */
+/** One of the owner's teams, by id, or null. */
 export async function getTeam(
   ownerId: string,
   teamId: string,
