@@ -17,7 +17,7 @@
 | Phase 2, browser check and phones | Merged (PR #79): Chrome/Edge/Chromium in, Safari in and flagged for the mic check (0040), Firefox and others see "Use Chrome or Edge", phones and tablets sign up and are sent on to the laptop; hover states, a thinner bottom bar |
 | Phase 2, onboarding screen 1 | Merged (PR #80): `/welcome`, a laptop's first stop after a new account's sign-in: the name line, sports as pills (five solid, the coming-soon ones dotted, Other with a text line), PA/Play-by-play/Color, Continue and Not now. The booth-partner version asks only the name. Migration 0041 widens the sports and announcer lists |
 | Phase 2, onboarding screen 2 | In review (PR "Onboarding screen 2"): `/welcome/how-heard`, after screen 1's Continue: Another announcer, Search engine, AI, Social media, Other as pills. Another announcer moves on in one tap; the others open a line to type which one, with Continue. Not now keeps the pick. Screen 1's Not now and booth partners skip it. Goes to Home until screen 3 exists. Migration 0042 adds the columns |
-| Onboarding exit and Phase 3, upload engine | In review (PR "Onboarding exit and upload engine", Dec 1). The end of onboarding slides left and fades. `POST /api/uploads/read` reads up to 10 files (PDF, JPG, PNG, WebP, HEIC, .xlsx, CSV, .txt) plus pasted text in memory with Claude Sonnet 5.5 through OpenRouter and returns rosters, stats, schedules and problems. Server side only; no upload screen yet. Migration 0043 adds the `upload` spend route; testrun2 waits for Jed's YES |
+| Onboarding exit and Phase 3, upload engine | In review (PR "Onboarding exit and upload engine", Dec 1). The end of onboarding slides left and fades. `POST /api/uploads/read` reads up to 10 files (PDF, JPG, PNG, WebP, HEIC, .xlsx, CSV, .txt) plus pasted text in memory with Claude Sonnet 5.5 through OpenRouter and returns rosters, stats, schedules and problems. Server side only; no upload screen yet. Migration 0043 adds the `upload` spend route (Jed's YES, Dec 1; the deploy runs it) |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -177,6 +177,8 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Upload engine (Dec 1) | One call takes up to 10 files (20 MB each) and pasted text. Types: PDF, JPG, PNG, HEIC, WebP, .xlsx, .csv, .txt (no .xls). Problems: names in stats not on the roster, duplicate numbers, JV vs varsity, a different team, unsure names. Players with no stats aren't a problem. Team name, mascot and year aren't returned |
 | + | Onboarding exit and upload engine in one PR (Dec 1) | Yes |
 | + | Upload size (Dec 1) | At most 90 MB of files in one upload (still 20 MB a file, 10 files) |
+| + | Migration 0043 on testrun2 (Dec 1) | **YES**. The deploy runs it when PR #82 merges |
+| + | `OPENROUTER_API_KEY` on testrun2 (Dec 1) | Set (Jed). Now in the startup check |
 | + | Migration 0040 on testrun2 (Dec 2) | **YES**, after Claude showed environment `testrun2`, database id `7695089524351545403`, newest migration 0039 and 1 account (which gets `mic_check_required = false`). The deploy runs it |
 | + | `foundation`'s extra commit | Carried into `testrun2` |
 | + | Design files | Committed to `design/canvas/project/` |
