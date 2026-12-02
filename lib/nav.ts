@@ -44,11 +44,25 @@ export const SIGNED_IN_PATHS: readonly string[] = ["/home", "/teams", "/games"];
 /** The phone's page after signing in: the laptop email, Copy link, a reminder (Jed, Dec 2). */
 export const CONTINUE_ON_LAPTOP_PATH = "/continue-on-laptop";
 
+/**
+ * Onboarding screen 1 (SPEC, User Onboarding): name, sports, kind of
+ * announcing. proxy.ts sends a laptop here before any signed-in page until the
+ * account has answered or skipped it, then on to `next`.
+ */
+export const WELCOME_PATH = "/welcome";
+
+/**
+ * Booth-partner invites will live under here (SPEC, Booth Partner Invite). A
+ * partner on their way to one sees the name-only Welcome and skips the rest
+ * of onboarding.
+ */
+export const INVITE_PATH_PREFIX = "/join/";
+
 /** "Use Chrome or Edge", which Firefox and other laptop browsers see instead of sign-in and the app. */
 export const USE_CHROME_PATH = "/use-chrome";
 
 export function needsSignIn(pathname: string): boolean {
-  return pathname === CONTINUE_ON_LAPTOP_PATH || SIGNED_IN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return pathname === CONTINUE_ON_LAPTOP_PATH || pathname === WELCOME_PATH || SIGNED_IN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 /** Pages a laptop browser we don't support can't open: sign-in and everything signed in (Jed, Dec 2). */
@@ -59,7 +73,8 @@ export function needsSupportedBrowser(pathname: string): boolean {
 /**
  * Where to go after signing in: the page the person was on, if it is a page
  * of this site, else Home. Refuses anything that could leave the site
- * ("//evil.example", "/\\evil.example", "https://…") and the Sign-In screen itself.
+ * ("//evil.example", "/\\evil.example", "https://…"), the Sign-In screen and
+ * Welcome, so neither can send someone back to itself.
  */
 export function safeNext(next: string | null | undefined): string {
   if (!next || next.length > 512) return HOME_PATH;
@@ -71,7 +86,7 @@ export function safeNext(next: string | null | undefined): string {
   } catch {
     return HOME_PATH;
   }
-  if (url.host !== "statcast.invalid" || url.pathname === SIGN_IN_PATH) return HOME_PATH;
+  if (url.host !== "statcast.invalid" || url.pathname === SIGN_IN_PATH || url.pathname === WELCOME_PATH) return HOME_PATH;
   return `${url.pathname}${url.search}`;
 }
 
@@ -79,4 +94,15 @@ export function safeNext(next: string | null | undefined): string {
 export function signInHref(next: string): string {
   const back = safeNext(next);
   return back === HOME_PATH ? SIGN_IN_PATH : `${SIGN_IN_PATH}?next=${encodeURIComponent(back)}`;
+}
+
+/** Welcome's address that goes on to `next` afterwards. */
+export function welcomeHref(next: string): string {
+  const back = safeNext(next);
+  return back === HOME_PATH ? WELCOME_PATH : `${WELCOME_PATH}?next=${encodeURIComponent(back)}`;
+}
+
+/** Whether `next` (already made safe) is a booth-partner invite. */
+export function isInviteNext(next: string): boolean {
+  return next.startsWith(INVITE_PATH_PREFIX);
 }

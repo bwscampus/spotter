@@ -10,6 +10,9 @@ import {
   SIGNED_IN_PATHS,
   SIGN_IN_PATH,
   CONTINUE_ON_LAPTOP_PATH,
+  WELCOME_PATH,
+  welcomeHref,
+  isInviteNext,
   needsSupportedBrowser,
   currentTab,
   needsSignIn,
@@ -68,6 +71,7 @@ describe("the pages that need sign-in", () => {
     }
     expect(config.matcher).toContain(SIGN_IN_PATH);
     expect(config.matcher).toContain(CONTINUE_ON_LAPTOP_PATH);
+    expect(config.matcher).toContain(WELCOME_PATH);
   });
 
   it("the browser check covers sign-in and every signed-in page, never a public one", () => {
@@ -99,6 +103,8 @@ describe("safeNext: where sign-in sends you back to", () => {
     "javascript:alert(1)",
     "/sign-in",
     "/sign-in?next=/teams",
+    "/welcome",
+    "/welcome?next=/teams",
     `/${"a".repeat(600)}`,
   ])("sends %j to Home instead", (next) => {
     expect(safeNext(next)).toBe(HOME_PATH);
@@ -108,5 +114,23 @@ describe("safeNext: where sign-in sends you back to", () => {
     expect(signInHref("/teams?x=1")).toBe("/sign-in?next=%2Fteams%3Fx%3D1");
     expect(signInHref(HOME_PATH)).toBe(SIGN_IN_PATH);
     expect(signInHref("//evil.example")).toBe(SIGN_IN_PATH);
+  });
+});
+
+describe("Welcome (onboarding screen 1)", () => {
+  it("needs sign-in", () => {
+    expect(needsSignIn(WELCOME_PATH)).toBe(true);
+    expect(pageFileFor(WELCOME_PATH)).toBeDefined();
+  });
+
+  it("builds the address that goes on to the page asked for", () => {
+    expect(welcomeHref("/teams?x=1")).toBe("/welcome?next=%2Fteams%3Fx%3D1");
+    expect(welcomeHref(HOME_PATH)).toBe(WELCOME_PATH);
+    expect(welcomeHref("//evil.example")).toBe(WELCOME_PATH);
+  });
+
+  it("knows a booth-partner invite by its address", () => {
+    expect(isInviteNext("/join/ABC234")).toBe(true);
+    for (const path of ["/home", "/joined", "/games/join/x"]) expect(isInviteNext(path)).toBe(false);
   });
 });

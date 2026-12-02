@@ -12,9 +12,10 @@
 | Rules and workflow | Merged (PR #74, Dec 1): `docs/TECH_RULES.md`, `docs/DECISIONS.md`, `docs/DEV_NOTES.md`, a short CLAUDE.md with Jed's seven-step routine, Prettier and check hooks, and the `spec-reviewer` agent |
 | CI | Merged (PR #75, Dec 1): `.github/workflows/ci.yml` with one `ci` job, a pull request template. `main`'s ruleset still requires `check` and `db`, which no longer run. Neither Jed nor this Mac has admin access to change it, so before the launch merge into `main` an admin of the bwscampus organization has to switch it to `ci` |
 | Design system | In review (PR "Design system"): Jed picked direction A, "Clear booth" (Booth · Azure, Albert Sans light, glass), made more digestible with a shorter game panel. Tokens, Night booth, type scale, spacing, glass, motion presets and components; `/dev/styleguide` and a sample Home at `/dev/styleguide/home` |
-| Phase 2, app shell | In review (PR "App shell"): the header (name, Home/Teams/Games with the current one underlined, Create game, profile button) and the one-line bottom bar, on Home, Teams, Games, Privacy, Terms, Contact and About, all empty "Coming soon." pages. The landing page has the bottom bar only |
-| Phase 2, sign-in | In review (PR "Sign-in"): Better Auth with Google and an emailed link, the Sign-In screen, the gate on Home/Teams/Games with a return to the page asked for, the account window with Sign out, and migration 0039 |
-| Phase 2, browser check and phones | In review (PR "Browser check and phones"): Chrome/Edge/Chromium in, Safari in and flagged for the mic check (0040), Firefox and others see "Use Chrome or Edge", phones and tablets sign up and are sent on to the laptop; hover states, a thinner bottom bar |
+| Phase 2, app shell | Merged (PR #77): the header (name, Home/Teams/Games with the current one underlined, Create game, profile button) and the one-line bottom bar, on Home, Teams, Games, Privacy, Terms, Contact and About, all empty "Coming soon." pages. The landing page has the bottom bar only |
+| Phase 2, sign-in | Merged (PR #78): Better Auth with Google and an emailed link, the Sign-In screen, the gate on Home/Teams/Games with a return to the page asked for, the account window with Sign out, and migration 0039 |
+| Phase 2, browser check and phones | Merged (PR #79): Chrome/Edge/Chromium in, Safari in and flagged for the mic check (0040), Firefox and others see "Use Chrome or Edge", phones and tablets sign up and are sent on to the laptop; hover states, a thinner bottom bar |
+| Phase 2, onboarding screen 1 | In review (PR "Onboarding screen 1"): `/welcome`, a laptop's first stop after a new account's sign-in: the name line, sports as pills (five solid, the coming-soon ones dotted, Other with a text line), PA/Play-by-play/Color, Continue and Not now. The booth-partner version asks only the name. Migration 0041 widens the sports and announcer lists |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -100,6 +101,7 @@ These were open before the clean slate and are still decisions, whatever the new
   - In Railway (spotter, testrun2, spotter service, Variables): `BETTER_AUTH_SECRET` (from the clipboard), and check that `GOOGLE_CLIENT_SECRET` is there, `EMAIL_FROM` reads `StatCast <team@updates.thestatcast.com>` and `APP_URL` reads `https://test.thestatcast.com` (Better Auth accepts sign-ins only from that address).
   - In Google Cloud Console: add the redirect addresses `http://localhost:3000/api/auth/callback/google` and `https://test.thestatcast.com/api/auth/callback/google` (testrun2's address is test.thestatcast.com, Jed, Dec 1).
   - ~~Say YES to migration 0039 running on testrun2's database~~ **YES, Dec 1**, after Claude showed environment `testrun2`, database id `7695089524351545403`, newest migration 0038 and 0 accounts. The deploy runs it by itself.
+- ~~Say YES to migration 0041 running on testrun2~~ **YES, Dec 2**, after Claude showed environment `testrun2`, database id `7695089524351545403`, newest migration 0040 and 1 account (not yet onboarded, so it meets Welcome on its next laptop visit). 0041 changes no rows. The deploy runs it
 - **Jed's laptop has no `DATABASE_URL` in `.env.local` (found Dec 1).** The dev server can't reach the local database, so sign-in can't be tried on localhost until the line `DATABASE_URL=postgresql://postgres:postgres@localhost:55434/postgres` is added. Claude can't read the file to check.
 - **The bottom bar's name goes to Home (Dec 1).** Once sign-in exists, a signed-out visitor on Privacy who clicks it meets the sign-in gate. Revisit with sign-in.
 
@@ -138,6 +140,13 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Create game position (Dec 1) | Beside the profile button at the far right, not right after the tabs as the spec says |
 | + | Create game link (Dec 1) | Opens Games until the Create game screen exists |
 | + | Profile button (Dec 1) | The signed-in person's initials; opens the account window (email and Sign out) |
+| + | Onboarding screen 1: Not now (Dec 2) | Skips it for good; whatever was typed or picked is still saved |
+| + | Onboarding screen 1: name (Dec 2) | Filled from Google when there is one; email-link sign-ups start empty. Continue needs a name; sports and the announcer row are optional |
+| + | Onboarding screen 1: announcer row (Dec 2) | Any number of PA, Play-by-play and Color |
+| + | Onboarding screen 1: header (Dec 2) | None, like Sign-In |
+| + | Onboarding screen 1: Other (Dec 2) | A plain text line, saved as typed (split at commas) |
+| + | Onboarding screen 1: phones (Dec 2) | Seen on the laptop, the first time StatCast opens there; phones keep the continue page |
+| + | Onboarding screen 1: button (Dec 2) | "Continue", to Home until screens 2 and 3 exist |
 | + | Public pages' tab (Dec 1) | No tab underlined on Privacy, Terms, Contact and About |
 | + | Landing page header (Dec 1) | Never, signed in or not |
 | + | Social links (Dec 1) | Their space is kept empty until Jed sends them |

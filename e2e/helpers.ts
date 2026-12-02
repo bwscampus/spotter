@@ -58,9 +58,23 @@ export async function requestLink(page: Page, email: string): Promise<string> {
   return linkFor(email);
 }
 
-/** Signs in with an emailed link, as a person would, and lands where the link points. */
-export async function signIn(page: Page, email = testEmail("user")): Promise<string> {
+/** On Welcome (onboarding screen 1), presses Not now (or Continue) and waits to leave it. */
+export async function passWelcome(page: Page, button: "Not now" | "Continue" = "Not now"): Promise<void> {
+  await expect(page).toHaveURL(/\/welcome(\?|$)/);
+  const press = page.getByRole("button", { name: button, exact: true });
+  // The buttons wait for the page to be ready (WelcomeForm): so does the test.
+  await expect(press).toBeEnabled();
+  await press.click();
+  await expect(page).not.toHaveURL(/\/welcome(\?|$)/);
+}
+
+/**
+ * Signs in with an emailed link, as a person would, and lands where the link
+ * points. A new account meets Welcome first: Not now, unless `stayOnWelcome`.
+ */
+export async function signIn(page: Page, email = testEmail("user"), { stayOnWelcome = false } = {}): Promise<string> {
   await page.goto("/sign-in");
   await page.goto(await requestLink(page, email));
+  if (!stayOnWelcome && new URL(page.url()).pathname === "/welcome") await passWelcome(page);
   return email;
 }

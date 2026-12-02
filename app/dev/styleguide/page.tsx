@@ -11,7 +11,7 @@ import { StaleWarning } from "@/components/ds/StaleWarning";
 import { NavTabs } from "@/components/ds/Tabs";
 import { colorTokens, contrast, onAzure, radii, spacing, typeScale } from "@/lib/design/tokens";
 import { transitions } from "@/lib/motion/presets";
-import { AccountDemo, ModeSwitch, MotionDemo, PeriodDemo, SwitchDemo, UploadDemo } from "./Demos";
+import { AccountDemo, ModeSwitch, MotionDemo, PeriodDemo, PillDemo, SwitchDemo, UploadDemo } from "./Demos";
 import { sampleTabs } from "./sample";
 
 // Spelled out, because Tailwind only writes CSS for class names it can read in the source.
@@ -179,6 +179,10 @@ export default function StyleguidePage() {
             <LineInput label="Tip-off time" defaultValue="25:00" error="Enter a time like 7:00 PM." />
             <SearchLine label="Search teams" placeholder="Search teams" />
           </div>
+        </Section>
+
+        <Section id="pills" title="Choice pills" note="Tap on and off to pick several. Dotted and a little see-through for things that are coming soon.">
+          <PillDemo />
         </Section>
 
         <Section id="controls" title="Switches and tabs">

@@ -18,6 +18,7 @@ for (const [width, height] of [
       "Glass",
       "Motion",
       "Buttons",
+      "Choice pills",
       "Inputs and search",
       "Switches and tabs",
       "The only boxes",

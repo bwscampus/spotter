@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContextOptions } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import pg from "pg";
-import { NO_DATABASE, hasDatabase, linkFor, requestLink, sideScroll, smallText, testEmail } from "./helpers";
+import { NO_DATABASE, hasDatabase, linkFor, passWelcome, requestLink, sideScroll, smallText, testEmail } from "./helpers";
 
 // The browser check and phones (SPEC, Sign-In Screen; Jed, Dec 2), with
 // Chromium dressed up as each browser: its User-Agent, and for phones and
@@ -50,7 +50,7 @@ test.describe("laptops that get in", () => {
     await expect(page.getByText("Safari works with one extra step: a quick mic check before your first game.")).toBeVisible();
     const email = testEmail("safari");
     await page.goto(await requestLink(page, email));
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page).toHaveURL(/\/welcome$/);
     const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
     await db.connect();
     const { rows } = await db.query("select mic_check_required from users where email = $1", [email]);
@@ -96,6 +96,7 @@ test.describe("laptops that see Use Chrome or Edge", () => {
     test.skip(!hasDatabase(), NO_DATABASE);
     const chrome = await open(browser, laptop(UA.chrome), "/sign-in");
     await chrome.page.goto(await requestLink(chrome.page, testEmail("switch")));
+    await passWelcome(chrome.page);
     await expect(chrome.page).toHaveURL(/\/home$/);
     const signedIn = await chrome.context.storageState();
     await chrome.context.close();
@@ -175,8 +176,9 @@ test("a phone signs up, gets the laptop email, Copy link and a reminder; the lap
   expect(await linkFor(email, "continue")).toBe(laptopLink);
   await phone.context.close();
 
-  // The laptop: signed in by the link, where they left off.
+  // The laptop: onboarding screen 1 first (Jed, Dec 2: on the laptop, not the phone), then where they left off.
   const laptopContext = await open(browser, laptop(UA.chrome), laptopLink);
+  await passWelcome(laptopContext.page);
   await expect(laptopContext.page).toHaveURL(/\/home$/);
   await expect(laptopContext.page.getByRole("banner").getByRole("link", { name: "Create game" })).toBeVisible();
   await laptopContext.page.getByRole("button", { name: "Your account" }).click();
@@ -222,6 +224,7 @@ test("a link asked for on a phone but opened on the laptop goes straight to the 
   await phone.context.close();
 
   const laptopContext = await open(browser, laptop(UA.chrome), link);
+  await passWelcome(laptopContext.page);
   await expect(laptopContext.page).toHaveURL(/\/home$/);
   await expect(laptopContext.page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
   await expect(linkFor(email, "continue")).rejects.toThrow();
