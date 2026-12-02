@@ -1,8 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { devPagesAllowed } from "@/lib/devPages";
 import { visitorFromHeaders } from "@/lib/device";
-import { CONTINUE_ON_LAPTOP_PATH, SIGN_IN_PATH, USE_CHROME_PATH, needsSignIn, needsSupportedBrowser, safeNext, signInHref } from "@/lib/nav";
+import {
+  CONTINUE_ON_LAPTOP_PATH,
+  SIGN_IN_PATH,
+  USE_CHROME_PATH,
+  WELCOME_PATH,
+  needsSignIn,
+  needsSupportedBrowser,
+  safeNext,
+  signInHref,
+  welcomeHref,
+} from "@/lib/nav";
 import { readSession } from "@/lib/server/auth";
+import type { SessionUser } from "@/lib/server/session";
 
 // Runs before a route renders (Next 16's proxy, Node runtime). Pages are gated
 // here, not inside them: under Cache Components a page's static shell is sent
@@ -13,6 +24,9 @@ import { readSession } from "@/lib/server/auth";
 //   back to the page they asked for. The session is checked against the
 //   database, not just the cookie's presence.
 // - /sign-in, when already signed in: straight on to where they were going.
+// - Onboarding screen 1: a laptop that hasn't answered or skipped it sees
+//   /welcome first, then the page it asked for. Phones don't (Jed, Dec 2:
+//   they see it on the laptop). /welcome, once done, sends them straight on.
 // - Firefox and other laptop browsers: "Use Chrome or Edge" instead of sign-in
 //   and the app (lib/device.ts). Public pages stay readable for everyone.
 //
@@ -21,12 +35,12 @@ import { readSession } from "@/lib/server/auth";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-async function signedIn(request: NextRequest): Promise<boolean> {
+async function sessionOf(request: NextRequest): Promise<SessionUser | null> {
   try {
-    return (await readSession(request.headers)) !== null;
+    return await readSession(request.headers);
   } catch {
     // The database can't be asked: fail closed.
-    return false;
+    return null;
   }
 }
 
@@ -68,11 +82,20 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   if (needsSignIn(pathname)) {
-    if (await signedIn(request)) return NextResponse.next();
-    return redirect(request, signInHref(`${pathname}${search}`));
+    const user = await sessionOf(request);
+    if (!user) return redirect(request, signInHref(pathname === WELCOME_PATH ? (request.nextUrl.searchParams.get("next") ?? "") : `${pathname}${search}`));
+    // onboarded is false only when the account row says so (session.ts).
+    const onboarded = user.onboarded !== false;
+    if (pathname === WELCOME_PATH) {
+      return onboarded ? redirect(request, safeNext(request.nextUrl.searchParams.get("next"))) : NextResponse.next();
+    }
+    if (!onboarded && pathname !== CONTINUE_ON_LAPTOP_PATH && visitorFromHeaders(request.headers).device === "laptop") {
+      return redirect(request, welcomeHref(`${pathname}${search}`));
+    }
+    return NextResponse.next();
   }
 
-  if (pathname === SIGN_IN_PATH && (await signedIn(request))) {
+  if (pathname === SIGN_IN_PATH && (await sessionOf(request))) {
     return redirect(request, safeNext(request.nextUrl.searchParams.get("next")));
   }
 
@@ -81,5 +104,17 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
 export const config = {
   // Literal, as Next requires. Keep the signed-in paths equal to SIGNED_IN_PATHS (lib/nav.ts); test/nav.test.ts checks.
-  matcher: ["/dev", "/dev/:path*", "/home", "/home/:path*", "/teams", "/teams/:path*", "/games", "/games/:path*", "/sign-in", "/continue-on-laptop"],
+  matcher: [
+    "/dev",
+    "/dev/:path*",
+    "/home",
+    "/home/:path*",
+    "/teams",
+    "/teams/:path*",
+    "/games",
+    "/games/:path*",
+    "/sign-in",
+    "/continue-on-laptop",
+    "/welcome",
+  ],
 };

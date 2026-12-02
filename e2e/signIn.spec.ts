@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { NO_DATABASE, hasDatabase, linkFor, requestLink, sideScroll, smallText, testEmail } from "./helpers";
+import { NO_DATABASE, hasDatabase, linkFor, passWelcome, requestLink, sideScroll, smallText, testEmail } from "./helpers";
 
 // Sign-in (SPEC, Sign-In Screen; Jed, Dec 1): Google or an emailed link, the
 // gate on signed-in pages, and back to where you were. Links come from the test
@@ -79,6 +79,9 @@ test("an emailed link signs you in, back on the page you asked for, and Sign out
   expect(link).not.toContain(email);
 
   await page.goto(link);
+  // A new account meets onboarding screen 1 first, then goes on to the page.
+  await expect(page).toHaveURL(/\/welcome\?next=%2Fteams$/);
+  await passWelcome(page);
   await expect(page).toHaveURL(/\/teams$/);
   const header = page.getByRole("banner");
   await expect(header.getByRole("link", { name: "Teams", exact: true })).toHaveAttribute("aria-current", "page");
@@ -110,7 +113,7 @@ test("a link works once: opening it again says so", async ({ page }) => {
   await page.goto("/sign-in?next=%2Fgames");
   const link = await requestLink(page, email);
   await page.goto(link);
-  await expect(page).toHaveURL(/\/games$/);
+  await expect(page).toHaveURL(/\/welcome\?next=%2Fgames$/);
   await page.context().clearCookies();
   await page.goto(link);
   await expect(page).toHaveURL(/\/sign-in\?/);
@@ -134,5 +137,7 @@ test("a link can't send you off the site", async ({ page }) => {
   const email = testEmail("offsite");
   await page.goto("/sign-in?next=%2F%2Fevil.example");
   await page.goto(await requestLink(page, email));
+  await expect(page).toHaveURL(/localhost:\d+\/welcome$/);
+  await passWelcome(page);
   await expect(page).toHaveURL(/localhost:\d+\/home$/);
 });

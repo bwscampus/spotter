@@ -108,6 +108,14 @@ try {
       ["23505"],
     );
 
+    // Onboarding screen 1 (0041): the answers and the done stamp, and nothing outside the lists.
+    await app.query(
+      `update users set name = 'Probe', sports = '{ice_hockey,soccer,other}', other_sports = '{Rugby}', announcer_roles = '{play_by_play,color}', onboarded_at = now() where id = $1`,
+      [userId],
+    );
+    expect(true, "save onboarding screen 1's answers");
+    await expectRefused(app, "a sport the screen doesn't offer", `update users set sports = '{curling}' where id = $1`, [userId], ["23514"]);
+
     const {
       rows: [{ id: rosterId }],
     } = await app.query(`select public.save_roster($1, $2::jsonb, $3::jsonb) as id`, [

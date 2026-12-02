@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, testEmail } from "./helpers";
 
 // Screenshots for a pull request, only when asked:
 //   SCREENSHOTS=design-system npm run test:e2e -- screenshots
@@ -8,7 +8,7 @@ import { signIn } from "./helpers";
 // plus a full-page shot of each. Fake data only.
 
 const name = process.env.SCREENSHOTS;
-type Shot = { file: string; path: string; night?: boolean; signedIn?: boolean; sent?: boolean; account?: boolean; phone?: boolean; userAgent?: string };
+type Shot = { file: string; path: string; night?: boolean; signedIn?: boolean; newAccount?: boolean; sent?: boolean; account?: boolean; phone?: boolean; userAgent?: string };
 
 const FIREFOX = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:145.0) Gecko/20100101 Firefox/145.0";
 const SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15";
@@ -33,6 +33,9 @@ const SHOTS: Shot[] = [
   { file: "phone-continue", path: "/dev/styleguide/continue", phone: true },
   { file: "phone-home", path: "/dev/styleguide/phone-home", phone: true },
   { file: "continue-email", path: "/dev/styleguide/sign-in/email?kind=continue" },
+  { file: "welcome", path: "/welcome", newAccount: true },
+  { file: "welcome-sample-google", path: "/dev/styleguide/welcome" },
+  { file: "welcome-invite", path: "/dev/styleguide/welcome?invite=1" },
 ];
 
 test.skip(!name, "Set SCREENSHOTS=<folder name> to take screenshots.");
@@ -46,6 +49,8 @@ for (const shot of SHOTS) {
     mkdirSync(dir, { recursive: true });
     // A made-up address. Signing in again with it is fine: the account already exists.
     if (shot.signedIn) await signIn(page, "dana.reyes@example.com");
+    // A new account each time, so Welcome (onboarding screen 1) is still there to see.
+    if (shot.newAccount) await signIn(page, testEmail("screens"), { stayOnWelcome: true });
     const sizes: (readonly [number, number])[] = shot.phone
       ? [[390, 844]]
       : [

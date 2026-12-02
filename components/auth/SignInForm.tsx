@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ds/Button";
 import { GoogleMark } from "@/components/ds/GoogleMark";
 import { LineInput } from "@/components/ds/LineInput";
@@ -9,6 +9,7 @@ import { MotionRoot } from "@/components/ds/MotionRoot";
 import { APP_NAME } from "@/lib/brand";
 import { SIGN_IN_LINK_MINUTES } from "@/lib/email/signInEmail";
 import { presets } from "@/lib/motion/presets";
+import { useHydrated } from "@/lib/useHydrated";
 
 export type SignInActions = {
   /** Starts Google's sign-in; the page leaves for Google. */
@@ -16,17 +17,6 @@ export type SignInActions = {
   /** Asks for a sign-in link to this address. ok is false only when it couldn't be sent. */
   sendLink: (email: string) => Promise<{ ok: boolean; tooMany?: boolean }>;
 };
-
-// True once React runs in the browser. Before that, a click would submit the form
-// the browser's own way, so the buttons wait for it.
-const noSubscribe = () => () => {};
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    noSubscribe,
-    () => true,
-    () => false,
-  );
-}
 
 // A browser's own check, the same one the server's schema makes, so the person
 // hears about a typo before anything is sent.

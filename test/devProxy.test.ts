@@ -111,3 +111,41 @@ describe("the browser check", () => {
     expect((await proxy(request("/continue-on-laptop?next=%2Fteams", ANDROID_FIREFOX))).headers.get("x-middleware-next")).toBe("1");
   });
 });
+
+describe("onboarding screen 1", () => {
+  const fresh = { id: "u1", onboarded: false };
+
+  it("sends a laptop that hasn't answered it to Welcome first, then to its page", async () => {
+    readSession.mockResolvedValue(fresh);
+    expect((await proxy(request("/teams?sort=name"))).headers.get("location")).toBe("http://localhost:3000/welcome?next=%2Fteams%3Fsort%3Dname");
+    expect((await proxy(request("/home"))).headers.get("location")).toBe("http://localhost:3000/welcome");
+  });
+
+  it("never sends a phone there", async () => {
+    readSession.mockResolvedValue(fresh);
+    expect((await proxy(request("/home", ANDROID_FIREFOX))).headers.get("x-middleware-next")).toBe("1");
+    expect((await proxy(request("/continue-on-laptop?next=%2Fhome", ANDROID_FIREFOX))).headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("shows Welcome to an account that hasn't answered it", async () => {
+    readSession.mockResolvedValue(fresh);
+    expect((await proxy(request("/welcome?next=%2Fgames"))).headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("sends an account that has answered or skipped it straight on, never off the site", async () => {
+    readSession.mockResolvedValue({ id: "u1", onboarded: true });
+    expect((await proxy(request("/welcome?next=%2Fgames"))).headers.get("location")).toBe("http://localhost:3000/games");
+    expect((await proxy(request("/welcome?next=%2F%2Fevil.example"))).headers.get("location")).toBe("http://localhost:3000/home");
+    expect((await proxy(request("/games"))).headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("sends a signed-out visitor to sign-in, keeping where Welcome was going", async () => {
+    readSession.mockResolvedValue(null);
+    expect((await proxy(request("/welcome?next=%2Fteams"))).headers.get("location")).toBe("http://localhost:3000/sign-in?next=%2Fteams");
+  });
+
+  it("shows Firefox on a laptop Use Chrome or Edge there too", async () => {
+    readSession.mockResolvedValue(fresh);
+    expect((await proxy(request("/welcome", FIREFOX))).headers.get("x-middleware-rewrite")).toBe("http://localhost:3000/use-chrome");
+  });
+});

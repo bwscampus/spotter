@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { AccountWindow } from "@/components/ds/AccountWindow";
 import { Button } from "@/components/ds/Button";
+import { ChoicePill } from "@/components/ds/ChoicePill";
 import { UploadRow } from "@/components/ds/Boxes";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { Switch } from "@/components/ds/Switch";
@@ -88,6 +89,37 @@ export function AccountDemo() {
     <div className="flex items-center gap-4">
       <AccountWindow initials="DR" email="dana.reyes@example.com" onSignOut={() => {}} />
       <span className="text-slate">The profile button, top-right in the header. It opens the account window.</span>
+    </div>
+  );
+}
+
+const pillSamples = [
+  { label: "Football", soon: false },
+  { label: "Basketball", soon: false },
+  { label: "Soccer", soon: true },
+  { label: "Other", soon: true },
+];
+
+/** Choice pills: solid, dotted (coming soon) and the small row, each tapped on and off. */
+export function PillDemo() {
+  const [picked, setPicked] = useState<string[]>(["Basketball", "Soccer"]);
+  const flip = (label: string) => setPicked((p) => (p.includes(label) ? p.filter((x) => x !== label) : [...p, label]));
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2.5">
+        {pillSamples.map((s) => (
+          <ChoicePill key={s.label} soon={s.soon} selected={picked.includes(s.label)} onClick={() => flip(s.label)}>
+            {s.label}
+          </ChoicePill>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {["PA", "Play-by-play", "Color"].map((label) => (
+          <ChoicePill key={label} size="small" selected={picked.includes(label)} onClick={() => flip(label)}>
+            {label}
+          </ChoicePill>
+        ))}
+      </div>
     </div>
   );
 }
