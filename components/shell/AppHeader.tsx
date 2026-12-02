@@ -1,22 +1,53 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { AccountWindow } from "@/components/ds/AccountWindow";
 import { ButtonLink } from "@/components/ds/Button";
 import { TopBar } from "@/components/ds/Chrome";
-import { ProfileButton } from "@/components/ds/ProfileButton";
 import { NavTabs } from "@/components/ds/Tabs";
-import { APP_TABS, CREATE_GAME_PATH, currentTab } from "@/lib/nav";
+import { authClient } from "@/lib/auth/client";
+import { APP_TABS, CREATE_GAME_PATH, SIGN_IN_PATH, currentTab } from "@/lib/nav";
 
-// Shown until sign-in exists; then it's the signed-in person's initials.
-const PLACEHOLDER_INITIALS = "JS";
+export type HeaderAccount = { initials: string; email: string };
 
 function CurrentTabs() {
   return <NavTabs items={[...APP_TABS]} current={currentTab(usePathname())?.label ?? ""} label="Main" />;
 }
 
-/** The header of every signed-in page (SPEC, Home Screen): name, tabs, Create game, profile. */
-export function AppHeader() {
+function Account({ account }: { account: HeaderAccount }) {
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <AccountWindow
+      initials={account.initials}
+      email={account.email}
+      signingOut={signingOut}
+      problem={failed ? "Sign out didn't go through. Try again." : undefined}
+      onSignOut={async () => {
+        setSigningOut(true);
+        setFailed(false);
+        const { error } = await authClient.signOut();
+        if (error) {
+          // Still signed in: say so instead of bouncing off the Sign-In screen.
+          setSigningOut(false);
+          setFailed(true);
+          return;
+        }
+        router.replace(SIGN_IN_PATH);
+        router.refresh();
+      }}
+    />
+  );
+}
+
+/**
+ * The header of every signed-in page (SPEC, Home Screen): name, tabs, Create
+ * game, and the profile button. Without an account (while the session is
+ * still being read) the profile button's place stays empty.
+ */
+export function AppHeader({ account }: { account: HeaderAccount | null }) {
   return (
     <TopBar
       tabs={
@@ -29,7 +60,7 @@ export function AppHeader() {
       actions={
         <>
           <ButtonLink href={CREATE_GAME_PATH}>Create game</ButtonLink>
-          <ProfileButton initials={PLACEHOLDER_INITIALS} />
+          {account ? <Account account={account} /> : <span className="size-12" aria-hidden="true" />}
         </>
       }
     />

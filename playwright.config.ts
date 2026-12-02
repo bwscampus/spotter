@@ -12,6 +12,8 @@ import { defineConfig, devices } from "@playwright/test";
 // =============================================================================
 
 export const PRACTICE_CALL = resolve("e2e/fixtures/practice-call.wav");
+/** Where the test server writes each sign-in link instead of emailing it (lib/server/email.ts). */
+export const EMAIL_OUTBOX = resolve("test-results/email-outbox.jsonl");
 const PORT = Number(process.env.E2E_PORT ?? 3123);
 const BASE_URL = `http://localhost:${PORT}`;
 
@@ -55,7 +57,9 @@ export default defineConfig({
     stdout: "ignore",
     stderr: "pipe",
     // No test may send a real email. An empty key here wins over the one in
-    // .env.local, so the server has no email provider.
-    env: { RESEND_API_KEY: "" },
+    // .env.local, so the server has no email provider; sign-in links go to
+    // EMAIL_OUTBOX for the tests to open (e2e/helpers.ts, signIn).
+    // APP_URL is the test server itself, so Better Auth trusts its origin.
+    env: { RESEND_API_KEY: "", EMAIL_OUTBOX, APP_URL: BASE_URL },
   },
 });

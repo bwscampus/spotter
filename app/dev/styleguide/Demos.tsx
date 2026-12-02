@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { AccountWindow } from "@/components/ds/AccountWindow";
 import { Button } from "@/components/ds/Button";
 import { UploadRow } from "@/components/ds/Boxes";
 import { MotionRoot } from "@/components/ds/MotionRoot";
@@ -78,5 +79,15 @@ export function MotionDemo() {
         </AnimatePresence>
       </div>
     </MotionRoot>
+  );
+}
+
+/** The profile button and the account window it opens (fake account; Sign out does nothing here). */
+export function AccountDemo() {
+  return (
+    <div className="flex items-center gap-4">
+      <AccountWindow initials="DR" email="dana.reyes@example.com" onSignOut={() => {}} />
+      <span className="text-slate">The profile button, top-right in the header. It opens the account window.</span>
+    </div>
   );
 }

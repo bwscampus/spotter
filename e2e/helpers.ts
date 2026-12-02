@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 // Checks shared by the browser tests.
 
@@ -19,4 +19,46 @@ export async function smallText(page: Page): Promise<string[]> {
 /** How far the page scrolls sideways (0 or less: not at all). */
 export async function sideScroll(page: Page): Promise<number> {
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+}
+
+/** Sign-in tests need the app's database (CLAUDE.md, Local database). */
+export const NO_DATABASE = "DATABASE_URL is not set: point it at a migrated database (CLAUDE.md, Local database).";
+export const hasDatabase = () => Boolean(process.env.DATABASE_URL?.trim());
+
+/** A fresh, made-up address for one test: never a real person's. */
+export function testEmail(label: string): string {
+  return `e2e-${label}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+}
+
+/** The newest sign-in link the test server wrote for this address (playwright.config.ts, EMAIL_OUTBOX). */
+export async function linkFor(email: string): Promise<string> {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const EMAIL_OUTBOX = (await import("node:path")).resolve("test-results/email-outbox.jsonl");
+  for (let i = 0; i < 50; i++) {
+    if (existsSync(EMAIL_OUTBOX)) {
+      const lines = readFileSync(EMAIL_OUTBOX, "utf8").trim().split("\n").filter(Boolean);
+      const mine = lines.map((l) => JSON.parse(l) as { to: string; url: string }).filter((m) => m.to.toLowerCase() === email.toLowerCase());
+      if (mine.length) return mine[mine.length - 1].url;
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`No sign-in link was written for ${email}.`);
+}
+
+/** Asks for a link on the Sign-In screen (already open) and waits for "Check your email". */
+export async function requestLink(page: Page, email: string): Promise<string> {
+  const send = page.getByRole("button", { name: "Send me a sign-in link" });
+  // The buttons wait for the page to be ready (SignInForm): so does the test.
+  await expect(send).toBeEnabled();
+  await page.getByLabel("Your email", { exact: true }).fill(email);
+  await send.click();
+  await page.getByRole("heading", { name: "Check your email" }).waitFor();
+  return linkFor(email);
+}
+
+/** Signs in with an emailed link, as a person would, and lands where the link points. */
+export async function signIn(page: Page, email = testEmail("user")): Promise<string> {
+  await page.goto("/sign-in");
+  await page.goto(await requestLink(page, email));
+  return email;
 }

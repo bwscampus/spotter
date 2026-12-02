@@ -13,6 +13,7 @@
 | CI | Merged (PR #75, Dec 1): `.github/workflows/ci.yml` with one `ci` job, a pull request template. `main`'s ruleset still requires `check` and `db`, which no longer run. Neither Jed nor this Mac has admin access to change it, so before the launch merge into `main` an admin of the bwscampus organization has to switch it to `ci` |
 | Design system | In review (PR "Design system"): Jed picked direction A, "Clear booth" (Booth · Azure, Albert Sans light, glass), made more digestible with a shorter game panel. Tokens, Night booth, type scale, spacing, glass, motion presets and components; `/dev/styleguide` and a sample Home at `/dev/styleguide/home` |
 | Phase 2, app shell | In review (PR "App shell"): the header (name, Home/Teams/Games with the current one underlined, Create game, profile button) and the one-line bottom bar, on Home, Teams, Games, Privacy, Terms, Contact and About, all empty "Coming soon." pages. The landing page has the bottom bar only |
+| Phase 2, sign-in | In review (PR "Sign-in"): Better Auth with Google and an emailed link, the Sign-In screen, the gate on Home/Teams/Games with a return to the page asked for, the account window with Sign out, and migration 0039 |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -86,14 +87,19 @@ These were open before the clean slate and are still decisions, whatever the new
 - **Contact details.** The designs show `hello@` and `privacy@` at a placeholder domain. The pages use the one address the code already has (`CONTACT_EMAIL` in `lib/ui/site.ts`) for both. The reply time on Contact stays `[PLACEHOLDER: response time]`.
 - **"Coming soon" sports.** The design's home page lists soccer, softball, lacrosse and water polo as coming soon. The spec says those are hidden and offers nothing about when, so the sentence is left out.
 - **Email on `testrun2` doesn't send (found Dec 1).** Railway's logs show Resend refusing both emails it was asked to send (`send_failed 401`, Nov 19 and Dec 1): the `RESEND_API_KEY` in testrun2's variables is wrong or revoked. Jed makes a new key at resend.com and pastes it into Railway himself (spotter project, testrun2, spotter service, Variables), checks `EMAIL_FROM` and `APP_URL` there, and deploys.
-- **Google sign-in on `testrun2` (found Dec 1).** The button draws, but Google refuses the sign-in before anything reaches our server: its own request comes back 403 on `https://spotter-testrun2.up.railway.app` and not on `thestatcast.com`, with the same client ID on both. That is what Google does when a web address is not on the client's list. **Jed's to do:** in Google Cloud Console, APIs & Services, Credentials, open the OAuth client and add `https://spotter-testrun2.up.railway.app` under "Authorized JavaScript origins". No code change. If sign-in then says "not available right now", the `testrun2` environment is missing `GOOGLE_CLIENT_ID` (the server's copy of the same ID).
-- **"You already have an account" on sign-up (W-SignUp-Exists) is not built**, on purpose. Saying it would let anyone type an address and learn whether it has an account, which the security standard forbids (AUTH-7) and today's sign-up is written to prevent. Instead everyone goes to "Check your email", and an address that already has an account gets an email saying so. Jed can overrule this; it is a real trade between friendliness and privacy.
-- **Sign-up still gives a careful observer a way to tell a new address from one that has an account**, as it did before this rebuild: a new address is signed in at once (a cookie is set) and its email takes a moment to send; an existing one gets neither. It is limited to five tries an hour per network and recorded as a Low gap (`docs/SECURITY-GAPS.md`, AUTH-7). Closing it fully means a new account is not signed in until it opens its confirmation link, which changes today's "look around while you wait". Jed to decide.
-- **Google's button is Google's own**, not the design's drawing of one: Google draws it in its own frame and doesn't allow another look. It is 40px tall, the tallest Google offers, so it is the one control under 44px.
-- **A wrong address at sign-up can't be fixed by the person**: the account already exists under the typo. "Check your email" says to write to us. Changing an account's email is not in any design.
+- ~~**Google sign-in on `testrun2` (found Dec 1).** The button draws, but Google refuses the sign-in before anything reaches our server: its own request comes back 403 on `https://spotter-testrun2.up.railway.app` and not on `thestatcast.com`, with the same client ID on both. That is what Google does when a web address is not on the client's list. **Jed's to do:** in Google Cloud Console, APIs & Services, Credentials, open the OAuth client and add `https://spotter-testrun2.up.railway.app` under "Authorized JavaScript origins". No code change. If sign-in then says "not available right now", the `testrun2` environment is missing `GOOGLE_CLIENT_ID` (the server's copy of the same ID).~~ Superseded by the sign-in PR (Dec 1): Google is a redirect, and there is no password sign-up.
+- ~~**"You already have an account" on sign-up (W-SignUp-Exists) is not built**, on purpose. Saying it would let anyone type an address and learn whether it has an account, which the security standard forbids (AUTH-7) and today's sign-up is written to prevent. Instead everyone goes to "Check your email", and an address that already has an account gets an email saying so. Jed can overrule this; it is a real trade between friendliness and privacy.~~ Superseded by the sign-in PR (Dec 1): Google is a redirect, and there is no password sign-up.
+- ~~**Sign-up still gives a careful observer a way to tell a new address from one that has an account**, as it did before this rebuild: a new address is signed in at once (a cookie is set) and its email takes a moment to send; an existing one gets neither. It is limited to five tries an hour per network and recorded as a Low gap (`docs/SECURITY-GAPS.md`, AUTH-7). Closing it fully means a new account is not signed in until it opens its confirmation link, which changes today's "look around while you wait". Jed to decide.~~ Superseded by the sign-in PR (Dec 1): Google is a redirect, and there is no password sign-up.
+- ~~**Google's button is Google's own**, not the design's drawing of one: Google draws it in its own frame and doesn't allow another look. It is 40px tall, the tallest Google offers, so it is the one control under 44px.~~ Superseded by the sign-in PR (Dec 1): Google is a redirect, and there is no password sign-up.
+- ~~**A wrong address at sign-up can't be fixed by the person**: the account already exists under the typo. "Check your email" says to write to us. Changing an account's email is not in any design.~~ Superseded by the sign-in PR (Dec 1): Google is a redirect, and there is no password sign-up.
 - **Commitment** is a roster field in the spec and appears in no design.
 - **The new build's plan.** Phases, order and scope. Nothing gets built until Jed approves one.
 - **The profile button, dropdown or window (found Dec 1).** The spec's Home header says "drop-down account menu"; its "Top-Right Corner Profile" section says "No longer a dropdown" and describes a centred pop-up window. The later section is the one to build.
+- **Before the sign-in PR merges (Dec 1), Jed's steps:**
+  - In Railway (spotter, testrun2, spotter service, Variables): `BETTER_AUTH_SECRET` (from the clipboard), and check that `GOOGLE_CLIENT_SECRET` is there, `EMAIL_FROM` reads `StatCast <team@updates.thestatcast.com>` and `APP_URL` reads `https://test.thestatcast.com` (Better Auth accepts sign-ins only from that address).
+  - In Google Cloud Console: add the redirect addresses `http://localhost:3000/api/auth/callback/google` and `https://test.thestatcast.com/api/auth/callback/google` (testrun2's address is test.thestatcast.com, Jed, Dec 1).
+  - ~~Say YES to migration 0039 running on testrun2's database~~ **YES, Dec 1**, after Claude showed environment `testrun2`, database id `7695089524351545403`, newest migration 0038 and 0 accounts. The deploy runs it by itself.
+- **Jed's laptop has no `DATABASE_URL` in `.env.local` (found Dec 1).** The dev server can't reach the local database, so sign-in can't be tried on localhost until the line `DATABASE_URL=postgresql://postgres:postgres@localhost:55434/postgres` is added. Claude can't read the file to check.
 - **The bottom bar's name goes to Home (Dec 1).** Once sign-in exists, a signed-out visitor on Privacy who clicks it meets the sign-in gate. Revisit with sign-in.
 
 ## Jed's answers to the open questions
@@ -127,15 +133,22 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Scoring and regular lines | Both always shown in an open box |
 | + | Live-board keys | X, Tab, and 2 and 3 stay; 1, S and P go |
 | + | Product name (Dec 1) | StatCast, in `lib/brand.ts` |
-| + | Header rule (Dec 1) | "Unless you are signed out or in a live game, the header is always there." Until sign-in exists everyone sees it; then only signed-in visitors on Privacy, Terms, Contact and About |
+| + | Header rule (Dec 1) | "Unless you are signed out or in a live game, the header is always there." With sign-in (PR "Sign-in"), Privacy, Terms, Contact and About show it only to signed-in visitors |
 | + | Create game position (Dec 1) | Beside the profile button at the far right, not right after the tabs as the spec says |
 | + | Create game link (Dec 1) | Opens Games until the Create game screen exists |
-| + | Profile button (Dec 1) | Initials (placeholder "JS" until sign-in); opens nothing yet |
+| + | Profile button (Dec 1) | The signed-in person's initials; opens the account window (email and Sign out) |
 | + | Public pages' tab (Dec 1) | No tab underlined on Privacy, Terms, Contact and About |
 | + | Landing page header (Dec 1) | Never, signed in or not |
 | + | Social links (Dec 1) | Their space is kept empty until Jed sends them |
 | + | Placeholder pages (Dec 1) | The title and "Coming soon." |
 | + | Product name link (Dec 1) | Header and bottom bar both go to Home |
+| + | Sign-in email (Dec 1) | From StatCast <team@updates.thestatcast.com>; one button; links last 15 minutes |
+| + | Sessions (Dec 1) | 7 days, extended each day it's used |
+| + | Sign out (Dec 1) | The profile button opens a small window with the email and Sign out, until the full profile window |
+| + | Sign-In screen (Dec 1) | "Welcome to StatCast"; Continue with Google filled, then the email line and "Send me a sign-in link"; "Check your email" with Send it again and Use a different email; less space below "or" |
+| + | Browser check (Dec 1) | Comes later, with the mic check |
+| + | Old emailed links (Dec 1) | `/auth/verify` and `/reset-password` say passwords are gone, with a Sign in button |
+| + | Secrets (Dec 1) | A different BETTER_AUTH_SECRET per environment; Jed pastes testrun2's in Railway |
 | + | `foundation`'s extra commit | Carried into `testrun2` |
 | + | Design files | Committed to `design/canvas/project/` |
 | + | Phase 7 | Two PRs: 7a teams list and team page, 7b the upload |
