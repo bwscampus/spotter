@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { ButtonLink } from "@/components/ds/Button";
+import { Button, ButtonLink } from "@/components/ds/Button";
 import { UploadRow } from "@/components/ds/Boxes";
 import { BottomBar, TopBar } from "@/components/ds/Chrome";
 import { ProfileButton } from "@/components/ds/ProfileButton";
@@ -11,7 +11,7 @@ import type { TeamRow } from "@/lib/teams";
 import { sampleTabs, sampleUser } from "../sample";
 
 // The Teams tab with made-up teams: nothing is read or deleted. ?state=empty
-// shows the page before there's a team.
+// shows the page before there's a team; ?state=create opens Create team's drop box.
 const DAY = 24 * 60 * 60 * 1000;
 
 function sampleTeams(now: number): TeamRow[] {
@@ -51,7 +51,8 @@ function sampleTeams(now: number): TeamRow[] {
 }
 
 export function TeamsDemo({ now }: { now: number }) {
-  const empty = useSearchParams().get("state") === "empty";
+  const state = useSearchParams().get("state");
+  const empty = state === "empty";
   return (
     <div className="bg-booth flex min-h-screen flex-col">
       <TopBar
@@ -68,6 +69,18 @@ export function TeamsDemo({ now }: { now: number }) {
           teams={empty ? [] : sampleTeams(now)}
           now={now}
           onDelete={() => {}}
+          creating={state === "create"}
+          create={(close) => (
+            <div className="flex flex-col gap-4">
+              <UploadRow title="Drop a roster here" hint="PDF, photo, spreadsheet or CSV. Up to 10 files." />
+              <div className="flex items-center justify-between gap-6">
+                <p className="text-slate">Your files are read to build your board, then deleted.</p>
+                <Button variant="quiet" onClick={close}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
           empty={
             <div className="flex flex-col gap-6">
               <p className="text-lead text-slate">No teams yet. Drop a roster and the team is made for you.</p>

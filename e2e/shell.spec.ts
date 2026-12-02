@@ -78,7 +78,8 @@ test.describe("signed in", () => {
       await expect(header.getByRole("link", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
     }
     await header.getByRole("link", { name: "Create game" }).click();
-    await expect(page).toHaveURL(/\/games$/);
+    await expect(page).toHaveURL(/\/games\/new$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Create game" })).toBeVisible();
     for (const name of FOOTER) {
       await page.getByRole("contentinfo").getByRole("link", { name, exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();

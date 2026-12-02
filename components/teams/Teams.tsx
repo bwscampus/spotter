@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { RosterForm } from "@/components/onboarding/RosterForm";
+import { RosterForm, type RosterActions } from "@/components/onboarding/RosterForm";
 import { useUploadTeam } from "@/components/onboarding/uploadTeam";
+import type { Slot } from "@/lib/createGame";
 import type { TeamRow } from "@/lib/teams";
 import { TeamsList } from "./TeamsList";
 
@@ -17,31 +18,43 @@ async function deleteTeam(id: string): Promise<boolean> {
   }
 }
 
+/** Create Game's "Upload a new team" (Jed, Dec 2): the line it came from, and what was already picked there. */
+export type ForGame = { slot: Slot; query: string };
+
 /**
  * The Teams tab wired to the server: the account's teams, Delete through
- * /api/teams/[id], and before there's a team, the drop box that makes one
- * (Jed, Dec 1), after which the list is read again.
+ * /api/teams/[id], and the drop box that makes a team: on its own before
+ * there's a team (Jed, Dec 1), and under Create team after (Jed, Dec 2).
+ * Opened from Create Game, the new team goes back into the line it came from.
  */
-export function Teams({ teams, now }: { teams: TeamRow[]; now: number }) {
+export function Teams({ teams, now, forGame }: { teams: TeamRow[]; now: number; forGame: ForGame | null }) {
   const router = useRouter();
   const upload = useUploadTeam();
+  const actions = (close?: () => void): RosterActions => ({
+    ...upload,
+    finish: async () => {
+      const made = upload.teamId();
+      if (forGame && made) {
+        const params = new URLSearchParams(forGame.query);
+        params.set(forGame.slot, made);
+        router.push(`/games/new?${params}`);
+        return { ok: true };
+      }
+      close?.();
+      router.refresh();
+      return { ok: true };
+    },
+  });
   return (
     <TeamsList
+      // Fresh on every visit, so Create Game's "Upload a new team" always lands on an open drop box.
+      key={`${router.bfcacheId}:${forGame?.slot ?? ""}`}
       teams={teams}
       now={now}
       onDelete={deleteTeam}
-      empty={
-        <RosterForm
-          inTeams
-          actions={{
-            ...upload,
-            finish: async () => {
-              router.refresh();
-              return { ok: true };
-            },
-          }}
-        />
-      }
+      creating={forGame !== null}
+      create={(close) => <RosterForm inTeams onCancel={close} actions={actions(close)} />}
+      empty={<RosterForm inTeams actions={actions()} />}
     />
   );
 }

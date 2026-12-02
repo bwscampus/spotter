@@ -216,6 +216,23 @@ try {
     } = await app.query("select count(*)::int as stale from called_games where owner_id = $1 and status = 'draft' and game_date < current_date - 14", [userId]);
     expect(stale === 0, "delete_stale_drafts() removes drafts 15 days past", `delete_stale_drafts() left ${stale}`);
 
+    console.log("• scheduled games (0046)");
+    const {
+      rows: [scheduled],
+    } = await app.query(
+      `insert into called_games (owner_id, status, started_at, game_date, home_roster_id, starts_at, time_zone, neutral_site, name_picks)
+       values ($1, 'draft', null, current_date + 3, $2, now() + interval '3 days', 'America/Chicago', true, '{}') returning id`,
+      [userId, rosterId],
+    );
+    expect(Boolean(scheduled?.id), "insert a scheduled draft with its start time, zone and neutral mark", "scheduled draft insert failed");
+    await expectRefused(
+      app,
+      "a start time without its zone",
+      `insert into called_games (owner_id, status, started_at, game_date, starts_at) values ($1, 'draft', null, current_date, now())`,
+      [userId],
+      ["23514"],
+    );
+
     console.log("• booth partners (0031)");
     const {
       rows: [hostGame],

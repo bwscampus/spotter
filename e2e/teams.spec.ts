@@ -85,9 +85,9 @@ test.describe("the Teams tab", () => {
     await expect.poll(() => link.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(29, 78, 137)");
     expect(before).not.toBe("rgb(29, 78, 137)");
 
-    await page.getByRole("button", { name: "Team" }).click();
+    await page.getByRole("button", { name: "Team", exact: true }).click();
     expect(await names(page)).toEqual(["Harbor Point Pirates", "Lakeview Lakers", "Mesa Grande Coyotes"]);
-    await page.getByRole("button", { name: "Team" }).click();
+    await page.getByRole("button", { name: "Team", exact: true }).click();
     expect(await names(page)).toEqual(["Mesa Grande Coyotes", "Lakeview Lakers", "Harbor Point Pirates"]);
     await page.getByRole("button", { name: "Stats" }).click();
     expect((await names(page))[0]).toBe("Lakeview Lakers");

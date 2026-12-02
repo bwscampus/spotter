@@ -1,0 +1,255 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Button } from "@/components/ds/Button";
+import { LineInput } from "@/components/ds/LineInput";
+import { StadiumMark } from "@/components/ds/StadiumMark";
+import { slotLabel, sportWarning, zoneLabel, type GameTeam, type Slot } from "@/lib/createGame";
+import { presets } from "@/lib/motion/presets";
+import { findSameNames, type TeamPlayer } from "@/lib/sameNames";
+import { cn } from "@/lib/utils";
+import { SameNames } from "./SameNames";
+import { TeamLine } from "./TeamLine";
+
+// =============================================================================
+// Create Game (SPEC, Create Game; Jed, Dec 2). Two team lines with the neutral
+// site button between them; once both have a team, Schedule game and Start
+// game (Mic check waits for its own screen). Schedule opens a date line and a
+// Start time line in the announcer's time zone. Under the buttons, the calm
+// "Same or similar names" list, or nothing.
+// =============================================================================
+
+export type { TeamPlayer };
+
+export interface GameChoice {
+  home: GameTeam;
+  away: GameTeam;
+  neutral: boolean;
+  /** The announcer's pick per same-name group: player ids, never names. */
+  picks: string[];
+}
+
+export interface ScheduleInput extends GameChoice {
+  /** The start, as an instant. */
+  startsAt: Date;
+  /** The browser's time zone ("America/Chicago"), for the reminder emails. */
+  timeZone: string;
+}
+
+export interface CreateGameActions {
+  /** The team's players for the names list. */
+  playersFor: (teamId: string) => Promise<TeamPlayer[]>;
+  /** Where "Upload a new team" goes for a line, carrying what's already picked. */
+  uploadHref: (slot: Slot, state: { home: GameTeam | null; away: GameTeam | null; neutral: boolean }) => string;
+  /** Saves the scheduled game. On success the caller moves on. */
+  schedule: (input: ScheduleInput) => Promise<{ ok: true } | { ok: false; error: string }>;
+  start: (choice: GameChoice) => void;
+}
+
+const subscribeNever = () => () => {};
+/** The browser's time zone; empty on the server. */
+function useTimeZone(): string {
+  return useSyncExternalStore(
+    subscribeNever,
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    () => "",
+  );
+}
+
+export function CreateGame({
+  teams,
+  initial,
+  actions,
+}: {
+  teams: readonly GameTeam[];
+  initial?: { home?: GameTeam | null; away?: GameTeam | null; neutral?: boolean; scheduling?: boolean };
+  actions: CreateGameActions;
+}) {
+  const [home, setHome] = useState<GameTeam | null>(initial?.home ?? null);
+  const [away, setAway] = useState<GameTeam | null>(initial?.away ?? null);
+  const [neutral, setNeutral] = useState(initial?.neutral ?? false);
+  // The line picked last carries the two-sports warning: it's the pick that made them differ.
+  const [lastPicked, setLastPicked] = useState<Slot>("away");
+  const [players, setPlayers] = useState<Record<string, TeamPlayer[]>>({});
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const [scheduling, setScheduling] = useState(initial?.scheduling ?? false);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const timeZone = useTimeZone();
+
+  // Read each picked team's players once, for the names list: one request per team, even while the other line changes.
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    for (const team of [home, away]) {
+      if (!team || asked.current.has(team.id)) continue;
+      const id = team.id;
+      asked.current.add(id);
+      void actions.playersFor(id).then((list) => setPlayers((known) => ({ ...known, [id]: list })));
+    }
+  }, [home, away, actions]);
+
+  const both = home && away ? { home, away } : null;
+  const homePlayers = home ? players[home.id] : undefined;
+  const awayPlayers = away ? players[away.id] : undefined;
+  const groups = useMemo(() => {
+    if (!homePlayers || !awayPlayers) return [];
+    return findSameNames(
+      homePlayers.map((player) => ({ ...player, side: "home" as const })),
+      awayPlayers.map((player) => ({ ...player, side: "away" as const })),
+    );
+  }, [homePlayers, awayPlayers]);
+
+  const shortName = (team: GameTeam) => team.mascot ?? team.school;
+  const choice = (): GameChoice | null =>
+    both ? { ...both, neutral, picks: groups.map((group) => picks[group.key]).filter((id): id is string => Boolean(id)) } : null;
+
+  const startsAt = date && time ? new Date(`${date}T${time}`) : null;
+
+  const schedule = async () => {
+    const game = choice();
+    if (!game || !startsAt || Number.isNaN(startsAt.getTime())) return;
+    if (startsAt.getTime() < Date.now()) {
+      setError("Pick a start time that hasn't passed.");
+      return;
+    }
+    setError(null);
+    setSaving(true);
+    const result = await actions.schedule({ ...game, startsAt, timeZone });
+    if (!result.ok) {
+      setSaving(false);
+      setError(result.error);
+    }
+  };
+
+  const line = (slot: Slot) => {
+    const team = slot === "home" ? home : away;
+    const other = slot === "home" ? away : home;
+    const otherSlot: Slot = slot === "home" ? "away" : "home";
+    return (
+      <TeamLine
+        label={slotLabel(slot, neutral)}
+        teams={teams}
+        team={team}
+        other={other}
+        warning={slot === lastPicked ? sportWarning(team, other, otherSlot, neutral) : null}
+        uploadHref={actions.uploadHref(slot, { home, away, neutral })}
+        onPick={(next) => {
+          (slot === "home" ? setHome : setAway)(next);
+          if (next) setLastPicked(slot);
+        }}
+      />
+    );
+  };
+
+  return (
+    <div>
+      <h1 className="text-hero font-light">Create game</h1>
+
+      <div className="mt-block grid max-w-[64rem] grid-cols-[1fr_auto_1fr] items-start gap-x-8">
+        {line("home")}
+        <NeutralSite on={neutral} onChange={setNeutral} />
+        {line("away")}
+      </div>
+
+      <AnimatePresence initial={false}>
+        {both ? (
+          <motion.div key="actions" variants={presets.rise} initial="hidden" animate="shown" exit="exit" className="mt-block max-w-[64rem]">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="glass" aria-expanded={scheduling} onClick={() => setScheduling((open) => !open)} className={cn(scheduling && "bg-ink/[0.07]")}>
+                Schedule game
+              </Button>
+              <Button
+                variant={scheduling ? "glass" : "primary"}
+                onClick={() => {
+                  const game = choice();
+                  if (game) actions.start(game);
+                }}
+              >
+                Start game
+              </Button>
+            </div>
+
+            <AnimatePresence initial={false}>
+              {scheduling ? (
+                <motion.form
+                  key="schedule"
+                  variants={presets.rise}
+                  initial="hidden"
+                  animate="shown"
+                  exit="exit"
+                  className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void schedule();
+                  }}
+                >
+                  <LineInput label="Date" type="date" required value={date} onChange={(event) => setDate(event.target.value)} className="w-[13rem]" />
+                  <LineInput
+                    label="Start time"
+                    type="time"
+                    step={300}
+                    required
+                    value={time}
+                    onChange={(event) => setTime(event.target.value)}
+                    className="w-[11rem]"
+                  />
+                  <p className="pb-3 text-slate">{timeZone ? zoneLabel(timeZone) : null}</p>
+                  <Button type="submit" working={saving} disabled={!startsAt}>
+                    Schedule
+                  </Button>
+                  <Button variant="quiet" onClick={() => setScheduling(false)}>
+                    Cancel
+                  </Button>
+                  {error ? (
+                    <p role="alert" className="basis-full text-danger">
+                      {error}
+                    </p>
+                  ) : null}
+                </motion.form>
+              ) : null}
+            </AnimatePresence>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      {both ? (
+        <SameNames
+          groups={groups}
+          picks={picks}
+          teamOf={(player) => shortName(player.side === "home" ? both.home : both.away)}
+          onPick={(key, id) => setPicks((known) => ({ ...known, [key]: id }))}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** The small stadium button between the lines. Its name shows on hover and focus (SPEC). */
+function NeutralSite({ on, onChange }: { on: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <span className="group/neutral relative mt-9 inline-flex">
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-label="Neutral site"
+        onClick={() => onChange(!on)}
+        className={cn(
+          "inline-flex size-12 items-center justify-center rounded-pill transition-[background-color,color] duration-200 focus-visible:outline-2 focus-visible:outline-azure",
+          on ? "bg-azure text-on-azure hover:bg-azure-hover" : "frosted-strong text-slate hover:text-ink",
+        )}
+      >
+        <StadiumMark className="size-6" />
+      </button>
+      <span
+        role="tooltip"
+        aria-hidden="true"
+        className="frosted-strong pointer-events-none absolute top-full left-1/2 mt-2 w-max -translate-x-1/2 rounded-md px-4 py-2 text-ink opacity-0 transition-opacity duration-150 group-has-focus-visible/neutral:opacity-100 group-hover/neutral:opacity-100"
+      >
+        {on ? "Neutral site: on" : "Neutral site"}
+      </span>
+    </span>
+  );
+}
