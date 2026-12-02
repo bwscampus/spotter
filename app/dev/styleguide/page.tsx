@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Tile } from "@/components/ds/Boxes";
+import { Working } from "@/components/ds/Working";
 import { Button, ButtonLink } from "@/components/ds/Button";
 import { BottomBar, TopBar } from "@/components/ds/Chrome";
 import { GlassAccent, GlassPanel } from "@/components/ds/Glass";
@@ -169,6 +170,29 @@ export default function StyleguidePage() {
               </span>
               Continue with Google
             </Button>
+          </div>
+        </Section>
+
+        <Section
+          id="waiting"
+          title="Waiting"
+          note="Only a wait that's taking a while shows anything (Jed, Dec 1): a quick click changes nothing. Past 0.6 seconds a busy button shows a slow ring; a long job shows a moving line after a second, and after 8 seconds a line saying it's still going."
+        >
+          <div className="grid gap-10">
+            <div className="flex flex-wrap items-center gap-4">
+              <Button working>Continue</Button>
+              <Button variant="glass" working>
+                Send me a sign-in link
+              </Button>
+              <Button variant="quiet" working>
+                Not now
+              </Button>
+            </div>
+            <Working
+              label="Reading your roster"
+              hint="This may take a few moments."
+              still={[[4000, "Still working. This can take up to a minute, so keep this page open."]]}
+            />
           </div>
         </Section>
 

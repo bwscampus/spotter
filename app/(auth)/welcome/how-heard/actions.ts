@@ -2,9 +2,9 @@
 
 import { headers } from "next/headers";
 import { cleanHowHeard } from "@/lib/onboarding";
-import { safeNext, signInHref } from "@/lib/nav";
+import { safeNext, signInHref, welcomeHref } from "@/lib/nav";
 import { readSession } from "@/lib/server/auth";
-import { saveHowHeard } from "@/lib/server/onboarding";
+import { saveHowHeard, welcomeStepOf } from "@/lib/server/onboarding";
 import type { WelcomeResult } from "../actions";
 
 /**
@@ -20,7 +20,10 @@ export async function saveHowHeardAnswer(answer: unknown, next: unknown): Promis
     if (!user) return { ok: true, goTo: signInHref(goTo) };
     const clean = cleanHowHeard(answer);
     if (!clean) return { ok: false };
-    return (await saveHowHeard(user.id, clean)) ? { ok: true, goTo } : { ok: false };
+    if (!(await saveHowHeard(user.id, clean))) return { ok: false };
+    // On to screen 3 unless it's done (an account that already has a team), else `next`.
+    const step = await welcomeStepOf(user.id);
+    return { ok: true, goTo: step ? welcomeHref(goTo, step) : goTo };
   } catch {
     // The database couldn't be asked. Nothing about the answer is logged (TECH_RULES 4).
     return { ok: false };

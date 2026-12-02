@@ -21,6 +21,6 @@ export type SessionUser = {
   signedInAt: Date;
   /** Whether the account is past every onboarding screen (answered or skipped). Optional, so a user built by hand reads as onboarded. */
   onboarded?: boolean;
-  /** The onboarding screen still to see, when not onboarded: screen 1 ("about") or screen 2 ("how-heard"). */
+  /** The onboarding screen still to see, when not onboarded: screen 1 ("about"), 2 ("how-heard") or 3 ("roster"). */
   welcomeStep?: WelcomeStep;
 };

@@ -18,6 +18,8 @@ export const MAX_TEXT_CHARS = 50_000;
 /** The whole request: the files at their total, the pasted text (up to 4 bytes a character) and the multipart framing. */
 export const MAX_BODY_BYTES = MAX_TOTAL_BYTES + 4 * MAX_TEXT_CHARS + 64 * 1024;
 
+import type { SportCode } from "@/lib/onboarding";
+
 /** What a file turned out to be, from its bytes (never its name). */
 export type SourceType = "pdf" | "jpeg" | "png" | "webp" | "heic" | "xlsx" | "csv" | "text";
 
@@ -66,11 +68,18 @@ export interface ScheduleGame {
   league: boolean | null;
 }
 
-/** The team a file is about. Used for the team checks; not returned (Jed, Dec 1). */
+/** The team a file is about: for the team checks, and for onboarding screen 3, which makes the team from it. */
 export interface TeamInfo {
+  /** The school or college, without "HS" or "High School" (lib/firstBoard.ts cleanTeamName). */
   school: string | null;
+  mascot: string | null;
   level: Level | null;
+  /** As printed ("Women's Basketball"): what the team checks compare. */
   sport: string | null;
+  /** The sport as a code a team is saved with, when the file makes it clear. */
+  sportCode: SportCode | null;
+  /** "2026-27" when the file gives the season. */
+  season: string | null;
 }
 
 /** Every failure has a code (LEGACY_NOTES: "every guard in the upload routes has a code"). */
@@ -91,6 +100,8 @@ export type FileResult =
       ok: true;
       source: SourceType;
       kinds: UploadKind[];
+      /** The team the file is about (onboarding screen 3 makes the team from it). */
+      team: TeamInfo;
       players: Player[];
       stats: StatTable[];
       schedule: ScheduleGame[];

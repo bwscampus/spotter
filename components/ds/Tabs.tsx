@@ -30,7 +30,17 @@ export function NavTabs({ items, current, label }: { items: { label: string; hre
  * buttons drawn as underlined words. Not ARIA tabs: it filters a view, it
  * doesn't switch panels.
  */
-export function LineTabs<T extends string>({ options, value, onChange, label }: { options: readonly T[]; value: T; onChange: (next: T) => void; label: string }) {
+export function LineTabs<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: readonly T[];
+  value: T;
+  onChange: (next: T) => void;
+  label: string;
+}) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-x-6">
       {options.map((option) => (

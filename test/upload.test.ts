@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatBody, createOpenRouterClient, PROVIDER_POLICY, UPLOAD_MODEL } from "@/lib/ai/openrouter";
 import { decodeText, detectType } from "@/lib/upload/detect";
-import { normalizeAnswer, type FileAnswer } from "@/lib/upload/normalize";
+import { normalizeAnswer, seasonOf, type FileAnswer } from "@/lib/upload/normalize";
+import { cleanTeamName, currentSeason } from "@/lib/firstBoard";
 import { MAX_FILE_TEXT_CHARS, prepare, spreadsheetText } from "@/lib/upload/prepare";
 import { findProblems, sameSchool, sameSport } from "@/lib/upload/problems";
 import { readUpload } from "@/lib/upload/read";
@@ -34,7 +35,13 @@ function fakeOpenRouter(answer: (body: Sent) => unknown) {
   return { client: createOpenRouterClient("test-key", fetcher as unknown as typeof fetch), calls, fetcher };
 }
 
-const empty = { kinds: [], team: { school: null, level: null, sport: null }, players: [], stats: [], schedule: [] };
+const empty = {
+  kinds: [],
+  team: { school: null, mascot: null, level: null, sport: null, sport_code: null, season: null },
+  players: [],
+  stats: [],
+  schedule: [],
+};
 const person = (number: string | null, first: string, last: string, extra: Record<string, unknown> = {}) => ({
   number,
   first,
@@ -232,7 +239,8 @@ describe("one file at a time", () => {
     const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
       const sent = String(init.body);
       const reply = replies[Object.keys(replies).find((key) => sent.includes(key))!];
-      if (typeof reply === "object" && reply !== null && "cut" in reply) return Response.json({ choices: [{ finish_reason: "length", message: { content: "{" } }] });
+      if (typeof reply === "object" && reply !== null && "cut" in reply)
+        return Response.json({ choices: [{ finish_reason: "length", message: { content: "{" } }] });
       return Response.json({ choices: [{ finish_reason: "stop", message: { content: typeof reply === "string" ? reply : JSON.stringify(reply) } }] });
     });
     const client = createOpenRouterClient("k", fetcher as unknown as typeof fetch);
@@ -252,10 +260,14 @@ describe("one file at a time", () => {
   });
 
   it("returns what was read and adds up what it cost", async () => {
-    const { client } = fakeOpenRouter(() => roster([person("00", "Dante", "Velasquez", { pronunciation: "vel-ah-SKEZ" })]));
+    const { client } = fakeOpenRouter(() => ({
+      ...roster([person("00", "Dante", "Velasquez", { pronunciation: "vel-ah-SKEZ" })], "Lakeview High School"),
+      team: { school: "Lakeview High School", mascot: "Lakers", level: "varsity", sport: "Football", sport_code: "football", season: "26-27" },
+    }));
     const { result, totals } = await readUpload([{ bytes: fixture("hs-football-roster.csv") }, { bytes: fixture("hs-football-roster.txt") }], { client });
     expect(result.files[0]).toMatchObject({ ok: true, source: "csv", kinds: ["roster"], players: [{ number: "00", pronunciation: "vel-ah-SKEZ" }] });
-    expect(result.files[0]).not.toHaveProperty("team");
+    // The team, for onboarding screen 3: the school without "High School", the season tidied.
+    expect(result.files[0]).toMatchObject({ team: { school: "Lakeview", mascot: "Lakers", sportCode: "football", season: "2026-27" } });
     expect(totals).toEqual({ inputTokens: 2000, outputTokens: 400, cachedTokens: 0, costUsd: 0.02 });
   });
 });
@@ -277,6 +289,34 @@ describe("the answer is checked", () => {
   it("isn't an answer when it isn't an object", () => {
     expect(normalizeAnswer([])).toBeNull();
     expect(normalizeAnswer("x")).toBeNull();
+  });
+});
+
+describe("the team", () => {
+  it("never keeps HS or High School in a name, and keeps Prep", () => {
+    expect(cleanTeamName("Lakeview High School")).toBe("Lakeview");
+    expect(cleanTeamName("Roosevelt HS")).toBe("Roosevelt");
+    expect(cleanTeamName("South East H.S.")).toBe("South East");
+    expect(cleanTeamName("Saint Brendan Prep")).toBe("Saint Brendan Prep");
+    expect(cleanTeamName("Highland")).toBe("Highland");
+    expect(cleanTeamName("Lakeview Highschool")).toBe("Lakeview");
+    expect(cleanTeamName("Lakeview High-School")).toBe("Lakeview");
+    expect(cleanTeamName("HSA Charter")).toBe("HSA Charter");
+  });
+
+  it("reads a season however it's printed, and refuses what isn't one", () => {
+    expect(seasonOf("2026-27")).toBe("2026-27");
+    expect(seasonOf("26-27")).toBe("2026-27");
+    expect(seasonOf("2026-2027")).toBe("2026-27");
+    expect(seasonOf("2026–27")).toBe("2026-27");
+    expect(seasonOf("2026")).toBeNull();
+    expect(seasonOf("2026-29")).toBeNull();
+  });
+
+  it("the season a date falls in starts in August", () => {
+    expect(currentSeason(new Date("2026-12-01T12:00:00Z"))).toBe("2026-27");
+    expect(currentSeason(new Date("2027-03-01T12:00:00Z"))).toBe("2026-27");
+    expect(currentSeason(new Date("2027-08-02T12:00:00Z"))).toBe("2027-28");
   });
 });
 

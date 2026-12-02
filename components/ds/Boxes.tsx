@@ -1,5 +1,7 @@
+"use client";
+
 import { Upload } from "lucide-react";
-import type { HTMLAttributes, ReactNode } from "react";
+import { useRef, useState, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 
@@ -10,29 +12,78 @@ export function Tile({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("rounded-tile border border-rule bg-surface p-6", className)} {...props} />;
 }
 
-/** The one upload box on a team's page: a row, not a panel. */
+/** What the upload engine takes (lib/upload/detect.ts): the file picker shows these. */
+export const UPLOAD_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.xlsx,.csv,.txt,application/pdf,image/*,text/plain,text/csv";
+
+/**
+ * The one upload box: a row, not a panel. With `onFiles` it's a real drop
+ * target: dragging files over it lights it, dropping or choosing them hands
+ * them over. Without it, it only shows the look (the styleguide).
+ */
 export function UploadRow({
   title,
   hint,
   action = "Choose files",
   dragging = false,
+  onFiles,
+  disabled = false,
 }: {
   title: ReactNode;
   hint: ReactNode;
   action?: string;
   dragging?: boolean;
+  onFiles?: (files: File[]) => void;
+  disabled?: boolean;
 }) {
+  const [over, setOver] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const take = (list: FileList | null) => {
+    const files = list ? [...list] : [];
+    if (files.length > 0 && !disabled) onFiles?.(files);
+  };
+  const drop = onFiles
+    ? {
+        onDragOver: (event: DragEvent) => {
+          event.preventDefault();
+          if (!disabled) setOver(true);
+        },
+        onDragLeave: () => setOver(false),
+        onDrop: (event: DragEvent) => {
+          event.preventDefault();
+          setOver(false);
+          take(event.dataTransfer.files);
+        },
+      }
+    : {};
   return (
     <div
-      data-dragging={dragging || undefined}
+      data-dragging={dragging || over || undefined}
       className="flex items-center gap-5 rounded-tile border border-dashed border-edge bg-surface/70 px-6 py-5 transition-[border-color,background-color] duration-200 data-dragging:border-azure data-dragging:bg-azure-50"
+      {...drop}
     >
       <Upload aria-hidden="true" className="size-6 shrink-0 text-azure" />
       <div className="min-w-0 flex-1">
         <p className="text-ink">{title}</p>
         <p className="text-slate">{hint}</p>
       </div>
-      <Button variant="glass">{action}</Button>
+      <Button variant="glass" disabled={disabled} onClick={() => input.current?.click()}>
+        {action}
+      </Button>
+      {onFiles ? (
+        <input
+          ref={input}
+          type="file"
+          multiple
+          accept={UPLOAD_ACCEPT}
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            take(event.target.files);
+            event.target.value = "";
+          }}
+        />
+      ) : null}
     </div>
   );
 }

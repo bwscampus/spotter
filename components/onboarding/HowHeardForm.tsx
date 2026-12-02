@@ -93,8 +93,8 @@ export function HowHeardForm({ actions }: { actions: HowHeardActions }) {
                 value={which}
                 onChange={(e) => setWhich(e.target.value)}
               />
-              <Button type="submit" className="min-w-40" disabled={blocked}>
-                {busy === "continue" ? "Saving…" : "Continue"}
+              <Button type="submit" className="min-w-40" disabled={blocked} working={busy === "continue"}>
+                Continue
               </Button>
             </motion.div>
           ) : null}
@@ -107,7 +107,7 @@ export function HowHeardForm({ actions }: { actions: HowHeardActions }) {
         ) : null}
 
         <div className="mt-10">
-          <Button variant="quiet" disabled={blocked} onClick={() => void save({ heard, which: "" }, "skip")}>
+          <Button variant="quiet" disabled={blocked} working={busy === "skip"} onClick={() => void save({ heard, which: "" }, "skip")}>
             Not now
           </Button>
         </div>

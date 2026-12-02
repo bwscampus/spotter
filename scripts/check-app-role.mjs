@@ -116,6 +116,10 @@ try {
     expect(true, "save onboarding screen 1's answers");
     await expectRefused(app, "a sport the screen doesn't offer", `update users set sports = '{curling}' where id = $1`, [userId], ["23514"]);
 
+    // Onboarding screen 3 (0044): the done stamp, set by the first team's save or its Not now.
+    await app.query(`update users set first_roster_at = now() where id = $1`, [userId]);
+    expect(true, "mark onboarding screen 3 done (0044)");
+
     // Onboarding screen 2 (0042): the pick as a code, the typed one, the done stamp.
     await app.query(`update users set how_heard = 'ai', how_heard_which = 'ChatGPT', how_heard_at = now() where id = $1`, [userId]);
     expect(true, "save onboarding screen 2's answer");

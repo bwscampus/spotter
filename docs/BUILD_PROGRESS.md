@@ -18,6 +18,7 @@
 | Phase 2, onboarding screen 1 | Merged (PR #80): `/welcome`, a laptop's first stop after a new account's sign-in: the name line, sports as pills (five solid, the coming-soon ones dotted, Other with a text line), PA/Play-by-play/Color, Continue and Not now. The booth-partner version asks only the name. Migration 0041 widens the sports and announcer lists |
 | Phase 2, onboarding screen 2 | In review (PR "Onboarding screen 2"): `/welcome/how-heard`, after screen 1's Continue: Another announcer, Search engine, AI, Social media, Other as pills. Another announcer moves on in one tap; the others open a line to type which one, with Continue. Not now keeps the pick. Screen 1's Not now and booth partners skip it. Goes to Home until screen 3 exists. Migration 0042 adds the columns |
 | Onboarding exit and Phase 3, upload engine | In review (PR "Onboarding exit and upload engine", Dec 1). The end of onboarding slides left and fades. `POST /api/uploads/read` reads up to 10 files (PDF, JPG, PNG, WebP, HEIC, .xlsx, CSV, .txt) plus pasted text in memory with Claude Sonnet 5.5 through OpenRouter and returns rosters, stats, schedules and problems. Server side only; no upload screen yet. Migration 0043 adds the `upload` spend route (Jed's YES, Dec 1; the deploy runs it) |
+| Phase 3, onboarding screen 3 | In review (PR "Onboarding screen 3"): `/welcome/roster`, after screen 2: "Upload Your First Roster to Get Started" and the drop box. A dropped roster is read by the upload engine, the team is made (asking only for the name, mascot or sport the file doesn't give), and the first board shows as player tiles with "Looks right?": Yes to Home, Something's off to Teams. Not now skips it. Migration 0044 adds `users.first_roster_at` (Jed's YES, Dec 1; the deploy runs it). Also: the design system's Waiting pieces (a calm, delayed loading animation) on every slow action |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -174,8 +175,18 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Landing page button (Dec 2) | Waits for the landing page |
 | + | testrun2's address (Dec 1) | https://test.thestatcast.com |
 | + | End of onboarding (Dec 1) | A short slide left and fade, only on clicks that end onboarding |
-| + | Upload engine (Dec 1) | One call takes up to 10 files (20 MB each) and pasted text. Types: PDF, JPG, PNG, HEIC, WebP, .xlsx, .csv, .txt (no .xls). Problems: names in stats not on the roster, duplicate numbers, JV vs varsity, a different team, unsure names. Players with no stats aren't a problem. Team name, mascot and year aren't returned |
+| + | Upload engine (Dec 1) | One call takes up to 10 files (20 MB each) and pasted text. Types: PDF, JPG, PNG, HEIC, WebP, .xlsx, .csv, .txt (no .xls). Problems: names in stats not on the roster, duplicate numbers, JV vs varsity, a different team, unsure names. Players with no stats aren't a problem. Team name, mascot and year weren't returned at first; since screen 3 (Dec 1) each file returns its team, so the team can be made from the file |
 | + | Onboarding exit and upload engine in one PR (Dec 1) | Yes |
+| + | Screen 3's first board (Dec 1) | A grid of player tiles (no live board yet) |
+| + | Screen 3's "Something's off" (Dec 1) | Opens Teams until the team page is built |
+| + | Screen 3's files (Dec 1) | Any files, up to 10, and pasted text |
+| + | The team's sport (Dec 1) | From the file; if it doesn't say, asked with sport pills (not screen 1's picks) |
+| + | Screen 3's problems (Dec 1) | Quiet notes under the board, players marked on their tiles |
+| + | Screen 3 when nothing is read (Dec 1) | Say why, and the drop box comes back |
+| + | Who sees screen 3 (Dec 1) | Skipped only by its own Not now (screen 1's Not now doesn't skip it); booth partners and phones never see it |
+| + | Practice step before the upload (Dec 1) | Not now |
+| + | Migration 0044 on testrun2 (Dec 1) | **YES**. The deploy runs it when PR #83 merges |
+| + | Loading (Dec 1) | A not-annoying loading animation on anything that takes a while, never on a quick action; while Claude reads: "This may take a few moments." |
 | + | Upload size (Dec 1) | At most 90 MB of files in one upload (still 20 MB a file, 10 files) |
 | + | Migration 0043 on testrun2 (Dec 1) | **YES**. The deploy runs it when PR #82 merges |
 | + | `OPENROUTER_API_KEY` on testrun2 (Dec 1) | Set (Jed). Now in the startup check |

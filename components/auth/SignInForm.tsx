@@ -87,12 +87,13 @@ export function SignInForm({ actions, notice, variant = "laptop" }: { actions: S
                   variant="quiet"
                   className="-ml-3"
                   disabled={busy !== null}
+                  working={busy === "link"}
                   onClick={async () => {
                     setResent(false);
                     if (await send(sentTo)) setResent(true);
                   }}
                 >
-                  {busy === "link" ? "Sending…" : "Send it again"}
+                  Send it again
                 </Button>
                 <Button
                   variant="quiet"
@@ -124,11 +125,11 @@ export function SignInForm({ actions, notice, variant = "laptop" }: { actions: S
                   {problem}
                 </p>
               ) : null}
-              <Button className="mt-10 w-full" onClick={onGoogle} disabled={blocked}>
+              <Button className="mt-10 w-full" onClick={onGoogle} disabled={blocked} working={busy === "google"}>
                 <span className="inline-flex size-7 items-center justify-center rounded-pill bg-white">
                   <GoogleMark className="size-4!" />
                 </span>
-                {busy === "google" ? "Opening Google…" : "Continue with Google"}
+                Continue with Google
               </Button>
               <div className="my-5 flex items-center gap-4 text-slate" aria-hidden="true">
                 <span className="h-px flex-1 bg-rule" />
@@ -147,8 +148,8 @@ export function SignInForm({ actions, notice, variant = "laptop" }: { actions: S
                   onChange={(e) => setEmail(e.target.value)}
                   error={error}
                 />
-                <Button type="submit" variant="glass" className="mt-4 w-full" disabled={blocked}>
-                  {busy === "link" ? "Sending…" : "Send me a sign-in link"}
+                <Button type="submit" variant="glass" className="mt-4 w-full" disabled={blocked} working={busy === "link"}>
+                  Send me a sign-in link
                 </Button>
               </form>
               {variant === "safari" ? <p className="mt-8 text-slate">Safari works with one extra step: a quick mic check before your first game.</p> : null}

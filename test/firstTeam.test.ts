@@ -1,0 +1,206 @@
+import { describe, expect, it } from "vitest";
+import { cleanReadFiles, cleanTeamChoice, parseScore, planFirstTeam, scheduleRow, statLine } from "@/lib/firstTeam";
+
+// Onboarding screen 3's first team, planned from what the upload engine read
+// (lib/firstTeam.ts). Every name is made up.
+
+const team = (school: string | null, extra: Record<string, unknown> = {}) => ({
+  school,
+  mascot: "Lakers",
+  level: "varsity",
+  sport: "Football",
+  sportCode: "football",
+  season: "2026-27",
+  ...extra,
+});
+const player = (number: string | null, first: string, last: string, extra: Record<string, unknown> = {}) => ({
+  number,
+  first,
+  last,
+  position: "QB",
+  grade: "Sr.",
+  height: "6'1\"",
+  weight: "185",
+  pronunciation: null,
+  unsure: false,
+  ...extra,
+});
+const rosterFile = (index: number, players: unknown[], school = "Lakeview", extra: Record<string, unknown> = {}) => ({
+  index,
+  ok: true,
+  source: "pdf",
+  kinds: ["roster"],
+  team: team(school, extra),
+  players,
+  stats: [],
+  schedule: [],
+});
+const statsFile = (index: number, rows: unknown[], school = "Lakeview") => ({
+  index,
+  ok: true,
+  source: "pdf",
+  kinds: ["stats"],
+  team: team(school),
+  players: [],
+  stats: [{ name: "Rushing", columns: ["ATT", "YDS", "TD"], rows }],
+  schedule: [],
+});
+const row = (number: string | null, first: string | null, last: string | null, values: (string | null)[]) => ({ number, first, last, values });
+const choice = { name: "Lakeview", mascot: "Lakers", sport: "football" as const, season: "2026-27" };
+
+describe("planFirstTeam", () => {
+  it("makes the team from the roster, with each player's stat line and the board", () => {
+    const files = cleanReadFiles([
+      rosterFile(0, [player("0", "Marcus", "Okafor"), player("00", "Dante", "Velasquez", { pronunciation: "vel-ah-SKEZ" })]),
+      statsFile(1, [row("00", "Dante", "Velasquez", ["88", "455", null])]),
+    ]);
+    const planned = planFirstTeam(choice, files);
+    if (!planned.ok) throw new Error("no plan");
+    const { roster, players, board } = planned.plan;
+    expect(roster).toEqual({ school: "Lakeview", mascot: "Lakers", sport: "football", level: "varsity", season: "2026-27" });
+    expect(players.map((p) => p.jersey)).toEqual(["0", "00"]);
+    expect(players[1]).toMatchObject({
+      first_name: "Dante",
+      last_name: "Velasquez",
+      pronunciations: ["vel-ah-SKEZ"],
+      season_lines: ["Rushing: ATT 88, YDS 455"],
+    });
+    expect(board.players[1]).toMatchObject({ number: "00", statLine: "Rushing: ATT 88, YDS 455", flag: null });
+    expect(board.notes).toEqual([]);
+  });
+
+  it("marks shared numbers and hard-to-read names, and says what's off underneath", () => {
+    const files = cleanReadFiles([
+      rosterFile(0, [player("7", "Owen", "Harrow"), player("7", "Wesley", "Harrow"), player("44", "Theo", "Marchand", { unsure: true })]),
+      statsFile(1, [row("40", "Jordyn", "Achebe", ["4", "9", null])]),
+    ]);
+    const planned = planFirstTeam(choice, files);
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.board.players.map((p) => p.flag)).toEqual([
+      "Shares #7 with Wesley Harrow",
+      "Shares #7 with Owen Harrow",
+      "Name was hard to read: check the spelling",
+    ]);
+    expect(planned.plan.board.notes).toEqual([
+      "#40 Jordyn Achebe is in the stats but not on the roster.",
+      "Two players wear #7.",
+      "One name was hard to read: #44.",
+    ]);
+  });
+
+  it("leaves out a file about another team, and says so", () => {
+    const files = cleanReadFiles([
+      rosterFile(0, [player("5", "Elijah", "Brennan-Moss")]),
+      statsFile(1, [row("5", "Renata", "Voss", ["1", "2", "3"])], "Northgate"),
+    ]);
+    const planned = planFirstTeam(choice, files, 1);
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.players[0].season_lines).toEqual([]);
+    expect(planned.plan.board.notes).toEqual(["One file looks like it's for another team, so it wasn't used.", "One file couldn't be read."]);
+  });
+
+  it("uses the first roster and says when there was more than one", () => {
+    const planned = planFirstTeam(choice, cleanReadFiles([rosterFile(0, [player("1", "A", "B")]), rosterFile(1, [player("2", "C", "D")])]));
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.players.map((p) => p.jersey)).toEqual(["1"]);
+    expect(planned.plan.board.notes).toContain("Only the first roster was used. The other one wasn't.");
+  });
+
+  it("needs a roster", () => {
+    expect(planFirstTeam(choice, cleanReadFiles([statsFile(0, [row("5", "A", "B", ["1", "2", "3"])])]))).toEqual({ ok: false, code: "no_roster" });
+  });
+
+  it("keeps the schedule's games that have a date and a place", () => {
+    const files = cleanReadFiles([
+      {
+        ...rosterFile(0, [player("1", "A", "B")]),
+        kinds: ["roster", "schedule"],
+        schedule: [
+          { date: "2026-08-21", opponent: "Harbor Point", score: "(W) 28 - 14", site: "away", league: false },
+          { date: "9/4", opponent: "St. Brendan", score: null, site: "home", league: true },
+          { date: "2026-09-18", opponent: "Mesa Grande", score: null, site: null, league: true },
+        ],
+      },
+    ]);
+    const planned = planFirstTeam(choice, files);
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.schedule).toEqual([
+      { game_date: "2026-08-21", opponent: "Harbor Point", site: "A", team_score: 28, opponent_score: 14, is_league: false },
+    ]);
+  });
+});
+
+describe("the pieces", () => {
+  it("a stat line has only the printed cells", () => {
+    expect(statLine({ name: null, columns: ["PTS", "REB", "AST"], rows: [] }, row("1", "A", "B", ["17.7", null, "6.0"]))).toBe("PTS 17.7, AST 6.0");
+    expect(statLine({ name: "Passing", columns: ["CMP"], rows: [] }, row("1", "A", "B", [null]))).toBeNull();
+  });
+
+  it("brothers wearing the same number each keep their own stats", () => {
+    const files = cleanReadFiles([
+      rosterFile(0, [player("7", "Owen", "Harrow"), player("7", "Wesley", "Harrow")]),
+      statsFile(1, [row("7", "Wesley", "Harrow", ["3", "12", null]), row("7", "Owen", "Harrow", ["20", "140", "2"])]),
+    ]);
+    const planned = planFirstTeam(choice, files);
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.players.map((p) => p.season_lines)).toEqual([["Rushing: ATT 20, YDS 140, TD 2"], ["Rushing: ATT 3, YDS 12"]]);
+  });
+
+  it("a one-name player is saved as a last name only", () => {
+    const planned = planFirstTeam(choice, cleanReadFiles([rosterFile(0, [player("12", "Neymar", "")])]));
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.players[0]).toMatchObject({ first_name: null, last_name: "Neymar" });
+  });
+
+  it("says when schedule games couldn't be saved", () => {
+    const files = cleanReadFiles([
+      {
+        ...rosterFile(0, [player("1", "A", "B")]),
+        schedule: [
+          { date: "9/4", opponent: "St. Brendan", score: null, site: "home", league: true },
+          { date: "2026-09-18", opponent: "Mesa Grande", score: null, site: null, league: true },
+        ],
+      },
+    ]);
+    const planned = planFirstTeam(choice, files);
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.board.notes).toEqual(["2 games weren't saved to the schedule: the file didn't give a full date, or whether it's home or away."]);
+  });
+
+  it("reads a score from the team's side: the winner's score is printed first", () => {
+    expect(parseScore("(FFW) 31 - 6")).toEqual({ team: 31, opponent: 6 });
+    expect(parseScore("W34-21")).toEqual({ team: 34, opponent: 21 });
+    expect(parseScore("Wilson 3-1")).toBeNull();
+    expect(parseScore("W 35-14")).toEqual({ team: 35, opponent: 14 });
+    expect(parseScore("(L) 45 - 22")).toEqual({ team: 22, opponent: 45 });
+    expect(parseScore("L, 74-52")).toEqual({ team: 52, opponent: 74 });
+    expect(parseScore("Preview Game")).toBeNull();
+    expect(parseScore(null)).toBeNull();
+  });
+
+  it("a game without a full date or a place isn't kept", () => {
+    expect(scheduleRow({ date: "2026-13-40", opponent: "X", score: null, site: "home", league: null })).toEqual([]);
+    expect(scheduleRow({ date: "2026-10-02", opponent: "X", score: null, site: "neutral", league: null })).toEqual([
+      { game_date: "2026-10-02", opponent: "X", site: "N", team_score: null, opponent_score: null, is_league: false },
+    ]);
+  });
+
+  it("the team choice: never HS in the name, a known sport, the season filled in", () => {
+    expect(cleanTeamChoice({ name: "Lakeview High School", mascot: " Lakers ", sport: "football", season: "" }, new Date("2026-12-01"))).toEqual({
+      name: "Lakeview",
+      mascot: "Lakers",
+      sport: "football",
+      season: "2026-27",
+    });
+    expect(cleanTeamChoice({ name: "Lakeview", mascot: "", sport: "football" })).toBeNull();
+    expect(cleanTeamChoice({ name: "Lakeview", mascot: "Lakers", sport: "curling" })).toBeNull();
+    expect(cleanTeamChoice({ name: "HS", mascot: "Lakers", sport: "football" })).toBeNull();
+  });
+
+  it("what the browser sends back is checked again: junk is dropped, long text is cut", () => {
+    const files = cleanReadFiles([null, "x", { index: 3, kinds: ["roster"], team: {}, players: [player("1", "A".repeat(500), "B")], stats: [], schedule: [] }]);
+    expect(files).toHaveLength(1);
+    expect(files[0].index).toBe(3);
+    expect(files[0].answer.players[0].first.length).toBeLessThanOrEqual(120);
+  });
+});

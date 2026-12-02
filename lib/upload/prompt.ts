@@ -19,9 +19,12 @@ NEVER GUESS
 - Keep numbers and text as printed: "6-2" stays "6-2", "185" stays "185", "Sr." stays "Sr.".
 
 TEAM
-- school: the school or college the file is about, as printed but without words like "High School", "HS", "Athletics" or the mascot. "" when the file doesn't say.
+- school: the school or college the file is about, as printed but without words like "High School", "HS", "Athletics" or the mascot ("Prep" and "Academy" stay). "" when the file doesn't say.
+- mascot: the team's nickname as printed (for example "Lakers", "Rough Riders"), or "" when the file doesn't say. Never work one out from the school's name.
 - level: "varsity", "jv" or "freshman" when the file says so (for example "JV", "Junior Varsity", "Frosh", "Freshman"); "other" for another named level; null when it doesn't say. A college team is "varsity" unless it says otherwise.
 - sport: as printed (for example "Football", "Women's Basketball"), or "".
+- sport_code: the sport as one of the listed codes when the file makes it clear ("Women's Basketball" is "basketball"); null when it doesn't say.
+- season: the season as "YYYY-YY" when the file gives one ("26-27" and "2026-2027" are "2026-27"; a fall season printed "2026" is "2026-27"); "" when it doesn't.
 
 PLAYERS (only when the file is a roster)
 - One entry per player, in the file's order. Never merge two entries: two players can share a number, and brothers can share a surname. Leave out coaches and staff.

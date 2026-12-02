@@ -209,6 +209,47 @@
   }
 }
 
+/* Waiting (components/ds/Working.tsx, Jed Dec 1: a wait that's taking a while shows a calm loading animation; a quick one shows nothing).
+   A slow light along a line, and a slow ring in a busy button. Plain CSS, so it never needs Motion. */
+@keyframes sc-working {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(330%);
+  }
+}
+
+/* Waiting pieces stay hidden on a quick action and fade in only once it's taking a while (Jed, Dec 1). */
+@keyframes sc-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* A busy button's ring takes no room until it shows, so a quick click moves nothing. 0.5rem is the button's gap. */
+@keyframes sc-appear-inline {
+  from {
+    opacity: 0;
+    width: 0;
+    margin-inline-end: -0.5rem;
+  }
+  to {
+    opacity: 1;
+    width: 1.1em;
+    margin-inline-end: 0;
+  }
+}
+
+@keyframes sc-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* Motion is for small transitions on ordinary screens only (lib/motion/presets.ts). */
 @media (prefers-reduced-motion: reduce) {
   *,
