@@ -26,10 +26,11 @@ export function CreateGameScreen({ teams, initial }: { teams: GameTeam[]; initia
         try {
           const response = await fetch(`/api/teams/${encodeURIComponent(teamId)}/names`);
           const body = (await response.json().catch(() => null)) as { players?: TeamPlayer[] } | null;
-          // Without them the list simply doesn't show: it's a help, never a blocker.
-          return response.ok && body?.players ? body.players : [];
+          if (response.ok && body?.players) return body.players;
+          // A team that's gone has no names to show; anything else is asked again.
+          return response.status === 404 ? [] : null;
         } catch {
-          return [];
+          return null;
         }
       },
       uploadHref: (slot, state) => {

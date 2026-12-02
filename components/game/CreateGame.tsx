@@ -38,14 +38,17 @@ export interface ScheduleInput extends GameChoice {
 }
 
 export interface CreateGameActions {
-  /** The team's players for the names list. */
-  playersFor: (teamId: string) => Promise<TeamPlayer[]>;
+  /** The team's players for the names list, or null when they didn't load (asked again after RETRY_MS). */
+  playersFor: (teamId: string) => Promise<TeamPlayer[] | null>;
   /** Where "Upload a new team" goes for a line, carrying what's already picked. */
   uploadHref: (slot: Slot, state: { home: GameTeam | null; away: GameTeam | null; neutral: boolean }) => string;
   /** Saves the scheduled game. On success the caller moves on. */
   schedule: (input: ScheduleInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   start: (choice: GameChoice) => void;
 }
+
+/** How long before a team's players are asked for again after a failed read. */
+export const RETRY_MS = 3000;
 
 const subscribeNever = () => () => {};
 /** The browser's time zone; empty on the server. */
@@ -82,14 +85,23 @@ export function CreateGame({
 
   // Read each picked team's players once, for the names list: one request per team, even while the other line changes.
   const asked = useRef(new Set<string>());
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     for (const team of [home, away]) {
       if (!team || asked.current.has(team.id)) continue;
       const id = team.id;
       asked.current.add(id);
-      void actions.playersFor(id).then((list) => setPlayers((known) => ({ ...known, [id]: list })));
+      void actions.playersFor(id).then((list) => {
+        if (list) setPlayers((known) => ({ ...known, [id]: list }));
+        // Didn't load: ask again a moment later. The list is a help, never a blocker, so nothing else waits on it.
+        else
+          setTimeout(() => {
+            asked.current.delete(id);
+            setRetry((n) => n + 1);
+          }, RETRY_MS);
+      });
     }
-  }, [home, away, actions]);
+  }, [home, away, actions, retry]);
 
   const both = home && away ? { home, away } : null;
   const homePlayers = home ? players[home.id] : undefined;
@@ -246,7 +258,7 @@ function NeutralSite({ on, onChange }: { on: boolean; onChange: (next: boolean) 
       <span
         role="tooltip"
         aria-hidden="true"
-        className="frosted-strong pointer-events-none absolute top-full left-1/2 mt-2 w-max -translate-x-1/2 rounded-md px-4 py-2 text-ink opacity-0 transition-opacity duration-150 group-has-focus-visible/neutral:opacity-100 group-hover/neutral:opacity-100"
+        className="frosted-strong pointer-events-none absolute top-full left-1/2 mt-2 w-max -translate-x-1/2 rounded-md px-4 py-2 text-ink opacity-0 transition-opacity duration-150 group-has-[:focus-visible]/neutral:opacity-100 group-hover/neutral:opacity-100"
       >
         {on ? "Neutral site: on" : "Neutral site"}
       </span>

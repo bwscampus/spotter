@@ -18,6 +18,8 @@ describe("callRateFromLines", () => {
   it("falls back to points for a basketball sheet with nothing else", () => {
     expect(callRateFromLines("basketball", ["GP 10, PTS 180"])).toBe(9);
     expect(callRateFromLines("basketball", ["PPG 18.2"])).toBe(9.1);
+    // PTS and PPG together are one number said twice.
+    expect(callRateFromLines("basketball", ["GP 10, PTS 180, PPG 18"])).toBe(9);
   });
 
   it("reads hockey's G as goals, not games", () => {

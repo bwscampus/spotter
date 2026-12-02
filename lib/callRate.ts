@@ -190,8 +190,9 @@ export function callRateFromLines(sport: string, lines: readonly string[]): numb
 
   // Basketball sheets often give only points: a rough count of the shots behind them.
   if (sport === "basketball" && !counted) {
-    total += points * BASKETBALL_POINTS_ONLY;
-    perGame += pointsPerGame * BASKETBALL_POINTS_ONLY;
+    // A sheet with both PTS and PPG says the same thing twice: the per-game number wins.
+    if (pointsPerGame > 0) perGame += pointsPerGame * BASKETBALL_POINTS_ONLY;
+    else total += points * BASKETBALL_POINTS_ONLY;
   }
 
   const rate = perGame + (games ? total / games : total);

@@ -14,6 +14,7 @@ import { colorTokens, contrast, onAzure, radii, spacing, typeScale } from "@/lib
 import { transitions } from "@/lib/motion/presets";
 import { AccountDemo, ModeSwitch, MotionDemo, PeriodDemo, PillDemo, RowsDemo, SwitchDemo, UploadDemo } from "./Demos";
 import { sampleTabs } from "./sample";
+import { StadiumMark } from "@/components/ds/StadiumMark";
 
 // Spelled out, because Tailwind only writes CSS for class names it can read in the source.
 const typeClass: Record<(typeof typeScale)[number]["token"], string> = {
@@ -218,7 +219,11 @@ export default function StyleguidePage() {
           </div>
         </Section>
 
-        <Section id="rows" title="Rows" note="Lists are rows with a thin line between them. Headings sort; a row's own action is an icon; a click edits a cell in place, with undo and redo.">
+        <Section
+          id="rows"
+          title="Rows"
+          note="Lists are rows with a thin line between them. Headings sort; a row's own action is an icon; a click edits a cell in place, with undo and redo."
+        >
           <RowsDemo />
         </Section>
 
@@ -230,6 +235,17 @@ export default function StyleguidePage() {
               <p className="text-slate">Guard, junior. 14.2 points a game.</p>
             </Tile>
             <UploadDemo />
+          </div>
+        </Section>
+
+        <Section
+          id="icons"
+          title="Our own icons"
+          note="Lucide has no stadium, so it's drawn here in Lucide's style. Create Game's neutral site button uses it."
+        >
+          <div className="flex items-center gap-4 text-ink">
+            <StadiumMark className="size-6" />
+            <span className="text-slate">StadiumMark</span>
           </div>
         </Section>
 
