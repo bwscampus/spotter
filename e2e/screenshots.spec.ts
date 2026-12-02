@@ -8,7 +8,17 @@ import { signIn, testEmail } from "./helpers";
 // plus a full-page shot of each. Fake data only.
 
 const name = process.env.SCREENSHOTS;
-type Shot = { file: string; path: string; night?: boolean; signedIn?: boolean; newAccount?: boolean; sent?: boolean; account?: boolean; phone?: boolean; userAgent?: string };
+type Shot = {
+  file: string;
+  path: string;
+  night?: boolean;
+  signedIn?: boolean;
+  newAccount?: boolean;
+  sent?: boolean;
+  account?: boolean;
+  phone?: boolean;
+  userAgent?: string;
+};
 
 const FIREFOX = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:145.0) Gecko/20100101 Firefox/145.0";
 const SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15";
