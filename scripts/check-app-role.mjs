@@ -116,6 +116,18 @@ try {
     expect(true, "save onboarding screen 1's answers");
     await expectRefused(app, "a sport the screen doesn't offer", `update users set sports = '{curling}' where id = $1`, [userId], ["23514"]);
 
+    // Onboarding screen 2 (0042): the pick as a code, the typed one, the done stamp.
+    await app.query(`update users set how_heard = 'ai', how_heard_which = 'ChatGPT', how_heard_at = now() where id = $1`, [userId]);
+    expect(true, "save onboarding screen 2's answer");
+    await expectRefused(app, "a how-heard code the screen doesn't offer", `update users set how_heard = 'billboard' where id = $1`, [userId], ["23514"]);
+    await expectRefused(
+      app,
+      "a typed one with Another announcer",
+      `update users set how_heard = 'announcer', how_heard_which = 'Pat' where id = $1`,
+      [userId],
+      ["23514"],
+    );
+
     const {
       rows: [{ id: rosterId }],
     } = await app.query(`select public.save_roster($1, $2::jsonb, $3::jsonb) as id`, [

@@ -11,6 +11,7 @@ import {
   SIGN_IN_PATH,
   CONTINUE_ON_LAPTOP_PATH,
   WELCOME_PATH,
+  HOW_HEARD_PATH,
   welcomeHref,
   isInviteNext,
   needsSupportedBrowser,
@@ -72,6 +73,7 @@ describe("the pages that need sign-in", () => {
     expect(config.matcher).toContain(SIGN_IN_PATH);
     expect(config.matcher).toContain(CONTINUE_ON_LAPTOP_PATH);
     expect(config.matcher).toContain(WELCOME_PATH);
+    expect(config.matcher).toContain(HOW_HEARD_PATH);
   });
 
   it("the browser check covers sign-in and every signed-in page, never a public one", () => {
@@ -105,6 +107,8 @@ describe("safeNext: where sign-in sends you back to", () => {
     "/sign-in?next=/teams",
     "/welcome",
     "/welcome?next=/teams",
+    "/welcome/how-heard",
+    "/welcome/how-heard?next=/teams",
     `/${"a".repeat(600)}`,
   ])("sends %j to Home instead", (next) => {
     expect(safeNext(next)).toBe(HOME_PATH);
@@ -127,6 +131,13 @@ describe("Welcome (onboarding screen 1)", () => {
     expect(welcomeHref("/teams?x=1")).toBe("/welcome?next=%2Fteams%3Fx%3D1");
     expect(welcomeHref(HOME_PATH)).toBe(WELCOME_PATH);
     expect(welcomeHref("//evil.example")).toBe(WELCOME_PATH);
+  });
+
+  it("builds screen 2's address the same way", () => {
+    expect(needsSignIn(HOW_HEARD_PATH)).toBe(true);
+    expect(pageFileFor(HOW_HEARD_PATH)).toBeDefined();
+    expect(welcomeHref("/teams", "how-heard")).toBe("/welcome/how-heard?next=%2Fteams");
+    expect(welcomeHref(HOME_PATH, "how-heard")).toBe(HOW_HEARD_PATH);
   });
 
   it("knows a booth-partner invite by its address", () => {

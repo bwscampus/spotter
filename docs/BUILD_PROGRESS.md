@@ -15,7 +15,8 @@
 | Phase 2, app shell | Merged (PR #77): the header (name, Home/Teams/Games with the current one underlined, Create game, profile button) and the one-line bottom bar, on Home, Teams, Games, Privacy, Terms, Contact and About, all empty "Coming soon." pages. The landing page has the bottom bar only |
 | Phase 2, sign-in | Merged (PR #78): Better Auth with Google and an emailed link, the Sign-In screen, the gate on Home/Teams/Games with a return to the page asked for, the account window with Sign out, and migration 0039 |
 | Phase 2, browser check and phones | Merged (PR #79): Chrome/Edge/Chromium in, Safari in and flagged for the mic check (0040), Firefox and others see "Use Chrome or Edge", phones and tablets sign up and are sent on to the laptop; hover states, a thinner bottom bar |
-| Phase 2, onboarding screen 1 | In review (PR "Onboarding screen 1"): `/welcome`, a laptop's first stop after a new account's sign-in: the name line, sports as pills (five solid, the coming-soon ones dotted, Other with a text line), PA/Play-by-play/Color, Continue and Not now. The booth-partner version asks only the name. Migration 0041 widens the sports and announcer lists |
+| Phase 2, onboarding screen 1 | Merged (PR #80): `/welcome`, a laptop's first stop after a new account's sign-in: the name line, sports as pills (five solid, the coming-soon ones dotted, Other with a text line), PA/Play-by-play/Color, Continue and Not now. The booth-partner version asks only the name. Migration 0041 widens the sports and announcer lists |
+| Phase 2, onboarding screen 2 | In review (PR "Onboarding screen 2"): `/welcome/how-heard`, after screen 1's Continue: Another announcer, Search engine, AI, Social media, Other as pills. Another announcer moves on in one tap; the others open a line to type which one, with Continue. Not now keeps the pick. Screen 1's Not now and booth partners skip it. Goes to Home until screen 3 exists. Migration 0042 adds the columns |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -102,6 +103,7 @@ These were open before the clean slate and are still decisions, whatever the new
   - In Google Cloud Console: add the redirect addresses `http://localhost:3000/api/auth/callback/google` and `https://test.thestatcast.com/api/auth/callback/google` (testrun2's address is test.thestatcast.com, Jed, Dec 1).
   - ~~Say YES to migration 0039 running on testrun2's database~~ **YES, Dec 1**, after Claude showed environment `testrun2`, database id `7695089524351545403`, newest migration 0038 and 0 accounts. The deploy runs it by itself.
 - ~~Say YES to migration 0041 running on testrun2~~ **YES, Dec 2**, after Claude showed environment `testrun2`, database id `7695089524351545403`, newest migration 0040 and 1 account (not yet onboarded, so it meets Welcome on its next laptop visit). 0041 changes no rows. The deploy runs it
+- ~~Say YES to migration 0042 running on testrun2~~ **YES, Dec 2**, after Claude showed environment `testrun2`, database id `7695089524351545403`, newest migration 0040 (0041 waited on a re-run of the CI that a flaky test failed after #80 merged) and 1 account, not past screen 1, so 0042's fill-in touches no row. The deploy runs it
 - **Jed's laptop has no `DATABASE_URL` in `.env.local` (found Dec 1).** The dev server can't reach the local database, so sign-in can't be tried on localhost until the line `DATABASE_URL=postgresql://postgres:postgres@localhost:55434/postgres` is added. Claude can't read the file to check.
 - **The bottom bar's name goes to Home (Dec 1).** Once sign-in exists, a signed-out visitor on Privacy who clicks it meets the sign-in gate. Revisit with sign-in.
 
@@ -147,6 +149,10 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Onboarding screen 1: Other (Dec 2) | A plain text line, saved as typed (split at commas) |
 | + | Onboarding screen 1: phones (Dec 2) | Seen on the laptop, the first time StatCast opens there; phones keep the continue page |
 | + | Onboarding screen 1: button (Dec 2) | "Continue", to Home until screens 2 and 3 exist |
+| + | Onboarding screen 2: follow-ups (Dec 2) | Search engine, AI, Social media and Other each open a line to type which one; no choice lists |
+| + | Onboarding screen 2: Not now (Dec 2) | Skips it for good, and keeps the pick if one was tapped (with "which" left blank) |
+| + | Onboarding screen 2: finishing a typed answer (Dec 2) | A Continue button beside the line, and Enter does the same; every other choice moves on in one tap |
+| + | Onboarding screen 2 after screen 1's Not now (Dec 2) | Skipped: Not now on screen 1 skips both |
 | + | Public pages' tab (Dec 1) | No tab underlined on Privacy, Terms, Contact and About |
 | + | Landing page header (Dec 1) | Never, signed in or not |
 | + | Social links (Dec 1) | Their space is kept empty until Jed sends them |

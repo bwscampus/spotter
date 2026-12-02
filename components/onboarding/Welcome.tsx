@@ -12,9 +12,9 @@ export function Welcome({ initialName, next, nameOnly }: { initialName: string; 
       initialName={initialName}
       nameOnly={nameOnly}
       actions={{
-        save: async (answers) => {
+        save: async (answers, how) => {
           try {
-            const result = await saveWelcome(answers, next);
+            const result = await saveWelcome(answers, next, how);
             if (result.ok) router.replace(result.goTo);
             return { ok: result.ok };
           } catch {

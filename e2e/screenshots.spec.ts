@@ -46,6 +46,7 @@ const SHOTS: Shot[] = [
   { file: "welcome", path: "/welcome", newAccount: true },
   { file: "welcome-sample-google", path: "/dev/styleguide/welcome" },
   { file: "welcome-invite", path: "/dev/styleguide/welcome?invite=1" },
+  { file: "how-heard", path: "/dev/styleguide/how-heard" },
 ];
 
 test.skip(!name, "Set SCREENSHOTS=<folder name> to take screenshots.");

@@ -1,3 +1,5 @@
+import type { WelcomeStep } from "@/lib/nav";
+
 // The signed-in person, as the server sees them. Sessions themselves are Better
 // Auth's (lib/server/betterAuth.ts, the auth_sessions table): the browser holds
 // a token in an HttpOnly cookie signed with BETTER_AUTH_SECRET, and signing out
@@ -17,6 +19,8 @@ export type SessionUser = {
   emailVerified: boolean;
   /** When this session was created, which is when the user last signed in. */
   signedInAt: Date;
-  /** Whether the account has answered or skipped "About you". Optional, so a user built by hand reads as onboarded. */
+  /** Whether the account is past every onboarding screen (answered or skipped). Optional, so a user built by hand reads as onboarded. */
   onboarded?: boolean;
+  /** The onboarding screen still to see, when not onboarded: screen 1 ("about") or screen 2 ("how-heard"). */
+  welcomeStep?: WelcomeStep;
 };
