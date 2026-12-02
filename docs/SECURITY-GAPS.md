@@ -24,6 +24,7 @@ The clean slate itself opens no gap. Checked by hand against the standard, becau
 
 | Rule | Sev | Where | Gap | Status |
 |---|---|---|---|---|
+| AUTH-6 | Low | `lib/server/laptopHandoff.ts` | The laptop link signs in for 24 hours where a sign-in link lasts 15 minutes, so a mailbox someone else can read stays useful to them longer. It is stored as SHA-256, works once, opens its own session, and only goes to an address that just signed in on a phone (Jed, Dec 2) | Accepted (Dec 2) |
 | DB-8 | Low | `auth_sessions` (`0039_better_auth.sql`) | Better Auth stores session tokens as they are, where the old build stored only their SHA-256. A copy of the table alone still can't sign anyone in: the cookie must carry the token's HMAC signature, made with `BETTER_AUTH_SECRET`, which the database never sees (`test/db/betterAuth.test.ts`, "a cookie it didn't sign"). A leak of the database *and* the secret together would be needed | Accepted: Better Auth's design (Dec 1) |
 | AUTH-3 | Low | `lib/server/betterAuth.ts` | Sign-in's rate limit (5 links an hour per network) is Better Auth's, stored in `auth_rate_limits`, so it survives deploys. Better Auth turns it on in production only, so local and CI runs aren't limited | Accepted (Dec 1) |
 | API-9 | Medium | `app/api/health/route.ts` | Health check did not ping the database | Fixed in `security/db-auth` |

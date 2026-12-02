@@ -31,18 +31,20 @@ export function testEmail(label: string): string {
 }
 
 /** The newest sign-in link the test server wrote for this address (playwright.config.ts, EMAIL_OUTBOX). */
-export async function linkFor(email: string): Promise<string> {
+export async function linkFor(email: string, kind: "sign-in" | "continue" = "sign-in"): Promise<string> {
   const { existsSync, readFileSync } = await import("node:fs");
   const EMAIL_OUTBOX = (await import("node:path")).resolve("test-results/email-outbox.jsonl");
   for (let i = 0; i < 50; i++) {
     if (existsSync(EMAIL_OUTBOX)) {
       const lines = readFileSync(EMAIL_OUTBOX, "utf8").trim().split("\n").filter(Boolean);
-      const mine = lines.map((l) => JSON.parse(l) as { to: string; url: string }).filter((m) => m.to.toLowerCase() === email.toLowerCase());
+      const mine = lines
+        .map((l) => JSON.parse(l) as { kind?: string; to: string; url: string })
+        .filter((m) => m.to.toLowerCase() === email.toLowerCase() && (m.kind ?? "sign-in") === kind);
       if (mine.length) return mine[mine.length - 1].url;
     }
     await new Promise((r) => setTimeout(r, 100));
   }
-  throw new Error(`No sign-in link was written for ${email}.`);
+  throw new Error(`No ${kind} link was written for ${email}.`);
 }
 
 /** Asks for a link on the Sign-In screen (already open) and waits for "Check your email". */

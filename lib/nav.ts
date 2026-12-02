@@ -41,8 +41,19 @@ export const SIGN_IN_PATH = "/sign-in";
  */
 export const SIGNED_IN_PATHS: readonly string[] = ["/home", "/teams", "/games"];
 
+/** The phone's page after signing in: the laptop email, Copy link, a reminder (Jed, Dec 2). */
+export const CONTINUE_ON_LAPTOP_PATH = "/continue-on-laptop";
+
+/** "Use Chrome or Edge", which Firefox and other laptop browsers see instead of sign-in and the app. */
+export const USE_CHROME_PATH = "/use-chrome";
+
 export function needsSignIn(pathname: string): boolean {
-  return SIGNED_IN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return pathname === CONTINUE_ON_LAPTOP_PATH || SIGNED_IN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/** Pages a laptop browser we don't support can't open: sign-in and everything signed in (Jed, Dec 2). */
+export function needsSupportedBrowser(pathname: string): boolean {
+  return pathname === SIGN_IN_PATH || needsSignIn(pathname);
 }
 
 /**

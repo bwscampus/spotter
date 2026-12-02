@@ -2,7 +2,20 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { config } from "@/proxy";
-import { APP_TABS, CREATE_GAME_PATH, FOOTER_LINKS, HOME_PATH, SIGNED_IN_PATHS, SIGN_IN_PATH, currentTab, needsSignIn, safeNext, signInHref } from "@/lib/nav";
+import {
+  APP_TABS,
+  CREATE_GAME_PATH,
+  FOOTER_LINKS,
+  HOME_PATH,
+  SIGNED_IN_PATHS,
+  SIGN_IN_PATH,
+  CONTINUE_ON_LAPTOP_PATH,
+  needsSupportedBrowser,
+  currentTab,
+  needsSignIn,
+  safeNext,
+  signInHref,
+} from "@/lib/nav";
 
 // The header's tabs and the bottom bar's links (SPEC, Home Screen and Bottom Bar).
 
@@ -54,6 +67,12 @@ describe("the pages that need sign-in", () => {
       expect(config.matcher).toContain(`${path}/:path*`);
     }
     expect(config.matcher).toContain(SIGN_IN_PATH);
+    expect(config.matcher).toContain(CONTINUE_ON_LAPTOP_PATH);
+  });
+
+  it("the browser check covers sign-in and every signed-in page, never a public one", () => {
+    for (const path of ["/sign-in", "/home", "/teams/x", CONTINUE_ON_LAPTOP_PATH]) expect(needsSupportedBrowser(path)).toBe(true);
+    for (const path of ["/", "/privacy", "/terms", "/contact", "/about", "/use-chrome"]) expect(needsSupportedBrowser(path)).toBe(false);
   });
 
   it("cover pages below them, and not the public ones", () => {

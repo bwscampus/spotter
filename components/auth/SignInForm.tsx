@@ -33,7 +33,13 @@ function useHydrated(): boolean {
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 /** The Sign-In screen (SPEC, Sign-In Screen): Google, or a link by email, then "Check your email". */
-export function SignInForm({ actions, notice }: { actions: SignInActions; notice?: string }) {
+/**
+ * Which Sign-In screen: a laptop's, Safari's (one more line: the mic check it
+ * must pass), or a phone's, which sends StatCast on to the laptop (Jed, Dec 2).
+ */
+export type SignInVariant = "laptop" | "safari" | "phone";
+
+export function SignInForm({ actions, notice, variant = "laptop" }: { actions: SignInActions; notice?: string; variant?: SignInVariant }) {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | undefined>();
@@ -112,8 +118,17 @@ export function SignInForm({ actions, notice }: { actions: SignInActions; notice
             </motion.div>
           ) : (
             <motion.div key="form" variants={presets.fade} initial="hidden" animate="shown" exit="exit">
-              <h1 className="text-heading font-light">Welcome to {APP_NAME}</h1>
-              <p className="mt-3 text-lead text-slate">Sign in, or make an account, in one step.</p>
+              {variant === "phone" ? (
+                <>
+                  <h1 className="text-heading font-light">Send {APP_NAME} to your laptop</h1>
+                  <p className="mt-3 text-lead text-slate">Sign up here and we&rsquo;ll email you a link that opens on your laptop.</p>
+                </>
+              ) : (
+                <>
+                  <h1 className="text-heading font-light">Welcome to {APP_NAME}</h1>
+                  <p className="mt-3 text-lead text-slate">Sign in, or make an account, in one step.</p>
+                </>
+              )}
               {problem ? (
                 <p role="alert" className="mt-6 text-danger">
                   {problem}
@@ -146,6 +161,7 @@ export function SignInForm({ actions, notice }: { actions: SignInActions; notice
                   {busy === "link" ? "Sending…" : "Send me a sign-in link"}
                 </Button>
               </form>
+              {variant === "safari" ? <p className="mt-8 text-slate">Safari works with one extra step: a quick mic check before your first game.</p> : null}
             </motion.div>
           )}
         </AnimatePresence>

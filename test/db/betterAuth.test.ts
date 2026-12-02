@@ -13,12 +13,19 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 const ownerUrl = process.env.MIGRATION_DATABASE_URL;
 if (!ownerUrl) throw new Error("Set MIGRATION_DATABASE_URL to the owner of a migrated database (CI's db job does).");
 
-const sent: { to: string; url: string }[] = [];
+const sent: { kind: "sign-in" | "continue"; to: string; url: string }[] = [];
 vi.mock("@/lib/server/email", () => ({
   sendSignInLink: async (to: string, url: string) => {
-    sent.push({ to, url });
+    sent.push({ kind: "sign-in", to, url });
+  },
+  sendContinueLink: async (to: string, url: string) => {
+    sent.push({ kind: "continue", to, url });
   },
 }));
+
+const CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
+const SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15";
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1";
 
 const DIR = new URL("../../db/migrations/", import.meta.url);
 const FILES = readdirSync(DIR)
@@ -78,19 +85,21 @@ afterAll(async () => {
   }
 });
 
-const headers = () => new Headers({ origin: ORIGIN, "content-type": "application/json" });
+const headers = (userAgent = CHROME, cookie?: string) =>
+  new Headers({ origin: ORIGIN, "content-type": "application/json", "user-agent": userAgent, ...(cookie ? { cookie } : {}) });
 
 async function askForLink(email: string) {
   const before = sent.length;
   const answer = await auth.getAuth().api.signInMagicLink({ body: { email, callbackURL: "/teams" }, headers: headers() });
   expect(sent.length).toBe(before + 1);
+  expect(sent[sent.length - 1].kind).toBe("sign-in");
   return { answer, url: new URL(sent[sent.length - 1].url) };
 }
 
-async function openLink(url: URL) {
+async function openLink(url: URL, userAgent = CHROME) {
   return auth.getAuth().api.magicLinkVerify({
     query: { token: url.searchParams.get("token")!, callbackURL: url.searchParams.get("callbackURL") ?? "/" },
-    headers: headers(),
+    headers: headers(userAgent),
     asResponse: true,
   });
 }
@@ -174,5 +183,94 @@ describe("signing in with an emailed link", () => {
   it("reads no session from a cookie it didn't sign", async () => {
     const { rows } = await db.query("select token from auth_sessions limit 1");
     expect(await readSession(new Headers({ cookie: `better-auth.session_token=${rows[0].token}` }))).toBeNull();
+  });
+});
+
+describe("the browser check (Dec 2)", () => {
+  it("flags an account made in Safari on a laptop for the mic check, and not one made in Chrome or on a phone", async () => {
+    for (const [email, ua, flagged] of [
+      ["safari.user@example.com", SAFARI, true],
+      ["chrome.user@example.com", CHROME, false],
+      ["iphone.user@example.com", IPHONE, false],
+    ] as const) {
+      const { url } = await askForLink(email);
+      await openLink(url, ua);
+      const { rows } = await db.query("select mic_check_required from users where email = $1", [email]);
+      expect(rows[0].mic_check_required, email).toBe(flagged);
+    }
+  });
+});
+
+describe("phone to laptop (Dec 2)", () => {
+  async function phoneSession(email: string) {
+    const { url } = await askForLink(email);
+    return sessionCookie(await openLink(url, IPHONE));
+  }
+  const sendLaptopLink = (cookie: string, next = "/teams") => auth.getAuth().api.sendLaptopLink({ body: { next }, headers: headers(IPHONE, cookie) });
+  const openLaptopLink = (token: string) => auth.getAuth().api.openLaptopLink({ query: { token }, headers: headers(CHROME), asResponse: true });
+  const lastContinue = () => new URL(sent.filter((m) => m.kind === "continue").at(-1)!.url);
+
+  it("emails one link per phone session, however often the page asks", async () => {
+    const cookie = await phoneSession("handoff.once@example.com");
+    const before = sent.filter((m) => m.kind === "continue").length;
+    expect(await sendLaptopLink(cookie)).toEqual({ status: true, sent: true });
+    expect(await sendLaptopLink(cookie)).toEqual({ status: true, sent: false });
+    const mine = sent.filter((m) => m.kind === "continue").slice(before);
+    expect(mine).toHaveLength(1);
+    expect(mine[0].to).toBe("handoff.once@example.com");
+  });
+
+  it("sends one email when two asks arrive at the same moment (two tabs)", async (t) => {
+    // PGlite (a laptop's test database) runs one query at a time for every
+    // connection, so the second ask waiting on the first locks it up. Real
+    // Postgres, which CI runs, makes the second wait and then answer "sent already".
+    const { rows } = await db.query("select version() like '%Emscripten%' as pglite");
+    if (rows[0].pglite) t.skip();
+    const cookie = await phoneSession("handoff.race@example.com");
+    const before = sent.filter((m) => m.kind === "continue").length;
+    const answers = await Promise.all([sendLaptopLink(cookie), sendLaptopLink(cookie)]);
+    expect(answers.map((a) => a.sent).sort()).toEqual([false, true]);
+    expect(sent.filter((m) => m.kind === "continue").length).toBe(before + 1);
+  }, 15_000);
+
+  it("stores only the token's hash, and the page to open with it, not in the link", async () => {
+    await sendLaptopLink(await phoneSession("handoff.hash@example.com"), "/games");
+    const url = lastContinue();
+    const token = url.searchParams.get("token")!;
+    expect(url.pathname).toBe("/api/auth/laptop-handoff/verify");
+    expect([...url.searchParams.keys()]).toEqual(["token"]);
+    const { rows } = await db.query("select identifier from auth_verifications where identifier like 'laptop-handoff:%'");
+    for (const row of rows) expect(row.identifier).not.toContain(token);
+  });
+
+  it("signs the laptop in with a session of its own, opens where they left off, and works once", async () => {
+    const phone = await phoneSession("handoff.laptop@example.com");
+    await sendLaptopLink(phone, "/games");
+    const token = lastContinue().searchParams.get("token")!;
+
+    const response = await openLaptopLink(token);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/games`);
+    const laptop = sessionCookie(response);
+    expect(laptop).not.toBe(phone);
+    expect((await readSession(new Headers({ cookie: laptop })))?.email).toBe("handoff.laptop@example.com");
+    expect((await readSession(new Headers({ cookie: phone })))?.email).toBe("handoff.laptop@example.com");
+
+    const again = await openLaptopLink(token);
+    expect(again.headers.get("location")).toBe(`${ORIGIN}/sign-in?failed=handoff`);
+  });
+
+  it("refuses a link past its 24 hours, and one nobody made", async () => {
+    await sendLaptopLink(await phoneSession("handoff.late@example.com"));
+    const token = lastContinue().searchParams.get("token")!;
+    await db.query("update auth_verifications set expires_at = now() - interval '1 minute' where identifier like 'laptop-handoff:%'");
+    expect((await openLaptopLink(token)).headers.get("location")).toBe(`${ORIGIN}/sign-in?failed=handoff`);
+    expect((await openLaptopLink("not-a-real-token")).headers.get("location")).toBe(`${ORIGIN}/sign-in?failed=handoff`);
+  });
+
+  it("never sends the laptop off the site, whatever the page asked", async () => {
+    await sendLaptopLink(await phoneSession("handoff.offsite@example.com"), "//evil.example/x");
+    const response = await openLaptopLink(lastContinue().searchParams.get("token")!);
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/home`);
   });
 });

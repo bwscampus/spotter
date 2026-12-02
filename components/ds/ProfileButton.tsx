@@ -12,7 +12,7 @@ export function ProfileButton({ initials, className, type = "button", ...props }
       type={type}
       aria-label="Your account"
       className={cn(
-        "frosted-strong inline-flex size-12 shrink-0 items-center justify-center rounded-pill text-body font-medium text-slate transition-[background-color,color] duration-200 hover:bg-surface hover:text-ink",
+        "frosted-strong inline-flex size-12 shrink-0 items-center justify-center rounded-pill text-body font-medium text-slate transition-[background-color,color] duration-200 hover:bg-ink/[0.07] hover:text-ink",
         className,
       )}
       {...props}

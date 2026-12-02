@@ -20,6 +20,8 @@ How this repo is set up, and what has already gone wrong once. The rules are in 
 - **Env:** `BETTER_AUTH_SECRET` (different per environment), `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL` (Better Auth's base URL: it must be the address the browser uses, or Better Auth refuses the origin).
 - **Without `RESEND_API_KEY`** the dev server prints the sign-in link in its log. The browser tests read links from `EMAIL_OUTBOX` (`e2e/helpers.ts`, `signIn`).
 - **Google** needs `<APP_URL>/api/auth/callback/google` in the OAuth client's "Authorized redirect URIs", for every environment.
+- **Browsers** (`lib/device.ts`, `proxy.ts`): a laptop browser we don't support sees `/use-chrome` in place of sign-in and app pages. Tests fake a browser with Playwright's `userAgent` (and `isMobile`/`hasTouch` for phones): `e2e/browsers.spec.ts`. Without a User-Agent a request counts as an unknown browser.
+- **Phone to laptop** (`lib/server/laptopHandoff.ts`): `/api/auth/laptop-handoff/send` (the phone's continue page) and `/api/auth/laptop-handoff/verify` (the emailed link).
 
 ## Design system
 
@@ -132,6 +134,10 @@ Many name files the clean slate removed (they are at `mvp-testrun2-final`); the 
 - **With `generateId: "uuid"`, Better Auth leaves ids to Postgres**: every `auth_*` id column needs `default gen_random_uuid()`.
 - **A form clicked before React runs submits the browser's own way**, a GET with its fields in the URL. The sign-in form posts and keeps its buttons disabled until hydrated (`useSyncExternalStore`).
 - **PGlite can run a `test:db` file that makes its own database** if it starts empty, with `create role app_rw` first: its `create database` is a no-op, so everything lands in the one database. Run such files one at a time.
+- **Many kept files aren't Prettier-formatted.** Running `npx prettier --write` on a whole folder rewraps a dozen files the change never touched. Format only the files you edit (the hook does).
+- **React's Strict Mode runs an effect twice in development**, so a page that sends something on arrival sends twice. `ContinueOnLaptopPage` keeps one request per page load.
+- **Two requests at once that write the same unique row lock up PGlite** (it runs one query at a time for every connection); real Postgres makes the second wait. The two-tabs test skips on PGlite and runs in CI.
+- **`new Date()` in a client component breaks the prerender** under Cache Components. Read the clock with `useSyncExternalStore` (server snapshot: something clock-free) or in an effect.
 - **Two players can share a surname and a number in one roster** (brothers across offense and defense). `playerIdentity` treats them as one, so never dedupe a single file's players by it.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.
