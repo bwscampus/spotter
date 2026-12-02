@@ -104,4 +104,10 @@ describe("the browser check", () => {
     readSession.mockResolvedValue(null);
     expect((await proxy(request("/continue-on-laptop?next=%2Fhome", ANDROID_FIREFOX))).headers.get("location")).toContain("/sign-in?next=");
   });
+
+  it("sends a laptop that opens the phone's continue page straight on to its page", async () => {
+    readSession.mockResolvedValue({ id: "u1" });
+    expect((await proxy(request("/continue-on-laptop?next=%2Fteams"))).headers.get("location")).toBe("http://localhost:3000/teams");
+    expect((await proxy(request("/continue-on-laptop?next=%2Fteams", ANDROID_FIREFOX))).headers.get("x-middleware-next")).toBe("1");
+  });
 });

@@ -17,7 +17,12 @@ function askForEmail(next: string): Promise<boolean> {
   request ??= authClient
     .$fetch("/laptop-handoff/send", { method: "POST", body: { next } })
     .then(({ error }) => !error)
-    .catch(() => false);
+    .catch(() => false)
+    .then((ok) => {
+      // A failure is forgotten, so the next visit asks again.
+      if (!ok) request = null;
+      return ok;
+    });
   return request;
 }
 

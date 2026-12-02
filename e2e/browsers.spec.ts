@@ -213,3 +213,17 @@ test.describe("hover shows what the mouse is on (Jed, Dec 2)", () => {
     await expect.poll(() => send.evaluate(background)).not.toBe(idle);
   });
 });
+
+test("a link asked for on a phone but opened on the laptop goes straight to the page, with no laptop email", async ({ browser }) => {
+  test.skip(!hasDatabase(), NO_DATABASE);
+  const email = testEmail("phone-to-laptop-inbox");
+  const phone = await open(browser, { ...PHONE, userAgent: UA.iPhone }, "/sign-in");
+  const link = await requestLink(phone.page, email);
+  await phone.context.close();
+
+  const laptopContext = await open(browser, laptop(UA.chrome), link);
+  await expect(laptopContext.page).toHaveURL(/\/home$/);
+  await expect(laptopContext.page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(linkFor(email, "continue")).rejects.toThrow();
+  await laptopContext.context.close();
+});

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { devPagesAllowed } from "@/lib/devPages";
 import { visitorFromHeaders } from "@/lib/device";
-import { SIGN_IN_PATH, USE_CHROME_PATH, needsSignIn, needsSupportedBrowser, safeNext, signInHref } from "@/lib/nav";
+import { CONTINUE_ON_LAPTOP_PATH, SIGN_IN_PATH, USE_CHROME_PATH, needsSignIn, needsSupportedBrowser, safeNext, signInHref } from "@/lib/nav";
 import { readSession } from "@/lib/server/auth";
 
 // Runs before a route renders (Next 16's proxy, Node runtime). Pages are gated
@@ -58,6 +58,13 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Vary", "User-Agent, Cookie");
     return response;
+  }
+
+  // The phone's continue page, opened on a laptop (a link asked for on the
+  // phone, opened from the email on the laptop): they're already there, so on
+  // to where they were going.
+  if (pathname === CONTINUE_ON_LAPTOP_PATH && visitorFromHeaders(request.headers).device === "laptop") {
+    return redirect(request, safeNext(request.nextUrl.searchParams.get("next")));
   }
 
   if (needsSignIn(pathname)) {

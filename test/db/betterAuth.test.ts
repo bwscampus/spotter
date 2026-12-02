@@ -207,7 +207,8 @@ describe("phone to laptop (Dec 2)", () => {
     return sessionCookie(await openLink(url, IPHONE));
   }
   const sendLaptopLink = (cookie: string, next = "/teams") => auth.getAuth().api.sendLaptopLink({ body: { next }, headers: headers(IPHONE, cookie) });
-  const openLaptopLink = (token: string) => auth.getAuth().api.openLaptopLink({ query: { token }, headers: headers(CHROME), asResponse: true });
+  const openLaptopLink = (token: string, userAgent = CHROME) =>
+    auth.getAuth().api.openLaptopLink({ query: { token }, headers: headers(userAgent), asResponse: true });
   const lastContinue = () => new URL(sent.filter((m) => m.kind === "continue").at(-1)!.url);
 
   it("emails one link per phone session, however often the page asks", async () => {
@@ -272,5 +273,26 @@ describe("phone to laptop (Dec 2)", () => {
     await sendLaptopLink(await phoneSession("handoff.offsite@example.com"), "//evil.example/x");
     const response = await openLaptopLink(lastContinue().searchParams.get("token")!);
     expect(response.headers.get("location")).toBe(`${ORIGIN}/home`);
+  });
+
+  it("flags the account for the mic check when the laptop link opens in Safari", async () => {
+    for (const [email, ua, flagged] of [
+      ["handoff.safari@example.com", SAFARI, true],
+      ["handoff.chrome@example.com", CHROME, false],
+    ] as const) {
+      await sendLaptopLink(await phoneSession(email));
+      await openLaptopLink(lastContinue().searchParams.get("token")!, ua);
+      const { rows } = await db.query("select mic_check_required from users where email = $1", [email]);
+      expect(rows[0].mic_check_required, email).toBe(flagged);
+    }
+  });
+
+  it("frees the session's one email when sending fails, so the next visit can ask again", async () => {
+    const cookie = await phoneSession("handoff.retry@example.com");
+    const email = await import("@/lib/server/email");
+    const send = vi.spyOn(email, "sendContinueLink").mockRejectedValueOnce(new Error("Resend is down"));
+    await expect(sendLaptopLink(cookie)).rejects.toThrow();
+    expect(await sendLaptopLink(cookie)).toEqual({ status: true, sent: true });
+    send.mockRestore();
   });
 });

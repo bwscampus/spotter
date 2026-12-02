@@ -59,3 +59,5 @@ Technical decisions, newest last, one line each with the reason. Add a line for 
 - 2026-12-02: Both emails share one layout (`lib/email/layout.ts`). Why: one look, one place to change it.
 - 2026-12-02: Frosted buttons and the profile button turn `ink` at 7% on hover; Sign out turns `danger` on hover; the bottom bar is 44px (45 with its border, 9/13 of 65). Why: Jed asked for visible hover and a thinner bar.
 - 2026-12-02: On a phone the header takes two rows and hides Create game; the bottom bar takes two rows. Why: phones are view only, and 18px text can't fit one row at 390px.
+- 2026-12-02: A laptop link opened in Safari also flags the account for the mic check, and a laptop that opens the phone's continue page goes straight on to its page. Why: the Safari rule is about the laptop people call games on, and a link asked for on the phone is often opened from the laptop's inbox (found by review).
+- 2026-12-02: If the laptop email fails to send, the session's one-email reservation is freed. Why: otherwise a Resend outage would leave a phone sign-up with no laptop link at all (found by review).
