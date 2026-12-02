@@ -157,6 +157,7 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Laptop link (Dec 2) | Signs them in on the laptop, once, for 24 hours, and opens where they left off |
 | + | Landing page button (Dec 2) | Waits for the landing page |
 | + | testrun2's address (Dec 1) | https://test.thestatcast.com |
+| + | Migration 0040 on testrun2 (Dec 2) | **YES**, after Claude showed environment `testrun2`, database id `7695089524351545403`, newest migration 0039 and 1 account (which gets `mic_check_required = false`). The deploy runs it |
 | + | `foundation`'s extra commit | Carried into `testrun2` |
 | + | Design files | Committed to `design/canvas/project/` |
 | + | Phase 7 | Two PRs: 7a teams list and team page, 7b the upload |
