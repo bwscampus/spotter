@@ -82,6 +82,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
 
   if (needsSignIn(pathname)) {
+    // Welcome's own save (a server action posting to /welcome) answers for
+    // itself: signed out or already done, it says where to go. A redirect here
+    // would leave the page unable to read the answer.
+    if (pathname === WELCOME_PATH && request.method === "POST" && request.headers.has("next-action")) return NextResponse.next();
     const user = await sessionOf(request);
     if (!user) return redirect(request, signInHref(pathname === WELCOME_PATH ? (request.nextUrl.searchParams.get("next") ?? "") : `${pathname}${search}`));
     // onboarded is false only when the account row says so (session.ts).

@@ -148,4 +148,14 @@ describe("onboarding screen 1", () => {
     readSession.mockResolvedValue(fresh);
     expect((await proxy(request("/welcome", FIREFOX))).headers.get("x-middleware-rewrite")).toBe("http://localhost:3000/use-chrome");
   });
+
+  it("lets Welcome's own save through, signed out or already done: the action answers for itself", async () => {
+    readSession.mockResolvedValue({ id: "u1", onboarded: true });
+    const save = new NextRequest(new URL("/welcome?next=%2Fteams", "http://localhost:3000"), {
+      method: "POST",
+      headers: { "user-agent": CHROME, "next-action": "abc123" },
+    });
+    expect((await proxy(save)).headers.get("x-middleware-next")).toBe("1");
+    expect(readSession).not.toHaveBeenCalled();
+  });
 });
