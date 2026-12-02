@@ -1,0 +1,100 @@
+// =============================================================================
+// The upload engine's limits and what it returns (Phase 3; SPEC, Individual
+// Team Section: Upload). Shared by the route, the reader and the tests. No
+// file names anywhere: files are known by their place in the upload.
+// =============================================================================
+
+/** Jed: "20 MB, 10 files" (BUILD_PROGRESS, Upload limits). */
+export const MAX_FILES = 10;
+export const MAX_FILE_BYTES = 20 * 1024 * 1024;
+/** Pasted text, in characters. */
+export const MAX_TEXT_CHARS = 50_000;
+/** The whole request: every file at its limit, the pasted text and the multipart framing. */
+export const MAX_BODY_BYTES = MAX_FILES * MAX_FILE_BYTES + 4 * MAX_TEXT_CHARS + 64 * 1024;
+
+/** What a file turned out to be, from its bytes (never its name). */
+export type SourceType = "pdf" | "jpeg" | "png" | "webp" | "heic" | "xlsx" | "csv" | "text";
+
+export type UploadKind = "roster" | "stats" | "schedule";
+export const UPLOAD_KINDS: readonly UploadKind[] = ["roster", "stats", "schedule"];
+
+export type Level = "varsity" | "jv" | "freshman" | "other";
+export type Site = "home" | "away" | "neutral";
+
+export interface Player {
+  /** As printed: "0" and "00" are different numbers. */
+  number: string | null;
+  first: string;
+  last: string;
+  position: string | null;
+  /** Grade or class as printed ("Sr", "11", "R-Fr"). */
+  grade: string | null;
+  height: string | null;
+  weight: string | null;
+  /** Only when the file gives one. */
+  pronunciation: string | null;
+  /** The model couldn't read the name clearly. */
+  unsure: boolean;
+}
+
+export interface StatRow {
+  number: string | null;
+  first: string | null;
+  last: string | null;
+  /** One per column, as printed; null when the cell is blank. */
+  values: (string | null)[];
+}
+
+export interface StatTable {
+  name: string | null;
+  columns: string[];
+  rows: StatRow[];
+}
+
+export interface ScheduleGame {
+  /** YYYY-MM-DD when the file makes the year clear, otherwise as printed. */
+  date: string | null;
+  opponent: string;
+  score: string | null;
+  site: Site | null;
+  league: boolean | null;
+}
+
+/** The team a file is about. Used for the team checks; not returned (Jed, Dec 1). */
+export interface TeamInfo {
+  school: string | null;
+  level: Level | null;
+  sport: string | null;
+}
+
+/** Every failure has a code (LEGACY_NOTES: "every guard in the upload routes has a code"). */
+export type FileCode =
+  "unsupported_type" | "file_too_large" | "empty_file" | "unreadable_file" | "nothing_found" | "cut_off" | "bad_answer" | import("@/lib/ai/openrouter").AiCode;
+
+export type FileResult =
+  | {
+      index: number;
+      ok: true;
+      source: SourceType;
+      kinds: UploadKind[];
+      players: Player[];
+      stats: StatTable[];
+      schedule: ScheduleGame[];
+    }
+  | { index: number; ok: false; source: SourceType | null; code: FileCode };
+
+/** A row in a file: players[i], or stats[table].rows[row]. */
+export type PlayerRef = { file: number; player: number };
+export type StatRowRef = { file: number; table: number; row: number };
+
+export type Problem =
+  | { code: "not_on_roster"; row: StatRowRef }
+  | { code: "duplicate_number"; number: string; players: PlayerRef[] }
+  | { code: "level_mismatch"; files: number[] }
+  | { code: "different_team"; files: number[] }
+  | { code: "unsure_name"; player: PlayerRef };
+
+export interface UploadResult {
+  files: FileResult[];
+  problems: Problem[];
+}

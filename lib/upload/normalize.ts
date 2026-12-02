@@ -1,0 +1,111 @@
+import { UPLOAD_KINDS, type Level, type Player, type ScheduleGame, type Site, type StatTable, type TeamInfo, type UploadKind } from "./types";
+
+// =============================================================================
+// The model's answer, checked. Strict output makes the shape near-certain,
+// but this is still text from outside: every field is checked, trimmed and
+// capped, and anything the wrong type becomes null or is dropped. Nothing is
+// invented here either: a missing value stays null.
+// =============================================================================
+
+const MAX_FIELD = 120;
+const MAX_PLAYERS = 250;
+const MAX_TABLES = 30;
+const MAX_COLUMNS = 60;
+const MAX_ROWS = 250;
+const MAX_GAMES = 100;
+
+export interface FileAnswer {
+  kinds: UploadKind[];
+  team: TeamInfo;
+  players: Player[];
+  stats: StatTable[];
+  schedule: ScheduleGame[];
+}
+
+type Json = Record<string, unknown>;
+const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
+const list = (value: unknown, max: number): unknown[] => (Array.isArray(value) ? value.slice(0, max) : []);
+
+/** A trimmed string, or null when blank or not a string. Inner whitespace is collapsed. */
+function field(value: unknown): string | null {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const text = String(value).replace(/\s+/g, " ").trim().slice(0, MAX_FIELD);
+  return text === "" ? null : text;
+}
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T | null {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value) ? (value as T) : null;
+}
+
+/** The parsed answer, or null when it isn't an answer at all. */
+export function normalizeAnswer(raw: unknown): FileAnswer | null {
+  if (!isObject(raw)) return null;
+  const kinds = [
+    ...new Set(
+      list(raw.kinds, 3)
+        .map((kind) => oneOf(kind, UPLOAD_KINDS))
+        .filter((kind) => kind !== null),
+    ),
+  ];
+  const team = isObject(raw.team) ? raw.team : {};
+
+  const players: Player[] = [];
+  for (const item of list(raw.players, MAX_PLAYERS)) {
+    if (!isObject(item)) continue;
+    const first = field(item.first) ?? "";
+    const last = field(item.last) ?? "";
+    if (first === "" && last === "") continue;
+    players.push({
+      number: field(item.number),
+      first,
+      last,
+      position: field(item.position),
+      grade: field(item.grade),
+      height: field(item.height),
+      weight: field(item.weight),
+      pronunciation: field(item.pronunciation),
+      unsure: item.unsure === true,
+    });
+  }
+
+  const stats: StatTable[] = [];
+  for (const item of list(raw.stats, MAX_TABLES)) {
+    if (!isObject(item)) continue;
+    const columns = list(item.columns, MAX_COLUMNS).map((column) => field(column) ?? "");
+    const rows = list(item.rows, MAX_ROWS).flatMap((row) => {
+      if (!isObject(row)) return [];
+      const number = field(row.number);
+      const first = field(row.first);
+      const last = field(row.last);
+      if (number === null && first === null && last === null) return [];
+      const given = list(row.values, MAX_COLUMNS);
+      // One value per column: a short row is padded with blanks, never filled.
+      const values = columns.map((_, i) => field(given[i]));
+      return [{ number, first, last, values }];
+    });
+    if (columns.length === 0 || rows.length === 0) continue;
+    stats.push({ name: field(item.name), columns, rows });
+  }
+
+  const schedule: ScheduleGame[] = [];
+  for (const item of list(raw.schedule, MAX_GAMES)) {
+    if (!isObject(item)) continue;
+    const opponent = field(item.opponent);
+    if (opponent === null) continue;
+    schedule.push({
+      date: field(item.date),
+      opponent,
+      score: field(item.score),
+      site: oneOf<Site>(item.site, ["home", "away", "neutral"]),
+      league: typeof item.league === "boolean" ? item.league : null,
+    });
+  }
+
+  return {
+    kinds,
+    team: { school: field(team.school), level: oneOf<Level>(team.level, ["varsity", "jv", "freshman", "other"]), sport: field(team.sport) },
+    players,
+    stats,
+    schedule,
+  };
+}

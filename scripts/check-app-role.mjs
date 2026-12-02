@@ -483,7 +483,7 @@ try {
     );
     expect(receivedAt !== null, "insert the new event names (received_at stamped)", "received_at not stamped");
 
-    console.log("• usage_begin / usage_finish (0009, 0017)");
+    console.log("• usage_begin / usage_finish (0009, 0017, 0043)");
     const begin = async (owner, route) => (await app.query("select public.usage_begin($1, $2) as reply", [owner, route])).rows[0].reply;
     const reserved = await begin(userId, "roster_import");
     expect(
@@ -497,6 +497,12 @@ try {
       again.ok === true && again.id !== reserved.id,
       "usage_begin() takes a second call straight away (0017)",
       `second usage_begin() said ${JSON.stringify(again)}`,
+    );
+    const upload = await begin(userId, "upload");
+    expect(
+      upload.ok === true && typeof upload.id === "string",
+      "usage_begin() takes the upload route (0043)",
+      `usage_begin('upload') said ${JSON.stringify(upload)}`,
     );
     const signedOut = await begin(null, "livestats");
     const unknown = await begin(userId, "nope");
