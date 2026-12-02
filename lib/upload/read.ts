@@ -21,14 +21,21 @@ import { MAX_FILE_BYTES, type FileCode, type FileResult, type SourceType, type U
  */
 export const READ_TIMEOUT_MS = 85_000;
 
+/**
+ * Files prepared and read at the same time. Each holds several copies of
+ * itself while in flight; three 20 MB files fit the server's 500 MB, and ten
+ * files still finish inside the budget (the eight real ones took 18 s each at most).
+ */
+export const READ_AT_ONCE = 3;
+
 /** A call with less time left than this isn't started: it would only be cut off. */
 const MIN_CALL_MS = 5_000;
 
 /** Output tokens per file, thinking included. A long stats PDF needs most of it. */
 export const MAX_OUTPUT_TOKENS = 32_000;
 
-/** One file or the pasted text, as bytes. */
-export type UploadItem = { bytes: Uint8Array; pasted?: boolean };
+/** One file or the pasted text, as bytes. readUpload takes them over: each item's bytes are let go once it's prepared. */
+export type UploadItem = { bytes: Uint8Array; pasted?: boolean; /** Over 20 MB: dropped while it arrived (multipart.ts). */ tooLarge?: boolean };
 
 export interface ReadTotals {
   inputTokens: number;
@@ -53,7 +60,16 @@ export async function readUpload(items: readonly UploadItem[], options: ReadOpti
   };
 
   const deadline = Date.now() + (options.timeoutMs ?? READ_TIMEOUT_MS);
-  const answers = await Promise.all(items.map((item, index) => readOne(item, index, options.client, deadline, addUsage)));
+  // A few at a time, largest first: each file in flight holds several copies
+  // of itself (base64, the request), and the biggest take longest to read.
+  const order = items.map((_, index) => index).sort((a, b) => items[b].bytes.byteLength - items[a].bytes.byteLength);
+  const answers: Outcome[] = new Array(items.length);
+  const worker = async () => {
+    for (let index = order.shift(); index !== undefined; index = order.shift()) {
+      answers[index] = await readOne(items[index], index, options.client, deadline, addUsage);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(READ_AT_ONCE, items.length) }, worker));
 
   const read: ReadFile[] = [];
   const files: FileResult[] = answers.map((outcome, index) => {
@@ -75,8 +91,8 @@ async function readOne(
   deadline: number,
   addUsage: (usage: OpenRouterUsage) => void,
 ): Promise<Outcome> {
+  if (item.tooLarge || item.bytes.byteLength > MAX_FILE_BYTES) return { ok: false, source: null, code: "file_too_large" };
   if (item.bytes.byteLength === 0) return { ok: false, source: null, code: "empty_file" };
-  if (item.bytes.byteLength > MAX_FILE_BYTES) return { ok: false, source: null, code: "file_too_large" };
   const source: SourceType | null = item.pasted ? "text" : detectType(item.bytes);
   if (source === null) return { ok: false, source: null, code: "unsupported_type" };
 
@@ -85,6 +101,9 @@ async function readOne(
     parts = await prepare(item.bytes, source);
   } catch (error) {
     return fail(index, source, error instanceof PrepareError ? error.code : "unreadable_file");
+  } finally {
+    // The prepared copy is all the call needs: the original can go.
+    item.bytes = new Uint8Array(0);
   }
   if (parts.every((part) => part.type === "text" && part.text.trim() === "")) return { ok: false, source, code: "empty_file" };
 

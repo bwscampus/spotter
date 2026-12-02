@@ -33,6 +33,9 @@ export class PrepareError extends Error {
   }
 }
 
+/** The same bytes as a Buffer, without copying them: a 20 MB file shouldn't take 40. */
+const asBuffer = (bytes: Uint8Array) => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
 function capped(text: string): ContentPart[] {
   if (text.length > MAX_FILE_TEXT_CHARS) throw new PrepareError("file_too_long");
   return [textPart(text)];
@@ -42,17 +45,17 @@ export async function prepare(bytes: Uint8Array, type: SourceType): Promise<Cont
   try {
     switch (type) {
       case "pdf":
-        return [pdfPart(Buffer.from(bytes).toString("base64"))];
+        return [pdfPart(asBuffer(bytes).toString("base64"))];
       case "jpeg":
       case "png":
       case "webp":
-        return [imagePart("image/jpeg", (await shrink(Buffer.from(bytes))).toString("base64"))];
+        return [imagePart("image/jpeg", (await shrink(asBuffer(bytes))).toString("base64"))];
       case "heic": {
         const jpeg = await convertHeic({ buffer: bytes, format: "JPEG", quality: 0.92 });
-        return [imagePart("image/jpeg", (await shrink(Buffer.from(jpeg))).toString("base64"))];
+        return [imagePart("image/jpeg", (await shrink(asBuffer(jpeg))).toString("base64"))];
       }
       case "xlsx":
-        return capped(await spreadsheetText(Buffer.from(bytes)));
+        return capped(await spreadsheetText(asBuffer(bytes)));
       case "csv":
       case "text": {
         const text = decodeText(bytes);

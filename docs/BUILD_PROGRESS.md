@@ -176,6 +176,7 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | End of onboarding (Dec 1) | A short slide left and fade, only on clicks that end onboarding |
 | + | Upload engine (Dec 1) | One call takes up to 10 files (20 MB each) and pasted text. Types: PDF, JPG, PNG, HEIC, WebP, .xlsx, .csv, .txt (no .xls). Problems: names in stats not on the roster, duplicate numbers, JV vs varsity, a different team, unsure names. Players with no stats aren't a problem. Team name, mascot and year aren't returned |
 | + | Onboarding exit and upload engine in one PR (Dec 1) | Yes |
+| + | Upload size (Dec 1) | At most 90 MB of files in one upload (still 20 MB a file, 10 files) |
 | + | Migration 0040 on testrun2 (Dec 2) | **YES**, after Claude showed environment `testrun2`, database id `7695089524351545403`, newest migration 0039 and 1 account (which gets `mic_check_required = false`). The deploy runs it |
 | + | `foundation`'s extra commit | Carried into `testrun2` |
 | + | Design files | Committed to `design/canvas/project/` |

@@ -7,10 +7,16 @@
 /** Jed: "20 MB, 10 files" (BUILD_PROGRESS, Upload limits). */
 export const MAX_FILES = 10;
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
+/**
+ * Every file in one upload together (Jed, Dec 1: "Cap at 90 MB total").
+ * Cloudflare refuses a request over 100 MB, and the server has 500 MB of
+ * memory for the copies a read makes.
+ */
+export const MAX_TOTAL_BYTES = 90 * 1024 * 1024;
 /** Pasted text, in characters. */
 export const MAX_TEXT_CHARS = 50_000;
-/** The whole request: every file at its limit, the pasted text and the multipart framing. */
-export const MAX_BODY_BYTES = MAX_FILES * MAX_FILE_BYTES + 4 * MAX_TEXT_CHARS + 64 * 1024;
+/** The whole request: the files at their total, the pasted text (up to 4 bytes a character) and the multipart framing. */
+export const MAX_BODY_BYTES = MAX_TOTAL_BYTES + 4 * MAX_TEXT_CHARS + 64 * 1024;
 
 /** What a file turned out to be, from its bytes (never its name). */
 export type SourceType = "pdf" | "jpeg" | "png" | "webp" | "heic" | "xlsx" | "csv" | "text";

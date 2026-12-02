@@ -53,6 +53,28 @@ describe("POST /api/uploads/read", () => {
     expect(usage.begin).not.toHaveBeenCalled();
   });
 
+  it("takes at most 90 MB of files together, with the route's own message", async () => {
+    const fiveFiles = Array.from({ length: 5 }, () => ["file", new Blob([new Uint8Array(19 * 1024 * 1024)])] as [string, Blob]);
+    const response = await POST(upload(fiveFiles));
+    expect(response.status).toBe(413);
+    expect(await response.json()).toMatchObject({ code: "upload_too_large", error: expect.stringContaining("90 MB") });
+    expect(usage.begin).not.toHaveBeenCalled();
+  });
+
+  it("a file over 20 MB arrives marked too large; the others arrive whole", async () => {
+    const response = await POST(
+      upload([
+        ["file", new Blob([new Uint8Array(21 * 1024 * 1024)])],
+        ["file", csv()],
+      ]),
+    );
+    expect(response.status).toBe(200);
+    const [items] = reader.read.mock.calls[0];
+    expect(items[0]).toMatchObject({ tooLarge: true });
+    expect(items[0].bytes.byteLength).toBe(0);
+    expect(new TextDecoder().decode(items[1].bytes)).toBe("#,First,Last\n7,Owen,Harrow\n");
+  });
+
   it("needs a file or some text", async () => {
     const response = await POST(upload([["text", "   "]]));
     expect(await response.json()).toMatchObject({ code: "nothing_to_read" });

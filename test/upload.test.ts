@@ -216,8 +216,8 @@ describe("getting files ready", () => {
 
 describe("one file at a time", () => {
   it("a bad file fails alone, with its code; the others still read", async () => {
-    let n = 0;
-    const { client } = fakeOpenRouter(() => (n++ === 0 ? 503 : roster([person("1", "A", "B")])));
+    // The CSV's call fails. Files are read largest first, so the fake answers by content, not by order.
+    const { client } = fakeOpenRouter((body) => (JSON.stringify(body).includes("#,First,Last") ? 503 : roster([person("1", "A", "B")])));
     const { result } = await readUpload(
       [{ bytes: fixture("hs-football-roster.csv") }, { bytes: fixture("hs-football-roster.txt") }, { bytes: new Uint8Array([0, 1, 2]) }],
       {
@@ -228,11 +228,11 @@ describe("one file at a time", () => {
   });
 
   it("names the failures: too large, empty, cut off, nothing found, a bad answer", async () => {
-    const replies = [{ cut: true }, empty, "not json"];
-    let n = 0;
-    const fetcher = vi.fn(async () => {
-      const reply = replies[n++];
-      if (typeof reply === "object" && "cut" in reply) return Response.json({ choices: [{ finish_reason: "length", message: { content: "{" } }] });
+    const replies: Record<string, unknown> = { "roster one": { cut: true }, "roster two": empty, "roster three": "not json" };
+    const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
+      const sent = String(init.body);
+      const reply = replies[Object.keys(replies).find((key) => sent.includes(key))!];
+      if (typeof reply === "object" && reply !== null && "cut" in reply) return Response.json({ choices: [{ finish_reason: "length", message: { content: "{" } }] });
       return Response.json({ choices: [{ finish_reason: "stop", message: { content: typeof reply === "string" ? reply : JSON.stringify(reply) } }] });
     });
     const client = createOpenRouterClient("k", fetcher as unknown as typeof fetch);
