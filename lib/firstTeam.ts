@@ -1,5 +1,6 @@
 import { currentSeason, MASCOT_MAX, TEAM_NAME_MAX, cleanTeamName, type BoardPlayer, type FirstBoard } from "./firstBoard";
 import { SPORTS, type SportCode } from "./onboarding";
+import { MAX_STAT_LINE_CHARS, MAX_STAT_LINES } from "./players";
 import { normalizeAnswer, type FileAnswer } from "./upload/normalize";
 import { findProblems, statRowIsPlayer, type ReadFile } from "./upload/problems";
 import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
@@ -45,8 +46,7 @@ export interface FirstTeamPlan {
   board: FirstBoard;
 }
 
-export const MAX_STAT_LINES = 6;
-export const MAX_STAT_LINE_CHARS = 200;
+export { MAX_STAT_LINE_CHARS, MAX_STAT_LINES };
 const MAX_SCHEDULE_GAMES = 80;
 const MAX_NOTES_PER_KIND = 4;
 

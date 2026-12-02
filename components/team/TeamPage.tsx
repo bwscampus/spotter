@@ -1,0 +1,145 @@
+"use client";
+
+import { TriangleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+import { UploadRow } from "@/components/ds/Boxes";
+import { Button } from "@/components/ds/Button";
+import { Working } from "@/components/ds/Working";
+import type { PlayerRow } from "@/lib/players";
+import { useHydrated } from "@/lib/useHydrated";
+import { PlayersGrid, type PlayerActions } from "./PlayersGrid";
+
+// =============================================================================
+// A team's own page (SPEC, "Individual Team Section"; Jed, Dec 1). No
+// sub-header: the team's name and year large at the top left, then one upload
+// row that takes any file (the upload engine decides what it is), the privacy
+// line, and the player grid. A roster dropped on a team that has players asks
+// whether it's a new roster or players to add.
+// =============================================================================
+
+export type UpdateMode = "replace" | "add";
+
+export type TeamUpload = {
+  /** Reads the files; says whether a roster came back. Nothing is saved yet. */
+  read: (upload: { files: File[]; text: string | null }) => Promise<{ ok: true; roster: boolean } | { ok: false; message: string }>;
+  /** Saves what was read to the team. `mode` only matters for a roster. */
+  apply: (mode: UpdateMode) => Promise<{ ok: true; players: PlayerRow[]; notes: string[] } | { ok: false; message: string }>;
+};
+
+export type UploadView = { kind: "idle" } | { kind: "reading"; step: "read" | "save" } | { kind: "ask" } | { kind: "failed"; message: string };
+
+const PRIVACY = "Your files are read to build your board, then deleted.";
+
+export function TeamPage({
+  title,
+  players: initial,
+  actions,
+  upload,
+  initialView = { kind: "idle" },
+  initialNotes = [],
+}: {
+  /** "Lakeview Lakers 2026-27" */
+  title: string;
+  players: PlayerRow[];
+  actions: PlayerActions;
+  upload: TeamUpload;
+  initialView?: UploadView;
+  initialNotes?: string[];
+}) {
+  const [view, setView] = useState<UploadView>(initialView);
+  const [players, setPlayers] = useState(initial);
+  const [count, setCount] = useState(initial.length);
+  const [notes, setNotes] = useState<string[]>(initialNotes);
+  // A new grid after an upload: its players are new, and so is its undo history.
+  const [version, setVersion] = useState(0);
+  const hydrated = useHydrated();
+
+  async function save(mode: UpdateMode) {
+    setView({ kind: "reading", step: "save" });
+    const saved = await upload.apply(mode);
+    if (!saved.ok) {
+      setView({ kind: "failed", message: saved.message });
+      return;
+    }
+    setPlayers(saved.players);
+    setCount(saved.players.length);
+    setNotes(saved.notes);
+    setVersion((v) => v + 1);
+    setView({ kind: "idle" });
+  }
+
+  async function take(files: File[], text: string | null) {
+    setView({ kind: "reading", step: "read" });
+    const read = await upload.read({ files, text });
+    if (!read.ok) setView({ kind: "failed", message: read.message });
+    else if (read.roster && count > 0) setView({ kind: "ask" });
+    else await save("replace");
+  }
+
+  // A file or text pasted anywhere on the page (outside a cell being edited) counts as an upload.
+  const waiting = view.kind === "idle" || view.kind === "failed";
+  useEffect(() => {
+    if (!waiting || !hydrated) return;
+    const onPaste = (event: ClipboardEvent) => {
+      if ((event.target as HTMLElement | null)?.closest("input, textarea")) return;
+      const files = [...(event.clipboardData?.files ?? [])];
+      const text = event.clipboardData?.getData("text/plain")?.trim() ?? "";
+      if (files.length === 0 && text === "") return;
+      event.preventDefault();
+      void take(files, files.length === 0 ? text : null);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  });
+
+  return (
+    <>
+      <h1 className="text-hero font-light text-balance">{title}</h1>
+
+      <div className="mt-block max-w-[44rem]">
+        {view.kind === "reading" ? (
+          <Working
+            key={view.step}
+            label={view.step === "read" ? "Reading your file" : "Updating the team"}
+            hint={view.step === "read" ? "This may take a few moments." : "Almost there."}
+          />
+        ) : view.kind === "ask" ? (
+          <div role="group" aria-labelledby="roster-question">
+            <p id="roster-question" className="text-title">
+              Is this a new roster, or players to add to this one?
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Button onClick={() => void save("replace")}>New roster</Button>
+              <Button variant="glass" onClick={() => void save("add")}>
+                Add to this roster
+              </Button>
+              <Button variant="quiet" onClick={() => setView({ kind: "idle" })}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {view.kind === "failed" ? (
+              <p role="alert" className="mb-4 flex items-start gap-2 text-danger">
+                <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0" />
+                {view.message}
+              </p>
+            ) : null}
+            <UploadRow
+              title={view.kind === "failed" ? "Try another file" : "Drop a file to update this team"}
+              hint="A roster, stats or a schedule. PDF, photo or spreadsheet. Or paste it."
+              onFiles={(files) => void take(files, null)}
+              disabled={!hydrated}
+            />
+            <p className="mt-3 text-slate">{PRIVACY}</p>
+          </>
+        )}
+      </div>
+
+      <div className="mt-block">
+        <PlayersGrid key={version} players={players} actions={actions} notes={notes} onCount={setCount} />
+      </div>
+    </>
+  );
+}

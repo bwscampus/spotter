@@ -6,13 +6,13 @@ import { cn } from "@/lib/utils";
 
 /**
  * The top bar of every signed-in screen: a floating glass bar with the name,
- * the tabs, and the actions on the right. It stays at the top while the page
- * scrolls under it. On a phone it takes two rows: the name and the actions,
- * then the tabs (Jed, Dec 2).
+ * the tabs, and the actions on the right. It sits at the top of the page and
+ * scrolls away with it, never following the page down (Jed, Dec 1). On a
+ * phone it takes two rows: the name and the actions, then the tabs (Jed, Dec 2).
  */
 export function TopBar({ tabs, actions, className }: { tabs: ReactNode; actions: ReactNode; className?: string }) {
   return (
-    <header className={cn("sticky top-5 z-20 px-gutter", className)}>
+    <header className={cn("relative z-20 px-gutter pt-5", className)}>
       <div className="frosted mx-auto flex min-h-[72px] max-w-[1120px] items-center gap-10 rounded-pill pr-3 pl-8 max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-0 max-md:rounded-glass max-md:py-2 max-md:pl-6">
         <Link href={HOME_PATH} className="text-title font-medium tracking-[-0.01em] text-ink">
           {APP_NAME}

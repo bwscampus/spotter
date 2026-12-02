@@ -20,6 +20,7 @@
 | Onboarding exit and Phase 3, upload engine | In review (PR "Onboarding exit and upload engine", Dec 1). The end of onboarding slides left and fades. `POST /api/uploads/read` reads up to 10 files (PDF, JPG, PNG, WebP, HEIC, .xlsx, CSV, .txt) plus pasted text in memory with Claude Sonnet 5.5 through OpenRouter and returns rosters, stats, schedules and problems. Server side only; no upload screen yet. Migration 0043 adds the `upload` spend route (Jed's YES, Dec 1; the deploy runs it) |
 | Phase 3, onboarding screen 3 | In review (PR "Onboarding screen 3"): `/welcome/roster`, after screen 2: "Upload Your First Roster to Get Started" and the drop box. A dropped roster is read by the upload engine, the team is made (asking only for the name, mascot or sport the file doesn't give), and the first board shows as player tiles with "Looks right?": Yes to Home, Something's off to Teams. Not now skips it. Migration 0044 adds `users.first_roster_at` (Jed's YES, Dec 1; the deploy runs it). Also: the design system's Waiting pieces (a calm, delayed loading animation) on every slow action |
 | Phase 3, Teams tab | In review (PR "Teams tab"): `/teams` lists the account's teams, one row each with a thin line between: name and mascot (sport and season under it), Roster, Stats and Schedule as Yes/No with the orange warning on anything more than 8 days old, games called, last updated, and Delete with an 8-second undo line. Every column sorts (last updated first); a search line sits above. The name turns the team's color on hover. A row opens `/teams/[id]` (a placeholder). Before there's a team, screen 3's drop box makes one. The upload engine now splits "Los Angeles Rams" into place and mascot and returns the team's color. Migration 0045 dates each part (Jed's YES, Dec 1; the deploy runs it) |
+| Phase 3, team page | In review (PR "Team page"): `/teams/[id]` with no sub-header, the team's name and year large, one upload row (any file; a roster on a team with players asks New roster or Add to this roster), and the player grid, one thin line per player: #, name and position, pronunciation ("Add pronunciation" in one tap), year, ht/wt, stats, storylines, delete. A click edits a cell; undo and redo above it; Add player under it; shared numbers and what an upload found as quiet notes above. Also: the header no longer follows the page down. No migration |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -188,6 +189,11 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Practice step before the upload (Dec 1) | Not now |
 | + | Migration 0045 on testrun2 (Dec 1) | **YES**. The deploy runs it when PR #84 merges |
 | + | Migration 0044 on testrun2 (Dec 1) | **YES**. The deploy runs it when PR #83 merges |
+| + | Team page grid (Dec 1) | A Name column with the position beside it; one thin line per player; stats and storylines cut off until clicked |
+| + | A roster on a team that has players (Dec 1) | Ask: new roster, or add to this one |
+| + | Team page undo (Dec 1) | Edits and deletes, not uploads |
+| + | Add player by hand (Dec 1) | Yes, a line under the grid |
+| + | The header (Dec 1) | Sits at the top of the page; it doesn't follow you down |
 | + | Team color (Dec 1) | From the file, or Claude's knowledge for a well-known college or pro team; none for a high school whose file doesn't show it |
 | + | Mascot from knowledge (Dec 1) | Yes for well-known college and pro teams; never for high schools (asked instead). A printed "Los Angeles Rams" is Los Angeles + Rams |
 | + | Teams Delete (Dec 1) | No confirm step: the row becomes "… deleted. Undo" for about 8 seconds, then closes |

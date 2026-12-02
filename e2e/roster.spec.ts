@@ -98,7 +98,7 @@ test.describe("onboarding screen 3", () => {
     await expect(page).toHaveURL(/\/home$/);
   });
 
-  test("asks only for what the roster didn't say, never keeps High School, and Something's off opens Teams", async ({ page }) => {
+  test("asks only for what the roster didn't say, never keeps High School, and Something's off opens the team's page", async ({ page }) => {
     const email = await toScreen3(page, "roster-ask");
     await fakeRead(page, [roster({ school: null, mascot: null })]);
     await drop(page);
@@ -115,7 +115,8 @@ test.describe("onboarding screen 3", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Harbor Point Pirates" })).toBeVisible();
     expect(await teamsOf(email)).toMatchObject([{ school: "Harbor Point", mascot: "Pirates" }]);
     await page.getByRole("button", { name: "Something's off" }).click();
-    await expect(page).toHaveURL(/\/teams$/);
+    await expect(page).toHaveURL(/\/teams\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Harbor Point Pirates 2026-27" })).toBeVisible();
   });
 
   test("a file it can't read says why, and the drop box comes back with nothing saved", async ({ page }) => {

@@ -90,3 +90,11 @@ test("the sample Home uses the system: the next game first, then the welcome, th
   expect(await smallText(page)).toEqual([]);
   expect(await sideScroll(page)).toBeLessThanOrEqual(0);
 });
+
+test("the header sits at the top of the page and scrolls away with it (Jed, Dec 1)", async ({ page }) => {
+  await page.goto("/dev/styleguide");
+  const header = page.getByRole("banner");
+  expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+  await page.evaluate(() => window.scrollTo(0, 800));
+  await expect.poll(async () => (await header.boundingBox())!.y + (await header.boundingBox())!.height).toBeLessThan(0);
+});

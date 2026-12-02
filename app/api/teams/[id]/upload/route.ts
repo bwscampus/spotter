@@ -1,0 +1,51 @@
+import { cleanReadFiles } from "@/lib/firstTeam";
+import { requireApprovedUser } from "@/lib/server/auth";
+import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
+import { updateTeamFromFiles } from "@/lib/server/teamUpdate";
+import { readJsonBody } from "@/lib/usage/body";
+
+// =============================================================================
+// The team page's upload, after /api/uploads/read: what the engine found goes
+// on this team (lib/teamUpdate.ts), as a new roster or added to it (Jed, Dec
+// 1). What the browser sends back is checked again (cleanReadFiles), since the
+// server kept nothing between the read and this save (TECH_RULES 3).
+// =============================================================================
+
+/** Ten files of players, stats and games, as JSON: far past any real upload. */
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const NOT_SAVED = "That didn't save. Try again in a moment.";
+
+const fail = (status: number, code: string, error: string) => Response.json({ ok: false, code, error }, { status, headers: NO_STORE });
+
+const MESSAGES = {
+  not_found: "That team is gone.",
+  nothing_usable: "Nothing in that file could be used for this team. A roster, stats or a schedule works best.",
+  other_team: "That file looks like it's for another team, so nothing was changed.",
+  no_roster: "This team has no players yet. Drop its roster first, then the stats.",
+} as const;
+
+export async function POST(request: Request, ctx: RouteContext<"/api/teams/[id]/upload">) {
+  if (!isSameOrigin(request)) return forbidden();
+  const gate = await requireApprovedUser();
+  if (!gate.ok) return gate.response;
+  const { id: teamId } = await ctx.params;
+
+  const body = await readJsonBody(request, MAX_BODY_BYTES);
+  if (body.kind === "too_large") return fail(413, "too_large", NOT_SAVED);
+  if (body.kind !== "ok" || typeof body.value !== "object" || body.value === null) return fail(400, "unreadable", NOT_SAVED);
+  const { files, unread, mode } = body.value as { files?: unknown; unread?: unknown; mode?: unknown };
+
+  const result = await updateTeamFromFiles(
+    gate.user.id,
+    teamId,
+    cleanReadFiles(files),
+    mode === "add" ? "add" : "replace",
+    typeof unread === "number" && unread >= 0 ? Math.min(10, Math.floor(unread)) : 0,
+  );
+  if (!result.ok) {
+    if (result.code === "not_saved") return fail(result.message ? 409 : 500, "not_saved", result.message ?? NOT_SAVED);
+    return fail(result.code === "not_found" ? 404 : 422, result.code, MESSAGES[result.code]);
+  }
+  console.info(`[StatCast] Team updated: ${result.players.length} players, ${result.notes.length} notes.`);
+  return Response.json({ ok: true, players: result.players, notes: result.notes }, { headers: NO_STORE });
+}

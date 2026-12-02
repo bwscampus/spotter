@@ -178,6 +178,8 @@ test.describe("the Teams tab", () => {
         },
       }),
     );
+    // The drop box is off until the page has loaded.
+    await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
     await page.locator('input[type="file"]').setInputFiles({
       name: "roster.pdf",
       mimeType: "application/pdf",

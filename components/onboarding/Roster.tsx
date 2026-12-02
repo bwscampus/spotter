@@ -8,8 +8,8 @@ import { useLeave } from "./useLeave";
 
 /**
  * Onboarding screen 3 wired to the server (useUploadTeam). Yes goes on to
- * `next`, Something's off to Teams (Jed, Dec 1: the team page comes later),
- * each after the screen's exit.
+ * `next`, Something's off to the new team's own page, each after the
+ * screen's exit.
  */
 export function Roster({ next }: { next: string }) {
   const router = useRouter();
@@ -29,7 +29,8 @@ export function Roster({ next }: { next: string }) {
           finish: async (how) => {
             // The team is already saved: Yes and Something's off only move on.
             if (how !== "skip") {
-              await go(how === "fix" ? "/teams" : next);
+              const teamId = upload.teamId();
+              await go(how === "fix" ? (teamId ? `/teams/${teamId}` : "/teams") : next);
               return { ok: true };
             }
             try {

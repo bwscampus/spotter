@@ -1,0 +1,219 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
+import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } from "./helpers";
+
+// A team's own page (SPEC, "Individual Team Section"; Jed, Dec 1) against the
+// test database: thin one-line rows, edits in place with undo and redo, Add
+// player, Add pronunciation, Delete, and an upload asking new roster or
+// add-on (the upload engine's answer faked with page.route). Every name is
+// made up.
+
+async function withDb<T>(fn: (db: pg.Client) => Promise<T>): Promise<T> {
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  try {
+    return await fn(db);
+  } finally {
+    await db.end();
+  }
+}
+
+/** Gives the account Lakeview with Marcus Okafor (pronunciation, storyline, stats) and the two Harrows (both #7). */
+async function seedTeam(email: string): Promise<string> {
+  return withDb(async (db) => {
+    const {
+      rows: [{ id: owner }],
+    } = await db.query("select id from users where email = $1", [email]);
+    const {
+      rows: [{ id: team }],
+    } = await db.query(
+      "insert into rosters (owner_id, school, mascot, sport, season, roster_key) values ($1, 'Lakeview', 'Lakers', 'football', '2026-27', 'lakeview|football|||2026-27') returning id",
+      [owner],
+    );
+    const players: [string, string, string, string, string[], string[], string[]][] = [
+      ["0", "Marcus", "Okafor", "QB", ["oh-KAH-for"], ["Three-year starter"], ["Passing: YDS 1,412, TD 14, INT 3, CMP 98, ATT 160, LNG 72"]],
+      ["7", "Owen", "Harrow", "TE", [], [], []],
+      ["7", "Wesley", "Harrow", "OL", [], [], []],
+    ];
+    for (const [i, [jersey, first, last, position, pron, facts, lines]] of players.entries()) {
+      await db.query(
+        "insert into roster_players (roster_id, owner_id, sort_order, jersey, first_name, last_name, position, grade, pronunciations, facts, season_lines) values ($1, $2, $3, $4, $5, $6, $7, 'Sr.', $8, $9, $10)",
+        [team, owner, i, jersey, first, last, position, pron, facts, lines],
+      );
+    }
+    return team;
+  });
+}
+
+const playerRow = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
+
+/** Drops the made-up roster PDF, once the upload row is ready (it's off until the page has loaded). */
+async function dropRoster(page: Page) {
+  await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "roster.pdf", mimeType: "application/pdf", buffer: readFileSync("test/fixtures/uploads/hs-football-roster.pdf") });
+}
+
+/** Every change has saved: the grid is no longer busy. */
+const settled = (page: Page) => expect(page.getByRole("region", { name: "Players" })).not.toHaveAttribute("aria-busy", "true");
+
+async function openTeam(page: Page, label: string): Promise<string> {
+  const email = await signIn(page, testEmail(label));
+  const team = await seedTeam(email);
+  await page.goto(`/teams/${team}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Lakeview Lakers 2026-27" })).toBeVisible();
+  return team;
+}
+
+test.describe("a team's page", () => {
+  test.skip(!hasDatabase(), NO_DATABASE);
+
+  test("one thin line per player, shared numbers noted above, and stats cut off until clicked", async ({ page }) => {
+    await openTeam(page, "team-look");
+    await expect(page.getByRole("list", { name: "Worth a look" })).toContainText("Two players wear #7.");
+    const heights = await page.locator("tbody tr").evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+    for (const height of heights) expect(height).toBeLessThan(60);
+    // The long stat line is cut off; a click shows all of it to edit.
+    await page.getByRole("button", { name: "Edit Marcus Okafor's stats" }).click();
+    await expect(page.getByRole("textbox", { name: "Stats, one line each" })).toHaveValue("Passing: YDS 1,412, TD 14, INT 3, CMP 98, ATT 160, LNG 72");
+    await page.keyboard.press("Escape");
+  });
+
+  test("a click edits a cell in place; undo and redo put it back and forward, and it's saved", async ({ page }) => {
+    await openTeam(page, "team-edit");
+    await page.getByRole("button", { name: "Edit Owen Harrow's year" }).click();
+    await page.getByRole("textbox", { name: "Year" }).fill("Jr.");
+    await page.keyboard.press("Enter");
+    await expect(playerRow(page, "Owen Harrow")).toContainText("Jr.");
+
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(playerRow(page, "Owen Harrow")).toContainText("Sr.");
+    await page.keyboard.press("ControlOrMeta+Shift+KeyZ");
+    await expect(playerRow(page, "Owen Harrow")).toContainText("Jr.");
+    // Saved: still there after a reload.
+    await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+    await settled(page);
+    await page.reload();
+    await expect(playerRow(page, "Owen Harrow")).toContainText("Jr.");
+
+    // Escape puts a cell back without saving.
+    await page.getByRole("button", { name: "Edit Owen Harrow's year" }).click();
+    await page.getByRole("textbox", { name: "Year" }).fill("Fr.");
+    await page.keyboard.press("Escape");
+    await expect(playerRow(page, "Owen Harrow")).toContainText("Jr.");
+  });
+
+  test("Add pronunciation in one tap, kept for every game", async ({ page }) => {
+    await openTeam(page, "team-say");
+    await playerRow(page, "Wesley Harrow").getByRole("button", { name: "Add pronunciation" }).click();
+    const line = page.getByRole("textbox", { name: "How to say Wesley Harrow" });
+    await expect(line).toHaveAttribute("placeholder", "mar-TEE-nez");
+    await expect(page.getByText("Syllables with hyphens, the stressed one in capitals.")).toBeVisible();
+    await line.fill("HAIR-oh");
+    await page.keyboard.press("Enter");
+    await settled(page);
+    await page.reload();
+    await expect(playerRow(page, "Wesley Harrow")).toContainText("HAIR-oh");
+  });
+
+  test("Delete, then undo puts the player back where they were; Add player adds one", async ({ page }) => {
+    await openTeam(page, "team-delete");
+    await page.getByRole("button", { name: "Delete Owen Harrow" }).click();
+    await expect(playerRow(page, "Owen Harrow")).toHaveCount(0);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(playerRow(page, "Owen Harrow")).toHaveCount(1);
+    await settled(page);
+    await page.reload();
+    await expect(page.locator("tbody tr").nth(1)).toContainText("Owen Harrow");
+
+    await page.getByRole("button", { name: "Add player" }).click();
+    await page.getByRole("textbox", { name: "#" }).fill("44");
+    await page.getByRole("textbox", { name: "First name" }).fill("Theo");
+    await page.getByRole("textbox", { name: "Last name" }).fill("Marchand");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(playerRow(page, "Theo Marchand")).toContainText("44");
+    await settled(page);
+    await page.reload();
+    await expect(page.locator("tbody tr").last()).toContainText("Theo Marchand");
+  });
+
+  test("a roster dropped on the team asks new roster or add-on; a new roster keeps a returning player's extras", async ({ page }) => {
+    await openTeam(page, "team-upload");
+    await page.route("**/api/uploads/read", (route) =>
+      route.fulfill({
+        json: {
+          files: [
+            {
+              index: 0,
+              ok: true,
+              source: "pdf",
+              kinds: ["roster"],
+              team: { school: "Lakeview", mascot: "Lakers", level: "varsity", sport: "Football", sportCode: "football", season: "2026-27", color: null },
+              players: [
+                { number: "0", first: "Marcus", last: "Okafor", position: "QB", grade: "Sr.", height: "", weight: "", pronunciation: null, unsure: false },
+                { number: "22", first: "Isaiah", last: "Ferreira", position: "RB", grade: "Jr.", height: "", weight: "", pronunciation: null, unsure: false },
+              ],
+              stats: [],
+              schedule: [],
+            },
+          ],
+          problems: [],
+        },
+      }),
+    );
+    const drop = () => dropRoster(page);
+
+    await drop();
+    await expect(page.getByText("Is this a new roster, or players to add to this one?")).toBeVisible();
+    await page.getByRole("button", { name: "Add to this roster" }).click();
+    await expect(playerRow(page, "Isaiah Ferreira")).toHaveCount(1);
+    await expect(playerRow(page, "Owen Harrow")).toHaveCount(1);
+
+    await drop();
+    await page.getByRole("button", { name: "New roster" }).click();
+    await expect(page.getByRole("list", { name: "Worth a look" })).toContainText("2 players from the old roster weren't in the new one, so they were removed.");
+    await expect(playerRow(page, "Owen Harrow")).toHaveCount(0);
+    await expect(playerRow(page, "Marcus Okafor")).toContainText("oh-KAH-for");
+    await expect(playerRow(page, "Marcus Okafor")).toContainText("Three-year starter");
+    await settled(page);
+    await page.reload();
+    await expect(page.locator("tbody tr")).toHaveCount(2);
+  });
+
+  test("reads a real (made-up) roster PDF onto the team", async ({ page }) => {
+    test.skip(process.env.UPLOAD_E2E_LIVE !== "1", "Set UPLOAD_E2E_LIVE=1 to read for real (spends a few cents through OpenRouter).");
+    test.setTimeout(120_000);
+    await openTeam(page, "team-live");
+    await dropRoster(page);
+    await expect(page.getByText("Is this a new roster, or players to add to this one?")).toBeVisible({ timeout: 90_000 });
+    await page.getByRole("button", { name: "New roster" }).click();
+    await expect(page.locator("tbody tr")).toHaveCount(12, { timeout: 30_000 });
+    await expect(page.getByRole("list", { name: "Worth a look" })).toContainText("Two players wear #7.");
+  });
+
+  test("another account's team is not found, and none of it shows", async ({ page, browser }) => {
+    const team = await openTeam(page, "team-owner");
+    const stranger = await browser.newPage();
+    await signIn(stranger, testEmail("team-stranger"));
+    // The page streams, so the status stays 200; what shows is the not-found page.
+    await stranger.goto(`/teams/${team}`);
+    await expect(stranger.getByText("This page could not be found.")).toBeVisible();
+    await expect(stranger.getByText("Lakeview")).toHaveCount(0);
+    await expect(stranger.getByText("Okafor")).toHaveCount(0);
+    await stranger.close();
+  });
+
+  for (const [width, height] of [
+    [1280, 800],
+    [1440, 900],
+  ] as const) {
+    test(`no text under 18px and no side scroll at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openTeam(page, `team-size-${width}`);
+      expect(await smallText(page)).toEqual([]);
+      expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    });
+  }
+});

@@ -1,0 +1,191 @@
+import { describe, expect, it } from "vitest";
+import { cleanReadFiles } from "@/lib/firstTeam";
+import { planTeamUpdate, type SavedPlayer } from "@/lib/teamUpdate";
+
+// A file dropped on a team's own page (lib/teamUpdate.ts): a new roster or an
+// add-on (Jed, Dec 1), stats on their players, a schedule, and another team's
+// file left out. Every name is made up.
+
+const team = { school: "Lakeview", sport: "football", color: null };
+
+const saved = (jersey: string, first: string, last: string, extra: Partial<SavedPlayer> = {}): SavedPlayer => ({
+  jersey,
+  first_name: first,
+  last_name: last,
+  position: "QB",
+  grade: "Sr.",
+  height: null,
+  weight: null,
+  pronunciations: [],
+  spoken_forms: [],
+  spot_mode: "normal",
+  season_stats: null,
+  season_lines: [],
+  stats_as_of: null,
+  heard_as: [],
+  facts: [],
+  starter: false,
+  ...extra,
+});
+
+const read = (number: string, first: string, last: string, extra: Record<string, unknown> = {}) => ({
+  number,
+  first,
+  last,
+  position: "WR",
+  grade: "Jr.",
+  height: "6'0\"",
+  weight: "175",
+  pronunciation: null,
+  unsure: false,
+  ...extra,
+});
+
+const file = (index: number, kinds: string[], extra: Record<string, unknown> = {}, school = "Lakeview") => ({
+  index,
+  kinds,
+  team: { school, mascot: "Lakers", level: "varsity", sport: "Football", sportCode: "football", season: "2026-27", color: "#1d4e89" },
+  players: [],
+  stats: [],
+  schedule: [],
+  ...extra,
+});
+
+const okafor = saved("0", "Marcus", "Okafor", {
+  pronunciations: ["oh-KAH-for"],
+  facts: ["Three-year starter"],
+  season_lines: ["Passing: YDS 1,412"],
+  starter: true,
+});
+const harrow = saved("7", "Owen", "Harrow", { facts: ["Team captain"] });
+
+describe("a roster on a team that has players", () => {
+  it("as a new roster: the team becomes the file's players, each keeping what was added by hand, and says who was removed", () => {
+    const files = cleanReadFiles([file(0, ["roster"], { players: [read("0", "Marcus", "Okafor"), read("22", "Isaiah", "Ferreira")] })]);
+    const planned = planTeamUpdate(team, [okafor, harrow], files, "replace");
+    if (!planned.ok) throw new Error(planned.code);
+    const { players, notes, rosterChanged, statsChanged, color } = planned.plan;
+    expect(players!.map((p) => p.last_name)).toEqual(["Okafor", "Ferreira"]);
+    expect(players![0]).toMatchObject({
+      position: "WR",
+      pronunciations: ["oh-KAH-for"],
+      facts: ["Three-year starter"],
+      season_lines: ["Passing: YDS 1,412"],
+      starter: true,
+    });
+    expect(players![1]).toMatchObject({ facts: [], pronunciations: [], starter: false });
+    expect(notes).toContain("One player from the old roster wasn't in the new one, so they were removed.");
+    expect([rosterChanged, statsChanged]).toEqual([true, false]);
+    // The team had no color: the file's is used.
+    expect(color).toBe("#1d4e89");
+  });
+
+  it("as an add-on: everyone stays, a match is updated, the rest are added at the end", () => {
+    const files = cleanReadFiles([file(0, ["roster"], { players: [read("7", "Owen", "Harrow", { grade: "Sr." }), read("44", "Theo", "Marchand")] })]);
+    const planned = planTeamUpdate({ ...team, color: "#000000" }, [okafor, harrow], files, "add");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.players!.map((p) => p.last_name)).toEqual(["Okafor", "Harrow", "Marchand"]);
+    expect(planned.plan.players![1]).toMatchObject({ grade: "Sr.", position: "WR", facts: ["Team captain"] });
+    expect(planned.plan.color).toBeNull();
+  });
+
+  it("brothers sharing a number stay two people, each with their own extras", () => {
+    const owen = saved("7", "Owen", "Harrow", { pronunciations: ["HAIR-oh"], facts: ["Team captain"] });
+    // Added: Wesley is a new player, not Owen renamed.
+    const add = planTeamUpdate(team, [owen], cleanReadFiles([file(0, ["roster"], { players: [read("7", "Wesley", "Harrow")] })]), "add");
+    if (!add.ok) throw new Error(add.code);
+    expect(add.plan.players!.map((p) => [p.first_name, p.facts])).toEqual([
+      ["Owen", ["Team captain"]],
+      ["Wesley", []],
+    ]);
+    // A new roster listing Wesley before Owen: each keeps his own extras.
+    const wesley = saved("7", "Wesley", "Harrow", { facts: ["Freshman starter"] });
+    const replace = planTeamUpdate(
+      team,
+      [owen, wesley],
+      cleanReadFiles([file(0, ["roster"], { players: [read("7", "Wesley", "Harrow"), read("7", "Owen", "Harrow")] })]),
+      "replace",
+    );
+    if (!replace.ok) throw new Error(replace.code);
+    expect(replace.plan.players!.map((p) => [p.first_name, p.facts, p.pronunciations])).toEqual([
+      ["Wesley", ["Freshman starter"], []],
+      ["Owen", ["Team captain"], ["HAIR-oh"]],
+    ]);
+  });
+
+  it("a name the engine couldn't read clearly is noted", () => {
+    const files = cleanReadFiles([file(0, ["roster"], { players: [read("3", "Kenji", "Albright", { unsure: true })] })]);
+    const planned = planTeamUpdate(team, [], files, "replace");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.notes).toContain("One name was hard to read: check its spelling.");
+  });
+});
+
+describe("stats and schedules", () => {
+  it("stats go on their players and replace only those players' lines; a name not on the team is noted", () => {
+    const files = cleanReadFiles([
+      file(0, ["stats"], {
+        stats: [
+          {
+            name: "Passing",
+            columns: ["YDS", "TD"],
+            rows: [
+              { number: "0", first: "Marcus", last: "Okafor", values: ["1,600", "16"] },
+              { number: "40", first: "Jordyn", last: "Achebe", values: ["12", null] },
+            ],
+          },
+        ],
+      }),
+    ]);
+    const planned = planTeamUpdate(team, [okafor, harrow], files, "replace");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.players!.map((p) => p.season_lines)).toEqual([["Passing: YDS 1,600, TD 16"], []]);
+    expect(planned.plan.players![0].facts).toEqual(["Three-year starter"]);
+    expect([planned.plan.rosterChanged, planned.plan.statsChanged]).toEqual([false, true]);
+    expect(planned.plan.notes).toContain("#40 Jordyn Achebe is in the stats but not on the team.");
+  });
+
+  it("a schedule replaces the team's, and leaves the players alone", () => {
+    const files = cleanReadFiles([
+      file(0, ["schedule"], {
+        schedule: [
+          { date: "2026-09-04", opponent: "Harbor Point", score: null, site: "home", league: true },
+          { date: "9/11", opponent: "Mesa Grande", score: null, site: "away", league: false },
+        ],
+      }),
+    ]);
+    const planned = planTeamUpdate(team, [okafor], files, "replace");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.players).toBeNull();
+    expect(planned.plan.schedule).toEqual([
+      { game_date: "2026-09-04", opponent: "Harbor Point", site: "H", team_score: null, opponent_score: null, is_league: true },
+    ]);
+    expect(planned.plan.notes).toContain("One game wasn't saved to the schedule: the file didn't give a full date, or whether it's home or away.");
+  });
+});
+
+describe("files that don't fit", () => {
+  it("another school's or sport's file isn't used", () => {
+    const other = cleanReadFiles([file(0, ["roster"], { players: [read("5", "Renata", "Voss")] }, "Northgate")]);
+    expect(planTeamUpdate(team, [okafor], other, "replace")).toEqual({ ok: false, code: "other_team" });
+    const mixed = cleanReadFiles([
+      file(0, ["roster"], { players: [read("5", "Renata", "Voss")] }, "Northgate"),
+      file(1, ["roster"], { players: [read("0", "Marcus", "Okafor")] }),
+    ]);
+    const planned = planTeamUpdate(team, [okafor], mixed, "add");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.players!.map((p) => p.last_name)).toEqual(["Okafor"]);
+    expect(planned.plan.notes).toContain("One file looks like it's for another team, so it wasn't used.");
+  });
+
+  it("stats for a team with no players yet ask for the roster first", () => {
+    const stats = cleanReadFiles([
+      file(0, ["stats"], { stats: [{ name: "Passing", columns: ["YDS"], rows: [{ number: "0", first: "Marcus", last: "Okafor", values: ["1,600"] }] }] }),
+    ]);
+    expect(planTeamUpdate(team, [], stats, "replace")).toEqual({ ok: false, code: "no_roster" });
+  });
+
+  it("a file with nothing for the team changes nothing", () => {
+    expect(planTeamUpdate(team, [okafor], cleanReadFiles([file(0, [])]), "replace")).toEqual({ ok: false, code: "nothing_usable" });
+  });
+});

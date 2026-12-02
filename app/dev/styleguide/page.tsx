@@ -218,7 +218,7 @@ export default function StyleguidePage() {
           </div>
         </Section>
 
-        <Section id="rows" title="Rows" note="Lists are rows with a thin line between them. Headings sort; a row's own action is an icon.">
+        <Section id="rows" title="Rows" note="Lists are rows with a thin line between them. Headings sort; a row's own action is an icon; a click edits a cell in place, with undo and redo.">
           <RowsDemo />
         </Section>
 
