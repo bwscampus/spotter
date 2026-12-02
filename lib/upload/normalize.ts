@@ -47,6 +47,20 @@ function schoolName(value: unknown): string | null {
   return name ? cleanTeamName(name) || null : null;
 }
 
+/** "#rrggbb" (lowercase) from "#RRGGBB" or "RRGGBB"; null for anything else. */
+export function colorOf(value: unknown): string | null {
+  const match = field(value)?.match(/^#?([0-9a-f]{6})$/i);
+  return match ? `#${match[1].toLowerCase()}` : null;
+}
+
+/** The school without its nickname on the end: "Lakeview Lakers" with mascot "Lakers" is "Lakeview". */
+export function withoutMascot(school: string | null, mascot: string | null): string | null {
+  if (!school || !mascot) return school;
+  const tail = ` ${mascot}`.toLowerCase();
+  const name = school.toLowerCase().endsWith(tail) ? school.slice(0, -tail.length).trim() : school;
+  return name || school;
+}
+
 /** "2026-27" from "2026-27", "26-27", "2026-2027" or "2026–27"; null for anything else. */
 export function seasonOf(value: unknown): string | null {
   const match = field(value)?.match(/^(?:20)?(\d{2})\s*[-–/]\s*(?:20)?(\d{2})$/);
@@ -66,6 +80,7 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
     ),
   ];
   const team = isObject(raw.team) ? raw.team : {};
+  const mascot = field(team.mascot)?.slice(0, MASCOT_MAX) ?? null;
 
   const players: Player[] = [];
   for (const item of list(raw.players, MAX_PLAYERS)) {
@@ -122,12 +137,13 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
   return {
     kinds,
     team: {
-      school: schoolName(team.school),
-      mascot: field(team.mascot)?.slice(0, MASCOT_MAX) ?? null,
+      school: withoutMascot(schoolName(team.school), mascot),
+      mascot,
       level: oneOf<Level>(team.level, ["varsity", "jv", "freshman", "other"]),
       sport: field(team.sport),
       sportCode: oneOf<SportCode>(team.sport_code, SPORT_CODES),
       season: seasonOf(team.season),
+      color: colorOf(team.color),
     },
     players,
     stats,

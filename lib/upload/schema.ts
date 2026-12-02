@@ -31,6 +31,7 @@ export const UPLOAD_SCHEMA = closed({
     sport: text,
     sport_code: maybeEnum(SPORT_CODES),
     season: text,
+    color: text,
   }),
   players: {
     type: "array",

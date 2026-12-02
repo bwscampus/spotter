@@ -99,6 +99,14 @@ describe("planFirstTeam", () => {
     expect(planned.plan.board.notes).toEqual(["One file looks like it's for another team, so it wasn't used.", "One file couldn't be read."]);
   });
 
+  it("saves the team's color from the roster file, and leaves it out when there's none", () => {
+    const withColor = planFirstTeam(choice, cleanReadFiles([rosterFile(0, [player("1", "A", "B")], "Lakeview", { color: "#1D4E89" })]));
+    const without = planFirstTeam(choice, cleanReadFiles([rosterFile(0, [player("1", "A", "B")])]));
+    if (!withColor.ok || !without.ok) throw new Error("no plan");
+    expect(withColor.plan.roster.primary_color).toBe("#1d4e89");
+    expect("primary_color" in without.plan.roster).toBe(false);
+  });
+
   it("uses the first roster and says when there was more than one", () => {
     const planned = planFirstTeam(choice, cleanReadFiles([rosterFile(0, [player("1", "A", "B")]), rosterFile(1, [player("2", "C", "D")])]));
     if (!planned.ok) throw new Error("no plan");

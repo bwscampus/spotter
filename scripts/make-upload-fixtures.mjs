@@ -138,6 +138,18 @@ function footballRoster(pen, title, players) {
 await pdf("hs-football-roster.pdf", (pen) => footballRoster(pen, "26-27 Varsity Football Roster", FOOTBALL));
 await pdf("hs-football-jv-roster.pdf", (pen) => footballRoster(pen, "26-27 JV Football Roster", JV_FOOTBALL));
 
+// A team printed as its place and nickname in one heading, with no "Mascot"
+// line: the nickname must still come out as the mascot (Jed, Dec 1: a Rams
+// roster came back with no mascot).
+await pdf("city-nickname-roster.pdf", (pen) => {
+  pen.text("Bayport Mariners", 40, 16, true);
+  pen.down(18);
+  pen.text("2026-27 Varsity Football Roster", 40, 11);
+  pen.down(28);
+  pen.row(["#", "Name", "Pos.", "Gr.", "Ht.", "Wt."], ROSTER_X, 10, true);
+  for (const [num, first, last, pos, gr, ht, wt] of FOOTBALL.slice(0, 6)) pen.row([num, `${first} ${last}`, pos, gr, ht, wt], ROSTER_X);
+});
+
 await pdf("hs-football-schedule.pdf", (pen) => {
   pen.text("Lakeview Football Schedule (2026-27)", 40, 14, true);
   pen.down(18);
@@ -236,10 +248,12 @@ if (process.platform === "darwin") {
 const player = ([number, first, last, position, grade, height, weight]) => ({ number, first, last, position, grade, height, weight });
 const varsity = FOOTBALL.map(player);
 const expected = {
-  "hs-football-roster.pdf": { kinds: ["roster"], level: "varsity", players: varsity },
+  "hs-football-roster.pdf": { kinds: ["roster"], level: "varsity", players: varsity, team: { school: "Lakeview", mascot: null, color: false } },
+  "city-nickname-roster.pdf": { kinds: ["roster"], level: "varsity", players: varsity.slice(0, 6), team: { school: "Bayport", mascot: "Mariners", color: false } },
   "hs-football-jv-roster.pdf": { kinds: ["roster"], level: "jv", players: JV_FOOTBALL.map(player) },
   "hs-football-schedule.pdf": {
     kinds: ["schedule"],
+    team: { school: "Lakeview", mascot: "Lakers", color: false },
     schedule: FOOTBALL_SCHEDULE.map(([date, at, opponent, result]) => ({
       // The season (2026-27) is printed, so the year is known.
       date: `2026-${date

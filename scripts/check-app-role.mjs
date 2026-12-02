@@ -141,6 +141,10 @@ try {
     ]);
     expect(Boolean(rosterId), "save_roster()", "save_roster() returned nothing");
 
+    // The Teams tab (0045): when each part was saved, written beside the save.
+    await app.query("update rosters set roster_at = now(), stats_at = null, schedule_at = schedule_at where id = $1 and owner_id = $2", [rosterId, userId]);
+    expect(true, "date a team's roster, stats and schedule (0045)");
+
     const {
       rows: [player],
     } = await app.query("select id, season_stats from roster_players where roster_id = $1", [rosterId]);

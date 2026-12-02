@@ -15,7 +15,7 @@ export function StaleWarning({ days, align = "end" }: { days: number; align?: "s
   const [dismissed, setDismissed] = useState(false);
   const text = `${days} days. May not be up-to-date.`;
   return (
-    <span className="group relative inline-flex" onMouseLeave={() => setDismissed(false)} onBlur={() => setDismissed(false)}>
+    <span className="group/stale relative inline-flex" onMouseLeave={() => setDismissed(false)} onBlur={() => setDismissed(false)}>
       <button
         type="button"
         className="inline-flex size-12 items-center justify-center rounded-pill text-warning"
@@ -30,8 +30,8 @@ export function StaleWarning({ days, align = "end" }: { days: number; align?: "s
         role="tooltip"
         aria-hidden="true"
         className={cn(
-          "frosted-strong pointer-events-none absolute bottom-full mb-1 w-max max-w-[18rem] rounded-md px-4 py-2 text-ink opacity-0 transition-opacity duration-150",
-          !dismissed && "group-focus-within:opacity-100 group-hover:opacity-100",
+          "frosted-strong pointer-events-none absolute bottom-full mb-1 w-max whitespace-nowrap rounded-md px-4 py-2 text-ink opacity-0 transition-opacity duration-150",
+          !dismissed && "group-focus-within/stale:opacity-100 group-hover/stale:opacity-100",
           align === "end" ? "right-0" : align === "start" ? "left-0" : "left-1/2 -translate-x-1/2",
         )}
       >

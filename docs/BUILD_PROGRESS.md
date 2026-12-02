@@ -19,6 +19,7 @@
 | Phase 2, onboarding screen 2 | In review (PR "Onboarding screen 2"): `/welcome/how-heard`, after screen 1's Continue: Another announcer, Search engine, AI, Social media, Other as pills. Another announcer moves on in one tap; the others open a line to type which one, with Continue. Not now keeps the pick. Screen 1's Not now and booth partners skip it. Goes to Home until screen 3 exists. Migration 0042 adds the columns |
 | Onboarding exit and Phase 3, upload engine | In review (PR "Onboarding exit and upload engine", Dec 1). The end of onboarding slides left and fades. `POST /api/uploads/read` reads up to 10 files (PDF, JPG, PNG, WebP, HEIC, .xlsx, CSV, .txt) plus pasted text in memory with Claude Sonnet 5.5 through OpenRouter and returns rosters, stats, schedules and problems. Server side only; no upload screen yet. Migration 0043 adds the `upload` spend route (Jed's YES, Dec 1; the deploy runs it) |
 | Phase 3, onboarding screen 3 | In review (PR "Onboarding screen 3"): `/welcome/roster`, after screen 2: "Upload Your First Roster to Get Started" and the drop box. A dropped roster is read by the upload engine, the team is made (asking only for the name, mascot or sport the file doesn't give), and the first board shows as player tiles with "Looks right?": Yes to Home, Something's off to Teams. Not now skips it. Migration 0044 adds `users.first_roster_at` (Jed's YES, Dec 1; the deploy runs it). Also: the design system's Waiting pieces (a calm, delayed loading animation) on every slow action |
+| Phase 3, Teams tab | In review (PR "Teams tab"): `/teams` lists the account's teams, one row each with a thin line between: name and mascot (sport and season under it), Roster, Stats and Schedule as Yes/No with the orange warning on anything more than 8 days old, games called, last updated, and Delete with an 8-second undo line. Every column sorts (last updated first); a search line sits above. The name turns the team's color on hover. A row opens `/teams/[id]` (a placeholder). Before there's a team, screen 3's drop box makes one. The upload engine now splits "Los Angeles Rams" into place and mascot and returns the team's color. Migration 0045 dates each part (needs Jed's YES for testrun2) |
 | The new build's plan | Not written. Waits for Jed |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
@@ -186,6 +187,11 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Who sees screen 3 (Dec 1) | Skipped only by its own Not now (screen 1's Not now doesn't skip it); booth partners and phones never see it |
 | + | Practice step before the upload (Dec 1) | Not now |
 | + | Migration 0044 on testrun2 (Dec 1) | **YES**. The deploy runs it when PR #83 merges |
+| + | Team color (Dec 1) | From the file, or Claude's knowledge for a well-known college or pro team; none for a high school whose file doesn't show it |
+| + | Mascot from knowledge (Dec 1) | Yes for well-known college and pro teams; never for high schools (asked instead). A printed "Los Angeles Rams" is Los Angeles + Rams |
+| + | Teams Delete (Dec 1) | No confirm step: the row becomes "… deleted. Undo" for about 8 seconds, then closes |
+| + | Teams with no teams (Dec 1) | "No teams yet" and screen 3's drop box; the new team appears in the list |
+| + | Teams rows (Dec 1) | A bit thinner than the first mockup, so more show at once |
 | + | Loading (Dec 1) | A not-annoying loading animation on anything that takes a while, never on a quick action; while Claude reads: "This may take a few moments." |
 | + | Upload size (Dec 1) | At most 90 MB of files in one upload (still 20 MB a file, 10 files) |
 | + | Migration 0043 on testrun2 (Dec 1) | **YES**. The deploy runs it when PR #82 merges |

@@ -43,8 +43,12 @@ const PRIVACY = "Your files are read to build your board, then deleted.";
  * Onboarding screen 3 (SPEC, User Onboarding; Jed, Dec 1): drop a roster and
  * the first board builds itself. Asks for the team's name, mascot or sport
  * only when the file doesn't say. `initial` lets the mockup open on any view.
+ *
+ * `inTeams`: the same upload on the Teams tab before there's a team (Jed,
+ * Dec 1). Under the page's own heading, with no Not now, and no "Looks
+ * right?": once the team is made, `finish("home")` shows it in the list.
  */
-export function RosterForm({ actions, initial = { kind: "drop" } }: { actions: RosterActions; initial?: RosterView }) {
+export function RosterForm({ actions, initial = { kind: "drop" }, inTeams = false }: { actions: RosterActions; initial?: RosterView; inTeams?: boolean }) {
   const [view, setView] = useState<RosterView>(initial);
   const [busy, setBusy] = useState<"home" | "fix" | "skip" | null>(null);
   const [problem, setProblem] = useState<string | undefined>();
@@ -58,6 +62,11 @@ export function RosterForm({ actions, initial = { kind: "drop" } }: { actions: R
     }
     setView({ kind: "reading", step: "build" });
     const built = await actions.build({ name: draft.name, mascot: draft.mascot, sport: draft.sport, season: draft.season });
+    if (built.ok && inTeams) {
+      // Stays on "Building your board" until the list shows the new team.
+      if (!(await actions.finish("home")).ok) setView({ kind: "failed", message: "That didn't save. Try again in a moment." });
+      return;
+    }
     setView(built.ok ? { kind: "board", board: built.board } : { kind: "failed", message: built.message });
   }
 
@@ -96,54 +105,71 @@ export function RosterForm({ actions, initial = { kind: "drop" } }: { actions: R
 
   if (view.kind === "board") return <Board board={view.board} busy={busy} problem={problem} onFinish={finish} />;
 
+  const panel = (
+    <AnimatePresence mode="wait" initial={false}>
+      {view.kind === "reading" ? (
+        <motion.div key="reading" variants={presets.fade} initial="hidden" animate="shown" exit="exit">
+          <Working
+            key={view.step}
+            label={view.step === "read" ? "Reading your roster" : "Building your board"}
+            hint={view.step === "read" ? "This may take a few moments." : "Almost there."}
+          />
+        </motion.div>
+      ) : view.kind === "ask" ? (
+        <motion.div key="ask" variants={presets.rise} initial="hidden" animate="shown" exit="exit">
+          <AskTeam
+            draft={view.draft}
+            onDone={(draft) => void build(draft)}
+            skipping={busy === "skip"}
+            onSkip={() => (inTeams ? setView({ kind: "drop" }) : void finish("skip"))}
+          />
+        </motion.div>
+      ) : (
+        <motion.div key="drop" variants={presets.fade} initial="hidden" animate="shown" exit="exit">
+          {view.kind === "failed" ? (
+            <p role="alert" className="mb-5 flex items-start gap-2 text-danger">
+              <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0" />
+              {view.message}
+            </p>
+          ) : null}
+          <UploadRow
+            title={view.kind === "failed" ? "Try another file" : "Drop your roster here"}
+            hint="A PDF, photo or spreadsheet. Or paste it."
+            onFiles={(files) => void upload(files, null)}
+            disabled={!hydrated}
+          />
+          <p className="mt-3 text-slate">{PRIVACY}</p>
+          {inTeams ? null : (
+            <div className="mt-8">
+              <Button variant="quiet" disabled={busy !== null || !hydrated} working={busy === "skip"} onClick={() => void finish("skip")}>
+                Not now
+              </Button>
+            </div>
+          )}
+          {problem ? (
+            <p role="alert" className="mt-4 text-danger">
+              {problem}
+            </p>
+          ) : null}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  if (inTeams) {
+    return (
+      <MotionRoot>
+        <p className="text-lead text-slate">No teams yet. Drop a roster and the team is made for you.</p>
+        <div className="mt-6 max-w-[44rem]">{panel}</div>
+      </MotionRoot>
+    );
+  }
+
   return (
     <MotionRoot>
       <div className="grid w-full max-w-[1120px] items-center gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <h1 className="text-hero font-light text-balance">Upload Your First Roster to Get Started</h1>
-
-        <div className="min-h-[19rem] content-center">
-          <AnimatePresence mode="wait" initial={false}>
-            {view.kind === "reading" ? (
-              <motion.div key="reading" variants={presets.fade} initial="hidden" animate="shown" exit="exit">
-                <Working
-                  key={view.step}
-                  label={view.step === "read" ? "Reading your roster" : "Building your board"}
-                  hint={view.step === "read" ? "This may take a few moments." : "Almost there."}
-                />
-              </motion.div>
-            ) : view.kind === "ask" ? (
-              <motion.div key="ask" variants={presets.rise} initial="hidden" animate="shown" exit="exit">
-                <AskTeam draft={view.draft} onDone={(draft) => void build(draft)} skipping={busy === "skip"} onSkip={() => void finish("skip")} />
-              </motion.div>
-            ) : (
-              <motion.div key="drop" variants={presets.fade} initial="hidden" animate="shown" exit="exit">
-                {view.kind === "failed" ? (
-                  <p role="alert" className="mb-5 flex items-start gap-2 text-danger">
-                    <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0" />
-                    {view.message}
-                  </p>
-                ) : null}
-                <UploadRow
-                  title={view.kind === "failed" ? "Try another file" : "Drop your roster here"}
-                  hint="A PDF, photo or spreadsheet. Or paste it."
-                  onFiles={(files) => void upload(files, null)}
-                  disabled={!hydrated}
-                />
-                <p className="mt-3 text-slate">{PRIVACY}</p>
-                <div className="mt-8">
-                  <Button variant="quiet" disabled={busy !== null || !hydrated} working={busy === "skip"} onClick={() => void finish("skip")}>
-                    Not now
-                  </Button>
-                </div>
-                {problem ? (
-                  <p role="alert" className="mt-4 text-danger">
-                    {problem}
-                  </p>
-                ) : null}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        <div className="min-h-[19rem] content-center">{panel}</div>
       </div>
     </MotionRoot>
   );

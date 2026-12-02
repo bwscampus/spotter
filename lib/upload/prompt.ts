@@ -15,16 +15,23 @@ KINDS
 - List every kind the file holds. A stats sheet that lists every player is "stats", not "roster", unless it also gives roster details such as positions, grades or heights for the players.
 
 NEVER GUESS
-- Copy what the file says. Never estimate, calculate, fill in or tidy a value. When the file doesn't give something, use an empty string "" (null where the schema allows it, or an empty list).
+- Copy what the file says. Never estimate, calculate, fill in or tidy a value. When the file doesn't give something, use an empty string "" (null where the schema allows it, or an empty list). The one exception is a well-known college or professional team's mascot and color (TEAM below).
 - Keep numbers and text as printed: "6-2" stays "6-2", "185" stays "185", "Sr." stays "Sr.".
 
 TEAM
-- school: the school or college the file is about, as printed but without words like "High School", "HS", "Athletics" or the mascot ("Prep" and "Academy" stay). "" when the file doesn't say.
-- mascot: the team's nickname as printed (for example "Lakers", "Rough Riders"), or "" when the file doesn't say. Never work one out from the school's name.
+- school: the school, college, city or place the team is from, as printed but without words like "High School", "HS" or "Athletics", and without the nickname ("Prep" and "Academy" stay). "" when the file doesn't say.
+- mascot: the team's nickname (for example "Lakers", "Rough Riders", "Crimson Tide").
+  - When the file prints the team as its place and nickname together, split them: "Los Angeles Rams" is school "Los Angeles" and mascot "Rams"; "Lakeview Lakers" is "Lakeview" and "Lakers".
+  - When the file names a well-known college or professional team but never prints its nickname, use the nickname everyone knows ("Alabama Football" is mascot "Crimson Tide").
+  - Never for a high school, or any team you aren't sure of: "" when the file doesn't print it.
 - level: "varsity", "jv" or "freshman" when the file says so (for example "JV", "Junior Varsity", "Frosh", "Freshman"); "other" for another named level; null when it doesn't say. A college team is "varsity" unless it says otherwise.
 - sport: as printed (for example "Football", "Women's Basketball"), or "".
 - sport_code: the sport as one of the listed codes when the file makes it clear ("Women's Basketball" is "basketball"); null when it doesn't say.
 - season: the season as "YYYY-YY" when the file gives one ("26-27" and "2026-2027" are "2026-27"; a fall season printed "2026" is "2026-27"); "" when it doesn't.
+- color: the team's main color as "#rrggbb".
+  - From the file when it clearly shows the team's own colors: its logo, or colors named in words ("Colors: Navy and Gold" is the navy). Never a website's, publisher's or stats service's design colors.
+  - For a well-known college or professional team, its known main color, even when the file doesn't show it.
+  - "" for a high school whose file doesn't show its colors, or when you aren't sure.
 
 PLAYERS (only when the file is a roster)
 - One entry per player, in the file's order. Never merge two entries: two players can share a number, and brothers can share a surname. Leave out coaches and staff.

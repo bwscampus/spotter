@@ -24,6 +24,8 @@ type Truth = {
   columns?: string[];
   rows?: { number: string | null; first: string | null; last: string | null; values: (string | null)[] }[];
   schedule?: Partial<ScheduleGame>[];
+  /** The team: its name and mascot as StatCast keeps them, and whether a color should come back. */
+  team?: { school: string | null; mascot: string | null; color?: boolean };
 };
 
 const folder = process.env.UPLOAD_EVAL_DIR;
@@ -115,6 +117,13 @@ function scoreSchedule(found: ScheduleGame[], truth: Partial<ScheduleGame>[]) {
   return { games, total: truth.length, fields, fieldTotal, extra: Math.max(0, found.length - truth.length) };
 }
 
+/** "right / right / right" for the team's name, mascot and whether it has a color, with what was read when it's wrong. */
+function scoreTeam(found: { school: string | null; mascot: string | null; color: string | null }, want: NonNullable<Truth["team"]>): string {
+  const mark = (got: string | null, expected: string | null) => (flat(got) === flat(expected) ? "right" : `"${got ?? ""}"`);
+  const color = want.color === undefined ? "–" : Boolean(found.color) === want.color ? "right" : found.color ? `"${found.color}"` : "none";
+  return `${mark(found.school, want.school)} / ${mark(found.mascot, want.mascot)} / ${color}`;
+}
+
 const ratio = (n: number, d: number) => (d === 0 ? "–" : `${n}/${d}`);
 
 it.runIf(Boolean(folder))("reads every file in the folder", async () => {
@@ -138,15 +147,15 @@ it.runIf(Boolean(folder))("reads every file in the folder", async () => {
   );
 
   const lines = [
-    "| # | Should be | Read as | Players: names / numbers / other fields / extra | Stats: rows / cells / extra rows | Schedule: games / fields / extra | Problems | Time | Cost |",
-    "|---|---|---|---|---|---|---|---|---|",
+    "| # | Should be | Read as | Team: name / mascot / color | Players: names / numbers / other fields / extra | Stats: rows / cells / extra rows | Schedule: games / fields / extra | Problems | Time | Cost |",
+    "|---|---|---|---|---|---|---|---|---|---|",
   ];
   for (const { n, truth, result, totals, seconds } of runs) {
     const file = result.files[0];
     const should = `${truth?.kinds.join("+") ?? "no truth"}${truth?.level ? ` (${truth.level})` : ""}`;
     const cost = `$${totals.costUsd.toFixed(3)}`;
     if (!file.ok) {
-      lines.push(`| ${n + 1} | ${should} | failed: ${file.code} | | | | | ${seconds.toFixed(1)} s | ${cost} |`);
+      lines.push(`| ${n + 1} | ${should} | failed: ${file.code} | | | | | | ${seconds.toFixed(1)} s | ${cost} |`);
       continue;
     }
     const players = truth?.players ? scorePlayers(file.players, truth.players) : null;
@@ -159,6 +168,7 @@ it.runIf(Boolean(folder))("reads every file in the folder", async () => {
       String(n + 1),
       should,
       file.kinds.join("+") || "nothing",
+      truth?.team ? scoreTeam(file.team, truth.team) : "–",
       players
         ? `${ratio(players.names, players.total)} / ${ratio(players.numbers, players.names)} / ${ratio(players.fields, players.fieldTotal)} / ${players.extra}`
         : `${file.players.length} found`,
