@@ -253,6 +253,13 @@ try {
     } = await app.query("select created_at is not null as dated from called_games where id = $1", [scheduled.id]);
     expect(made?.dated === true, "a new game is dated when it's made", "created_at missing");
 
+    console.log("• account settings (0049)");
+    const {
+      rows: [prefs],
+    } = await app.query("update users set display_mode = 'night', reminder_emails = false where id = $1 returning display_mode, recap_emails", [userId]);
+    expect(prefs?.display_mode === "night" && prefs.recap_emails === true, "save Night booth and an email switch", "account settings update failed");
+    await expectRefused(app, "a display mode that isn't Light or Night booth", "update users set display_mode = 'dark' where id = $1", [userId], ["23514"]);
+
     console.log("• booth partners (0031)");
     const {
       rows: [hostGame],

@@ -96,10 +96,9 @@ test("an emailed link signs you in, back on the page you asked for, and Sign out
   await page.goto("/sign-in?next=%2Fgames");
   await expect(page).toHaveURL(/\/games$/);
 
-  // The account window: the email, and Sign out.
+  // The profile window: the email, and Sign out.
   await page.getByRole("button", { name: "Your account" }).click();
-  const dialog = page.getByRole("dialog", { name: "Your account" });
-  await expect(dialog.getByText("Signed in as")).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Your profile" });
   await expect(dialog.getByText(email, { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);

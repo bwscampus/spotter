@@ -3,7 +3,7 @@
 import { Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { AccountWindow } from "@/components/ds/AccountWindow";
+import { ProfileWindow } from "@/components/profile/ProfileWindow";
 import { Button } from "@/components/ds/Button";
 import { ChoicePill } from "@/components/ds/ChoicePill";
 import { UploadRow } from "@/components/ds/Boxes";
@@ -86,12 +86,19 @@ export function MotionDemo() {
   );
 }
 
-/** The profile button and the account window it opens (fake account; Sign out does nothing here). */
+/** The profile button and the profile window it opens (fake account; nothing is saved). The full sample is /dev/styleguide/profile. */
 export function AccountDemo() {
+  const ok = async () => true;
   return (
     <div className="flex items-center gap-4">
-      <AccountWindow initials="DR" email="dana.reyes@example.com" onSignOut={() => {}} />
-      <span className="text-slate">The profile button, top-right in the header. It opens the account window.</span>
+      <ProfileWindow initials="DR" data={null} actions={{ saveAboutYou: ok, setMode: ok, setEmails: ok, signOut: () => {} }} />
+      <span className="text-slate">
+        The profile button, top-right in the header. It opens the profile window (see{" "}
+        <a href="/dev/styleguide/profile" className="text-azure underline">
+          the sample
+        </a>
+        ).
+      </span>
     </div>
   );
 }

@@ -1,13 +1,15 @@
 import { Suspense } from "react";
 import { initialsFor } from "@/lib/auth/initials";
 import { getViewer } from "@/lib/server/auth";
+import { accountSettings } from "@/lib/server/repo/account";
 import { AppHeader } from "./AppHeader";
 
 async function HeaderForViewer({ signedOut }: { signedOut: "none" | "plain" }) {
   const viewer = await getViewer();
   const user = "user" in viewer ? viewer.user : undefined;
   if (!user) return signedOut === "plain" ? <AppHeader account={null} /> : null;
-  return <AppHeader account={{ initials: initialsFor(user.name, user.email), email: user.email }} />;
+  const settings = await accountSettings(user.id).catch(() => null);
+  return <AppHeader account={{ initials: initialsFor(user.name, user.email), email: user.email, mode: settings?.mode ?? "light" }} />;
 }
 
 /**

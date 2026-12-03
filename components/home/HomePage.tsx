@@ -3,13 +3,12 @@
 import { Check, Circle } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { ButtonLink, buttonClass } from "@/components/ds/Button";
 import { MotionRoot } from "@/components/ds/MotionRoot";
-import { Sparkline } from "@/components/ds/Signals";
-import { LineTabs } from "@/components/ds/Tabs";
 import { When, useTimeZone } from "@/components/games/GamesList";
-import { DEFAULT_PERIOD, METRICS, PERIODS, hasNoActivity, metricLine, type Activity, type Period } from "@/lib/activity";
+import type { Activity } from "@/lib/activity";
+import { ActivityCharts } from "./ActivityCharts";
 import { GAME_LINKS } from "@/lib/gameLinks";
 import { matchup, whenLabel, type GameRow } from "@/lib/games";
 import { presets } from "@/lib/motion/presets";
@@ -81,14 +80,8 @@ export function HomePage({
 }) {
   const timeZone = useTimeZone();
   const welcome = useSyncExternalStore(subscribeNever, pickWelcome, () => null);
-  const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
   const games = upcoming.slice(0, 3);
   const next = games[0];
-  // Periods start at the browser's own midnight, so the lines wait for the browser (the server's zone may differ).
-  const lines = useMemo(
-    () => (timeZone ? METRICS.map((metric) => ({ ...metric, ...metricLine(activity[metric.key], period, new Date(now)) })) : null),
-    [activity, period, now, timeZone],
-  );
   // A new line on every visit, in-app ones too: the next mount picks again.
   useEffect(
     () => () => {
@@ -180,29 +173,9 @@ export function HomePage({
         </section>
       ) : null}
 
-      <section aria-labelledby="activity" className="mt-section">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <h2 id="activity" className="text-title font-light">
-            Your activity
-          </h2>
-          {hasNoActivity(activity) ? null : <LineTabs options={PERIODS} value={period} onChange={setPeriod} label="Time period" />}
-        </div>
-        {hasNoActivity(activity) ? (
-          <p className="mt-4 text-slate">Your numbers show up here once you&rsquo;ve made a team and a game.</p>
-        ) : (
-          <dl className="mt-block grid grid-cols-2 gap-x-12 gap-y-block md:grid-cols-4">
-            {(lines ?? METRICS.map((metric) => ({ ...metric, total: null, points: null }))).map((line) => (
-              <div key={line.key} className="flex flex-col">
-                <dt className="order-2 mt-1 text-slate">{line.label}</dt>
-                <dd className="order-1 min-h-[1.25em] text-heading font-light tabular-nums">{line.total?.toLocaleString("en-US")}</dd>
-                <dd className="order-3 mt-3 h-10" aria-hidden="true">
-                  {line.points ? <Sparkline points={line.points} width={180} height={40} /> : null}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </section>
+      <div className="mt-section">
+        <ActivityCharts activity={activity} now={now} />
+      </div>
     </MotionRoot>
   );
 }

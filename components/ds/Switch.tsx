@@ -10,20 +10,24 @@ export function Switch({
   onChange,
   className,
   hideLabel = false,
+  disabled = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (next: boolean) => void;
   className?: string;
   hideLabel?: boolean;
+  /** Greyed and can't be changed (Games' switches while the profile's reminder emails are off). */
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={cn("inline-flex min-h-12 items-center gap-3 text-slate", className)}
+      className={cn("inline-flex min-h-12 items-center gap-3 text-slate disabled:opacity-50", className)}
     >
       <span className={cn(hideLabel && "sr-only")}>{label}</span>
       <span

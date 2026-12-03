@@ -33,9 +33,18 @@ async function saveReminders(id: string, on: boolean): Promise<boolean> {
 const LINKS: GameLinks = GAME_LINKS;
 
 /** The Games tab wired to the server: Delete and the reminder switch through /api/games/[id]. Fresh on every visit. */
-export function Games({ games, now }: { games: GameRow[]; now: number }) {
+export function Games({ games, now, remindersOff = false }: { games: GameRow[]; now: number; remindersOff?: boolean }) {
   const router = useRouter();
   return (
-    <GamesList key={router.bfcacheId} games={games} now={now} links={LINKS} createHref={CREATE_GAME_PATH} onDelete={deleteGame} onReminders={saveReminders} />
+    <GamesList
+      key={router.bfcacheId}
+      games={games}
+      now={now}
+      links={LINKS}
+      createHref={CREATE_GAME_PATH}
+      onDelete={deleteGame}
+      onReminders={saveReminders}
+      remindersOff={remindersOff}
+    />
   );
 }
