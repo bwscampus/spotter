@@ -6,7 +6,7 @@
 // midnight. Counts only: an entry is a time and how many it adds.
 // =============================================================================
 
-export const PERIODS = ["1w", "1m", "6m", "1y", "YTD", "All"] as const;
+export const PERIODS = ["1w", "1m", "6m", "1y", "YTD", "All time"] as const;
 export type Period = (typeof PERIODS)[number];
 export const DEFAULT_PERIOD: Period = "1m";
 
@@ -26,7 +26,7 @@ export const METRICS: readonly { key: MetricKey; label: string }[] = [
 /** How many points each line has: enough to read as a line, few enough to stay quiet. */
 export const POINTS = 30;
 
-/** When a period starts, in the browser's own time zone. "All" starts at the first entry (or now, with none). */
+/** When a period starts, in the browser's own time zone. "All time" starts at the first entry (or now, with none). */
 export function periodStart(period: Period, now: Date, first: number | null): number {
   const d = new Date(now);
   d.setHours(0, 0, 0, 0);
@@ -45,7 +45,7 @@ export function periodStart(period: Period, now: Date, first: number | null): nu
       return d.getTime();
     case "YTD":
       return new Date(now.getFullYear(), 0, 1).getTime();
-    case "All":
+    case "All time":
       return Math.min(first ?? now.getTime(), now.getTime());
   }
 }

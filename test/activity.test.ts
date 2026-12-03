@@ -14,7 +14,7 @@ describe("periodStart", () => {
 
   it("starts All at the first entry", () => {
     const first = new Date(2025, 4, 1).getTime();
-    expect(periodStart("All", now, first)).toBe(first);
+    expect(periodStart("All time", now, first)).toBe(first);
   });
 });
 

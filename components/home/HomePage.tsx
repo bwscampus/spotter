@@ -3,7 +3,7 @@
 import { Check, Circle } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ButtonLink, buttonClass } from "@/components/ds/Button";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { Sparkline } from "@/components/ds/Signals";
@@ -84,7 +84,18 @@ export function HomePage({
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
   const games = upcoming.slice(0, 3);
   const next = games[0];
-  const lines = useMemo(() => METRICS.map((metric) => ({ ...metric, ...metricLine(activity[metric.key], period, new Date(now)) })), [activity, period, now]);
+  // Periods start at the browser's own midnight, so the lines wait for the browser (the server's zone may differ).
+  const lines = useMemo(
+    () => (timeZone ? METRICS.map((metric) => ({ ...metric, ...metricLine(activity[metric.key], period, new Date(now)) })) : null),
+    [activity, period, now, timeZone],
+  );
+  // A new line on every visit, in-app ones too: the next mount picks again.
+  useEffect(
+    () => () => {
+      picked = null;
+    },
+    [],
+  );
 
   return (
     <MotionRoot>
@@ -180,12 +191,12 @@ export function HomePage({
           <p className="mt-4 text-slate">Your numbers show up here once you&rsquo;ve made a team and a game.</p>
         ) : (
           <dl className="mt-block grid grid-cols-2 gap-x-12 gap-y-block md:grid-cols-4">
-            {lines.map((line) => (
+            {(lines ?? METRICS.map((metric) => ({ ...metric, total: null, points: null }))).map((line) => (
               <div key={line.key} className="flex flex-col">
                 <dt className="order-2 mt-1 text-slate">{line.label}</dt>
-                <dd className="order-1 text-heading font-light tabular-nums">{line.total.toLocaleString("en-US")}</dd>
-                <dd className="order-3 mt-3" aria-hidden="true">
-                  <Sparkline points={line.points} width={180} height={40} />
+                <dd className="order-1 min-h-[1.25em] text-heading font-light tabular-nums">{line.total?.toLocaleString("en-US")}</dd>
+                <dd className="order-3 mt-3 h-10" aria-hidden="true">
+                  {line.points ? <Sparkline points={line.points} width={180} height={40} /> : null}
                 </dd>
               </div>
             ))}

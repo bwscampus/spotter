@@ -107,7 +107,7 @@ test.describe("Home", () => {
     const activity = page.getByRole("region", { name: "Your activity" });
     const gamesCreated = activity.getByText("Games created").locator("..");
     await expect(gamesCreated).toContainText("2");
-    await activity.getByRole("button", { name: "All" }).click();
+    await activity.getByRole("button", { name: "All time" }).click();
     await expect(gamesCreated).toContainText("5");
     await expect(activity.getByText("Teams created").locator("..")).toContainText("2");
   });
