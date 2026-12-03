@@ -1,45 +1,19 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useState } from "react";
-import { AccountWindow } from "@/components/ds/AccountWindow";
+import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { ButtonLink } from "@/components/ds/Button";
 import { TopBar } from "@/components/ds/Chrome";
 import { NavTabs } from "@/components/ds/Tabs";
-import { authClient } from "@/lib/auth/client";
-import { APP_TABS, CREATE_GAME_PATH, SIGN_IN_PATH, currentTab } from "@/lib/nav";
+import { Profile } from "@/components/profile/Profile";
+import type { DisplayMode } from "@/lib/displayMode";
+import { APP_TABS, CREATE_GAME_PATH, currentTab } from "@/lib/nav";
 
-export type HeaderAccount = { initials: string; email: string };
+/** `mode`: the account's saved Light or Night booth, which this browser takes on (Jed, Dec 2). */
+export type HeaderAccount = { initials: string; email: string; mode: DisplayMode };
 
 function CurrentTabs() {
   return <NavTabs items={[...APP_TABS]} current={currentTab(usePathname())?.label ?? ""} label="Main" />;
-}
-
-function Account({ account }: { account: HeaderAccount }) {
-  const router = useRouter();
-  const [signingOut, setSigningOut] = useState(false);
-  const [failed, setFailed] = useState(false);
-  return (
-    <AccountWindow
-      initials={account.initials}
-      email={account.email}
-      signingOut={signingOut}
-      problem={failed ? "Sign out didn't go through. Try again." : undefined}
-      onSignOut={async () => {
-        setSigningOut(true);
-        setFailed(false);
-        const { error } = await authClient.signOut();
-        if (error) {
-          // Still signed in: say so instead of bouncing off the Sign-In screen.
-          setSigningOut(false);
-          setFailed(true);
-          return;
-        }
-        router.replace(SIGN_IN_PATH);
-        router.refresh();
-      }}
-    />
-  );
 }
 
 /**
@@ -63,7 +37,7 @@ export function AppHeader({ account }: { account: HeaderAccount | null }) {
           <ButtonLink href={CREATE_GAME_PATH} className="max-md:hidden">
             Create game
           </ButtonLink>
-          {account ? <Account account={account} /> : <span className="size-12" aria-hidden="true" />}
+          {account ? <Profile initials={account.initials} mode={account.mode} /> : <span className="size-12" aria-hidden="true" />}
         </>
       }
     />

@@ -1,0 +1,342 @@
+"use client";
+
+import { Dialog } from "@base-ui/react/dialog";
+import { useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/ds/Button";
+import { ChoicePill } from "@/components/ds/ChoicePill";
+import { LineInput } from "@/components/ds/LineInput";
+import { ProfileButton } from "@/components/ds/ProfileButton";
+import { Switch } from "@/components/ds/Switch";
+import { Working } from "@/components/ds/Working";
+import { ActivityCharts } from "@/components/home/ActivityCharts";
+import type { Activity } from "@/lib/activity";
+import type { DisplayMode } from "@/lib/displayMode";
+import { NAME_MAX, ROLES, SPORTS, type RoleCode, type SportCode } from "@/lib/onboarding";
+import { cn } from "@/lib/utils";
+
+// =============================================================================
+// The profile window (SPEC, Top-Right Corner Profile; Jed, Dec 2): the profile
+// button opens a centred window, like claude.ai's settings, with the sections
+// on the left and the chosen one on the right. Profile edits save themselves;
+// Light / Night booth changes the whole app at once; the email switches and
+// Subscription are quiet. Data loads when it opens.
+// =============================================================================
+
+export const SECTIONS = ["Profile", "Analytics", "Personalization", "Notifications", "Subscription"] as const;
+export type Section = (typeof SECTIONS)[number];
+
+export interface ProfileData {
+  name: string;
+  email: string;
+  sports: SportCode[];
+  otherSports: string[];
+  roles: RoleCode[];
+  mode: DisplayMode;
+  reminderEmails: boolean;
+  recapEmails: boolean;
+  activity: Activity;
+  /** When the data was read, for the charts' periods. */
+  now: number;
+}
+
+export type AboutYouPatch = Partial<Pick<ProfileData, "name" | "sports" | "otherSports" | "roles">>;
+
+export interface ProfileActions {
+  /** Saves part of Profile. False: it didn't save. */
+  saveAboutYou: (patch: AboutYouPatch) => Promise<boolean>;
+  setMode: (mode: DisplayMode) => Promise<boolean>;
+  setEmails: (patch: { reminderEmails?: boolean; recapEmails?: boolean }) => Promise<boolean>;
+  signOut: () => void;
+}
+
+const NOT_SAVED = "That didn't save. Try again in a moment.";
+
+export function ProfileWindow({
+  initials,
+  data,
+  failed = false,
+  actions,
+  signingOut = false,
+  signOutProblem,
+  open,
+  onOpenChange,
+  defaultOpen,
+  initialSection = "Profile",
+}: {
+  initials: string;
+  /** Null while it loads. */
+  data: ProfileData | null;
+  /** The data didn't load. */
+  failed?: boolean;
+  actions: ProfileActions;
+  signingOut?: boolean;
+  signOutProblem?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  defaultOpen?: boolean;
+  initialSection?: Section;
+}) {
+  const [section, setSection] = useState<Section>(initialSection);
+  // The window opens with the keyboard on the chosen section's own button, so only that one looks picked.
+  const current = useRef<HTMLButtonElement>(null);
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange} defaultOpen={defaultOpen}>
+      <Dialog.Trigger render={<ProfileButton initials={initials} />} />
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-40 bg-ink/20 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <Dialog.Popup
+          initialFocus={current}
+          className="frosted-strong fixed top-1/2 left-1/2 z-50 flex h-[min(640px,calc(100vh-4rem))] w-[min(920px,calc(100vw-4rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-glass bg-surface/90 text-ink transition-[opacity,scale] duration-200 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
+        >
+          <nav aria-label="Profile sections" className="flex w-56 shrink-0 flex-col gap-1 border-r border-rule p-5">
+            <Dialog.Title className="mb-4 px-3 text-title font-light">Your profile</Dialog.Title>
+            {SECTIONS.map((name) => (
+              <button
+                key={name}
+                ref={name === section ? current : undefined}
+                type="button"
+                aria-current={name === section ? "page" : undefined}
+                onClick={() => setSection(name)}
+                className={cn(
+                  "min-h-12 rounded-pill px-4 text-left transition-[background-color,color] duration-150",
+                  name === section ? "bg-azure/[0.1] text-azure" : "text-ink hover:bg-ink/[0.05]",
+                )}
+              >
+                {name}
+              </button>
+            ))}
+            <div className="mt-auto flex flex-col items-start gap-2">
+              {signOutProblem ? (
+                <p role="alert" className="px-3 text-danger">
+                  {signOutProblem}
+                </p>
+              ) : null}
+              <Button variant="glass" onClick={actions.signOut} disabled={signingOut} className="hover:border-danger hover:bg-danger/[0.06] hover:text-danger">
+                {signingOut ? "Signing out…" : "Sign out"}
+              </Button>
+              <Dialog.Close render={<Button variant="quiet" />}>Close</Dialog.Close>
+            </div>
+          </nav>
+          <div className="min-w-0 flex-1 overflow-y-auto p-10">
+            {failed ? (
+              <p role="alert" className="text-danger">
+                Your profile didn&rsquo;t load. Close this and try again in a moment.
+              </p>
+            ) : data === null ? (
+              <Working label="Opening your profile" />
+            ) : section === "Profile" ? (
+              <ProfileSection data={data} actions={actions} />
+            ) : section === "Analytics" ? (
+              <ActivityCharts activity={data.activity} now={data.now} size="large" />
+            ) : section === "Personalization" ? (
+              <PersonalizationSection mode={data.mode} setMode={actions.setMode} />
+            ) : section === "Notifications" ? (
+              <NotificationsSection data={data} setEmails={actions.setEmails} />
+            ) : (
+              <Panel title="Subscription">
+                <p className="text-lead">Free while we launch.</p>
+              </Panel>
+            )}
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h2 className="text-title font-light">{title}</h2>
+      <div className="mt-6">{children}</div>
+    </section>
+  );
+}
+
+/** "Saved." or the problem, said quietly once a change has gone through. */
+function useSaveNote() {
+  const [note, setNote] = useState<{ ok: boolean } | null>(null);
+  const track = async (save: Promise<boolean>) => setNote({ ok: await save });
+  const line = (
+    <p aria-live="polite" className={cn("mt-6 min-h-[1.5em]", note?.ok === false ? "text-danger" : "text-slate")}>
+      {note ? (note.ok ? "Saved." : NOT_SAVED) : null}
+    </p>
+  );
+  return { track, line };
+}
+
+/** "Wrestling, track" → ["Wrestling", "track"]; the server cleans it again (lib/onboarding.ts). */
+const splitOther = (line: string) =>
+  line
+    .split(/[,;\n]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+const toggle = <T,>(list: readonly T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+
+function ProfileSection({ data, actions }: { data: ProfileData; actions: ProfileActions }) {
+  const [name, setName] = useState(data.name);
+  const [savedName, setSavedName] = useState(data.name);
+  const [sports, setSports] = useState(data.sports);
+  const [other, setOther] = useState(data.otherSports.join(", "));
+  const [roles, setRoles] = useState(data.roles);
+  const { track, line } = useSaveNote();
+
+  const saveName = () => {
+    const next = name.trim();
+    if (!next || next === savedName) {
+      setName(savedName);
+      return;
+    }
+    setSavedName(next);
+    void track(actions.saveAboutYou({ name: next }));
+  };
+
+  return (
+    <Panel title="Profile">
+      <div className="max-w-[30rem]">
+        <LineInput
+          label="Name"
+          value={name}
+          maxLength={NAME_MAX}
+          onChange={(event) => setName(event.target.value)}
+          onBlur={saveName}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+        />
+        <p className="mt-6 text-slate">Email</p>
+        <p className="mt-1 [overflow-wrap:anywhere]">{data.email}</p>
+      </div>
+
+      <fieldset className="mt-8">
+        <legend className="text-slate">Sports</legend>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {SPORTS.map((sport) => (
+            <ChoicePill
+              key={sport.code}
+              size="small"
+              soon={sport.soon}
+              selected={sports.includes(sport.code)}
+              onClick={() => {
+                const next = toggle(sports, sport.code);
+                setSports(next);
+                void track(actions.saveAboutYou({ sports: next, otherSports: next.includes("other") ? splitOther(other) : [] }));
+              }}
+            >
+              {sport.label}
+            </ChoicePill>
+          ))}
+        </div>
+        {sports.includes("other") ? (
+          <LineInput
+            label="Which other sports?"
+            value={other}
+            onChange={(event) => setOther(event.target.value)}
+            onBlur={() =>
+              void track(
+                actions.saveAboutYou({
+                  sports,
+                  otherSports: other
+                    .split(/[,;\n]/)
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                }),
+              )
+            }
+            className="mt-4 max-w-[30rem]"
+          />
+        ) : null}
+      </fieldset>
+
+      <fieldset className="mt-8">
+        <legend className="text-slate">What you call</legend>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {ROLES.map((role) => (
+            <ChoicePill
+              key={role.code}
+              size="small"
+              selected={roles.includes(role.code)}
+              onClick={() => {
+                const next = toggle(roles, role.code);
+                setRoles(next);
+                void track(actions.saveAboutYou({ roles: next }));
+              }}
+            >
+              {role.label}
+            </ChoicePill>
+          ))}
+        </div>
+      </fieldset>
+
+      {line}
+    </Panel>
+  );
+}
+
+function PersonalizationSection({ mode, setMode }: { mode: DisplayMode; setMode: (mode: DisplayMode) => Promise<boolean> }) {
+  const [current, setCurrent] = useState(mode);
+  const { track, line } = useSaveNote();
+  const pick = (next: DisplayMode) => {
+    if (next === current) return;
+    setCurrent(next);
+    void track(setMode(next));
+  };
+  return (
+    <Panel title="Personalization">
+      <p className="text-slate">Display</p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <ChoicePill selected={current === "light"} onClick={() => pick("light")}>
+          Light
+        </ChoicePill>
+        <ChoicePill selected={current === "night"} onClick={() => pick("night")}>
+          Night booth
+        </ChoicePill>
+      </div>
+      <p className="mt-3 max-w-[34rem] text-slate">Night booth is dimmer and warmer for dark press boxes, and still dark text on a light page.</p>
+      {line}
+
+      <p className="mt-6 text-slate">Your board</p>
+      <div className="mt-3">
+        <ChoicePill selected={false} soon disabled>
+          Upload your own board
+        </ChoicePill>
+        <span className="ml-4 text-slate">Coming soon</span>
+      </div>
+    </Panel>
+  );
+}
+
+function NotificationsSection({ data, setEmails }: { data: ProfileData; setEmails: ProfileActions["setEmails"] }) {
+  const [reminders, setReminders] = useState(data.reminderEmails);
+  const [recaps, setRecaps] = useState(data.recapEmails);
+  const { track, line } = useSaveNote();
+  return (
+    <Panel title="Notifications">
+      <div className="flex max-w-[30rem] flex-col gap-2">
+        <Switch
+          label="Game-day reminder emails"
+          checked={reminders}
+          onChange={(on) => {
+            setReminders(on);
+            void track(setEmails({ reminderEmails: on }));
+          }}
+          className="justify-between text-ink"
+        />
+        <Switch
+          label="Recap emails"
+          checked={recaps}
+          onChange={(on) => {
+            setRecaps(on);
+            void track(setEmails({ recapEmails: on }));
+          }}
+          className="justify-between text-ink"
+        />
+      </div>
+      <p className="mt-4 max-w-[34rem] text-slate">
+        The day before and about 90 minutes before a scheduled game, and the morning after. Emails start in a later update.
+      </p>
+      {line}
+    </Panel>
+  );
+}

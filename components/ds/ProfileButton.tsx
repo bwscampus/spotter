@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * The round account button in the header's top-right corner (SPEC, Home
- * header). It shows the person's initials. AccountWindow makes it open the
+ * header). It shows the person's initials. ProfileWindow (components/profile) makes it open the
  * account window; it takes a ref, so a dialog can use it as its trigger.
  */
 export function ProfileButton({ initials, className, type = "button", ...props }: ComponentProps<"button"> & { initials: string }) {

@@ -60,6 +60,7 @@ export function GamesList({
   createHref,
   onDelete,
   onReminders,
+  remindersOff = false,
 }: {
   games: GameRow[];
   /** The time the page was drawn, the same on the server and in the browser. */
@@ -70,6 +71,8 @@ export function GamesList({
   onDelete: (id: string) => Promise<boolean> | void;
   /** Saves a game's reminder switch. False: it didn't save, so the switch goes back. */
   onReminders: (id: string, on: boolean) => Promise<boolean>;
+  /** The profile's reminder emails are off, which wins over every game's switch (Jed, Dec 2). */
+  remindersOff?: boolean;
 }) {
   const timeZone = useTimeZone();
   const [query, setQuery] = useState("");
@@ -198,6 +201,7 @@ export function GamesList({
         <h2 id="scheduled-games" className="text-title font-light">
           Scheduled
         </h2>
+        {remindersOff && scheduled.length > 0 ? <p className="mt-2 text-slate">Reminder emails are off in your profile.</p> : null}
         <GameTable
           caption="Your scheduled games. Choose a column heading to sort."
           rows={scheduled}
@@ -246,6 +250,7 @@ export function GamesList({
                     hideLabel
                     label={`Reminder emails for ${matchup(game)}`}
                     checked={reminders[game.id] ?? game.reminders}
+                    disabled={remindersOff}
                     onChange={(on) => void toggleReminders(game, on)}
                     className="relative z-10"
                   />
