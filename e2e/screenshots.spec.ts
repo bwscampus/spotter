@@ -47,6 +47,10 @@ const SHOTS: Shot[] = [
   { file: "welcome-sample-google", path: "/dev/styleguide/welcome" },
   { file: "welcome-invite", path: "/dev/styleguide/welcome?invite=1" },
   { file: "how-heard", path: "/dev/styleguide/how-heard" },
+  // Live board layout mockups (Phase 5): three layouts, resting and with two tiles open.
+  ...["a", "b", "c"].flatMap((layout) =>
+    ["rest", "open"].map((state) => ({ file: `live-board-${layout}-${state}`, path: `/dev/styleguide/live-board?layout=${layout}&state=${state}` })),
+  ),
 ];
 
 test.skip(!name, "Set SCREENSHOTS=<folder name> to take screenshots.");
