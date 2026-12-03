@@ -2,7 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ds/Button";
 import { SearchLine } from "@/components/ds/LineInput";
 import { IconButton, SortHeading } from "@/components/ds/Rows";
@@ -98,6 +98,18 @@ export function TeamsList({
       setNotDeleted(`${team ? teamName(team) : "That team"} wasn't deleted. Try again in a moment.`);
     });
   }, []);
+
+  // Next keeps this page's state for Back and Forward, but leaving deletes what was waiting (below). So when the page is
+  // hidden, those rows count as deleted, and Back never shows an undo line for something already gone.
+  useLayoutEffect(
+    () => () => {
+      setPending((ids) => {
+        if (ids.length > 0) setRemoved((gone) => [...gone, ...ids]);
+        return [];
+      });
+    },
+    [],
+  );
 
   // Leaving the page (another tab of the site, or closing it) deletes what's waiting at once.
   useEffect(() => {

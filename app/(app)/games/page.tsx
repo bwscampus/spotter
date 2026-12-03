@@ -1,21 +1,35 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { ScheduledFromQuery } from "@/components/game/ScheduledNote";
-import { Placeholder } from "@/components/shell/Placeholder";
+import { Games } from "@/components/games/Games";
+import { getViewer } from "@/lib/server/auth";
+import { listGames } from "@/lib/server/repo/games";
+import { drawnAt } from "@/lib/teams";
 
 export const metadata: Metadata = { title: "Games" };
 
-/** The Games tab: still a placeholder, plus the brief "Scheduled for …" line after Create Game's Schedule (Jed, Dec 2). */
+async function GamesForViewer() {
+  await connection();
+  const viewer = await getViewer();
+  // proxy.ts sends a signed-out visitor to sign-in first, so this is only a backstop.
+  if (!viewer.user) return null;
+  return <Games games={await listGames(viewer.user.id)} now={drawnAt()} />;
+}
+
+/** The Games tab (SPEC, Home Screen "Games" and "Scheduled Games"; Jed, Dec 2), and the brief "Scheduled for …" line after Create Game's Schedule. */
 export default function GamesPage() {
   return (
-    <>
+    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-section">
       <Suspense fallback={null}>
         <MotionRoot>
           <ScheduledFromQuery />
         </MotionRoot>
       </Suspense>
-      <Placeholder title="Games" />
-    </>
+      <Suspense fallback={<h1 className="text-hero font-light">Games</h1>}>
+        <GamesForViewer />
+      </Suspense>
+    </main>
   );
 }

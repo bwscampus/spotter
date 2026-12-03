@@ -233,6 +233,20 @@ try {
       ["23514"],
     );
 
+    console.log("• reminders and final score (0047)");
+    const {
+      rows: [reminded],
+    } = await app.query("update called_games set reminders = false where id = $1 and owner_id = $2 returning reminders", [scheduled.id, userId]);
+    expect(reminded?.reminders === false, "turn a scheduled game's reminder emails off", "reminder update failed");
+    await expectRefused(
+      app,
+      "half a final score",
+      `insert into called_games (owner_id, status, started_at, ended_at, game_date, home_school, away_school, home_score)
+       values ($1, 'ended', now(), now(), current_date, 'Probe High', 'Other High', 3)`,
+      [userId],
+      ["23514"],
+    );
+
     console.log("• booth partners (0031)");
     const {
       rows: [hostGame],
