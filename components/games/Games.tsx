@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { GAME_LINKS } from "@/lib/gameLinks";
 import { CREATE_GAME_PATH } from "@/lib/nav";
 import type { GameRow } from "@/lib/games";
 import { GamesList, type GameLinks } from "./GamesList";
@@ -29,21 +30,7 @@ async function saveReminders(id: string, on: boolean): Promise<boolean> {
   }
 }
 
-const game = (row: GameRow, page: string) => `/games/${encodeURIComponent(row.id)}/${page}`;
-
-const LINKS: GameLinks = {
-  edit: (row) => `${CREATE_GAME_PATH}?game=${encodeURIComponent(row.id)}`,
-  micCheck: (row) => game(row, "mic-check"),
-  testBoard: (row) => game(row, "test-board"),
-  invite: (row) => game(row, "invite"),
-  start: (row) => {
-    const params = new URLSearchParams();
-    if (row.home.id) params.set("home", row.home.id);
-    if (row.away.id) params.set("away", row.away.id);
-    if (row.neutral) params.set("neutral", "1");
-    return `/games/start?${params}`;
-  },
-};
+const LINKS: GameLinks = GAME_LINKS;
 
 /** The Games tab wired to the server: Delete and the reminder switch through /api/games/[id]. Fresh on every visit. */
 export function Games({ games, now }: { games: GameRow[]; now: number }) {

@@ -45,7 +45,7 @@ export interface GameLinks {
 
 const subscribeNever = () => () => {};
 /** The browser's time zone, so a time reads as the announcer's own; undefined on the server. */
-function useTimeZone(): string | undefined {
+export function useTimeZone(): string | undefined {
   return useSyncExternalStore(
     subscribeNever,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -299,7 +299,7 @@ export function GamesList({
 }
 
 /** "Tue, Dec 1" over "7:00 PM", so a date never wraps mid-way. */
-function When({ label }: { label: string | null }) {
+export function When({ label }: { label: string | null }) {
   // Until the browser says its time zone, the cell keeps its space and shows nothing, so the server's zone never shows.
   if (label === null) return <span aria-hidden="true" className="block min-h-12" />;
   const cut = label.lastIndexOf(", ");

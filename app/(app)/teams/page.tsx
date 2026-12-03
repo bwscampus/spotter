@@ -10,9 +10,10 @@ export const metadata: Metadata = { title: "Teams" };
 
 const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
 
-/** `?create=home|away` (with the game's other picks): Create Game's "Upload a new team" (Jed, Dec 2). */
+/** `?create=home|away` (with the game's other picks): Create Game's "Upload a new team" (Jed, Dec 2). `?create=team`: Home's Create a team. */
 function forGameFrom(params: Record<string, string | string[] | undefined>): ForGame | null {
   const slot = one(params.create);
+  if (slot === "team") return { slot: null, query: "" };
   if (slot !== "home" && slot !== "away") return null;
   const query = new URLSearchParams();
   for (const key of ["home", "away", "neutral"] as const) {
