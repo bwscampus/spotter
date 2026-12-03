@@ -98,7 +98,7 @@ export async function listGames(ownerId: string, client?: Queryable): Promise<Ga
     `select g.id, g.status, g.starts_at, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id,
             ${teamNameSql("home")} as home_name, ${teamNameSql("away")} as away_name,
             g.neutral_site, g.reminders, g.home_score, g.away_score,
-            exists (select 1 from booth_members m where m.host_game_id = g.id and m.host_id = g.owner_id) as partner
+            exists (select 1 from booth_members m where m.host_game_id = g.id and m.host_id = g.owner_id and m.state = 'active') as partner
        from called_games g
       where g.owner_id = $1 and not g.booth_guest
         and ((g.status = 'draft' and g.starts_at is not null) or g.status = 'ended')`,

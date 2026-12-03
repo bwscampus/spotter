@@ -2,7 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button, ButtonLink, buttonClass } from "@/components/ds/Button";
 import { SearchLine } from "@/components/ds/LineInput";
 import { IconButton, SortHeading } from "@/components/ds/Rows";
@@ -103,6 +103,18 @@ export function GamesList({
     });
   }, []);
 
+  // Next keeps this page's state for Back and Forward, but leaving deletes what was waiting (below). So when the page is
+  // hidden, those rows count as deleted, and Back never shows an undo line for something already gone.
+  useLayoutEffect(
+    () => () => {
+      setPending((ids) => {
+        if (ids.length > 0) setRemoved((gone) => [...gone, ...ids]);
+        return [];
+      });
+    },
+    [],
+  );
+
   // Leaving the page deletes what's waiting at once.
   useEffect(() => {
     const flush = () => [...timers.current.keys()].forEach(commit);
@@ -202,13 +214,16 @@ export function GamesList({
             pending.includes(game.id) ? (
               <UndoRow key={game.id} game={game} span={5} onUndo={() => undo(game)} />
             ) : (
-              <tr key={game.id} className={cn("group relative border-b border-rule", hasPassed(game, now) && "[&>td:not(:last-child)]:opacity-55")}>
+              <tr key={game.id} className={cn("group relative border-b border-rule", hasPassed(game, now) && "[&_[data-dim]]:opacity-55")}>
                 <td className="py-3 pr-6 align-top">
-                  <When label={timeZone ? whenLabel(game, timeZone) : null} />
+                  <span data-dim>
+                    <When label={timeZone ? whenLabel(game, timeZone) : null} />
+                  </span>
                 </td>
                 <td className="py-3 pr-6 align-top">
                   {/* The link covers the row, so a click anywhere opens the game to change it; the buttons sit above it. */}
                   <Link
+                    data-dim
                     href={links.edit(game)}
                     className="block min-h-12 content-center text-lead after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-has-[:focus-visible]:underline"
                   >

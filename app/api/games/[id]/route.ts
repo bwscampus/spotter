@@ -1,5 +1,5 @@
 import { requireApprovedUser } from "@/lib/server/auth";
-import { deleteGame, setReminders, updateScheduledGame } from "@/lib/server/repo/games";
+import { deleteGame, getScheduledGame, setReminders, updateScheduledGame } from "@/lib/server/repo/games";
 import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
 import { cleanSchedule, SCHEDULE_ERRORS } from "@/lib/scheduleGame";
 import { readJsonBody } from "@/lib/usage/body";
@@ -46,7 +46,10 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/games/[id]
       if (!(await setReminders(gate.user.id, id, value.reminders))) return fail(404, "not_found", GONE);
       return Response.json({ ok: true }, { headers: NO_STORE });
     }
-    const clean = cleanSchedule(value, Date.now());
+    // A game whose start has passed can still be changed, keeping its time: "now" is never later than its own start.
+    const saved = await getScheduledGame(gate.user.id, id);
+    if (!saved) return fail(404, "not_found", GONE);
+    const clean = cleanSchedule(value, Math.min(Date.now(), Date.parse(saved.startsAt)));
     if (!clean.ok) return fail(400, clean.code, SCHEDULE_ERRORS[clean.code]);
     if (!(await updateScheduledGame(gate.user.id, id, clean.game))) return fail(404, "not_found", "That game or one of its teams is gone.");
     return Response.json({ ok: true, id }, { headers: NO_STORE });

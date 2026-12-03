@@ -152,7 +152,7 @@ export function CreateGame({
   const schedule = async () => {
     const game = choice();
     if (!game || !startsAt || Number.isNaN(startsAt.getTime())) return;
-    if (startsAt.getTime() < Date.now()) {
+    if (startsAt.getTime() < Date.now() && startsAt.getTime() !== (initial?.editing ? Date.parse(initial.editing.startsAt) : NaN)) {
       setError("Pick a start time that hasn't passed.");
       return;
     }
