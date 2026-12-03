@@ -18,8 +18,8 @@ async function deleteTeam(id: string): Promise<boolean> {
   }
 }
 
-/** Create Game's "Upload a new team" (Jed, Dec 2): the line it came from, and what was already picked there. */
-export type ForGame = { slot: Slot; query: string };
+/** Arriving to make a team: from Create Game's "Upload a new team", the line it came from and what was already picked there (Jed, Dec 2); from Home's Create a team, no line. */
+export type ForGame = { slot: Slot | null; query: string };
 
 /**
  * The Teams tab wired to the server: the account's teams, Delete through
@@ -34,7 +34,7 @@ export function Teams({ teams, now, forGame }: { teams: TeamRow[]; now: number; 
     ...upload,
     finish: async () => {
       const made = upload.teamId();
-      if (forGame && made) {
+      if (forGame?.slot && made) {
         const params = new URLSearchParams(forGame.query);
         params.set(forGame.slot, made);
         router.push(`/games/new?${params}`);

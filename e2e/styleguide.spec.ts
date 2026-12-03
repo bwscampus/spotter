@@ -67,25 +67,26 @@ test("inputs and search are lines, not boxes", async ({ page }) => {
   }
 });
 
-test("the sample Home uses the system: the next game first, then the welcome, then the activity", async ({ page }) => {
+test("the sample Home uses the system: the next games first, then the welcome, then the activity", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dev/styleguide/home");
-  const game = page.getByRole("region", { name: "Your next game" });
-  await expect(game.getByRole("heading", { name: "Harbor Point Mariners vs. Linden Grove Lions" })).toBeVisible();
+  const games = page.getByRole("region", { name: "Your next games" });
+  await expect(games.getByRole("link", { name: "Linden Grove Lions at Harbor Point Mariners" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeAttached();
-  await expect(page.getByRole("heading", { level: 2, name: "Welcome back, Dana." })).toBeVisible();
-  const order = await page.evaluate(() => ["Your next game", "Welcome back", "Your activity"].map((t) => document.body.innerText.indexOf(t)));
+  const welcome = page.getByText(/Dana[.?]$/);
+  await expect(welcome).toBeVisible();
+  const line = await welcome.innerText();
+  const order = await page.evaluate((w) => ["Your next games", w, "Your activity"].map((t) => document.body.innerText.indexOf(t)), line);
   expect(order[0]).toBeLessThan(order[1]);
   expect(order[1]).toBeLessThan(order[2]);
 
-  // One filled button in the game panel: Start game.
-  await expect(game.getByRole("button", { name: "Start game" })).toHaveClass(/bg-azure/);
-  for (const name of ["Mic check", "Test board", "Invite"]) await expect(game.getByRole("button", { name })).not.toHaveClass(/bg-azure/);
+  // One filled button per game: Start game.
+  const first = games.getByRole("listitem").first();
+  await expect(first.getByRole("link", { name: "Start game" })).toHaveClass(/bg-azure/);
+  for (const name of ["Mic check", "Test board", "Invite"]) await expect(first.getByRole("link", { name })).not.toHaveClass(/bg-azure/);
 
   await page.getByRole("button", { name: "6m" }).click();
   await expect(page.getByRole("button", { name: "6m" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("switch", { name: "Reminder emails" }).click();
-  await expect(page.getByRole("switch", { name: "Reminder emails" })).toHaveAttribute("aria-checked", "false");
 
   expect(await smallText(page)).toEqual([]);
   expect(await sideScroll(page)).toBeLessThanOrEqual(0);

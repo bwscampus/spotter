@@ -247,6 +247,12 @@ try {
       ["23514"],
     );
 
+    console.log("• when a game was made (0048)");
+    const {
+      rows: [made],
+    } = await app.query("select created_at is not null as dated from called_games where id = $1", [scheduled.id]);
+    expect(made?.dated === true, "a new game is dated when it's made", "created_at missing");
+
     console.log("• booth partners (0031)");
     const {
       rows: [hostGame],
