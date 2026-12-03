@@ -64,7 +64,8 @@ export async function seedPractice(client, ownerId, data, { timeZone = "America/
     await client.query("commit");
     return { teams: ids, gameId };
   } catch (error) {
-    await client.query("rollback");
+    // A failed rollback (a dropped connection) must not hide why the seed failed.
+    await client.query("rollback").catch(() => {});
     throw error;
   }
 }

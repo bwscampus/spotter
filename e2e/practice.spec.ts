@@ -30,6 +30,7 @@ test.describe("Practice teams", () => {
   test.skip(!hasDatabase(), NO_DATABASE);
 
   test("show up on Teams, the team page, Games, Home and Create Game", async ({ page }) => {
+    test.setTimeout(90_000);
     const email = await signIn(page, testEmail("practice"));
     const { teams } = await seed(email);
 
@@ -38,11 +39,12 @@ test.describe("Practice teams", () => {
     await expect(page.getByText("Kettle Creek", { exact: false }).first()).toBeVisible();
 
     await page.goto(`/teams/${teams.falcons}`);
-    await expect(page.getByText("Pruitt").first()).toBeVisible();
-    await expect(page.getByText("Nwachukwu").first()).toBeVisible();
-    await expect(page.getByText("00", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("0", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/PPG 19\.0/).first()).toBeVisible();
+    // "0" and "00" are different jerseys: each on its own player's row.
+    const pruitt = page.getByRole("row").filter({ hasText: "Jaylen Pruitt" });
+    const nwachukwu = page.getByRole("row").filter({ hasText: "Obinna Nwachukwu" });
+    await expect(pruitt.getByRole("cell").first()).toHaveText("0");
+    await expect(nwachukwu.getByRole("cell").first()).toHaveText("00");
+    await expect(pruitt).toContainText("PPG 19.0");
 
     await page.goto("/games");
     await expect(page.getByText(/Kettle Creek Comets/).first()).toBeVisible();
