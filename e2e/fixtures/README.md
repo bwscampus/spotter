@@ -28,6 +28,16 @@ It reads the script with macOS's `say` (the Samantha voice; set `VOICE` to try a
 
 macOS's licence limits some uses of its system voices. This recording is a test fixture only; don't use it in the demo video or anything published.
 
+## `basketball-call.wav`
+
+The 3-minute practice call of Kettle Creek at Ashford Glen (`docs/practice-script.md`), read against the practice teams in `lib/practice/basketball.json`. Made from `basketball-call.txt` at 200 words a minute, about a real announcer's pace (2:55):
+
+```bash
+RATE=200 ./e2e/fixtures/make-practice-call.sh basketball-call
+```
+
+`test/practiceData.test.ts` checks that the `.txt` and the doc say the same lines and that every name and number cue is on a roster. Nothing plays it yet: it gets its own Playwright project when the live board exists.
+
 ## Adding another recording
 
 1. Write the script with made-up names, and add the players to a roster in `e2e/`.

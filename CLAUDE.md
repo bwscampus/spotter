@@ -25,6 +25,7 @@ StatCast is an announcer's spotting board on screen: rosters, stats and storylin
 | `npm run build` | Production build (Railway runs it) |
 | `npm run test:e2e` | Playwright, Chromium with a fake microphone |
 | `npm run db:migrate` | Applies `db/migrations/*.sql` |
+| `npm run db:seed-practice -- --email <you>` | Loads the made-up practice teams and their game into an account (`lib/practice/`) |
 | `npm run format` | Prettier over the repo |
 
 ## The routine for every task Jed gives you

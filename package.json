@@ -19,6 +19,7 @@
     "test:db": "vitest run --config vitest.db.config.mts",
     "test:e2e": "playwright test",
     "db:migrate": "node scripts/migrate.mjs",
+    "db:seed-practice": "node --env-file-if-exists=.env.local scripts/seed-practice.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "eval:uploads": "node --env-file-if-exists=.env.local scripts/eval-uploads.mjs"
