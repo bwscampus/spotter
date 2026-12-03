@@ -15,7 +15,7 @@ export function LiveBoardDemo() {
   const layout = params.get("layout") ?? "a";
   const state = params.get("state") === "open" ? "open" : "rest";
   const open = state === "open" ? OPEN_TILES : [];
-  const teams = [HOME, AWAY];
+  const teams = [AWAY, HOME];
   const Layout = layout === "b" ? CardGrid : layout === "c" ? NumberRows : BoxBoard;
 
   return (

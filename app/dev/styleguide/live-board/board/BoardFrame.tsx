@@ -16,7 +16,7 @@ export function BoardFrame({ away, home, transcript, children }: { away: BoardTe
     <div data-live-board className="grid h-dvh w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-ink">
       <TopBar away={away} home={home} />
       <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2 min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]">
-        <LeftColumn teams={[home, away]} />
+        <LeftColumn teams={[away, home]} />
         <main className="min-h-0 min-w-0">{children}</main>
       </div>
       <TranscriptBar text={transcript} />

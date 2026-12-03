@@ -173,7 +173,7 @@ function buildTeam(team: (typeof data.teams)[number]): BoardTeam {
 
 const teams = Object.fromEntries(data.teams.map((t) => [t.key, buildTeam(t)]));
 
-/** Home on the left of the team area, as Jed's boards put it. */
+/** In basketball the home team sits on the right (Jed, answer 16 in docs/BUILD_PROGRESS.md). */
 export const HOME: BoardTeam = teams[data.matchup.home];
 export const AWAY: BoardTeam = teams[data.matchup.away];
 
