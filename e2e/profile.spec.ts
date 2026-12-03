@@ -103,8 +103,26 @@ test.describe("the profile window", () => {
     await expect(dialog.getByText("Free while we launch.")).toBeVisible();
     await page.keyboard.press("Escape");
 
+    // A scheduled game, so Games has a switch to grey.
+    await withDb(async (db) => {
+      const {
+        rows: [{ id: owner }],
+      } = await db.query("select id from users where email = $1", [email]);
+      const {
+        rows: [{ id: team }],
+      } = await db.query(
+        "insert into rosters (owner_id, school, mascot, sport, season, roster_key) values ($1, 'Harbor Point', 'Mariners', 'basketball', '2026-27', 'harbor point|basketball') returning id",
+        [owner],
+      );
+      await db.query(
+        `insert into called_games (owner_id, status, started_at, game_date, home_roster_id, sport, starts_at, time_zone)
+         values ($1, 'draft', null, current_date + 2, $2, 'basketball', now() + interval '2 days', 'America/Chicago')`,
+        [owner, team],
+      );
+    });
     await page.reload();
     await expect(page.getByText("Reminder emails are off in your profile.")).toBeVisible();
+    await expect(page.getByRole("switch", { name: /Reminder emails for/ })).toBeDisabled();
   });
 
   for (const [width, height] of [

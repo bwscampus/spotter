@@ -28,11 +28,22 @@ export function Profile({ initials, mode }: { initials: string; mode: DisplayMod
   const [failed, setFailed] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
-  // The whole of Profile as last saved, so a change to one part sends the rest as it is.
+  // The whole of Profile as it should be, so a change to one part sends the rest as it is.
   const about = useRef<Required<AboutYouPatch> | null>(null);
+  // Saves go out one after another, so a later one never carries older values, and a page refresh after a
+  // name change comes after any mode the person just picked is stored.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const saving = useRef(0);
+  const save = (body: object): Promise<boolean> => {
+    saving.current += 1;
+    const run = queue.current.then(() => patchAccount(body)).finally(() => (saving.current -= 1));
+    queue.current = run.catch(() => undefined);
+    return run;
+  };
 
   useEffect(() => {
-    if (rememberedMode() !== mode) applyMode(mode);
+    // Not while a save is on its way: the account's mode may be about to change.
+    if (saving.current === 0 && rememberedMode() !== mode) applyMode(mode);
   }, [mode]);
 
   const load = async () => {
@@ -52,22 +63,34 @@ export function Profile({ initials, mode }: { initials: string; mode: DisplayMod
   const actions: ProfileActions = {
     saveAboutYou: async (patch) => {
       if (!about.current) return false;
-      const next = { ...about.current, ...patch };
-      const ok = await patchAccount({
+      const before = about.current;
+      const next = { ...before, ...patch };
+      about.current = next;
+      const ok = await save({
         aboutYou: { name: next.name, sports: next.sports, otherSports: next.otherSports.join(", "), roles: next.roles },
       });
-      if (ok) {
-        about.current = next;
+      if (!ok) {
+        // Put back only what this save changed, keeping anything changed since.
+        about.current = { ...about.current, ...Object.fromEntries(Object.keys(patch).map((key) => [key, before[key as keyof typeof before]])) };
+      } else if (patch.name !== undefined) {
         // A new name changes the initials on the profile button.
-        if (patch.name !== undefined) router.refresh();
+        router.refresh();
       }
       return ok;
     },
     setMode: async (next) => {
       applyMode(next);
-      return patchAccount({ mode: next });
+      const ok = await save({ mode: next });
+      // The header's copy of the account's mode is then the new one.
+      if (ok) router.refresh();
+      return ok;
     },
-    setEmails: (patch) => patchAccount(patch),
+    setEmails: async (patch) => {
+      const ok = await save(patch);
+      // Games greys its switches from the account's reminder setting.
+      if (ok && patch.reminderEmails !== undefined) router.refresh();
+      return ok;
+    },
     signOut: async () => {
       setSigningOut(true);
       setSignOutFailed(false);

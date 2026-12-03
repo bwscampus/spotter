@@ -165,6 +165,13 @@ function useSaveNote() {
   return { track, line };
 }
 
+/** "Wrestling, track" → ["Wrestling", "track"]; the server cleans it again (lib/onboarding.ts). */
+const splitOther = (line: string) =>
+  line
+    .split(/[,;\n]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
 const toggle = <T,>(list: readonly T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 
 function ProfileSection({ data, actions }: { data: ProfileData; actions: ProfileActions }) {
@@ -214,7 +221,7 @@ function ProfileSection({ data, actions }: { data: ProfileData; actions: Profile
               onClick={() => {
                 const next = toggle(sports, sport.code);
                 setSports(next);
-                void track(actions.saveAboutYou({ sports: next, otherSports: next.includes("other") ? data.otherSports : [] }));
+                void track(actions.saveAboutYou({ sports: next, otherSports: next.includes("other") ? splitOther(other) : [] }));
               }}
             >
               {sport.label}

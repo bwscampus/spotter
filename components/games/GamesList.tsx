@@ -201,7 +201,7 @@ export function GamesList({
         <h2 id="scheduled-games" className="text-title font-light">
           Scheduled
         </h2>
-        {remindersOff ? <p className="mt-2 text-slate">Reminder emails are off in your profile.</p> : null}
+        {remindersOff && scheduled.length > 0 ? <p className="mt-2 text-slate">Reminder emails are off in your profile.</p> : null}
         <GameTable
           caption="Your scheduled games. Choose a column heading to sort."
           rows={scheduled}
