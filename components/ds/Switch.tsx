@@ -3,7 +3,20 @@
 import { cn } from "@/lib/utils";
 
 // An on/off switch with its label. A real button with role="switch", 48px tall to tap.
-export function Switch({ label, checked, onChange, className }: { label: string; checked: boolean; onChange: (next: boolean) => void; className?: string }) {
+// `hideLabel`: the label is only for screen readers, when a column heading already says it (Games' reminder emails).
+export function Switch({
+  label,
+  checked,
+  onChange,
+  className,
+  hideLabel = false,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  className?: string;
+  hideLabel?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -12,7 +25,7 @@ export function Switch({ label, checked, onChange, className }: { label: string;
       onClick={() => onChange(!checked)}
       className={cn("inline-flex min-h-12 items-center gap-3 text-slate", className)}
     >
-      {label}
+      <span className={cn(hideLabel && "sr-only")}>{label}</span>
       <span
         className={cn(
           "relative inline-flex h-7 w-12 shrink-0 items-center rounded-pill transition-[background-color] duration-200",

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { CreateGameScreen } from "@/components/game/CreateGameScreen";
 import type { GameTeam } from "@/lib/createGame";
 import { getViewer } from "@/lib/server/auth";
+import { getScheduledGame } from "@/lib/server/repo/games";
 import { listTeams } from "@/lib/server/repo/teams";
 
 export const metadata: Metadata = { title: "Create game" };
@@ -25,7 +26,19 @@ async function CreateGameForViewer({ searchParams }: { searchParams: PageProps<"
     color,
   }));
   // Back from Teams' Create team, or a reload: only the account's own teams fill a line.
-  const find = (id: string | undefined) => teams.find((team) => team.id === id) ?? null;
+  const find = (id: string | null | undefined) => teams.find((team) => team.id === id) ?? null;
+  // ?game=<id>: a scheduled game's row on Games, opened to change it (Jed, Dec 2). Only the account's own.
+  const gameId = one(params.game);
+  const editing = gameId ? await getScheduledGame(viewer.user.id, gameId) : null;
+  if (editing) {
+    return (
+      <CreateGameScreen
+        teams={teams}
+        initial={{ home: find(editing.homeId), away: find(editing.awayId), neutral: editing.neutral }}
+        editing={{ id: editing.id, startsAt: editing.startsAt, picks: editing.picks }}
+      />
+    );
+  }
   const home = find(one(params.home));
   const away = find(one(params.away));
   return <CreateGameScreen teams={teams} initial={{ home, away: away?.id === home?.id ? null : away, neutral: one(params.neutral) === "1" }} />;

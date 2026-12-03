@@ -66,7 +66,14 @@ export function CreateGame({
   actions,
 }: {
   teams: readonly GameTeam[];
-  initial?: { home?: GameTeam | null; away?: GameTeam | null; neutral?: boolean; scheduling?: boolean };
+  initial?: {
+    home?: GameTeam | null;
+    away?: GameTeam | null;
+    neutral?: boolean;
+    scheduling?: boolean;
+    /** A scheduled game being changed (a click on its row on Games): its start time and saved picks. */
+    editing?: { startsAt: string; picks: string[] };
+  };
   actions: CreateGameActions;
 }) {
   const [home, setHome] = useState<GameTeam | null>(initial?.home ?? null);
@@ -75,7 +82,9 @@ export function CreateGame({
   // The line picked last carries the two-sports warning: it's the pick that made them differ.
   const [lastPicked, setLastPicked] = useState<Slot>("away");
   const [players, setPlayers] = useState<Record<string, TeamPlayer[]>>({});
-  const [picks, setPicks] = useState<Record<string, string>>({});
+  const [chosen, setPicks] = useState<Record<string, string>>({});
+  // A game being changed keeps its saved picks until another is clicked.
+  const saved = useMemo(() => new Set(initial?.editing?.picks ?? []), [initial?.editing?.picks]);
   const [scheduling, setScheduling] = useState(initial?.scheduling ?? false);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -113,6 +122,26 @@ export function CreateGame({
       awayPlayers.map((player) => ({ ...player, side: "away" as const })),
     );
   }, [homePlayers, awayPlayers]);
+
+  const picks = useMemo(() => {
+    const merged: Record<string, string> = {};
+    for (const group of groups) {
+      const pick = chosen[group.key] ?? group.players.find((player) => saved.has(player.id))?.id;
+      if (pick) merged[group.key] = pick;
+    }
+    return merged;
+  }, [groups, chosen, saved]);
+
+  /** Opens or closes the date and Start time lines; a game being changed opens on its own time, in this browser's zone. */
+  const toggleScheduling = () => {
+    if (!scheduling && initial?.editing && !date && !time) {
+      const at = new Date(initial.editing.startsAt);
+      const two = (n: number) => String(n).padStart(2, "0");
+      setDate(`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`);
+      setTime(`${two(at.getHours())}:${two(at.getMinutes())}`);
+    }
+    setScheduling((open) => !open);
+  };
 
   const shortName = (team: GameTeam) => team.mascot ?? team.school;
   const choice = (): GameChoice | null =>
@@ -158,7 +187,7 @@ export function CreateGame({
 
   return (
     <div>
-      <h1 className="text-hero font-light">Create game</h1>
+      <h1 className="text-hero font-light">{initial?.editing ? "Change game" : "Create game"}</h1>
 
       <div className="mt-block grid max-w-[64rem] grid-cols-[1fr_auto_1fr] items-start gap-x-8">
         {line("home")}
@@ -170,7 +199,7 @@ export function CreateGame({
         {both ? (
           <motion.div key="actions" variants={presets.rise} initial="hidden" animate="shown" exit="exit" className="mt-block max-w-[64rem]">
             <div className="flex flex-wrap items-center gap-3">
-              <Button variant="glass" aria-expanded={scheduling} onClick={() => setScheduling((open) => !open)} className={cn(scheduling && "bg-ink/[0.07]")}>
+              <Button variant="glass" aria-expanded={scheduling} onClick={toggleScheduling} className={cn(scheduling && "bg-ink/[0.07]")}>
                 Schedule game
               </Button>
               <Button

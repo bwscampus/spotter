@@ -18,7 +18,16 @@ export function choiceQuery(state: { home: GameTeam | null; away: GameTeam | nul
 }
 
 /** Create Game wired to the server: team names from /api/teams/[id]/names, Schedule through /api/games. */
-export function CreateGameScreen({ teams, initial }: { teams: GameTeam[]; initial: { home: GameTeam | null; away: GameTeam | null; neutral: boolean } }) {
+export function CreateGameScreen({
+  teams,
+  initial,
+  editing = null,
+}: {
+  teams: GameTeam[];
+  initial: { home: GameTeam | null; away: GameTeam | null; neutral: boolean };
+  /** A scheduled game being changed: Schedule saves it in place (PATCH /api/games/[id]). */
+  editing?: { id: string; startsAt: string; picks: string[] } | null;
+}) {
   const router = useRouter();
   const actions = useMemo<CreateGameActions>(
     () => ({
@@ -41,8 +50,8 @@ export function CreateGameScreen({ teams, initial }: { teams: GameTeam[]; initia
       schedule: async ({ home, away, neutral, startsAt, timeZone, picks }) => {
         let response: Response;
         try {
-          response = await fetch("/api/games", {
-            method: "POST",
+          response = await fetch(editing ? `/api/games/${encodeURIComponent(editing.id)}` : "/api/games", {
+            method: editing ? "PATCH" : "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ homeId: home.id, awayId: away.id, neutral, startsAt: startsAt.toISOString(), timeZone, picks }),
           });
@@ -56,15 +65,15 @@ export function CreateGameScreen({ teams, initial }: { teams: GameTeam[]; initia
       },
       start: (choice) => router.push(`/games/start?${choiceQuery(choice)}`),
     }),
-    [router],
+    [router, editing],
   );
   return (
     <MotionRoot>
       {/* Fresh on every visit (Next keeps a page's state for back and forward only), and whenever the address picks other teams. */}
       <CreateGame
-        key={`${router.bfcacheId}:${initial.home?.id ?? ""}:${initial.away?.id ?? ""}:${initial.neutral}`}
+        key={`${router.bfcacheId}:${editing?.id ?? ""}:${initial.home?.id ?? ""}:${initial.away?.id ?? ""}:${initial.neutral}`}
         teams={teams}
-        initial={initial}
+        initial={editing ? { ...initial, editing } : initial}
         actions={actions}
       />
     </MotionRoot>

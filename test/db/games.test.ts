@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { namesFor, scheduleGame } from "@/lib/server/repo/games";
+import { deleteGame, getScheduledGame, listGames, namesFor, scheduleGame, setReminders, updateScheduledGame } from "@/lib/server/repo/games";
 
 // Create Game against a real Postgres (0046): Schedule saves a draft with its
 // start time, zone, neutral mark and picks, only for the owner's own two
@@ -160,6 +160,109 @@ describe("scheduleGame", () => {
         owner,
         home.team,
       ]),
+    ).rejects.toMatchObject({ code: "23514" });
+  });
+});
+
+describe("the Games tab", () => {
+  const startsAt = new Date("2026-12-05T01:00:00Z");
+  const schedule = async (owner: string, homeId: string, awayId: string) =>
+    (await scheduleGame(owner, { homeId, awayId, neutral: false, startsAt, timeZone: "America/Chicago", picks: [] }, db))!.id;
+
+  it("lists scheduled and completed games with names, partner and score, and not a partner's copy or a plain draft", async () => {
+    const owner = await newUser("list");
+    const home = await newTeam(owner, "Harbor Point", "Smith");
+    const away = await newTeam(owner, "Linden Grove", "Reyes");
+    const scheduled = await schedule(owner, home.team, away.team);
+    const {
+      rows: [{ id: ended }],
+    } = await db.query(
+      `insert into called_games (owner_id, status, started_at, ended_at, game_date, home_school, away_school, home_score, away_score)
+       values ($1, 'ended', now() - interval '2 days', now() - interval '2 days', current_date - 2, 'Mesa Grande Coyotes', 'Harbor Point Mariners', 58, 51)
+       returning id`,
+      [owner],
+    );
+    // A draft with no start time (the old build's) and a booth partner's own copy aren't listed.
+    await db.query("insert into called_games (owner_id, status, started_at, game_date) values ($1, 'draft', null, current_date + 1)", [owner]);
+    await db.query(
+      "insert into called_games (owner_id, status, started_at, game_date, home_school, away_school, booth_guest) values ($1, 'live', now(), current_date, 'A', 'B', true)",
+      [owner],
+    );
+
+    const games = await listGames(owner, db);
+    expect(games.map((g) => [g.id, g.kind]).sort()).toEqual(
+      [
+        [ended, "completed"],
+        [scheduled, "scheduled"],
+      ].sort(),
+    );
+    const s = games.find((g) => g.id === scheduled)!;
+    expect(s).toMatchObject({
+      startsAt: startsAt.toISOString(),
+      home: { id: home.team, name: "Harbor Point Mariners" },
+      partner: false,
+      reminders: true,
+      finalScore: null,
+    });
+    const c = games.find((g) => g.id === ended)!;
+    expect(c).toMatchObject({ home: { id: null, name: "Mesa Grande Coyotes" }, finalScore: "58-51" });
+    expect(await listGames(await newUser("list-other"), db)).toEqual([]);
+  });
+
+  it("flips reminders and deletes only the owner's own game", async () => {
+    const owner = await newUser("delete");
+    const other = await newUser("delete-other");
+    const home = await newTeam(owner, "Harbor Point", "Smith");
+    const away = await newTeam(owner, "Linden Grove", "Reyes");
+    const id = await schedule(owner, home.team, away.team);
+
+    expect(await setReminders(other, id, false, db)).toBe(false);
+    expect(await setReminders(owner, id, false, db)).toBe(true);
+    expect((await listGames(owner, db))[0].reminders).toBe(false);
+
+    expect(await deleteGame(other, id, db)).toBe(false);
+    expect(await deleteGame(owner, "not-an-id", db)).toBe(false);
+    expect(await deleteGame(owner, id, db)).toBe(true);
+    expect(await listGames(owner, db)).toEqual([]);
+  });
+
+  it("reads a scheduled game back and changes it, only for its owner", async () => {
+    const owner = await newUser("edit");
+    const home = await newTeam(owner, "Harbor Point", "Smith");
+    const away = await newTeam(owner, "Linden Grove", "Smith");
+    const id = await schedule(owner, home.team, away.team);
+
+    expect(await getScheduledGame(await newUser("edit-other"), id, db)).toBeNull();
+    expect(await getScheduledGame(owner, id, db)).toEqual({
+      id,
+      homeId: home.team,
+      awayId: away.team,
+      neutral: false,
+      startsAt: startsAt.toISOString(),
+      picks: [],
+    });
+
+    const later = new Date("2026-12-06T02:30:00Z");
+    const change = { homeId: away.team, awayId: home.team, neutral: true, startsAt: later, timeZone: "America/Chicago", picks: [home.player] };
+    expect(await updateScheduledGame(await newUser("edit-intruder"), id, change, db)).toBeNull();
+    expect(await updateScheduledGame(owner, id, change, db)).toEqual({ id });
+    expect(await getScheduledGame(owner, id, db)).toEqual({
+      id,
+      homeId: away.team,
+      awayId: home.team,
+      neutral: true,
+      startsAt: later.toISOString(),
+      picks: [home.player],
+    });
+  });
+
+  it("refuses half a final score", async () => {
+    const owner = await newUser("score");
+    await expect(
+      db.query(
+        "insert into called_games (owner_id, status, started_at, ended_at, game_date, home_school, away_school, home_score) values ($1, 'ended', now(), now(), current_date, 'A', 'B', 3)",
+        [owner],
+      ),
     ).rejects.toMatchObject({ code: "23514" });
   });
 });
