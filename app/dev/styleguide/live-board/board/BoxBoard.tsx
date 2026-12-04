@@ -8,7 +8,7 @@ import { Bio, CloseTile, LastName, NewestTag, StatCells, sayIt } from "./parts";
 // first. A box has the big team-colored number, a small first name (or how
 // to say it) over the big LAST name, and one stat line. An open box spans the
 // team's width and six rows and shows the whole box: bio, notes, every
-// stat, last game, storylines and the season-high footer. The other boxes
+// stat, last game and the season-high footer. The other boxes
 // close up into shorter rows to make room; nothing overlaps.
 
 const COLS = 2;

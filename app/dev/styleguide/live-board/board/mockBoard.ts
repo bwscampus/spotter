@@ -55,10 +55,12 @@ export type BoardTeam = {
 const pct = (made: number, att: number) => (att ? `${Math.round((made / att) * 100)}` : "0");
 const per = (n: number, gp: number) => (gp ? (n / gp).toFixed(1) : "0.0");
 
-/** Jersey order the way a board reads it: 00 before 0, then 1, 2, ... */
+/** Jersey order the way a board reads it: 00 before 0, then 1, 2, ...; a jersey that isn't a number goes last. */
 export function byNumber(a: { jersey: string }, b: { jersey: string }): number {
-  const rank = (j: string) => (j === "00" ? -1 : Number(j));
-  return rank(a.jersey) - rank(b.jersey);
+  const rank = (j: string) => (j === "00" ? -1 : /^\d+$/.test(j) ? Number(j) : Infinity);
+  const ra = rank(a.jersey);
+  const rb = rank(b.jersey);
+  return ra === rb ? a.jersey.localeCompare(b.jersey) : ra < rb ? -1 : 1;
 }
 
 const EXTRAS: Record<string, { coach: string; storylines: string[]; opponents: string[] }> = {
@@ -114,7 +116,8 @@ function buildTeam(team: (typeof data.teams)[number]): BoardTeam {
     league: g.is_league,
   }));
 
-  const onColor = contrast("#ffffff", color) >= 4.5 ? "#ffffff" : "#0e1116";
+  // Whichever of white and ink reads better on the team color.
+  const onColor = contrast("#ffffff", color) >= contrast("#0e1116", color) ? "#ffffff" : "#0e1116";
   return {
     key: team.key,
     school: team.roster.school,
@@ -125,7 +128,7 @@ function buildTeam(team: (typeof data.teams)[number]): BoardTeam {
     tint: mix(color, 0.9),
     record: `${wins}-${played.length - wins}`,
     league: `${leagueWins}-${leagueGames.length - leagueWins}`,
-    streak: `${lastWon ? "W" : "L"}${streak}`,
+    streak: played.length ? `${lastWon ? "W" : "L"}${streak}` : "\u2013",
     ppg: per(
       sum((g) => g.team_score!),
       played.length,
