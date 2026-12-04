@@ -19,3 +19,15 @@ describe("cn keeps text sizes and text colors apart", () => {
     expect(cn("text-body text-ink", `text-${size}`).split(" ").sort()).toEqual([`text-${size}`, "text-ink"].sort());
   });
 });
+
+describe("cn knows the design system's radii and spacing", () => {
+  it.each([
+    ["rounded-pill", "rounded-tile"],
+    ["rounded-glass", "rounded-md"],
+    ["px-gutter", "px-4"],
+    ["pt-2", "pt-block"],
+    ["mt-block", "mt-section"],
+  ])("%s is replaced by %s", (first, second) => {
+    expect(cn(first, second)).toBe(second);
+  });
+});
