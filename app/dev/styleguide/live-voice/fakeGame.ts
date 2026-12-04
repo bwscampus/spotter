@@ -59,15 +59,20 @@ function liveTeam(team: BoardTeam, side: "home" | "away", sport: string, today: 
 export function fakeGame(key: SportKey, layout: "a" | "b" | "c"): LiveGame {
   const mock = SPORTS[key];
   const sport = SPORT_CODES[key];
+  const away = liveTeam(mock.away, "away", sport, mock.today);
+  const home = liveTeam(mock.home, "home", sport, mock.today);
+  // The mock teams' own storylines, as pinned ones about the team.
+  const pinned = (team: LiveTeam) => team.storylines.map((headline, i) => ({ key: `${team.side}:${i}`, headline, playerId: null }));
   return {
     id: `demo-${key}`,
     sport,
     neutral: false,
     date: "2026-12-11",
-    away: liveTeam(mock.away, "away", sport, mock.today),
-    home: liveTeam(mock.home, "home", sport, mock.today),
+    away,
+    home,
     layout,
     // The mockup opens tiles itself; it never listens.
     voice: { home: [], away: [], picks: [] },
+    stories: { home: pinned(home), away: pinned(away) },
   };
 }

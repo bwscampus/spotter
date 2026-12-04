@@ -284,6 +284,11 @@ describe("the team's own storylines", () => {
     expect(wordsIn(headline)).toBeLessThanOrEqual(MAX_HEADLINE_WORDS);
     expect(`${headline} ${support}`.replace(/[,]/g, "")).toBe(text.replace(/[,]/g, ""));
     expect(splitStoryline("One two three four five six seven eight nine ten")).toEqual({ headline: "One two three four five six seven eight", support: "nine ten" });
+    // "vs." doesn't end a sentence.
+    expect(splitStoryline("Hargrove hit the game-winner vs. Tolland Ridge with 2 seconds left")).toEqual({
+      headline: "Hargrove hit the game-winner vs. Tolland Ridge",
+      support: "with 2 seconds left",
+    });
     expect(splitStoryline("Senior night — the last home game for eleven seniors")).toEqual({ headline: "Senior night", support: "the last home game for eleven seniors" });
   });
 });
@@ -321,3 +326,47 @@ describe("the whole list", () => {
 
 const KINDS = ["milestone", "streak", "uploaded", "leader", "meeting", "shared", "form", "high"];
 const order = (kind: string) => KINDS.indexOf(kind);
+
+describe("the practice game (lib/practice/basketball.json)", () => {
+  it("gives these storylines on its day, Dec 11", async () => {
+    const { default: data } = await import("@/lib/practice/basketball.json");
+    const team = (side: "home" | "away", key: string): StoryTeam => {
+      const t = data.teams.find((x) => x.key === key)!;
+      return {
+        side,
+        school: t.roster.school,
+        mascot: t.roster.mascot,
+        players: t.players.map((p) =>
+          player(key, p.jersey, p.first_name, p.last_name, {
+            season: p.season_lines,
+            career: (p as { career_lines?: string[] }).career_lines ?? [],
+            games: (p as { game_lines?: StoryPlayer["games"] }).game_lines ?? [],
+          }),
+        ),
+        schedule: t.schedule.map((g) => ({ ...g, site: g.site as "H" | "A" | "N" })),
+        storylines: (t as { storylines?: string[] }).storylines ?? [],
+        statsAt: null,
+        scheduleAt: null,
+        storylinesAt: null,
+      };
+    };
+    const rows = computeStorylines({ sport: "basketball", home: team("home", "falcons"), away: team("away", "comets"), date: data.matchup.game_date });
+    expect(rows.map((row) => `${row.side}: ${row.side === "both" ? `${row.sides?.home.headline} / ${row.sides?.away.headline}` : row.headline}`)).toMatchInlineSnapshot(`
+      [
+        "home: Pruitt is 12 points from 1,000",
+        "home: Won 9 straight at home",
+        "away: Hargrove hit the game-winner vs. Tolland Ridge",
+        "home: Pruitt leads the Falcons at 19.0 points",
+        "home: Blankenship leads the Falcons at 2.3 blocks",
+        "away: Hargrove leads the Comets at 22.0 points",
+        "away: Tuipulotu leads the Comets at 9.5 rebounds",
+        "away: Nguyen leads the Comets at 5.5 assists",
+        "both: First of two with the Comets / First of two with the Falcons",
+        "home: Falcons' season high: 83 vs. Stonegate",
+        "away: Tuipulotu's season high: 24 points vs. Seaview",
+        "away: Tuipulotu's season high: 14 rebounds vs. Seaview",
+        "away: Comets' season high: 82 at Seaview",
+      ]
+    `);
+  });
+});

@@ -12,7 +12,7 @@ import {
   MAX_PINNED,
   MAX_SUPPORT_CHARS,
   wordsIn,
-  type StorySide,
+  type StoryAbout,
   type Storyline,
   type StorylineSetup,
   type StoryText,
@@ -27,15 +27,7 @@ import { cn } from "@/lib/utils";
 // ones at the end. Each can be edited, and the announcer can add their own.
 // =============================================================================
 
-/** Someone a storyline can be about, for "Add your own". */
-export interface StoryAbout {
-  value: string;
-  label: string;
-  side: StorySide | "both";
-  playerId: string | null;
-  /** The player's identity across saves (Storyline.who), or null. */
-  who: string | null;
-}
+export type { StoryAbout };
 
 /** Checks a headline and support line: the words they'll see under the field, and whether it can be saved. */
 function checkText(text: StoryText): { headline: string | undefined; support: string | undefined; ok: boolean } {

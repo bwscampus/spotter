@@ -1,4 +1,5 @@
 import { liveTeam, type LiveTeam, type PlayerSource, type ScheduleSource, type TeamSource } from "@/lib/live/board";
+import type { LiveStory } from "@/lib/storylines/types";
 import practice from "./basketball.json";
 
 // =============================================================================
@@ -71,6 +72,23 @@ export const PRACTICE_BOARD: { away: LiveTeam; home: LiveTeam } = {
   away: build("away", teamByKey(practice.matchup.away)),
   home: build("home", teamByKey(practice.matchup.home)),
 };
+
+/**
+ * The left column's storylines for the practice board (Phase 5): each team's
+ * made-up ones, about the player whose surname they name, so his storyline
+ * lights while his tile is open, as on a real game's board.
+ */
+export const PRACTICE_STORIES: Record<"home" | "away", LiveStory[]> = {
+  away: stories(PRACTICE_BOARD.away),
+  home: stories(PRACTICE_BOARD.home),
+};
+
+function stories(team: LiveTeam): LiveStory[] {
+  return team.storylines.map((headline, i) => {
+    const named = team.players.filter((player) => new RegExp(`\\b${player.last}\\b`).test(headline));
+    return { key: `${team.side}:${i}`, headline, playerId: named.length === 1 ? named[0].id : null };
+  });
+}
 
 /** One name said on air: the player whose tile opens, the line the mic heard, and the words in it that named him. */
 export type PracticeCall = { playerId: string; heard: string; name: string };

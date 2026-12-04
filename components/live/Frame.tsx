@@ -183,7 +183,8 @@ export function LeftColumn({
   stories,
 }: {
   teams: LiveTeam[];
-  /** The game's pinned storylines per side (lib/storylines); else the teams' own. */ stories?: Record<"home" | "away", readonly LiveStory[]>;
+  /** The game's pinned storylines per side (lib/storylines); else the teams' own. */
+  stories?: Record<"home" | "away", readonly LiveStory[]>;
 }) {
   const aside = useRef<HTMLElement | null>(null);
   // What fits is measured whenever the column changes size, never on the voice path.

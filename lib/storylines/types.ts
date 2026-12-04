@@ -72,6 +72,16 @@ export interface StorylineSetup {
   added: Storyline[];
 }
 
+/** Someone a storyline can be about, for Create Game's "Add your own". */
+export interface StoryAbout {
+  value: string;
+  label: string;
+  side: StorySide | "both";
+  playerId: string | null;
+  /** The player's identity across saves (Storyline.who), or null. */
+  who: string | null;
+}
+
 /** One storyline on the live screen: the headline, and the player whose name lights it. */
 export interface LiveStory {
   key: string;

@@ -1,9 +1,13 @@
 // =============================================================================
 // What Create Game's Schedule sends (SPEC, Create Game; Jed, Dec 2), checked
 // before anything is saved: two different team ids, the neutral-site mark, the
-// start time as an instant, the browser's time zone, and the "Same or similar
-// names" picks (player ids). Plain functions, tested without a server.
+// start time as an instant, the browser's time zone, the "Same or similar
+// names" picks (player ids), and the storyline setup (Phase 5). Plain
+// functions, tested without a server.
 // =============================================================================
+
+import { cleanSetup } from "./storylines/clean";
+import type { StorylineSetup } from "./storylines/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -27,6 +31,8 @@ export interface ScheduleRequest {
   startsAt: Date;
   timeZone: string;
   picks: string[];
+  /** The announcer's storyline choices, null for none; undefined when not sent (an edit keeps the saved ones). */
+  storylines?: StorylineSetup | null;
 }
 
 /** True for an IANA zone this runtime knows ("America/Chicago"). */
@@ -47,7 +53,7 @@ export function localDate(at: Date, timeZone: string): string {
 
 export function cleanSchedule(body: unknown, now: number): { ok: true; game: ScheduleRequest } | { ok: false; code: keyof typeof SCHEDULE_ERRORS } {
   if (typeof body !== "object" || body === null) return { ok: false, code: "unreadable" };
-  const { homeId, awayId, neutral, startsAt, timeZone, picks } = body as Record<string, unknown>;
+  const { homeId, awayId, neutral, startsAt, timeZone, picks, storylines } = body as Record<string, unknown>;
   if (typeof homeId !== "string" || typeof awayId !== "string" || !UUID.test(homeId) || !UUID.test(awayId) || homeId === awayId) {
     return { ok: false, code: "unreadable" };
   }
@@ -61,5 +67,10 @@ export function cleanSchedule(body: unknown, now: number): { ok: true; game: Sch
   if (!Array.isArray(list) || list.length > MAX_PICKS || !list.every((id) => typeof id === "string" && UUID.test(id))) {
     return { ok: false, code: "unreadable" };
   }
-  return { ok: true, game: { homeId, awayId, neutral, startsAt: at, timeZone, picks: [...new Set(list as string[])] } };
+  const setup = storylines === undefined ? undefined : cleanSetup(storylines);
+  if (setup === null) return { ok: false, code: "unreadable" };
+  return {
+    ok: true,
+    game: { homeId, awayId, neutral, startsAt: at, timeZone, picks: [...new Set(list as string[])], ...(setup ? { storylines: setup.setup } : {}) },
+  };
 }

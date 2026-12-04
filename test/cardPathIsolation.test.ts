@@ -24,6 +24,7 @@ const VOICE_PATH = [
   "lib/live/scoringWords.ts",
   "lib/afterPaint.ts",
   "components/live/boardWriter.ts",
+  "components/live/lightStories.ts",
   "lib/rosters/buildWatchlist.ts",
   "lib/watchlist.ts",
   "lib/game/teamCues.ts",
@@ -191,10 +192,18 @@ describe("the board writer, the DOM writes on the path", () => {
   const MAKES_ELEMENTS = /createElement|cloneNode|innerHTML|outerHTML|insertAdjacent|appendChild|append\(|prepend\(|replaceChildren|insertBefore/;
 
   it("reads no layout, creates no element, and imports no React: opening a tile can't ask for a render", () => {
-    const text = withoutComments(source(WRITER));
-    expect(text).not.toMatch(LAYOUT_READ);
-    expect(text).not.toMatch(MAKES_ELEMENTS);
-    expect(specifiersIn(text).filter((specifier) => /^react/.test(specifier))).toEqual([]);
+    // The writer, and the storylines it lights in the left column (Phase 5).
+    for (const file of [WRITER, "components/live/lightStories.ts"]) {
+      const text = withoutComments(source(file));
+      expect(text, file).not.toMatch(LAYOUT_READ);
+      expect(text, file).not.toMatch(MAKES_ELEMENTS);
+      expect(specifiersIn(text).filter((specifier) => /^react/.test(specifier)), file).toEqual([]);
+    }
+  });
+
+  it("the live screen lights storylines through the writer, from lightStories", () => {
+    const text = withoutComments(source(LIVE_SCREEN));
+    expect(text).toMatch(/onOpenChange:\s*\(open\)\s*=>\s*lightStories\(/);
   });
 
   it("nothing on the live board animates", () => {

@@ -50,7 +50,8 @@ export interface CreateGameActions {
   uploadHref: (slot: Slot, state: { home: GameTeam | null; away: GameTeam | null; neutral: boolean }) => string;
   /** Saves the scheduled game. On success the caller moves on. */
   schedule: (input: ScheduleInput) => Promise<{ ok: true } | { ok: false; error: string }>;
-  start: (choice: GameChoice) => void;
+  /** Starts the game with the choices made here. On success the caller moves on; an error shows under the buttons. */
+  start: (choice: GameChoice) => Promise<{ ok: true } | { ok: false; error: string }> | void;
   /** The two teams' storylines, worked out from their uploads, and who one can be about; null when they didn't load. */
   storylinesFor?: (homeId: string, awayId: string) => Promise<{ rows: Storyline[]; abouts: StoryAbout[] } | null>;
 }
@@ -100,6 +101,8 @@ export function CreateGame({
   const [time, setTime] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const timeZone = useTimeZone();
 
   // The game's storylines: worked out for the two teams picked, and the announcer's choices. Other teams start the list again.
@@ -107,6 +110,8 @@ export function CreateGame({
   const [storySetup, setStorySetup] = useState<StorylineSetup | null>(initial?.editing?.storylines ?? initial?.storylines?.setup ?? null);
   const pair = home && away ? `${home.id}:${away.id}` : null;
   const firstPair = useRef(pair);
+  // The teams the page opened with: a scheduled game's saved choices go with them, even before its list loads.
+  const [openedPair] = useState(pair);
   useEffect(() => {
     if (!pair || !home || !away || !actions.storylinesFor) return;
     let current = true;
@@ -179,7 +184,7 @@ export function CreateGame({
           ...both,
           neutral,
           picks: groups.map((group) => picks[group.key]).filter((id): id is string => Boolean(id)),
-          storylines: stories?.pair === pair ? storySetup : null,
+          storylines: stories?.pair === pair || pair === openedPair ? storySetup : null,
         }
       : null;
 
@@ -240,14 +245,27 @@ export function CreateGame({
               </Button>
               <Button
                 variant={scheduling ? "glass" : "primary"}
-                onClick={() => {
+                working={starting}
+                onClick={async () => {
                   const game = choice();
-                  if (game) actions.start(game);
+                  if (!game || starting) return;
+                  setStartError(null);
+                  setStarting(true);
+                  const result = await actions.start(game);
+                  if (result && !result.ok) {
+                    setStarting(false);
+                    setStartError(result.error);
+                  }
                 }}
               >
                 Start game
               </Button>
             </div>
+            {startError ? (
+              <p role="alert" className="mt-4 text-danger">
+                {startError}
+              </p>
+            ) : null}
 
             <AnimatePresence initial={false}>
               {scheduling ? (

@@ -179,6 +179,25 @@ test.describe("Create Game", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Pick your basketball board" })).toBeVisible();
   });
 
+  test("Start game keeps the pick of who opens on a shared name", async ({ page }) => {
+    // Start used to drop the pick (fixed with storylines, Dec 4).
+    const email = await signIn(page, testEmail("create-game-start-pick"));
+    const ids = await seed(email, [MARINERS, LIONS]);
+    await page.goto("/games/new");
+    await pick(page, "Home", "harbor", "Harbor Point Mariners");
+    await pick(page, "Away", "linden", "Linden Grove Lions");
+    const names = page.getByRole("radiogroup", { name: "Who opens on “Smith”" });
+    await expect(names.getByRole("radio")).toHaveCount(2, { timeout: 15_000 });
+    await names.getByRole("radio", { name: /Caleb Smith/ }).click();
+    await page.getByRole("button", { name: "Start game" }).click();
+    await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
+    const picks = await withDb(async (db) => {
+      const { rows } = await db.query("select name_picks from called_games where home_roster_id = $1", [ids.teams["Harbor Point"]]);
+      return rows.map((row) => row.name_picks);
+    });
+    expect(picks).toEqual([[ids.players["Caleb Smith"]]]);
+  });
+
   test("Upload a new team goes to Teams with the drop box open, and comes back with the new team in its line", async ({ page }) => {
     const email = await signIn(page, testEmail("create-game-upload"));
     await seed(email, [MARINERS]);

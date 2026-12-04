@@ -204,7 +204,7 @@ function forTeam(team: StoryTeam, made: Pick<Made, "key" | "kind" | "headline" |
 // Players
 // -----------------------------------------------------------------------------
 
-/** TUNING: leaders worth a storyline per team, the first rules that have one. */
+/** TUNING: leaders worth a storyline per team, the first rules that have one, one per player. */
 export const MAX_LEADERS = 3;
 
 function leaders(team: StoryTeam, sport: string, timeZone?: string | null): Made[] {
@@ -219,8 +219,9 @@ function leaders(team: StoryTeam, sport: string, timeZone?: string | null): Made
       .filter((row): row is typeof row & { by: number } => row.by !== null && row.by > 0)
       .sort((a, b) => b.by - a.by);
     const [top, next] = ranked;
-    // A lead needs someone to lead, and a tie isn't one.
+    // A lead needs someone to lead, and a tie isn't one. One lead per player: the rest go to the next stat's leader.
     if (!top || !next || top.by === next.by) continue;
+    if (out.some((made) => made.who === top.player.who)) continue;
     const shown = (n: number) => (rule.perGame ? num(n, 1) : num(n));
     const headline = fit(
       rule.perGame

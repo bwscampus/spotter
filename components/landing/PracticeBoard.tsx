@@ -5,7 +5,8 @@ import { LeftColumn, TopBar, TranscriptBar } from "@/components/live/Frame";
 import { createBoardWriter, type BoardWriter } from "@/components/live/boardWriter";
 import { BOARDS } from "@/components/live/layouts";
 import { layoutId } from "@/lib/live/layouts";
-import { PRACTICE_BOARD, PRACTICE_CALLS, type PracticeCall } from "@/lib/practice/liveTeams";
+import { lightStories } from "@/components/live/lightStories";
+import { PRACTICE_BOARD, PRACTICE_CALLS, PRACTICE_STORIES, type PracticeCall } from "@/lib/practice/liveTeams";
 
 // =============================================================================
 // The real live board (components/live) with the made-up practice teams, for
@@ -77,7 +78,8 @@ export function PracticeBoard({
 
   useEffect(() => {
     if (!main.current) return;
-    const made = createBoardWriter(main.current, { arrange });
+    // A player's storyline lights while his tile is open, as on the live screen.
+    const made = createBoardWriter(main.current, { arrange, onOpenChange: (open) => lightStories(main.current?.closest("[data-live-board]") ?? null, open) });
     writer.current = made;
     bar.current = main.current.closest("[data-live-board]")?.querySelector<HTMLElement>("[data-heard]") ?? null;
     return () => {
@@ -152,7 +154,7 @@ export function PracticeBoard({
         listening
       />
       <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2">
-        <LeftColumn teams={[PRACTICE_BOARD.away, PRACTICE_BOARD.home]} />
+        <LeftColumn teams={[PRACTICE_BOARD.away, PRACTICE_BOARD.home]} stories={PRACTICE_STORIES} />
         {/* A div, not the live screen's <main>: the landing page has its own, and several boards. */}
         <div ref={main} className="min-h-0 min-w-0">
           <Board away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} />

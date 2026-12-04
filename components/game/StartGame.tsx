@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ds/Button";
 import { SHOW_LINE_AFTER_MS } from "@/components/ds/Spinner";
 import { Working } from "@/components/ds/Working";
-import type { StartRequest, StartResult } from "@/lib/startGame";
+import type { StartResult } from "@/lib/startGame";
 
 // =============================================================================
 // Start game's stop between the button and the live screen (Phase 5): asks
@@ -19,7 +19,7 @@ export function StartGame({
   back,
   start,
 }: {
-  request: Omit<StartRequest, "timeZone"> | { homeId: string; awayId: string; neutral: boolean };
+  request: { game: string } | { homeId: string; awayId: string; neutral: boolean };
   back: string;
   start: (input: unknown, back: string) => Promise<StartResult>;
 }) {

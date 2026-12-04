@@ -35,7 +35,7 @@ async function CreateGameForViewer({ searchParams }: { searchParams: PageProps<"
       <CreateGameScreen
         teams={teams}
         initial={{ home: find(editing.homeId), away: find(editing.awayId), neutral: editing.neutral }}
-        editing={{ id: editing.id, startsAt: editing.startsAt, picks: editing.picks }}
+        editing={{ id: editing.id, startsAt: editing.startsAt, picks: editing.picks, storylines: editing.storylines }}
       />
     );
   }
