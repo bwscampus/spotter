@@ -1,0 +1,307 @@
+import type { DeepgramResults, DeepgramWord } from "@/lib/deepgram/config";
+import { buildTeamCues } from "@/lib/game/teamCues";
+import type { LogRow } from "@/lib/matching/matchLog";
+import { normalizeWord } from "@/lib/matching/matcher";
+import { SpotterEngine, type SpotOutcome } from "@/lib/matching/SpotterEngine";
+import { buildGameWatchlist, buildJerseyIndex, type GamePlayer } from "@/lib/rosters/buildWatchlist";
+import { SPORTS as ROSTER_SPORTS, type Sport, type SpotMode } from "@/lib/rosters/types";
+import { onlyGameWords } from "./gameWords";
+import { scoringBefore } from "./scoringWords";
+
+// =============================================================================
+// Voice on the live board (Phase 5, Jed, Dec 3). TECH_RULES rule 1: mic, then
+// Deepgram, then our matcher in the browser, then the board, with nothing on
+// that path awaiting, fetching or touching storage.
+//
+// buildVoice runs before the mic turns on and makes everything the path needs:
+// the matcher (lib/matching, used as it is, never changed here), the words
+// Deepgram is told to listen for, and the link from the matcher's players to
+// the board's tiles. step() is the path's one decision, pure and synchronous:
+// from what the matcher just said, which tiles open (and whether a scoring
+// word came first) and which close. The live screen writes them to the DOM.
+//
+// The matcher keeps its own list of who is up (three at most, newest first).
+// The board follows its changes, not its whole list: a tile the announcer
+// closed by hand stays closed until the name is said again.
+// =============================================================================
+
+/** One player as the voice step reads them: the board's id and what the matcher listens for. */
+export interface VoicePlayer {
+  /** roster_players.id, the id the board's tiles carry. */
+  rosterId: string;
+  jersey: string | null;
+  first_name: string | null;
+  last_name: string;
+  /** Every way the last name can come back from Deepgram (lib/rosters/spokenForms.ts). */
+  spoken_forms: string[];
+  /** "off" never opens; "exact_only" opens only on a perfect hearing. */
+  spot_mode: SpotMode;
+}
+
+export interface VoiceGame {
+  sport: string;
+  home: { school: string; mascot: string };
+  away: { school: string; mascot: string };
+  voice: { home: VoicePlayer[]; away: VoicePlayer[] };
+}
+
+/**
+ * The most words Deepgram is told to listen for. It takes about 500 tokens of
+ * keyterms and refuses the whole connection past that; a surname is one to
+ * three. Both rosters of basketball, volleyball, baseball and hockey fit; a
+ * football game keeps the teams' words and the first names of each roster
+ * (starters first, in roster order), and everyone is still listened for.
+ */
+export const MAX_KEYTERMS = 100;
+
+export interface Voice {
+  engine: SpotterEngine;
+  keyterms: string[];
+  /** The matcher's player key ("Carter#1") to the board's player id. */
+  idOfSlot: ReadonlyMap<string, string>;
+  sport: string;
+}
+
+const asSport = (sport: string): Sport | null => ((ROSTER_SPORTS as readonly string[]).includes(sport) ? (sport as Sport) : null);
+
+/** Everything the voice path needs, made once before the mic turns on. */
+export function buildVoice(game: VoiceGame): Voice {
+  const asGame = (p: VoicePlayer): GamePlayer => ({
+    rosterId: p.rosterId,
+    jersey: p.jersey,
+    first_name: p.first_name,
+    last_name: p.last_name,
+    spoken_forms: p.spoken_forms,
+    spot_mode: p.spot_mode,
+  });
+  const { entries } = buildGameWatchlist(game.voice.home.map(asGame), game.voice.away.map(asGame));
+  const teamCues = buildTeamCues(
+    { school: game.home.school, mascot: game.home.mascot || null, wearing: null },
+    { school: game.away.school, mascot: game.away.mascot || null, wearing: null },
+  );
+  const engine = new SpotterEngine(entries, { sport: asSport(game.sport), teamCues });
+
+  // The same keys the matcher makes for itself (lib/rosters/buildWatchlist.ts).
+  const idOfSlot = new Map<string, string>();
+  for (const [key, slot] of buildJerseyIndex(entries).byKey) if (slot.player.rosterId) idOfSlot.set(key, slot.player.rosterId);
+
+  return { engine, keyterms: keytermsFor(game, entries), idOfSlot, sport: game.sport };
+}
+
+/** Both teams' names first, then the last names, the two teams taking turns so neither loses its boost to the other. */
+function keytermsFor(game: VoiceGame, entries: ReturnType<typeof buildGameWatchlist>["entries"]): string[] {
+  const terms: string[] = [];
+  const seen = new Set<string>();
+  const add = (term: string | null | undefined) => {
+    const t = (term ?? "").trim();
+    if (!t || seen.has(t.toLowerCase())) return;
+    seen.add(t.toLowerCase());
+    terms.push(t);
+  };
+  for (const team of [game.home, game.away]) {
+    add(team.school);
+    add(team.mascot);
+  }
+  const sides: Record<"H" | "A", string[]> = { H: [], A: [] };
+  for (const entry of entries) sides[entry.players?.[0]?.side ?? "H"].push(entry.keyterm ?? entry.name);
+  for (let i = 0; i < Math.max(sides.H.length, sides.A.length); i++) {
+    add(sides.H[i]);
+    add(sides.A[i]);
+  }
+  return terms.slice(0, MAX_KEYTERMS);
+}
+
+/**
+ * The matcher on one Deepgram result, with game words taken back (Jed, Dec 3):
+ * a near hearing of a name in a game word ("quarter" for Carter) is undone by
+ * the matcher's own take-back before the board sees it, so whoever it pushed
+ * off stays up. It's logged as a near miss, "game_word", not as the announcer
+ * saying it was wrong. Synchronous, like everything on the voice path.
+ */
+export function hear(voice: Pick<Voice, "engine" | "idOfSlot">, results: DeepgramResults, connectionId: number, now?: number, wallTime?: number): SpotOutcome {
+  const outcome = voice.engine.process(results, connectionId, now, wallTime);
+  let { display } = outcome;
+  const rows: LogRow[] = [];
+  for (const row of outcome.rows) {
+    if (row.type !== "match" || row.cue || row.score >= 1 || !onlyGameWords(row.word)) {
+      rows.push(row);
+      continue;
+    }
+    const up = (display?.players ?? []).map((p) => p.rosterId ?? "");
+    const slot = (row.slots ?? []).map((key) => up.indexOf(voice.idOfSlot.get(key) ?? "")).find((at) => at >= 0);
+    if (slot === undefined) {
+      rows.push(row);
+      continue;
+    }
+    const taken = voice.engine.markSlotWrong(slot, wallTime);
+    display = taken.display ?? display;
+    // Its match row and the take-back's "wrong" become one near miss; whoever comes back up never went down on the board.
+    rows.push({ ...row, type: "near_miss", reason: "game_word", latencyMs: null, domMs: null });
+  }
+  return { display, rows };
+}
+
+/** One tile the step opens. */
+export interface Opening {
+  id: string;
+  /** A scoring word came just before the name: the tile leads with scoring stats. */
+  scoring: boolean;
+  /** Others the same words opened with this player (a shared last name), for the × presses. */
+  namesakes: string[];
+}
+
+export interface Step {
+  /** Oldest first, so the last one opened is the newest. */
+  open: Opening[];
+  close: string[];
+  /** The matcher's players up after this, newest first, as board ids. */
+  shown: string[];
+  /** Players a number alone put up in a first guess, waiting for the settled words (Jed, Dec 3). */
+  held: Opening[];
+  /** Tiles to close once nothing is held: what a held player pushed off may come back if the guess is taken back. */
+  deferred: string[];
+}
+
+/** Where the last step left things that the next one needs: nothing held, nothing deferred. */
+export interface Waiting {
+  /** Did these words settle (Deepgram's is_final)? A first guess is not settled. */
+  final: boolean;
+  held: readonly Opening[];
+  deferred: readonly string[];
+}
+
+/** No first guesses waiting: what a settled result, or the first one, starts from. */
+export const SETTLED: Waiting = { final: true, held: [], deferred: [] };
+
+/** Spoken numbers as Deepgram may write them; digits normalize to nothing. */
+const NUMBER_WORDS = new Set(
+  "zero oh double one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred".split(" "),
+);
+
+/** Did the matcher hear a name in this row's words, not only a number? ("pruitt 0" yes, "13" and "double" no.) */
+const heardAName = (row: LogRow) =>
+  row.word
+    .split(/\s+/)
+    .map(normalizeWord)
+    .some((w) => w.length > 0 && !NUMBER_WORDS.has(w));
+
+/** A number alone ("number thirteen", "Comets thirteen"), with no name heard: a first guess of it waits (Jed, Dec 3). */
+const byNumberOnly = (row: LogRow) => (row.cue === "explicit" || row.cue === "team") && !heardAName(row);
+
+/** Where in the words the row's name (or the number that cued it) was said: its first word, the last time it appears. */
+function whereSaid(words: readonly DeepgramWord[], row: LogRow): number {
+  const said = words.map((w) => normalizeWord(w.word));
+  let at = -1;
+  for (const text of [row.word, row.cueWord]) {
+    const first = normalizeWord((text ?? "").split(/\s+/)[0] ?? "");
+    if (!first) continue;
+    const i = said.lastIndexOf(first);
+    if (i >= 0 && (at < 0 || i < at)) at = i;
+  }
+  return at;
+}
+
+/**
+ * The voice path's one decision. `shown` is the matcher's list after the last
+ * step; `picks` are the players who open when their shared last name is said
+ * alone; `waiting` is what the last step held back. Synchronous, and reads
+ * nothing but its arguments.
+ *
+ * - A match opens its players. Said again after its tile is up, nothing
+ *   changes (the writer leaves an open tile as it is).
+ * - When one name opens two or more players and the game has a pick among
+ *   them, only the pick opens. With no pick, they all open (Jed, Dec 3).
+ * - A player the matcher no longer has up (a fourth pushed them off, or a
+ *   final result took the name back) closes.
+ * - A number alone in Deepgram's first guess ("thirteen" can come back as
+ *   "thirty") is held, and opens when the settled words keep it; a name
+ *   opens at once (Jed, Dec 3). While anything is held, closes wait too, so a
+ *   tile the guess pushed off isn't closed for nothing.
+ */
+export function step(
+  voice: Pick<Voice, "idOfSlot" | "sport">,
+  shown: readonly string[],
+  outcome: SpotOutcome,
+  words: readonly DeepgramWord[],
+  picks: ReadonlySet<string>,
+  waiting: Waiting = SETTLED,
+): Step {
+  const now = outcome.display ? outcome.display.players.map((p) => p.rosterId ?? "").filter((id) => id.length > 0) : [...shown];
+
+  const texts = words.map((w) => w.word);
+  const wasHeld = new Set(waiting.held.map((h) => h.id));
+  // On the board already: a first guess naming them again changes nothing, so it never waits.
+  const upBefore = new Set(shown.filter((id) => !wasHeld.has(id)));
+  const open = new Map<string, Opening>();
+  const held = new Map<string, Opening>();
+  // Still up and still waiting from before: opened now if these words settled.
+  for (const h of waiting.held) if (now.includes(h.id)) (waiting.final ? open : held).set(h.id, h);
+  for (const row of outcome.rows) {
+    let ids = (row.slots ?? []).map((slot) => voice.idOfSlot.get(slot)).filter((id): id is string => Boolean(id) && now.includes(id!));
+    // A repeat changes nothing, except that a held player's name heard again opens them: names never wait.
+    if (row.type === "repeat") {
+      if (!heardAName(row)) continue;
+      ids = ids.filter((id) => held.has(id));
+      for (const id of ids) {
+        open.set(id, held.get(id)!);
+        held.delete(id);
+      }
+      continue;
+    }
+    if (row.type !== "match") continue;
+    if (ids.length > 1 && ids.some((id) => picks.has(id))) ids = ids.filter((id) => picks.has(id));
+    const at = whereSaid(words, row);
+    const scoring = at > 0 && scoringBefore(texts, at, voice.sport);
+    const wait = !waiting.final && byNumberOnly(row);
+    for (const id of ids) {
+      const opening = { id, scoring, namesakes: ids.filter((other) => other !== id) };
+      if (wait && !open.has(id) && !upBefore.has(id)) held.set(id, opening);
+      else {
+        held.delete(id);
+        open.set(id, opening);
+      }
+    }
+  }
+
+  // Never opened, so never closed: a held player the settled words dropped.
+  const neverUp = new Set([...wasHeld].filter((id) => !open.has(id)));
+  const leaving = [...new Set([...waiting.deferred, ...(outcome.display ? shown : [])])].filter((id) => !now.includes(id) && !neverUp.has(id) && !held.has(id));
+  const close = held.size > 0 ? [] : leaving;
+  const deferred = held.size > 0 ? leaving : [];
+
+  // The matcher's order: its newest last.
+  const ordered = [...open.values()].sort((a, b) => now.indexOf(b.id) - now.indexOf(a.id));
+  return { open: ordered, close, shown: now, held: [...held.values()], deferred };
+}
+
+/**
+ * Two × presses on the same player, when they opened with a namesake, are the
+ * announcer saying "not this one" (Jed, Dec 3): it's the same as picking the
+ * namesake in Create Game. Counts the press, and returns who opens from now
+ * on when this press makes the pick, else null.
+ */
+export function pressX(counts: Map<string, number>, id: string, namesakes: readonly string[]): string[] | null {
+  if (namesakes.length === 0) return null;
+  const pressed = (counts.get(id) ?? 0) + 1;
+  if (pressed < 2) {
+    counts.set(id, pressed);
+    return null;
+  }
+  counts.delete(id);
+  return [...namesakes];
+}
+
+/** The players who open on a shared last name alone, after a pick: the group's others drop out. */
+export function withPick(picks: ReadonlySet<string>, keep: readonly string[], group: readonly string[]): Set<string> {
+  const next = new Set([...picks].filter((id) => !group.includes(id)));
+  for (const id of keep) next.add(id);
+  return next;
+}
+
+/** "Not hearing anything" (SPEC): no words for this long with the mic listening. */
+export const NOT_HEARING_AFTER_MS = 75_000;
+
+/** Should the notice show? `since` is when listening began; `lastWords` when words last came through (0 for never). */
+export function notHearing(now: number, since: number, lastWords: number): boolean {
+  return now - Math.max(since, lastWords) >= NOT_HEARING_AFTER_MS;
+}

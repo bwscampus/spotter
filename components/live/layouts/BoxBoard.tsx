@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { byNumber, fullName, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import { cn } from "@/lib/utils";
-import { Bio, CloseTile, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace, StatCells, Tile, type BoardProps } from "../parts";
+import { Bio, CloseTile, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace, StatCells, Tile, wholeLines, type BoardProps } from "../parts";
 
 // Layout A, "Box board", after Jed's college and pro boards (mockup:
 // app/dev/styleguide/live-board/board/BoxBoard.tsx): the teams side by side,
@@ -9,18 +9,20 @@ import { Bio, CloseTile, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace
 // team-colored number, a small first name (or how to say it) over the big
 // LAST name, and one stat line. An open box spans the team's width and six
 // rows and shows the whole box: bio, every stat and the notes. The other boxes
-// close up into shorter rows to make room; nothing overlaps.
+// close up into shorter rows to make room; nothing overlaps. Up to three
+// boxes open at once (voice); with two or three open in one team each takes
+// fewer rows (5, then 4), so the closed boxes keep a readable row.
 //
 // Opening is CSS only (TECH_RULES rules 1 and 2): the tile spans two columns
-// and six rows on data-open, the grid swaps its row count when it has an open
-// tile, and the other boxes go compact under the same `has` test.
+// and --open-span rows on data-open; with a box open the grid drops its row
+// template and makes equal rows, as many as the boxes need (grid-auto-rows),
+// and the other boxes go compact under the same `has` test.
 
 const COLS = 2;
-const OPEN_ROWS = 6;
 
-/** The team's grid rows: at rest, and with one box open (the open box takes OPEN_ROWS full-width rows, the rest pair up). */
-export function boxRows(count: number): { rest: number; open: number } {
-  return { rest: Math.ceil(count / COLS), open: Math.ceil(Math.max(count - 1, 0) / COLS) + OPEN_ROWS };
+/** The team's grid rows at rest. With a box open the grid makes the rows itself. */
+export function boxRows(count: number): number {
+  return Math.ceil(count / COLS);
 }
 
 /** How to say it on a resting box, when the name is hard: the whole respelling if it fits, else its last word. */
@@ -52,16 +54,11 @@ function TeamBoxes({ team }: { team: LiveTeam }) {
       <TeamBar team={team} />
       {players.length ? (
         <div
-          className="group/boxes grid min-h-0 flex-1 grid-cols-2 gap-1 pt-1 [grid-auto-flow:row_dense] [grid-template-rows:var(--rows-rest)] has-[[data-open]]:[grid-template-rows:var(--rows-open)]"
-          style={
-            {
-              "--rows-rest": `repeat(${rows.rest}, minmax(0, 1fr))`,
-              "--rows-open": `repeat(${rows.open}, minmax(0, 1fr))`,
-            } as CSSProperties
-          }
+          className="group/boxes grid min-h-0 flex-1 grid-cols-2 gap-1 pt-1 [--open-span:6] [grid-auto-flow:row_dense] [grid-auto-rows:minmax(0,1fr)] [grid-template-rows:var(--rows-rest)] has-[[data-open]]:[grid-template-rows:none] has-[[data-open]~[data-open]]:[--open-span:5] has-[[data-open]~[data-open]~[data-open]]:[--open-span:4]"
+          style={{ "--rows-rest": `repeat(${rows}, minmax(0, 1fr))` } as CSSProperties}
         >
           {players.map((p) => (
-            <Tile key={p.id} team={team} player={p} className="flex min-h-0 min-w-0 data-[open]:col-span-2 data-[open]:row-span-6">
+            <Tile key={p.id} team={team} player={p} className="flex min-h-0 min-w-0 data-[open]:col-span-2 data-[open]:[grid-row:span_var(--open-span)]">
               <Box team={team} player={p} />
               <OpenBox team={team} player={p} />
             </Tile>
@@ -159,7 +156,7 @@ function OpenBox({ team, player }: { team: LiveTeam; player: LivePlayer }) {
         </dl>
       ) : null}
       {player.facts.length ? (
-        <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden py-0.5 text-body leading-snug [&>li]:w-full [&>li]:shrink-0 [&>li]:px-2">
+        <ul className={cn(wholeLines, "py-0.5 text-body leading-snug [&>li]:px-2")}>
           {player.facts.map((f, i) => (
             <li key={i} className="truncate">
               * {f}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type Ref } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, type Ref } from "react";
 import { fullName, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import { type Placed, type UnitBox, unitBoxes } from "@/lib/live/football";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,9 @@ import { GroupBar, LastName, NoPlayers, NumberBlock, OpenFace, RestFace, StatCel
 // its defense; "Switch" (or Tab) flips both. A solid team-color wall runs
 // between boxes (the color shows through the gaps). An open player grows in
 // place: their chip takes over the box and the rest of the group shrinks to a
-// line of numbers and names at its foot, by CSS on data-open. No other box
+// line of numbers and names at its foot, by CSS on data-open. The row of
+// boxes holding an open player grows (its weight × ROW_GROWS), and two or
+// three open in one box stack, sharing its height. No other box
 // moves. A long LAST name may drop to 16px here (Jed, Dec 3).
 //
 // Who has the ball is not React state (TECH_RULES rule 1): both arrangements
@@ -130,6 +132,31 @@ function UnitsView({
   );
 }
 
+/** How much more room a row of boxes takes while it holds an open player: enough for two stacked open chips in QB/RB at 1280x800. */
+const ROW_GROWS = 1.6;
+/** Each row's height is --rN (inline), or its grown --rN-open while a box in it holds an open player: the class sets --gN, which the template reads first. CSS only, no render. */
+const ROW_GROWS_CLASS = [0, 1, 2, 3, 4]
+  .map(
+    (i) =>
+      ({
+        0: "has-[[data-row=r0]_[data-open]]:[--g0:var(--r0-open)]",
+        1: "has-[[data-row=r1]_[data-open]]:[--g1:var(--r1-open)]",
+        2: "has-[[data-row=r2]_[data-open]]:[--g2:var(--r2-open)]",
+        3: "has-[[data-row=r3]_[data-open]]:[--g3:var(--r3-open)]",
+        4: "has-[[data-row=r4]_[data-open]]:[--g4:var(--r4-open)]",
+      })[i],
+  )
+  .join(" ");
+
+function rowSizes(weights: number[]): CSSProperties {
+  const vars: Record<string, string> = {};
+  weights.forEach((w, i) => {
+    vars[`--r${i}`] = `minmax(0, ${w}fr)`;
+    vars[`--r${i}-open`] = `minmax(0, ${w * ROW_GROWS}fr)`;
+  });
+  return vars as CSSProperties;
+}
+
 function Half({ team, unit }: { team: LiveTeam; unit: "offense" | "defense" }) {
   const rows = unitBoxes(team.players, unit);
   const prefix = unit === "offense" ? "o" : "d";
@@ -140,10 +167,15 @@ function Half({ team, unit }: { team: LiveTeam; unit: "offense" | "defense" }) {
       {rows.length ? (
         // The team color shows through the gaps: a solid wall between boxes.
         <div
-          className="grid min-h-0 flex-1 grid-cols-4 gap-1 border-x-4 border-b-4 pt-1"
-          style={{ gridTemplateRows: rows.map((r) => `minmax(0, ${r.weight}fr)`).join(" "), background: team.color, borderColor: team.color }}
+          className={cn("grid min-h-0 flex-1 grid-cols-4 gap-1 border-x-4 border-b-4 pt-1", ROW_GROWS_CLASS)}
+          style={{
+            ...rowSizes(rows.map((r) => r.weight)),
+            gridTemplateRows: rows.map((_, i) => `var(--g${i}, var(--r${i}))`).join(" "),
+            background: team.color,
+            borderColor: team.color,
+          }}
         >
-          {rows.flatMap((r) => r.boxes.map((box) => <Box key={box.key} team={team} box={box} place={`${prefix}-${box.key}`} />))}
+          {rows.flatMap((r, i) => r.boxes.map((box) => <Box key={box.key} team={team} box={box} row={i} place={`${prefix}-${box.key}`} />))}
         </div>
       ) : (
         <div className="min-h-0 flex-1 border-x-4 border-b-4 bg-surface" style={{ borderColor: team.color }}>
@@ -160,12 +192,12 @@ function Half({ team, unit }: { team: LiveTeam; unit: "offense" | "defense" }) {
  * one line of numbers and names; lines that don't fit fall out of the box
  * whole. Chips past the box's room are drawn hidden, so naming one opens it.
  */
-function Box({ team, box, place }: { team: LiveTeam; box: UnitBox<LivePlayer>; place: string }) {
+function Box({ team, box, row, place }: { team: LiveTeam; box: UnitBox<LivePlayer>; row: number; place: string }) {
   return (
-    <div className="flex min-h-0 min-w-0 flex-col bg-surface px-1 pb-1" style={{ gridColumn: `span ${box.span}` }}>
+    <div data-row={`r${row}`} className="flex min-h-0 min-w-0 flex-col bg-surface px-1 pb-1" style={{ gridColumn: `span ${box.span}` }}>
       <GroupBar team={team} name={box.name} />
       <div
-        className="group/box grid min-h-0 flex-1 gap-1 overflow-hidden pt-1 has-[[data-open]]:flex has-[[data-open]]:flex-wrap has-[[data-open]]:content-start has-[[data-open]]:gap-x-3"
+        className="group/box grid min-h-0 flex-1 gap-1 overflow-hidden pt-1 [--open-h:calc(100%-1.85rem)] has-[[data-open]]:flex has-[[data-open]]:flex-wrap has-[[data-open]]:content-start has-[[data-open]]:gap-x-3 has-[[data-open]~[data-open]]:[--open-h:calc((100%-2.1rem)/2)] has-[[data-open]~[data-open]~[data-open]]:[--open-h:calc((100%-2.35rem)/3)]"
         style={{ gridTemplateColumns: `repeat(${box.cols}, minmax(0, 1fr))`, gridAutoRows: "minmax(0, 1fr)" }}
       >
         {box.players.map((placed, i) => (
@@ -186,7 +218,7 @@ function UnitChip({ team, placed, place, boxName, beyond }: { team: LiveTeam; pl
       player={player}
       place={place}
       className={cn(
-        "flex min-h-0 min-w-0 data-[open]:order-first data-[open]:h-[calc(100%-1.85rem)] data-[open]:basis-full",
+        "flex min-h-0 min-w-0 data-[open]:order-first data-[open]:h-(--open-h) data-[open]:basis-full",
         beyond && "hidden data-[open]:flex",
       )}
     >

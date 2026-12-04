@@ -173,8 +173,11 @@ describe("the board on the page: both faces, opened by a DOM flip, the court arr
     writer.openPlayer("2");
     expect(court.style.gridTemplateColumns).toBe("minmax(0px, 1fr) minmax(0px, 1fr) minmax(0px, 1.6fr)");
     expect(court.style.gridTemplateRows).toBe("minmax(0px, 1.8fr) minmax(0px, 1fr)");
-    // A bench player opening (same team) closes the court tile: the court evens out.
+    // A bench player opening leaves the court tile open: up to three stay open (Jed, Dec 3).
     writer.openPlayer("8");
+    expect(court.style.gridTemplateColumns).toBe("minmax(0px, 1fr) minmax(0px, 1fr) minmax(0px, 1.6fr)");
+    // Closing it evens the court out.
+    writer.closePlayer("2");
     expect(court.style.gridTemplateColumns).toBe("");
     expect(court.style.gridTemplateRows).toBe("");
     writer.openPlayer("1");

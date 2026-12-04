@@ -422,9 +422,9 @@ describe("the football boards on the page", () => {
     // The QB, a step back with the slot two columns over: spreads to 3-5.
     writer.open("away:a7:fo-QB");
     expect(spot("away:a7:fo-QB").style.gridColumn).toBe("3 / 6");
-    // The center, on a full line: no empty neighbour, so column 4 gets wider.
+    // The center, on a full line: no empty neighbour, so column 4 gets wider. Up to three stay open (Jed, Dec 3), so the QB keeps its spread.
     writer.open("away:a52:fo-C");
-    expect(spot("away:a7:fo-QB").style.gridColumn).toBe("4");
+    expect(spot("away:a7:fo-QB").style.gridColumn).toBe("3 / 6");
     const line = spot("away:a52:fo-C").parentElement!;
     expect(line.style.gridTemplateColumns.split("minmax").length - 1).toBe(8);
     expect(line.style.gridTemplateColumns).toContain("2.2fr");

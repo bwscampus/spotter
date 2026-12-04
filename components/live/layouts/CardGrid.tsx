@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { byNumber, fullName, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import { cn } from "@/lib/utils";
-import { Bio, CloseTile, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace, StatCells, Tile, type BoardProps } from "../parts";
+import { Bio, CloseTile, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace, StatCells, Tile, wholeLines, type BoardProps } from "../parts";
 
 // Layout B, "Card grid", after Jed's football board photo (mockup:
 // app/dev/styleguide/live-board/board/CardGrid.tsx): the teams stacked, each
@@ -10,44 +10,21 @@ import { Bio, CloseTile, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace
 // say a hard name shows once the card opens). A narrow number-order roster
 // runs down the right, like the photo's. An open card takes two columns and
 // three rows; the other cards drop their stat line and the rows close up to
-// make room. Nothing overlaps.
+// make room. Up to three cards open at once, from either team (voice); nothing
+// overlaps.
 //
-// Opening is CSS only (TECH_RULES rules 1 and 2). Each card carries, inline,
-// the grid area it takes when open (worked out at render, cardOpenArea), and
-// the grid carries both row templates; data-open and `has` pick between them.
+// Opening is CSS only (TECH_RULES rules 1 and 2). An open card spans two
+// columns and three rows and the grid places it, densely, as near its resting
+// place as it fits; with a card open the rows are all equal and as many as
+// the cards need (grid-auto-rows), so two or three open cards never overlap.
 
 const COLS = 5;
-const OPEN_COLS = 2;
-const OPEN_ROWS = 3;
 
 const repeatRows = (n: number, fr: string) => (n > 0 ? `repeat(${n}, minmax(0, ${fr}))` : "");
 
-/** The team's rows: at rest the starters' taller rows over the bench's, and with one card open, evenly. */
-export function cardRows(starters: number, bench: number): { rest: string; open: string; openCount: number } {
-  const openCount = cardOpenRowCount(starters + bench);
-  return {
-    rest: [repeatRows(Math.ceil(starters / COLS), "1.3fr"), repeatRows(Math.ceil(bench / COLS), "1fr")].filter(Boolean).join(" "),
-    open: repeatRows(openCount, "1fr"),
-    openCount,
-  };
-}
-
-/** How many rows a team of `count` cards needs with one open (it takes OPEN_COLS × OPEN_ROWS cells). */
-export function cardOpenRowCount(count: number): number {
-  return Math.max(OPEN_ROWS, Math.ceil((count - 1 + OPEN_COLS * OPEN_ROWS) / COLS));
-}
-
-/**
- * Where card `index` of `count` sits when open: as near its resting place as
- * the grid allows (its row and column, pulled up or left so the whole open
- * card fits). Placed explicitly, the other cards flow around it with no
- * holes, so the open rows always hold everyone.
- */
-export function cardOpenArea(index: number, count: number): string {
-  const rows = cardOpenRowCount(count);
-  const row = Math.min(Math.floor(index / COLS), rows - OPEN_ROWS);
-  const col = Math.min(index % COLS, COLS - OPEN_COLS);
-  return `${row + 1} / ${col + 1} / span ${OPEN_ROWS} / span ${OPEN_COLS}`;
+/** The team's rows at rest: the starters' taller rows over the bench's. With a card open the grid makes equal rows itself. */
+export function cardRows(starters: number, bench: number): string {
+  return [repeatRows(Math.ceil(starters / COLS), "1.3fr"), repeatRows(Math.ceil(bench / COLS), "1fr")].filter(Boolean).join(" ");
 }
 
 export function CardGrid({ away, home }: BoardProps) {
@@ -79,8 +56,8 @@ function TeamCards({ team }: { team: LiveTeam }) {
       <TeamBar team={team} />
       {players.length ? (
         <div
-          className="group/cards grid min-h-0 flex-1 grid-cols-5 gap-1 pt-1 [grid-auto-flow:row_dense] [grid-template-rows:var(--rows-rest)] has-[[data-open]]:[grid-template-rows:var(--rows-open)]"
-          style={{ "--rows-rest": rows.rest, "--rows-open": rows.open } as CSSProperties}
+          className="group/cards grid min-h-0 flex-1 grid-cols-5 gap-1 pt-1 [grid-auto-flow:row_dense] [grid-auto-rows:minmax(0,1fr)] [grid-template-rows:var(--rows-rest)] has-[[data-open]]:[grid-template-rows:none]"
+          style={{ "--rows-rest": rows } as CSSProperties}
         >
           {players.map((p, i) => (
             <Tile
@@ -88,10 +65,9 @@ function TeamCards({ team }: { team: LiveTeam }) {
               team={team}
               player={p}
               className={cn(
-                "flex min-h-0 min-w-0 data-[open]:[grid-area:var(--open-area)]!",
+                "flex min-h-0 min-w-0 data-[open]:col-span-2 data-[open]:row-span-3",
                 i === benchBreak && "col-start-1 group-has-[[data-open]]/cards:col-start-auto",
               )}
-              style={{ "--open-area": cardOpenArea(i, players.length) } as CSSProperties}
             >
               <Card team={team} player={p} />
               <OpenCard team={team} player={p} />
@@ -192,7 +168,7 @@ function OpenCard({ team, player }: { team: LiveTeam; player: LivePlayer }) {
       ) : null}
       {stats.length ? <StatCells stats={stats} className="shrink-0 border-y border-rule px-1.5 py-0.5" /> : null}
       {player.facts.length ? (
-        <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden text-body leading-snug [&>li]:w-full [&>li]:shrink-0 [&>li]:px-1.5">
+        <ul className={cn(wholeLines, "text-body leading-snug [&>li]:px-1.5")}>
           {player.facts.map((f, i) => (
             <li key={i} className="truncate">
               {f}

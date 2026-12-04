@@ -58,8 +58,8 @@ describe("opensFirst", () => {
   const low = player("away", "Caleb", "Smith", 4);
   const [group] = findSameNames([high], [low]);
 
-  it("opens the better-stats player until there's a pick", () => {
-    expect(opensFirst(group, undefined)).toEqual([high.id]);
+  it("opens everyone until there's a pick (Jed, Dec 3)", () => {
+    expect(opensFirst(group, undefined)).toEqual([high.id, low.id]);
   });
 
   it("opens the pick", () => {
@@ -67,7 +67,7 @@ describe("opensFirst", () => {
   });
 
   it("ignores a pick from outside the group", () => {
-    expect(opensFirst(group, "someone-else")).toEqual([high.id]);
+    expect(opensFirst(group, "someone-else")).toEqual([high.id, low.id]);
   });
 
   it("opens everyone when they're all called a lot, whatever was picked (Jed, Dec 2)", () => {

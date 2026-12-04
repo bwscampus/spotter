@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { readSession } from "@/lib/server/auth";
 import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
 import { endGame } from "@/lib/server/repo/games";
-import { saveBoardLayout } from "@/lib/server/repo/live";
+import { saveBoardLayout, saveNamePick } from "@/lib/server/repo/live";
 import { recapHref } from "@/lib/startGame";
 
 export type EndResult = { ok: true; goTo: string } | { ok: false; message: string };
@@ -31,6 +31,24 @@ export async function rememberLayout(sport: string, key: string): Promise<boolea
     return await saveBoardLayout(user.id, String(sport), String(key));
   } catch {
     console.error("board_layout_not_saved");
+    return false;
+  }
+}
+
+/**
+ * A pick made live (Jed, Dec 3): two × presses on one of two players who opened
+ * together on a shared name mean "don't open this one", so `keep` opens on the
+ * name alone from now on. The board already follows it; this only saves it,
+ * off the voice path. False when it didn't save.
+ */
+export async function pickName(gameId: string, keep: string[], group: string[]): Promise<boolean> {
+  try {
+    const user = await readSession(await headers());
+    if (!user?.approved) return false;
+    if (!Array.isArray(keep) || !Array.isArray(group)) return false;
+    return await saveNamePick(user.id, String(gameId), keep.map(String), group.map(String));
+  } catch {
+    console.error("name_pick_not_saved");
     return false;
   }
 }

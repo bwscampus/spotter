@@ -12,7 +12,8 @@ import { STAR_KEEP_RATIO } from "@/lib/matching/stars";
 //
 // In each group the player with better stats comes first: the one whose name
 // comes up most often in a game (the call rate). Said alone, the last name
-// opens the announcer's pick, or the better-stats player until there is one.
+// opens the announcer's pick, or every player in the group until there is one
+// (Jed, Dec 3; it was the better-stats player until then).
 // When two players are both called a lot (the lower at STAR_KEEP_RATIO of the
 // higher or more), both open and there is nothing to pick (Jed, Dec 2: "if
 // they both have good stats, then I guess they just both open").
@@ -112,9 +113,12 @@ function allCalledALot(sorted: readonly NamePlayer[]): boolean {
   return top > 0 && bottom > 0 && bottom >= top * STAR_KEEP_RATIO;
 }
 
-/** Who opens on the last name alone: everyone when they're all called a lot, else the pick, else the better-stats player. */
+/**
+ * Who opens on the last name alone: everyone when they're all called a lot,
+ * else the pick, else everyone until there is one (Jed, Dec 3: "Always both is
+ * if a user doesn't pick which should pop up").
+ */
 export function opensFirst(group: NameGroup, pick: string | undefined): string[] {
-  if (group.allOpen) return group.players.map((player) => player.id);
-  if (pick && group.players.some((player) => player.id === pick)) return [pick];
-  return [group.players[0].id];
+  if (!group.allOpen && pick && group.players.some((player) => player.id === pick)) return [pick];
+  return group.players.map((player) => player.id);
 }

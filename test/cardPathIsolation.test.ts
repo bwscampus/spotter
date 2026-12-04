@@ -1,0 +1,241 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+// =============================================================================
+// TECH_RULES rule 1, held by reading the source: mic, then Deepgram, then our
+// matcher in the browser, then the board, with nothing on that path awaiting,
+// fetching or touching storage. Rewritten for the new board (Phase 5, Dec 3)
+// from the parked test of the same name (tag mvp-testrun2-final).
+//
+// A source read rather than a runtime check, because what is asserted is the
+// shape of the code: which files the path can reach, and what the live
+// screen's result handler does before the board is painted.
+// =============================================================================
+
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const source = (path: string) => readFileSync(join(ROOT, path), "utf8");
+const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+
+/** The files a result passes through on its way to a tile. */
+const VOICE_PATH = [
+  "lib/live/voice.ts",
+  "lib/live/scoringWords.ts",
+  "lib/afterPaint.ts",
+  "components/live/boardWriter.ts",
+  "lib/rosters/buildWatchlist.ts",
+  "lib/watchlist.ts",
+  "lib/game/teamCues.ts",
+];
+const ENGINE = readdirSync(join(ROOT, "lib/matching"))
+  .filter((file) => /\.tsx?$/.test(file))
+  .map((file) => `lib/matching/${file}`);
+const LIVE_SCREEN = "components/live/LiveScreen.tsx";
+/** The browser's match log: it keeps rows in localStorage, so only the live screen may call it, and only after paint. */
+const MATCH_LOG = "lib/matching/matchLog.ts";
+
+const NEVER_ON_THE_PATH = /\bawait\b|\basync\b|\bfetch\(|localStorage|sessionStorage|indexedDB|\bapi\(|apiClient/;
+
+const IMPORT_FORMS = [
+  /\bfrom\s+(["'])([^"']+)\1/g,
+  /(?:^|[;\s])import\s+(["'])([^"']+)\1/g,
+  /\bimport\s*\(\s*(["'`])([^"'`]+)\1\s*\)/g,
+  /\brequire\s*\(\s*(["'`])([^"'`]+)\1\s*\)/g,
+];
+
+function specifiersIn(text: string, valuesOnly = false): string[] {
+  const scanned = valuesOnly
+    ? text
+        .replace(/\bimport\s+type\s+[^;]+;/g, "")
+        .replace(/\bimport\s*\{([^}]*)\}\s*from\s*(["'])[^"']+\2/g, (whole, names: string) =>
+          names.split(",").every((name) => /^\s*type\s/.test(name) || name.trim() === "") ? "" : whole,
+        )
+    : text;
+  return [...new Set(IMPORT_FORMS.flatMap((form) => [...scanned.matchAll(form)].map((match) => match[2])))];
+}
+
+function resolveLocal(fromPath: string, specifier: string): string | null {
+  let base: string;
+  if (specifier.startsWith("@/")) base = specifier.slice(2);
+  else if (specifier.startsWith(".")) base = normalize(join(dirname(fromPath), specifier));
+  else return null;
+  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]) {
+    if (/\.tsx?$/.test(candidate) && existsSync(join(ROOT, candidate))) return candidate;
+  }
+  return base;
+}
+
+/** Every local file reachable from the roots, mapped to the file that first reached it. */
+function reachable(roots: readonly string[], valuesOnly = false): Map<string, string> {
+  const seen = new Map<string, string>(roots.map((path) => [path, "(root)"]));
+  const queue = [...roots];
+  while (queue.length > 0) {
+    const path = queue.shift()!;
+    if (!existsSync(join(ROOT, path))) continue;
+    // A server action's module stays on the server: a client gets only a reference to call.
+    if (valuesOnly && /^\s*["']use server["']/m.test(source(path))) continue;
+    for (const specifier of specifiersIn(source(path), valuesOnly)) {
+      const target = resolveLocal(path, specifier);
+      if (target === null || seen.has(target)) continue;
+      seen.set(target, path);
+      queue.push(target);
+    }
+  }
+  return seen;
+}
+
+describe("the import walker", () => {
+  it("sees every way a file can name a module", () => {
+    const text = [
+      `import { a } from "@/lib/one";`,
+      `import type { B } from '@/lib/two';`,
+      `import "@/lib/three";`,
+      `const four = await import("@/lib/four");`,
+      "const five = require(`../five`);",
+    ].join("\n");
+    expect(specifiersIn(text).sort()).toEqual(["@/lib/one", "@/lib/two", "@/lib/three", "@/lib/four", "../five"].sort());
+  });
+
+  it("leaves type-only imports out of a bundle", () => {
+    expect(specifiersIn(`import type { A } from "@/a";\nimport { type B } from "@/b";\nimport { C } from "@/c";`, true)).toEqual(["@/c"]);
+  });
+});
+
+describe("the voice path", () => {
+  it("every file on it exists", () => {
+    for (const path of [...VOICE_PATH, LIVE_SCREEN]) expect(existsSync(join(ROOT, path)), path).toBe(true);
+    expect(ENGINE).toContain("lib/matching/SpotterEngine.ts");
+  });
+
+  for (const path of [...VOICE_PATH, ...ENGINE.filter((file) => file !== MATCH_LOG)]) {
+    it(`${path} never waits, fetches or stores`, () => {
+      expect(withoutComments(source(path))).not.toMatch(NEVER_ON_THE_PATH);
+    });
+  }
+
+  it("reaches nothing on the server, and the match log only by type, through anything it imports", () => {
+    const leaks = [...reachable([...VOICE_PATH, ...ENGINE.filter((file) => file !== MATCH_LOG)], true)]
+      .filter(([path]) => path.startsWith("lib/server/") || path === MATCH_LOG || path.startsWith("app/"))
+      .map(([path, importer]) => `${importer} -> ${path}`);
+    expect(leaks).toEqual([]);
+  });
+
+  it("the walk reaches past the roots", () => {
+    expect(reachable(VOICE_PATH).has("lib/matching/SpotterEngine.ts")).toBe(true);
+  });
+});
+
+/** The text of a `const name = (...) => { ... }` in the live screen, up to the next const at the same depth. */
+function liveFunction(name: string): string {
+  const text = source(LIVE_SCREEN);
+  const start = text.indexOf(`  const ${name} = `);
+  expect(start, `${name} not found in ${LIVE_SCREEN}`).toBeGreaterThan(-1);
+  const end = text.indexOf("\n  const ", start + 1);
+  return withoutComments(text.slice(start, end === -1 ? undefined : end));
+}
+
+describe("the live screen's result handler", () => {
+  const body = liveFunction("onResults");
+  const paint = body.indexOf("afterPaint(");
+  const beforePaint = body.slice(0, paint);
+
+  it("is what the Deepgram stream calls", () => {
+    expect(source(LIVE_SCREEN)).toMatch(/useDeepgramStream\(\{[\s\S]*?onResults: \(results, _receivedAt, connectionId\) => onResults\(results, connectionId\)/);
+  });
+
+  it("never waits, fetches or stores", () => {
+    expect(body).not.toMatch(NEVER_ON_THE_PATH);
+  });
+
+  it("runs the matcher and opens the tiles before it waits for paint", () => {
+    expect(paint).toBeGreaterThan(-1);
+    // hear() is the matcher plus its game-word take-backs (lib/live/voice.ts, walked with the rest of the path).
+    expect(beforePaint).toMatch(/hear\(voice, results, connectionId\)/);
+    expect(beforePaint).toMatch(/apply\(outcome, words, results\.is_final\)/);
+  });
+
+  it("writes the log and the heard words only after paint, and sets no React state", () => {
+    expect(beforePaint).not.toMatch(/logRows\(|appendLogRows\(|writeHeard\(|set[A-Z]\w*\(/);
+    expect(body.indexOf("logRows(")).toBeGreaterThan(paint);
+    expect(body.indexOf("writeHeard(")).toBeGreaterThan(paint);
+  });
+
+  it("apply, the board writes, never waits, fetches, stores or renders", () => {
+    const apply = liveFunction("apply");
+    expect(apply).not.toMatch(NEVER_ON_THE_PATH);
+    expect(apply).not.toMatch(/set[A-Z]\w*\(|logRows\(|appendLogRows\(/);
+    expect(apply).toMatch(/step\(voice, /);
+    expect(apply).toMatch(/board\.openPlayer\(/);
+  });
+
+  it("the match log is called from one place, and that place is only ever run after paint", () => {
+    const text = withoutComments(source(LIVE_SCREEN));
+    expect([...text.matchAll(/appendLogRows\(/g)].length).toBe(1);
+    expect(liveFunction("logRows")).toMatch(/appendLogRows\(/);
+    // Every other call of logRows is an afterPaint callback's whole body; onResults' own is checked above.
+    const calls = [...text.matchAll(/logRows\(/g)].length;
+    const inPaint = [...text.matchAll(/afterPaint\(\(\) => logRows\(/g)].length;
+    expect(calls).toBe(inPaint + 1);
+  });
+
+  it("afterPaint is the real one, from lib/afterPaint", () => {
+    expect(specifiersIn(source(LIVE_SCREEN))).toContain("@/lib/afterPaint");
+  });
+});
+
+describe("the board writer, the DOM writes on the path", () => {
+  const WRITER = "components/live/boardWriter.ts";
+  const LAYOUT_READ =
+    /getBoundingClientRect|getClientRects|offset(Width|Height|Top|Left)|client(Width|Height|Top|Left)|scroll(Width|Height|Top|Left)|getComputedStyle|innerText|measureText/;
+  const MAKES_ELEMENTS = /createElement|cloneNode|innerHTML|outerHTML|insertAdjacent|appendChild|append\(|prepend\(|replaceChildren|insertBefore/;
+
+  it("reads no layout, creates no element, and imports no React: opening a tile can't ask for a render", () => {
+    const text = withoutComments(source(WRITER));
+    expect(text).not.toMatch(LAYOUT_READ);
+    expect(text).not.toMatch(MAKES_ELEMENTS);
+    expect(specifiersIn(text).filter((specifier) => /^react/.test(specifier))).toEqual([]);
+  });
+
+  it("nothing on the live board animates", () => {
+    for (const file of readdirSync(join(ROOT, "components/live/layouts"))) {
+      expect(source(`components/live/layouts/${file}`), file).not.toMatch(/\btransition-(?!none)|\banimate-|@keyframes/);
+    }
+  });
+});
+
+// =============================================================================
+// No server key reaches the browser (from the parked test/isolation.test.ts):
+// no client bundle file reads a server-only environment variable, the
+// Deepgram and OpenRouter keys among them. The browser gets a short-lived Deepgram
+// token from /api/deepgram/token, never the key.
+// =============================================================================
+
+function files(dir: string): string[] {
+  return readdirSync(join(ROOT, dir)).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(join(ROOT, path)).isDirectory()) return files(path);
+    return /\.(ts|tsx)$/.test(name) ? [path] : [];
+  });
+}
+
+describe("the keys stay on the server", () => {
+  const clientRoots = [...files("app"), ...files("components")].filter((path) => /^\s*["']use client["']/m.test(source(path)));
+
+  it("finds the client modules, the live screen among them", () => {
+    expect(clientRoots).toContain(LIVE_SCREEN);
+  });
+
+  it("no file in a client bundle reads a server-only environment variable", () => {
+    const offenders: string[] = [];
+    for (const [path, importer] of reachable(clientRoots, true)) {
+      if (!existsSync(join(ROOT, path)) || !/\.(ts|tsx)$/.test(path)) continue;
+      const text = source(path);
+      const envs = [...text.matchAll(/process\.env\.([A-Z0-9_]+)/g)]
+        .map((match) => match[1])
+        .filter((name) => !name.startsWith("NEXT_PUBLIC_") && name !== "NODE_ENV");
+      if (envs.length > 0) offenders.push(`${importer} -> ${path} reads ${envs.join(", ")}`);
+    }
+    expect(offenders).toEqual([]);
+  });
+});

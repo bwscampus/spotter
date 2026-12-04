@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { endGame, listGames, scheduleGame, startNewGame, startScheduledGame } from "@/lib/server/repo/games";
-import { getGameMatchup, getLiveGame, saveBoardLayout } from "@/lib/server/repo/live";
+import { getGameMatchup, getLiveGame, saveBoardLayout, saveNamePick } from "@/lib/server/repo/live";
 import { schedulesFor } from "@/lib/server/repo/schedule";
 
 // Start game and End game against a real Postgres (Phase 5): a scheduled
@@ -145,7 +145,12 @@ describe("endGame", () => {
     expect(await endGame(owner, made!.id, db)).toBe(true);
     expect((await listGames(owner, db)).find((g) => g.id === made!.id)?.kind).toBe("completed");
     expect(await getLiveGame(owner, made!.id, db)).toBe("ended");
-    expect(await getGameMatchup(owner, made!.id, db)).toEqual({ home: "Harbor Point Mariners", away: "Linden Grove Mariners", neutral: false, status: "ended" });
+    expect(await getGameMatchup(owner, made!.id, db)).toEqual({
+      home: "Harbor Point Mariners",
+      away: "Linden Grove Mariners",
+      neutral: false,
+      status: "ended",
+    });
   });
 
   it("won't end a game that never started", async () => {
@@ -162,7 +167,10 @@ describe("getLiveGame", () => {
     const owner = await newUser("live");
     const home = await newTeam(owner, "Harbor Point", "Smith");
     const away = await newTeam(owner, "Linden Grove", "Okafor");
-    await db.query("update rosters set storylines = $2, coach = 'Dana Whitfield', primary_color = '#7a1f2b' where id = $1", [home.team, ["Nine straight home wins"]]);
+    await db.query("update rosters set storylines = $2, coach = 'Dana Whitfield', primary_color = '#7a1f2b' where id = $1", [
+      home.team,
+      ["Nine straight home wins"],
+    ]);
     await db.query(
       "insert into schedule_games (team_id, owner_id, game_date, opponent, site, team_score, opponent_score) values ($1, $2, '2026-11-20', 'Pine Hollow', 'A', 70, 60)",
       [home.team, owner],
@@ -171,8 +179,23 @@ describe("getLiveGame", () => {
     const game = await getLiveGame(owner, made!.id, db);
     if (!game || game === "ended") throw new Error("expected a live game");
     expect(game).toMatchObject({ sport: "basketball", layout: null, neutral: false });
-    expect(game.home).toMatchObject({ school: "Harbor Point", coach: "Dana Whitfield", storylines: ["Nine straight home wins"], record: "1-0", color: "#7a1f2b" });
-    expect(game.home.players).toEqual([expect.objectContaining({ id: home.player, last: "Smith", lead: [{ label: "FGA", value: "120" }, { label: "REB", value: "60" }] })]);
+    expect(game.home).toMatchObject({
+      school: "Harbor Point",
+      coach: "Dana Whitfield",
+      storylines: ["Nine straight home wins"],
+      record: "1-0",
+      color: "#7a1f2b",
+    });
+    expect(game.home.players).toEqual([
+      expect.objectContaining({
+        id: home.player,
+        last: "Smith",
+        lead: [
+          { label: "FGA", value: "120", scoring: true },
+          { label: "REB", value: "60" },
+        ],
+      }),
+    ]);
     expect(game.away).toMatchObject({ school: "Linden Grove", storylines: [], coach: null, record: null });
 
     expect(await saveBoardLayout(owner, "basketball", "b", db)).toBe(true);
@@ -182,13 +205,65 @@ describe("getLiveGame", () => {
     expect(await getLiveGame(owner, "not-an-id", db)).toBeNull();
   });
 
+  it("reads what the voice step listens for: spoken forms, heard-as words, spotting and the game's picks", async () => {
+    const owner = await newUser("voice");
+    const home = await newTeam(owner, "Harbor Point", "Tuipulotu");
+    const away = await newTeam(owner, "Linden Grove", "Okafor");
+    await db.query("update roster_players set heard_as = $2, pronunciations = $3, spot_mode = 'exact_only' where id = $1", [
+      home.player,
+      ["two pull o two"],
+      ["too-ee-poo-LOH-too"],
+    ]);
+    const made = await startNewGame(owner, { homeId: home.team, awayId: away.team, neutral: false, timeZone: "UTC" }, db);
+    await db.query("update called_games set name_picks = $2 where id = $1", [made!.id, [away.player]]);
+    const game = await getLiveGame(owner, made!.id, db);
+    if (!game || game === "ended") throw new Error("expected a live game");
+    expect(game.voice.picks).toEqual([away.player]);
+    expect(game.voice.home).toEqual([
+      expect.objectContaining({ rosterId: home.player, last_name: "Tuipulotu", first_name: "Jeremiah", jersey: "4", spot_mode: "exact_only" }),
+    ]);
+    // The name, and the heard-as words, as forms the matcher listens for.
+    expect(game.voice.home[0].spoken_forms).toContain("tuipulotu");
+    expect(game.voice.home[0].spoken_forms.join(" ")).toMatch(/two pull o two|twopullotwo/);
+    expect(game.voice.away).toEqual([expect.objectContaining({ rosterId: away.player, spot_mode: "normal" })]);
+  });
+
+  it("saves a live pick for the owner's live game only, replacing the group's old one", async () => {
+    const owner = await newUser("pick");
+    const home = await newTeam(owner, "Harbor Point", "Carter");
+    const away = await newTeam(owner, "Linden Grove", "Carter");
+    const made = await startNewGame(owner, { homeId: home.team, awayId: away.team, neutral: false, timeZone: "UTC" }, db);
+    const group = [home.player, away.player];
+    const picks = async () => (await db.query("select name_picks from called_games where id = $1", [made!.id])).rows[0].name_picks;
+
+    expect(await saveNamePick(owner, made!.id, [away.player], group, db)).toBe(true);
+    expect(await picks()).toEqual([away.player]);
+    expect(await saveNamePick(owner, made!.id, [home.player], group, db)).toBe(true);
+    expect(await picks()).toEqual([home.player]);
+
+    // Another account, a player from another team, a keep outside the group, a bad id: nothing changes.
+    const other = await newUser("pick-other");
+    const stranger = await newTeam(other, "Briar Point", "Carter");
+    expect(await saveNamePick(other, made!.id, [away.player], group, db)).toBe(false);
+    expect(await saveNamePick(owner, made!.id, [stranger.player], [home.player, stranger.player], db)).toBe(false);
+    expect(await saveNamePick(owner, made!.id, [away.player], [home.player], db)).toBe(false);
+    expect(await saveNamePick(owner, "not-an-id", [away.player], group, db)).toBe(false);
+    expect(await saveNamePick(owner, made!.id, ["nope"], ["nope"], db)).toBe(false);
+    expect(await picks()).toEqual([home.player]);
+
+    // Once the game is over, picks don't change.
+    await endGame(owner, made!.id, db);
+    expect(await saveNamePick(owner, made!.id, [away.player], group, db)).toBe(false);
+  });
+
   it("reads schedules only for the owner's teams", async () => {
     const owner = await newUser("sched");
     const mine = await newTeam(owner, "Harbor Point", "Smith");
     const theirs = await newTeam(await newUser("sched-other"), "Linden Grove", "Okafor");
-    await db.query("insert into schedule_games (team_id, owner_id, game_date, opponent, site) select id, owner_id, '2026-12-01', 'Briar Point', 'H' from rosters where id = any($1::uuid[])", [
-      [mine.team, theirs.team],
-    ]);
+    await db.query(
+      "insert into schedule_games (team_id, owner_id, game_date, opponent, site) select id, owner_id, '2026-12-01', 'Briar Point', 'H' from rosters where id = any($1::uuid[])",
+      [[mine.team, theirs.team]],
+    );
     const map = await schedulesFor(owner, [mine.team, theirs.team, "bad"], db);
     expect(map.get(mine.team)).toHaveLength(1);
     expect(map.get(theirs.team)).toEqual([]);
