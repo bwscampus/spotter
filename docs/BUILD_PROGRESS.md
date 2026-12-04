@@ -158,7 +158,7 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Voice: open tiles (Dec 3) | Up to three on the whole board, a fourth closing the oldest; mocked with three open on all nine boards first |
 | + | Voice: shared names (Dec 3) | "Always both" when the announcer hasn't picked which one pops up. Every open tile has a small × top right; pressing × twice on the same player when both opened picks that player not to pop up, the same as a pick in Create Game ("the 1 button doesn't work because that deletes both"). Create Game's line now says both open until you pick |
 | + | Voice: scoring words (Dec 3) | All sports. Basketball: scores, bucket, layup, dunk, jumper, three, and one, free throw, putback. Football: touchdown, field goal, scores. Volleyball: kill, ace, block. Baseball: home run, homer, RBI, scores. Hockey: goal, scores. The sport's scoring stats move first |
-| + | Voice: tests (Dec 3) | Any wrong tile fails. Names caught fails only if it drops more than 3 below the first run's saved count |
+| + | Voice: tests (Dec 3) | Any wrong tile fails. Names caught fails only if it drops more than 3 below the first run's saved count. Kept on Dec 4 after the runs (clean 2 wrong, crowd 6, all names heard in noise): the voice tests stay red until they're gone |
 | + | Voice: numbers (Dec 3) | A call by number alone waits for Deepgram's settled words (about a second) before opening; names stay instant |
 | + | Voice: game words (Dec 3) | A short list of game words (quarter, half, timeout, foul…) never opens a tile; the matcher itself is unchanged |
 | + | Voice: crowd noise (Dec 3) | Names stay instant even though a noisy gym can flash a wrong tile that closes when the words settle |
