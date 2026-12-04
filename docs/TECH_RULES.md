@@ -6,7 +6,7 @@ Non-negotiable. A change that breaks one of these does not merge. `docs/SPEC.md`
 
 1. **The live board path is synchronous.** Mic, then Deepgram, then the matcher in the browser, then the board. Nothing on that path may `await`, fetch or touch storage (that includes the function that handles Deepgram results and everything in `SpotterEngine.process`). Everything the game needs is loaded before the mic turns on.
    - Opening a tile is a direct DOM write, not a React render: every tile is drawn hidden before the mic turns on, and opening one only flips `hidden` and `data-` attributes.
-2. **The live board has no animation.** Tiles appear and expand instantly and never change size once shown.
+2. **The live board has no animation.** Tiles appear, open, move and resize instantly, never animated. (Jed, Dec 3: the user picks one of three board layouts, and two of them move or resize resting tiles when one opens. Before that, tiles never changed size once shown.)
 3. **Uploaded files are parsed in memory and never stored.** No disk, no object storage, no logging of file contents or extracted text. **Audio is never stored or sent anywhere except Deepgram's live stream.**
 4. **Analytics carry codes and counts only:** never player names, jersey numbers, transcripts, heard words or file contents. Errors and log lines follow the same rule.
 5. **AI calls only go to providers that keep nothing and don't train on prompts:** OpenRouter with `provider: { zdr: true, data_collection: "deny", require_parameters: true }` on every request, and no `temperature`. Rosters name minors. Never relax it.
