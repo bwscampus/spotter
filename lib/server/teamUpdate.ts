@@ -83,6 +83,8 @@ export async function updateTeamFromFiles(
                 schedule_at = case when $7 then now() else schedule_at end,
                 -- The team's storylines and coach only when the files had some (0050).
                 storylines = coalesce($8::text[], storylines),
+                -- When they came, for a storyline's "From" line (0051).
+                storylines_at = case when $8::text[] is null then storylines_at else now() end,
                 coach = coalesce($9, coach)
           where id = $1 and owner_id = $2`,
         [teamId, ownerId, plan.rosterChanged, plan.statsChanged, plan.players !== null, hasStats, plan.schedule !== null, plan.storylines, plan.coach],

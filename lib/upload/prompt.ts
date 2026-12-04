@@ -10,7 +10,7 @@ export const UPLOAD_SYSTEM_PROMPT = `You read one file a sports announcer upload
 
 KINDS
 - "roster": a list of the team's players (names, usually numbers, often positions, grades, heights, weights).
-- "stats": players' statistics (season totals or averages per player).
+- "stats": players' statistics (season totals or averages, career totals, or game-by-game lines).
 - "schedule": the team's games (dates, opponents, results).
 - List every kind the file holds. A stats sheet that lists every player is "stats", not "roster", unless it also gives roster details such as positions, grades or heights for the players.
 
@@ -44,11 +44,16 @@ PLAYERS (only when the file is a roster)
 - unsure: true when you can't read the name clearly (blurry, cut off, handwriting, garbled), otherwise false.
 
 STATS (only when the file has player statistics)
-- One table per stats table in the file that has a row per player (for example "Passing", "Rushing", "Scoring"). Skip team totals, opponent totals and game-by-game logs.
-- One row per player. Skip split rows printed under a player (such as "Conference Only", "Home" or "Away"), and total or average rows for the team.
+- One table per stats table in the file that has player rows (for example "Passing", "Rushing", "Scoring", a box score, a player's game log). Skip team totals and opponent totals.
+- scope:
+  - "season": this season's totals or averages, a row per player.
+  - "career": a player's career totals, all seasons together. Only the career total row: skip the rows for single seasons.
+  - "game": one game's lines. A box score (one game, a row per player) or a player's game-by-game log (one player, a row per game).
+- One row per player in a season or career table. Skip split rows printed under a player (such as "Conference Only", "Home" or "Away"), and total or average rows for the team.
 - name: the table's heading, or "".
-- columns: the column headings exactly as printed, in order, without the player number and name columns.
-- rows: one per player row. number, first and last as on a roster ("" when the table leaves one out). values: one per column, in the same order, as printed; null when the cell is blank or "-". Never add a value that isn't printed.
+- columns: the column headings exactly as printed, in order, without the player number and name columns, and in a game table without its date, opponent and result columns.
+- rows: number, first and last as on a roster ("" when the table leaves one out). In a player's game log, repeat the player's number and name on every row. values: one per column, in the same order, as printed; null when the cell is blank or "-". Never add a value that isn't printed.
+- date and opponent: in a game table, the game's date (as in SCHEDULE) and opponent (without "vs.", "at" or "@") on every row, the same on every row of a box score. "" in a season or career table, and when the file doesn't give them.
 
 SCHEDULE (only when the file has a schedule)
 - One entry per game, in the file's order.

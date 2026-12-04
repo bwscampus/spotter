@@ -53,6 +53,7 @@ export const UPLOAD_SCHEMA = closed({
     type: "array",
     items: closed({
       name: text,
+      scope: { type: "string", enum: ["season", "career", "game"] },
       columns: { type: "array", items: text },
       rows: {
         type: "array",
@@ -60,6 +61,8 @@ export const UPLOAD_SCHEMA = closed({
           number: text,
           first: text,
           last: text,
+          date: text,
+          opponent: text,
           values: { type: "array", items: maybeText },
         }),
       },

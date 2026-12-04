@@ -6,7 +6,7 @@ import { Button, ButtonLink } from "@/components/ds/Button";
 import { BottomBar, TopBar } from "@/components/ds/Chrome";
 import { GlassAccent, GlassPanel } from "@/components/ds/Glass";
 import { GoogleMark } from "@/components/ds/GoogleMark";
-import { LineInput, SearchLine } from "@/components/ds/LineInput";
+import { LineInput, LineSelect, SearchLine } from "@/components/ds/LineInput";
 import { Sparkline } from "@/components/ds/Signals";
 import { StaleWarning } from "@/components/ds/StaleWarning";
 import { NavTabs } from "@/components/ds/Tabs";
@@ -203,6 +203,14 @@ export default function StyleguidePage() {
             <LineInput label="Pronunciation" defaultValue="Tor-RES" hint="How the name sounds when you say it." />
             <LineInput label="Tip-off time" defaultValue="25:00" error="Enter a time like 7:00 PM." />
             <SearchLine label="Search teams" placeholder="Search teams" />
+            <LineSelect
+              label="About"
+              defaultValue="falcons"
+              options={[
+                { value: "falcons", label: "Falcons" },
+                { value: "both", label: "Both teams" },
+              ]}
+            />
           </div>
         </Section>
 

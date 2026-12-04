@@ -25,6 +25,8 @@ const saved = (jersey: string, first: string, last: string, extra: Partial<Saved
   heard_as: [],
   facts: [],
   starter: false,
+  career_lines: [],
+  game_lines: [],
   ...extra,
 });
 

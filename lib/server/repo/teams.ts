@@ -88,6 +88,7 @@ export async function updateTeamNotes(ownerId: string, teamId: string, patch: Te
     `update rosters
         set coach = case when $3 then $4 else coach end,
             storylines = case when $5 then $6::text[] else storylines end,
+            storylines_at = case when $5 then now() else storylines_at end,
             updated_at = now()
       where owner_id = $1 and id = $2
       returning coach, storylines`,

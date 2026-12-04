@@ -268,3 +268,12 @@
   animation: none !important;
   transition: none !important;
 }
+
+/* The left column's storylines (components/live/stories.ts, Jed Dec 4): a highlighted storyline that
+   didn't fit takes the place of the last one showing in its team's list, until its tile closes. */
+[data-stories]:not([data-measuring]):has(> [data-cut][data-lit]) > [data-last]:not([data-lit]) {
+  display: none;
+}
+[data-stories]:not([data-measuring]) > [data-cut][data-lit] {
+  order: var(--swap-order);
+}

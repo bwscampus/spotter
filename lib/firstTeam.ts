@@ -27,6 +27,22 @@ export interface RosterPlayerRow {
   weight: string | null;
   pronunciations: string[];
   season_lines: string[];
+  career_lines: string[];
+  game_lines: GameLine[];
+}
+
+/** One game's line for a player (0051): for season highs. date is "" when the file didn't give a full one. */
+export interface GameLine {
+  date: string;
+  opponent: string;
+  line: string;
+}
+
+/** A player's lines from an upload's stats tables, by scope. */
+export interface PlayerLines {
+  season_lines: string[];
+  career_lines: string[];
+  game_lines: GameLine[];
 }
 
 /** A game as set_schedule takes them (db/migrations/0020). */
@@ -51,6 +67,31 @@ export interface FirstTeamPlan {
 }
 
 export { MAX_STAT_LINE_CHARS, MAX_STAT_LINES };
+/** TUNING: kept under 0051's caps (12 career lines; 60 game lines, 16,000 characters in all). */
+export const MAX_CAREER_LINES = 12;
+export const MAX_GAME_LINES = 60;
+const MAX_GAME_LINES_CHARS = 15_000;
+const MAX_OPPONENT_CHARS = 100;
+
+export const noLines = (): PlayerLines => ({ season_lines: [], career_lines: [], game_lines: [] });
+
+const isoDate = (date: string | null) => (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) ? date : "");
+
+/** Puts one stats row's line on its player, by its table's scope. Past a scope's cap, the rest are left out. */
+export function addStatLine(into: PlayerLines, table: StatTable, row: StatRow): void {
+  if (table.scope === "game") {
+    // A game's line needs no table name: the date and opponent say which.
+    const line = statLine({ ...table, name: null }, row);
+    if (!line || into.game_lines.length >= MAX_GAME_LINES) return;
+    const game = { date: isoDate(row.date), opponent: (row.opponent ?? "").slice(0, MAX_OPPONENT_CHARS), line };
+    if (JSON.stringify([...into.game_lines, game]).length > MAX_GAME_LINES_CHARS) return;
+    into.game_lines.push(game);
+    return;
+  }
+  const line = statLine(table, row);
+  const lines = table.scope === "career" ? into.career_lines : into.season_lines;
+  if (line && lines.length < (table.scope === "career" ? MAX_CAREER_LINES : MAX_STAT_LINES)) lines.push(line);
+}
 const MAX_SCHEDULE_GAMES = 80;
 const MAX_NOTES_PER_KIND = 4;
 
@@ -99,17 +140,14 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
   const roster = rosterFile.answer;
 
   // Stat lines: every stats row from the usable files, on the player it belongs to.
-  const lines: string[][] = roster.players.map(() => []);
+  const lines: PlayerLines[] = roster.players.map(noLines);
   const notOnRoster: StatRow[] = [];
   for (const file of usable) {
     for (const table of file.answer.stats) {
       for (const row of table.rows) {
         const i = playerFor(roster.players, row);
         if (i < 0) notOnRoster.push(row);
-        else if (lines[i].length < MAX_STAT_LINES) {
-          const line = statLine(table, row);
-          if (line) lines[i].push(line);
-        }
+        else addStatLine(lines[i], table, row);
       }
     }
   }
@@ -125,7 +163,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
     height: player.height,
     weight: player.weight,
     pronunciations: player.pronunciation ? [player.pronunciation] : [],
-    season_lines: lines[i],
+    ...lines[i],
   }));
 
   const scheduleFile = usable.find((file) => file.answer.schedule.length > 0);
@@ -146,7 +184,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
       grade: player.grade,
       height: player.height,
       weight: player.weight,
-      statLine: lines[i][0] ?? null,
+      statLine: lines[i].season_lines[0] ?? null,
       flag: flags[i],
     })),
     notes: [
