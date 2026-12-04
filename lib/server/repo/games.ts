@@ -2,7 +2,7 @@ import { callRateFromLines } from "@/lib/callRate";
 import type { GameRow } from "@/lib/games";
 import type { TeamPlayer } from "@/lib/sameNames";
 import { isTimeZone, localDate, type ScheduleRequest } from "@/lib/scheduleGame";
-import { query, queryOne, type Queryable } from "../db";
+import { query, queryOne, withTransaction, type Queryable } from "../db";
 import { isTeamId } from "./teams";
 
 // =============================================================================
@@ -256,7 +256,8 @@ export const REOPEN_WITHIN_HOURS = 6;
  * Starts a game Create Game didn't schedule: a new live row for the owner's
  * two teams, dated where the announcer is. The same two teams started again
  * within REOPEN_WITHIN_HOURS, and not ended, reopen that game instead of
- * making a second one. Null when either team isn't the owner's.
+ * making a second one. Null when either team isn't the owner's, or the two
+ * are of different sports.
  */
 export async function startNewGame(
   ownerId: string,
@@ -264,24 +265,30 @@ export async function startNewGame(
   client?: Queryable,
 ): Promise<{ id: string } | null> {
   if (!isTeamId(game.homeId) || !isTeamId(game.awayId) || game.homeId === game.awayId) return null;
-  const open = await queryOne<{ id: string }>(
-    `select id from called_games
-      where owner_id = $1 and status = 'live' and not booth_guest and home_roster_id = $2 and away_roster_id = $3
-        and started_at > now() - make_interval(hours => $4)
-      order by started_at desc limit 1`,
-    [ownerId, game.homeId, game.awayId, REOPEN_WITHIN_HOURS],
-    client,
-  );
-  if (open) return open;
-  return queryOne<{ id: string }>(
-    `insert into called_games (owner_id, status, started_at, game_date, home_roster_id, away_roster_id, home_school, away_school, sport, neutral_site)
-     select $1, 'live', now(), $5::date, h.id, a.id, h.school, a.school, h.sport, $4
-       from rosters h, rosters a
-      where h.owner_id = $1 and h.id = $2 and a.owner_id = $1 and a.id = $3
-     returning id`,
-    [ownerId, game.homeId, game.awayId, game.neutral, localDate(new Date(), isTimeZone(game.timeZone) ? game.timeZone : "UTC")],
-    client,
-  );
+  const start = async (db: Queryable) => {
+    // One start at a time per matchup, so two tabs pressing Start at once make one game, not two.
+    await query("select pg_advisory_xact_lock(hashtext($1))", [`start:${ownerId}:${game.homeId}:${game.awayId}`], db);
+    const open = await queryOne<{ id: string }>(
+      `select id from called_games
+        where owner_id = $1 and status = 'live' and not booth_guest and home_roster_id = $2 and away_roster_id = $3
+          and started_at > now() - make_interval(hours => $4)
+        order by started_at desc limit 1`,
+      [ownerId, game.homeId, game.awayId, REOPEN_WITHIN_HOURS],
+      db,
+    );
+    if (open) return open;
+    // Both teams the owner's, and of one sport: the board places everyone by that sport's rules.
+    return queryOne<{ id: string }>(
+      `insert into called_games (owner_id, status, started_at, game_date, home_roster_id, away_roster_id, home_school, away_school, sport, neutral_site)
+       select $1, 'live', now(), $5::date, h.id, a.id, h.school, a.school, h.sport, $4
+         from rosters h, rosters a
+        where h.owner_id = $1 and h.id = $2 and a.owner_id = $1 and a.id = $3 and h.sport = a.sport
+       returning id`,
+      [ownerId, game.homeId, game.awayId, game.neutral, localDate(new Date(), isTimeZone(game.timeZone) ? game.timeZone : "UTC")],
+      db,
+    );
+  };
+  return client ? start(client) : withTransaction(start);
 }
 
 /** Ends one of the owner's live games. True when it's ended now or already was; false when the owner has no such game, or it never started. */

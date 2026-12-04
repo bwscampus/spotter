@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { readSession } from "@/lib/server/auth";
+import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
 import { endGame } from "@/lib/server/repo/games";
 import { saveBoardLayout } from "@/lib/server/repo/live";
 import { recapHref } from "@/lib/startGame";
@@ -13,6 +14,7 @@ export async function endLiveGame(gameId: string): Promise<EndResult> {
   try {
     const user = await readSession(await headers());
     if (!user) return { ok: false, message: "You're signed out. Sign in again, then end the game." };
+    if (!user.approved) return { ok: false, message: SWITCHED_OFF_NOTE };
     if (!(await endGame(user.id, String(gameId)))) return { ok: false, message: "That game isn't in your account anymore." };
     return { ok: true, goTo: recapHref(String(gameId)) };
   } catch {
@@ -25,7 +27,7 @@ export async function endLiveGame(gameId: string): Promise<EndResult> {
 export async function rememberLayout(sport: string, key: string): Promise<boolean> {
   try {
     const user = await readSession(await headers());
-    if (!user) return false;
+    if (!user?.approved) return false;
     return await saveBoardLayout(user.id, String(sport), String(key));
   } catch {
     console.error("board_layout_not_saved");

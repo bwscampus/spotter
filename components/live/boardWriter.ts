@@ -47,6 +47,8 @@ function faces(tile: Element) {
 
 function show(tile: HTMLElement, open: boolean) {
   const { rest, open: face } = faces(tile);
+  // Focus that was on the face being hidden (a keyboard Enter or ×) moves to the other face, not to the page.
+  const hadFocus = (open ? rest : face)?.contains(document.activeElement) ?? false;
   if (open) tile.setAttribute("data-open", "");
   else {
     tile.removeAttribute("data-open");
@@ -54,6 +56,7 @@ function show(tile: HTMLElement, open: boolean) {
   }
   if (rest) rest.hidden = open;
   if (face) face.hidden = !open;
+  if (hadFocus) (open ? face?.querySelector<HTMLElement>("[data-close]") : rest)?.focus();
 }
 
 export function createBoardWriter(root: HTMLElement, options: { arrange?: (root: HTMLElement) => void } = {}): BoardWriter {

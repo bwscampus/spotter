@@ -104,7 +104,11 @@ function LevelMeter({ graph }: { graph: MicGraph | null }) {
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   const meter = useRef<HTMLSpanElement | null>(null);
   useEffect(() => {
+    // Written only when the level changes, so a screen reader isn't told 60 times a second.
+    let shown = -1;
     const light = (lit: number) => {
+      if (lit === shown) return;
+      shown = lit;
       bars.current.forEach((bar, i) => bar?.toggleAttribute("data-lit", i < lit));
       meter.current?.setAttribute("aria-valuenow", String(lit * 10));
     };

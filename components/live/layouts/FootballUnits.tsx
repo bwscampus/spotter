@@ -40,7 +40,7 @@ export function FootballUnits({ away, home }: BoardProps) {
 function keyIsForSomethingElse(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return true;
-  return target.closest("dialog, [role='dialog']") !== null;
+  return target.closest("dialog, [role='dialog'], [role='menu']") !== null;
 }
 
 /**

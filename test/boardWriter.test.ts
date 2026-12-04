@@ -70,6 +70,20 @@ describe("createBoardWriter", () => {
     expect(isOpen("home:h2")).toBe(false);
   });
 
+  it("moves keyboard focus to the × on open and back to the player on close, and leaves it alone otherwise", () => {
+    const writer = createBoardWriter(root);
+    const rest = get("home:h2").querySelector<HTMLElement>("[data-face=rest]")!;
+    const close = get("home:h2").querySelector<HTMLElement>("[data-close]")!;
+    rest.focus();
+    rest.click();
+    expect(document.activeElement).toBe(close);
+    close.click();
+    expect(document.activeElement).toBe(rest);
+    // Opened by the voice step (or another team's click), focus stays where it is.
+    writer.open("away:a1");
+    expect(document.activeElement).toBe(rest);
+  });
+
   it("opens a player by id, and says when they're not on the board", () => {
     const writer = createBoardWriter(root);
     expect(writer.openPlayer("h1")).toBe(true);
