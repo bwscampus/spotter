@@ -72,7 +72,7 @@ export function TeamDemo() {
           </>
         }
       />
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-gutter pt-block pb-section">
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-gutter pt-block pb-block">
         <TeamPage
           title="Lakeview Lakers 2026-27"
           players={PLAYERS}

@@ -92,6 +92,16 @@ test("the sample Home uses the system: the next games first, then the welcome, t
   expect(await sideScroll(page)).toBeLessThanOrEqual(0);
 });
 
+test('the sample Games marks a passed game "Passed" and leaves upcoming ones alone (Jed, Dec 3)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/dev/styleguide/games");
+  const row = (name: string) => page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
+  await expect(row("Harbor Point Mariners at Coastline Prep Mariners").getByText("Passed", { exact: true })).toBeVisible();
+  await expect(row("Linden Grove Lions at Harbor Point Mariners").getByText("Passed", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Passed", { exact: true })).toHaveCount(1);
+  expect(await smallText(page)).toEqual([]);
+});
+
 test("the header sits at the top of the page and scrolls away with it (Jed, Dec 1)", async ({ page }) => {
   await page.goto("/dev/styleguide");
   const header = page.getByRole("banner");

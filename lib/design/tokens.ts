@@ -53,8 +53,8 @@ export const typeScale = [
 
 export const spacing = [
   { token: "gutter", px: 32, use: "Page side padding" },
-  { token: "block", px: 56, use: "Between groups in a section" },
-  { token: "section", px: 112, use: "Between sections" },
+  { token: "block", px: 40, use: "Between groups in a section" },
+  { token: "section", px: 64, use: "Between sections" },
 ] as const;
 
 export const radii = [

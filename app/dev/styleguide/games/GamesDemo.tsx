@@ -61,7 +61,7 @@ export function GamesDemo({ now }: { now: number }) {
       <MotionRoot>
         <ScheduledNote startsAt={params.get("scheduled")} />
       </MotionRoot>
-      <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-section">
+      <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
         <GamesList
           games={empty ? [] : sampleGames(now)}
           now={now}

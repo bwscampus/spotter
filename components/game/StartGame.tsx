@@ -43,7 +43,7 @@ export function StartGame({
   }, [request, back, start, router]);
 
   return (
-    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-section pb-section">
+    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
       {error ? (
         <>
           <h1 className="text-hero font-light">The game didn&apos;t start</h1>

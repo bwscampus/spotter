@@ -73,7 +73,7 @@ export default function StyleguidePage() {
         actions={<ButtonLink href="/dev/styleguide/home">Sample Home</ButtonLink>}
       />
 
-      <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-section">
+      <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
         <h1 className="text-hero font-light">Styleguide</h1>
         <p className="mt-4 max-w-[60ch] text-lead text-slate">
           Clear booth: Booth · Azure colours, Albert Sans, room to breathe, and glass. Every screen is built from what is on this page.
