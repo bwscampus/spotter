@@ -223,6 +223,8 @@ export function GamesList({
                   <span data-dim>
                     <When label={timeZone ? whenLabel(game, timeZone) : null} />
                   </span>
+                  {/* Slate alone is close to ink, so a passed game also says so (Jed, Dec 3). */}
+                  {hasPassed(game, now) ? <span className="block font-medium text-slate">Passed</span> : null}
                 </td>
                 <td className="py-3 pr-6 align-top">
                   {/* The link covers the row, so a click anywhere opens the game to change it; the buttons sit above it. */}
