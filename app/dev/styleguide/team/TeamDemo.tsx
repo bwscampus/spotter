@@ -8,9 +8,11 @@ import { NavTabs } from "@/components/ds/Tabs";
 import { TeamPage, type UploadView } from "@/components/team/TeamPage";
 import type { PlayerRow } from "@/lib/players";
 import { sampleTabs, sampleUser } from "../sample";
+import { TeamInfoMock } from "./TeamInfoMock";
 
 // A team's page with made-up players: nothing is read or saved. ?state=
-// reading | ask | notes opens on that view. Every name is made up.
+// reading | ask | notes opens on that view; team-info shows the coach and
+// storylines block (live-screen mockups, Dec 3). Every name is made up.
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let next = 100;
@@ -76,6 +78,7 @@ export function TeamDemo() {
           players={PLAYERS}
           initialView={view}
           initialNotes={notes}
+          teamInfo={state === "team-info" ? <TeamInfoMock /> : undefined}
           actions={{
             update: ok,
             remove: ok,

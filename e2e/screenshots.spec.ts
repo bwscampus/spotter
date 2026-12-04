@@ -47,10 +47,31 @@ const SHOTS: Shot[] = [
   { file: "welcome-sample-google", path: "/dev/styleguide/welcome" },
   { file: "welcome-invite", path: "/dev/styleguide/welcome?invite=1" },
   { file: "how-heard", path: "/dev/styleguide/how-heard" },
-  // Live board layout mockups (Phase 5): three layouts, resting and with two tiles open.
-  ...["a", "b", "c"].flatMap((layout) =>
-    ["rest", "open"].map((state) => ({ file: `live-board-${layout}-${state}`, path: `/dev/styleguide/live-board?layout=${layout}&state=${state}` })),
+  // Live board mockups (Phase 5): every sport's layouts, resting and with two tiles open,
+  // then the menu, the end check, the one-time picker, the post-game page and the team page.
+  ...(
+    [
+      ["basketball", ["a", "b", "c"]],
+      ["football", ["a", "b", "c"]],
+      ["volleyball", ["a"]],
+      ["baseball", ["a"]],
+      ["hockey", ["a"]],
+    ] as const
+  ).flatMap(([sport, layouts]) =>
+    layouts.flatMap((layout) =>
+      ["rest", "open"].map((state) => ({
+        file: `live-board-${sport}-${layout}-${state}`,
+        path: `/dev/styleguide/live-board?sport=${sport}&layout=${layout}&state=${state}`,
+      })),
+    ),
   ),
+  { file: "live-board-menu", path: "/dev/styleguide/live-board?sport=basketball&layout=c&state=open&menu=1" },
+  { file: "live-board-end", path: "/dev/styleguide/live-board?sport=basketball&layout=c&state=open&end=1" },
+  { file: "live-board-pick-basketball", path: "/dev/styleguide/live-board/pick?sport=basketball" },
+  { file: "live-board-pick-football", path: "/dev/styleguide/live-board/pick?sport=football" },
+  { file: "live-board-pick-hockey", path: "/dev/styleguide/live-board/pick?sport=hockey" },
+  { file: "recap", path: "/dev/styleguide/recap" },
+  { file: "team-info", path: "/dev/styleguide/team?state=team-info" },
 ];
 
 test.skip(!name, "Set SCREENSHOTS=<folder name> to take screenshots.");

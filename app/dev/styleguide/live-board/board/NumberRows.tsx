@@ -30,7 +30,9 @@ function TeamRows({ team, open }: { team: BoardTeam; open: OpenTile | null }) {
         <span className="truncate text-title font-medium">
           {team.school} {team.mascot}
         </span>
-        <span className="ml-auto text-body whitespace-nowrap">{team.coach}</span>
+        <span className="ml-auto text-body whitespace-nowrap tabular-nums">
+          {team.record}, {team.streak}
+        </span>
       </h2>
       <div className="h-[9.75rem] shrink-0 border-b-2 min-[1400px]:h-[10.5rem]" style={{ borderColor: team.color }}>
         {openPlayer && open ? <OpenSpace team={team} player={openPlayer} newest={open.newest} /> : <TeamNumbers team={team} />}
@@ -100,7 +102,7 @@ function OpenSpace({ team, player, newest }: { team: BoardTeam; player: BoardPla
           Say it: {player.respelling}
         </p>
       ) : null}
-      <StatCells stats={[...player.lead, ...player.shooting.slice(0, 2)]} className="shrink-0 px-2" />
+      <StatCells stats={[...player.lead, ...player.more.slice(0, 2)]} className="shrink-0 px-2" />
       <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden text-body leading-snug [&>li]:w-full [&>li]:px-2">
         {player.facts.map((f) => (
           <li key={f} className="truncate">

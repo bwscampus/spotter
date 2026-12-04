@@ -20,8 +20,8 @@ export type BoardPlayer = {
   facts: string[];
   /** "19.0 PTS", "4.3 REB", ... the four numbers a board leads with. */
   lead: { label: string; value: string }[];
-  /** Shooting and minutes: FG%, 3P%, FT%, MIN. */
-  shooting: { label: string; value: string }[];
+  /** The next stats an open tile shows (basketball: FG%, 3P%, FT%, MIN). */
+  more: { label: string; value: string }[];
   gp: number;
   /** Mock extras, not stored by the app yet. */
   lastGame: string;
@@ -46,11 +46,28 @@ export type BoardTeam = {
   streak: string;
   ppg: string;
   oppPpg: string;
-  coach: string;
+  /** "Coach ...", or null when no upload named one. */
+  coach: string | null;
   storylines: string[];
   results: GameResult[];
   players: BoardPlayer[];
+  /** The team's own numbers for a sport's header strip (football: PPG, YPG, ...). */
+  numbers?: { label: string; value: string }[];
+  /** Where each player stands on a sport's chart (football units, a volleyball rotation, a batting order, hockey lines). */
+  slots?: Slot[];
 };
+
+/** One place on a chart: the unit (offense, lineup, forwards...), the group in it (OL, rotation, line 1...), the spot's label, who's there. */
+export type Slot = { unit: string; group: string; label: string; jersey: string; starter: boolean };
+
+/** White or ink for text on the color (whichever reads better), the color made readable as text, and its pale tint. */
+export function teamColors(color: string): { onColor: string; textColor: string; tint: string } {
+  return {
+    onColor: contrast("#ffffff", color) >= contrast("#0e1116", color) ? "#ffffff" : "#0e1116",
+    textColor: readableColor(color) ?? color,
+    tint: mix(color, 0.9),
+  };
+}
 
 const pct = (made: number, att: number) => (att ? `${Math.round((made / att) * 100)}` : "0");
 const per = (n: number, gp: number) => (gp ? (n / gp).toFixed(1) : "0.0");
@@ -66,12 +83,12 @@ export function byNumber(a: { jersey: string }, b: { jersey: string }): number {
 const EXTRAS: Record<string, { coach: string; storylines: string[]; opponents: string[] }> = {
   falcons: {
     coach: "Coach Dana Whitfield",
-    storylines: ["Pruitt has scored 15 or more in all four games", "Won 9 straight at home dating to last season"],
+    storylines: ["Pruitt has 15 or more in every game", "Nine straight home wins dating to last season"],
     opponents: ["Harlow Bay", "Pine Hollow", "Briar Point", "Tolland Ridge"],
   },
   comets: {
     coach: "Coach Marcus Oyelaran",
-    storylines: ["Hargrove leads the league at 22.0 a game", "Tuipulotu has four double-doubles in a row"],
+    storylines: ["Hargrove leads the league at 22 a game", "Tuipulotu has four straight double-doubles"],
     opponents: ["Elmwood Park", "Fairhaven", "Tolland Ridge", "Granite Hills"],
   },
 };
@@ -116,16 +133,12 @@ function buildTeam(team: (typeof data.teams)[number]): BoardTeam {
     league: g.is_league,
   }));
 
-  // Whichever of white and ink reads better on the team color.
-  const onColor = contrast("#ffffff", color) >= contrast("#0e1116", color) ? "#ffffff" : "#0e1116";
   return {
     key: team.key,
     school: team.roster.school,
     mascot: team.roster.mascot,
     color,
-    onColor,
-    textColor: readableColor(color) ?? color,
-    tint: mix(color, 0.9),
+    ...teamColors(color),
     record: `${wins}-${played.length - wins}`,
     league: `${leagueWins}-${leagueGames.length - leagueWins}`,
     streak: played.length ? `${lastWon ? "W" : "L"}${streak}` : "\u2013",
@@ -160,7 +173,7 @@ function buildTeam(team: (typeof data.teams)[number]): BoardTeam {
           { label: "AST", value: per(s.ast, s.gp) },
           { label: "STL", value: per(s.stl, s.gp) },
         ],
-        shooting: [
+        more: [
           { label: "FG%", value: pct(s.fg_made, s.fg_att) },
           { label: "3P%", value: pct(s.three_made, s.three_att) },
           { label: "FT%", value: pct(s.ft_made, s.ft_att) },
@@ -188,16 +201,11 @@ export const OPEN_TILES: OpenTile[] = [
   { team: "falcons", jersey: "5", newest: true },
 ];
 
-export const TRANSCRIPT = {
-  rest: "Good evening, everybody, and welcome to the Falcon Gym in Ashford Glen. The Falcons host the Kettle Creek Comets in a big league game.",
-  open: "Hargrove misses from the elbow. Rebound Przybylski. Outlet to double zero, Nwachukwu, ahead to Przybylski trailing, and he goes up strong",
-};
-
 /** Rough width of a name in caps, in ems of Albert Sans at weight 500. */
 function capsWidth(name: string): number {
   let em = 0;
   for (const ch of name.toUpperCase()) em += "WM".includes(ch) ? 0.95 : "I'".includes(ch) ? 0.32 : " -".includes(ch) ? 0.35 : 0.68;
-  return em + 0.3;
+  return em * 1.04 + 0.3;
 }
 
 /** How large a last name can be in its box (CSS container units), from its letters: big names, never under 18px. */

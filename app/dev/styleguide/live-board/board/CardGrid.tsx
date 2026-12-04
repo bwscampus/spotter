@@ -115,7 +115,7 @@ function OpenCard({ team, player, newest }: { team: BoardTeam; player: BoardPlay
           {player.respelling}
         </p>
       ) : null}
-      <StatCells stats={[...player.lead, ...player.shooting]} className="shrink-0 border-y border-rule px-1.5 py-0.5" />
+      <StatCells stats={[...player.lead, ...player.more]} className="shrink-0 border-y border-rule px-1.5 py-0.5" />
       <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden text-body leading-snug [&>li]:w-full [&>li]:px-1.5">
         {player.facts.map((f) => (
           <li key={f}>{f}</li>

@@ -1,7 +1,7 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { UploadRow } from "@/components/ds/Boxes";
 import { Button } from "@/components/ds/Button";
 import { Working } from "@/components/ds/Working";
@@ -37,6 +37,7 @@ export function TeamPage({
   upload,
   initialView = { kind: "idle" },
   initialNotes = [],
+  teamInfo,
 }: {
   /** "Lakeview Lakers 2026-27" */
   title: string;
@@ -45,6 +46,8 @@ export function TeamPage({
   upload: TeamUpload;
   initialView?: UploadView;
   initialNotes?: string[];
+  /** The team's coach and storylines, under the title (Jed, Dec 3). */
+  teamInfo?: ReactNode;
 }) {
   const [view, setView] = useState<UploadView>(initialView);
   const [players, setPlayers] = useState(initial);
@@ -95,6 +98,7 @@ export function TeamPage({
   return (
     <>
       <h1 className="text-hero font-light text-balance">{title}</h1>
+      {teamInfo}
 
       <div className="mt-block max-w-[44rem]">
         {view.kind === "reading" ? (
