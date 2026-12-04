@@ -82,7 +82,7 @@ test.describe("laptops that see Use Chrome or Edge", () => {
 
       for (const [path, title] of [
         ["/privacy", "Privacy"],
-        ["/", "StatCast"],
+        ["/", "Say the name. See the stats."],
       ]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();

@@ -8,6 +8,9 @@ export async function smallText(page: Page): Promise<string[]> {
     [...document.querySelectorAll("body *")]
       .filter((el) => {
         if (el.closest("script, style, nextjs-portal")) return false;
+        // Drawn pictures (the landing page's loops and paper collage, marked data-picture and hidden from
+        // screen readers): their labels are part of the drawing, not text to read (DECISIONS, Dec 3).
+        if (el.closest("[data-picture]")) return false;
         const hasText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
         const rect = el.getBoundingClientRect();
         return hasText && rect.width > 0 && rect.height > 0 && parseFloat(getComputedStyle(el).fontSize) < 18;
