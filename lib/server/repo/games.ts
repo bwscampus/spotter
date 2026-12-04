@@ -1,7 +1,7 @@
 import { callRateFromLines } from "@/lib/callRate";
 import type { GameRow } from "@/lib/games";
 import type { TeamPlayer } from "@/lib/sameNames";
-import { localDate, type ScheduleRequest } from "@/lib/scheduleGame";
+import { isTimeZone, localDate, type ScheduleRequest } from "@/lib/scheduleGame";
 import { query, queryOne, type Queryable } from "../db";
 import { isTeamId } from "./teams";
 
@@ -197,4 +197,108 @@ export async function updateScheduledGame(ownerId: string, gameId: string, game:
     [ownerId, gameId, localDate(game.startsAt, game.timeZone), game.homeId, game.awayId, home.sport, game.startsAt, game.timeZone, game.neutral, game.picks],
     client,
   );
+}
+
+// -----------------------------------------------------------------------------
+// Start game and End game (Phase 5, Jed, Dec 3). Starting turns the scheduled
+// game's own row live (0025: started_at now, the schools and sport copied in
+// from its teams), so its id stays the game's id. A game started from Create
+// Game without scheduling gets a new live row. End game marks it ended, and
+// it moves to Completed on Games. Both are safe to press twice.
+// -----------------------------------------------------------------------------
+
+/** What Start game did: the game is live, or it's before game day (the mic check opens instead, answer 13), or it already ended, or a team is gone. */
+export type StartOutcome = { outcome: "live" | "mic_check" | "ended" | "team_gone"; id: string };
+
+/**
+ * Starts one of the owner's scheduled games. Before its day where it was
+ * scheduled, nothing changes and the mic check opens (BUILD_PROGRESS, answer
+ * 13). A game already live just reopens. Null when the owner has no such game.
+ */
+export async function startScheduledGame(ownerId: string, gameId: string, now: Date = new Date(), client?: Queryable): Promise<StartOutcome | null> {
+  if (!isTeamId(gameId)) return null;
+  const game = await queryOne<{ status: string; game_date: string | null; time_zone: string | null; teams: boolean }>(
+    `select status, game_date::text as game_date, time_zone,
+            home_roster_id is not null and away_roster_id is not null as teams
+       from called_games where owner_id = $1 and id = $2 and not booth_guest`,
+    [ownerId, gameId],
+    client,
+  );
+  if (!game) return null;
+  if (game.status === "live") return { outcome: "live", id: gameId };
+  if (game.status === "ended") return { outcome: "ended", id: gameId };
+  if (!game.teams) return { outcome: "team_gone", id: gameId };
+  // Its day where it was scheduled (a draft from before 0046 has no zone: UTC).
+  const today = localDate(now, game.time_zone && isTimeZone(game.time_zone) ? game.time_zone : "UTC");
+  if (game.game_date && game.game_date > today) return { outcome: "mic_check", id: gameId };
+  const started = await queryOne<{ id: string }>(
+    `update called_games g set
+        status = 'live', started_at = now(), home_school = h.school, away_school = a.school, sport = h.sport
+       from rosters h, rosters a
+      where g.owner_id = $1 and g.id = $2 and g.status = 'draft' and not g.booth_guest
+        and h.owner_id = g.owner_id and h.id = g.home_roster_id
+        and a.owner_id = g.owner_id and a.id = g.away_roster_id
+      returning g.id`,
+    [ownerId, gameId],
+    client,
+  );
+  if (started) return { outcome: "live", id: started.id };
+  // Changed in between: pressed twice at once (the other press started it), or a team was deleted.
+  const after = await queryOne<{ status: string }>("select status from called_games where owner_id = $1 and id = $2", [ownerId, gameId], client);
+  if (!after) return null;
+  return { outcome: after.status === "draft" ? "team_gone" : after.status === "ended" ? "ended" : "live", id: gameId };
+}
+
+/** How long a game started without scheduling counts as the same game when Start game is pressed again for the same two teams. */
+export const REOPEN_WITHIN_HOURS = 6;
+
+/**
+ * Starts a game Create Game didn't schedule: a new live row for the owner's
+ * two teams, dated where the announcer is. The same two teams started again
+ * within REOPEN_WITHIN_HOURS, and not ended, reopen that game instead of
+ * making a second one. Null when either team isn't the owner's.
+ */
+export async function startNewGame(
+  ownerId: string,
+  game: { homeId: string; awayId: string; neutral: boolean; timeZone: string },
+  client?: Queryable,
+): Promise<{ id: string } | null> {
+  if (!isTeamId(game.homeId) || !isTeamId(game.awayId) || game.homeId === game.awayId) return null;
+  const open = await queryOne<{ id: string }>(
+    `select id from called_games
+      where owner_id = $1 and status = 'live' and not booth_guest and home_roster_id = $2 and away_roster_id = $3
+        and started_at > now() - make_interval(hours => $4)
+      order by started_at desc limit 1`,
+    [ownerId, game.homeId, game.awayId, REOPEN_WITHIN_HOURS],
+    client,
+  );
+  if (open) return open;
+  return queryOne<{ id: string }>(
+    `insert into called_games (owner_id, status, started_at, game_date, home_roster_id, away_roster_id, home_school, away_school, sport, neutral_site)
+     select $1, 'live', now(), $5::date, h.id, a.id, h.school, a.school, h.sport, $4
+       from rosters h, rosters a
+      where h.owner_id = $1 and h.id = $2 and a.owner_id = $1 and a.id = $3
+     returning id`,
+    [ownerId, game.homeId, game.awayId, game.neutral, localDate(new Date(), isTimeZone(game.timeZone) ? game.timeZone : "UTC")],
+    client,
+  );
+}
+
+/** Ends one of the owner's live games. True when it's ended now or already was; false when the owner has no such game, or it never started. */
+export async function endGame(ownerId: string, gameId: string, client?: Queryable): Promise<boolean> {
+  if (!isTeamId(gameId)) return false;
+  const row = await queryOne<{ status: string }>(
+    `with ended as (
+       update called_games set status = 'ended', ended_at = now()
+        where owner_id = $1 and id = $2 and status = 'live' and not booth_guest
+        returning status
+     )
+     select status from ended
+     union all
+     select status from called_games where owner_id = $1 and id = $2 and status = 'ended' and not booth_guest
+     limit 1`,
+    [ownerId, gameId],
+    client,
+  );
+  return row !== null;
 }

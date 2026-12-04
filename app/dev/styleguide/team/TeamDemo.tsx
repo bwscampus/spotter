@@ -8,7 +8,7 @@ import { NavTabs } from "@/components/ds/Tabs";
 import { TeamPage, type UploadView } from "@/components/team/TeamPage";
 import type { PlayerRow } from "@/lib/players";
 import { sampleTabs, sampleUser } from "../sample";
-import { TeamInfoMock } from "./TeamInfoMock";
+import { TeamInfo } from "@/components/team/TeamInfo";
 
 // A team's page with made-up players: nothing is read or saved. ?state=
 // reading | ask | notes opens on that view; team-info shows the coach and
@@ -78,7 +78,17 @@ export function TeamDemo() {
           players={PLAYERS}
           initialView={view}
           initialNotes={notes}
-          teamInfo={state === "team-info" ? <TeamInfoMock /> : undefined}
+          teamInfo={
+            state === "team-info" ? (
+              <TeamInfo
+                initial={{
+                  coach: "Renata Vasquez",
+                  storylines: ["Won 9 straight at home dating to last season", "Okafor has thrown a TD in every game", "First playoff berth since 2019"],
+                }}
+                save={async (patch) => ({ ok: true, notes: { coach: patch.coach ?? null, storylines: patch.storylines ?? [] } })}
+              />
+            ) : undefined
+          }
           actions={{
             update: ok,
             remove: ok,

@@ -4,7 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cleanReadFiles, planFirstTeam } from "@/lib/firstTeam";
 import { saveFirstTeam } from "@/lib/server/firstTeam";
-import { deleteTeam, getTeam, listTeams } from "@/lib/server/repo/teams";
+import { deleteTeam, getTeam, listTeams, updateTeamNotes } from "@/lib/server/repo/teams";
 
 // The Teams tab against a real Postgres: migration 0045's dates for teams that
 // already exist, the list each account sees (and only its own), the dates a
@@ -193,5 +193,35 @@ describe("Delete", () => {
     expect(await getTeam(me, theirs, db)).toBeNull();
     expect(await getTeam(other, theirs, db)).toMatchObject({ school: "Mesa Grande" });
     expect(await deleteTeam(me, "not-an-id", db)).toBe(false);
+  });
+});
+
+describe("a team's coach and storylines (0050)", () => {
+  it("start empty, save for the owner, and read back on the team", async () => {
+    const me = await newUser("notes");
+    const team = await newTeam(me, "Larkspur");
+    expect(await getTeam(me, team, db)).toMatchObject({ coach: null, storylines: [] });
+    expect(await updateTeamNotes(me, team, { coach: "Wendell Prater", storylines: ["Won 9 straight", "First semifinal in school history"] }, db)).toEqual({
+      coach: "Wendell Prater",
+      storylines: ["Won 9 straight", "First semifinal in school history"],
+    });
+    // Only what the patch names changes.
+    expect(await updateTeamNotes(me, team, { storylines: [] }, db)).toEqual({ coach: "Wendell Prater", storylines: [] });
+    expect(await updateTeamNotes(me, team, { coach: null }, db)).toEqual({ coach: null, storylines: [] });
+  });
+
+  it("never change another account's team, which reads as not found", async () => {
+    const me = await newUser("notes-me");
+    const other = await newUser("notes-other");
+    const theirs = await newTeam(other, "Cedar Falls");
+    expect(await updateTeamNotes(me, theirs, { coach: "Nobody" }, db)).toBeNull();
+    expect(await getTeam(other, theirs, db)).toMatchObject({ coach: null });
+    expect(await updateTeamNotes(me, "not-an-id", { coach: "Nobody" }, db)).toBeNull();
+  });
+
+  it("are refused past 8 storylines by the database too", async () => {
+    const me = await newUser("notes-many");
+    const team = await newTeam(me, "Redfield");
+    await expect(updateTeamNotes(me, team, { storylines: Array.from({ length: 9 }, (_, i) => `Line ${i}`) }, db)).rejects.toMatchObject({ code: "23514" });
   });
 });

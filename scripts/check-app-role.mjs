@@ -260,6 +260,26 @@ try {
     expect(prefs?.display_mode === "night" && prefs.recap_emails === true, "save Night booth and an email switch", "account settings update failed");
     await expectRefused(app, "a display mode that isn't Light or Night booth", "update users set display_mode = 'dark' where id = $1", [userId], ["23514"]);
 
+    console.log("• team storylines and coach, board layouts (0050)");
+    const {
+      rows: [notes],
+    } = await app.query("update rosters set storylines = $3, coach = 'Coach Probe' where id = $1 and owner_id = $2 returning cardinality(storylines) as n", [
+      rosterId,
+      userId,
+      ["Won nine straight", "First title since 2019"],
+    ]);
+    expect(notes?.n === 2, "save a team's storylines and coach", "storylines update failed");
+    await expectRefused(app, "nine storylines", "update rosters set storylines = array_fill('x'::text, array[9]) where id = $1", [rosterId], ["23514"]);
+    await expectRefused(app, "an empty coach line", "update rosters set coach = '  ' where id = $1", [rosterId], ["23514"]);
+    const {
+      rows: [layouts],
+    } = await app.query(
+      `update users set board_layouts = board_layouts || '{"basketball":"c"}'::jsonb where id = $1 returning board_layouts->>'basketball' as b`,
+      [userId],
+    );
+    expect(layouts?.b === "c", "remember a sport's board", "board_layouts update failed");
+    await expectRefused(app, "board layouts that aren't a map", "update users set board_layouts = '[]'::jsonb where id = $1", [userId], ["23514"]);
+
     console.log("• booth partners (0031)");
     const {
       rows: [hostGame],

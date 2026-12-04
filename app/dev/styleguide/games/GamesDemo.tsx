@@ -70,7 +70,7 @@ export function GamesDemo({ now }: { now: number }) {
             micCheck: () => "/dev/styleguide/games",
             testBoard: () => "/dev/styleguide/games",
             invite: () => "/dev/styleguide/games",
-            start: () => "/dev/styleguide/start-game?home=mariners&away=lions",
+            start: () => "/dev/styleguide/live-board",
           }}
           onDelete={() => {}}
           onReminders={async () => true}

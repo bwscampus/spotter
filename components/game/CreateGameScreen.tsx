@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import type { GameTeam } from "@/lib/createGame";
+import { GAME_LINKS } from "@/lib/gameLinks";
 import type { TeamPlayer } from "@/lib/sameNames";
 import { SCHEDULE_ERRORS } from "@/lib/scheduleGame";
 import { CreateGame, type CreateGameActions } from "./CreateGame";
@@ -63,9 +64,15 @@ export function CreateGameScreen({
         router.push(`/games?scheduled=${encodeURIComponent(startsAt.toISOString())}`);
         return { ok: true };
       },
-      start: (choice) => router.push(`/games/start?${choiceQuery(choice)}`),
+      // A scheduled game, its teams unchanged, starts itself; otherwise the two teams picked start a new game.
+      start: (choice) =>
+        router.push(
+          editing && choice.home?.id === initial.home?.id && choice.away?.id === initial.away?.id && choice.neutral === initial.neutral
+            ? GAME_LINKS.start(editing)
+            : `/games/start?${choiceQuery(choice)}`,
+        ),
     }),
-    [router, editing],
+    [router, editing, initial],
   );
   return (
     <MotionRoot>

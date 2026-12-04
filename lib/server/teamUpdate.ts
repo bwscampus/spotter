@@ -1,4 +1,5 @@
 import type { PlayerRow } from "@/lib/players";
+import type { TeamNotes } from "@/lib/teamNotes";
 import { planTeamUpdate, type UpdateMode } from "@/lib/teamUpdate";
 import type { ReadFile } from "@/lib/upload/problems";
 import { withTransaction, type Queryable } from "./db";
@@ -8,12 +9,12 @@ import { isTeamId } from "./repo/teams";
 // =============================================================================
 // Saves a file dropped on a team's own page (lib/teamUpdate.ts plans it): the
 // players through save_roster (every kept column sent, since it rewrites them
-// all), the schedule through set_schedule, and the dates from 0045, all or
-// nothing. Only for the signed-in account's own team (TECH_RULES 7).
+// all), the schedule through set_schedule, the dates from 0045, and the
+// team's storylines and coach (0050), all or nothing. Only for the signed-in account's own team (TECH_RULES 7).
 // =============================================================================
 
 export type TeamUpdate =
-  | { ok: true; players: PlayerRow[]; notes: string[] }
+  | { ok: true; players: PlayerRow[]; notes: string[]; team: TeamNotes }
   | { ok: false; code: "not_found" | "nothing_usable" | "other_team" | "no_roster" | "not_saved"; message: string | null };
 
 type Team = { school: string; mascot: string | null; sport: string; gender: string | null; level: string | null; season: string | null; color: string | null };
@@ -79,11 +80,17 @@ export async function updateTeamFromFiles(
                 roster_at = case when $3 then now() else roster_at end,
                 -- New stats date now; a new roster that leaves no stats clears it; otherwise it stays.
                 stats_at = case when $4 then now() when $5 and not $6 then null else stats_at end,
-                schedule_at = case when $7 then now() else schedule_at end
+                schedule_at = case when $7 then now() else schedule_at end,
+                -- The team's storylines and coach only when the files had some (0050).
+                storylines = coalesce($8::text[], storylines),
+                coach = coalesce($9, coach)
           where id = $1 and owner_id = $2`,
-        [teamId, ownerId, plan.rosterChanged, plan.statsChanged, plan.players !== null, hasStats, plan.schedule !== null],
+        [teamId, ownerId, plan.rosterChanged, plan.statsChanged, plan.players !== null, hasStats, plan.schedule !== null, plan.storylines, plan.coach],
       );
-      return { ok: true as const, players: await listPlayers(ownerId, teamId, client), notes: plan.notes };
+      const {
+        rows: [saved],
+      } = await client.query<TeamNotes>("select coach, storylines from rosters where id = $1 and owner_id = $2", [teamId, ownerId]);
+      return { ok: true as const, players: await listPlayers(ownerId, teamId, client), notes: plan.notes, team: saved };
     });
   } catch (error) {
     if (error instanceof Stop) return error.result;

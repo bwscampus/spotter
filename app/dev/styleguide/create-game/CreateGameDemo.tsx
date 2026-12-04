@@ -99,7 +99,7 @@ export function CreateGameDemo() {
                 router.push(`/dev/styleguide/games?scheduled=${encodeURIComponent(startsAt.toISOString())}`);
                 return { ok: true };
               },
-              start: ({ home, away, neutral }) => router.push(`/dev/styleguide/start-game?home=${home.id}&away=${away.id}${neutral ? "&neutral=1" : ""}`),
+              start: () => router.push("/dev/styleguide/live-board"),
             }}
           />
         </MotionRoot>

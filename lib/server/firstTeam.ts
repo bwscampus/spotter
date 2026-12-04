@@ -4,7 +4,8 @@ import { withTransaction, type Queryable } from "./db";
 // =============================================================================
 // Saves a team made from an upload (onboarding screen 3, and Teams before
 // there's a team): the team and its players (public.save_roster), its
-// schedule (public.set_schedule), when each was saved (0045) and the mark
+// schedule (public.set_schedule), when each was saved (0045), its storylines
+// and coach (0050) and the mark
 // that screen 3 is done (users.first_roster_at, 0044), all or nothing. Only
 // for the signed-in account: the id is the session's (TECH_RULES 7).
 // =============================================================================
@@ -38,9 +39,12 @@ export async function saveFirstTeam(
         `update rosters
             set roster_at = now(),
                 stats_at = case when $3 then now() else null end,
-                schedule_at = case when $4 then now() else schedule_at end
+                schedule_at = case when $4 then now() else schedule_at end,
+                -- The team's storylines and coach, when the files had some (0050).
+                storylines = case when cardinality($5::text[]) > 0 then $5::text[] else storylines end,
+                coach = coalesce($6, coach)
           where id = $1 and owner_id = $2`,
-        [id, userId, hasStats, plan.schedule.length > 0],
+        [id, userId, hasStats, plan.schedule.length > 0, plan.storylines ?? [], plan.coach ?? null],
       );
       await client.query("update users set first_roster_at = coalesce(first_roster_at, now()), updated_at = now() where id = $1", [userId]);
       return id;

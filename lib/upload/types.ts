@@ -82,6 +82,10 @@ export interface TeamInfo {
   season: string | null;
   /** The team's main color, "#rrggbb": from the file, or known for a well-known college or pro team. */
   color: string | null;
+  /** The head coach as printed ("Coach Renata Vasquez" is "Renata Vasquez"), when the file names one. */
+  coach: string | null;
+  /** The team's own storylines, short headlines about the team or its players, when the file has some (Jed, Dec 3). */
+  storylines: string[];
 }
 
 /** Every failure has a code (LEGACY_NOTES: "every guard in the upload routes has a code"). */

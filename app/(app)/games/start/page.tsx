@@ -1,32 +1,29 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { Suspense } from "react";
-import { StartPlaceholder } from "@/components/game/StartPlaceholder";
-import { Placeholder } from "@/components/shell/Placeholder";
-import { getViewer } from "@/lib/server/auth";
-import { getTeam } from "@/lib/server/repo/teams";
-import { teamName } from "@/lib/teams";
+import { StartGame } from "@/components/game/StartGame";
+import { startGame } from "./actions";
 
-export const metadata: Metadata = { title: "Game" };
+export const metadata: Metadata = { title: "Starting the game" };
 
 const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
-async function StartForViewer({ searchParams }: { searchParams: PageProps<"/games/start">["searchParams"] }) {
-  await connection();
-  const viewer = await getViewer();
-  if (!viewer.user) return null;
+async function Start({ searchParams }: { searchParams: PageProps<"/games/start">["searchParams"] }) {
   const params = await searchParams;
-  const [home, away] = await Promise.all([getTeam(viewer.user.id, one(params.home)), getTeam(viewer.user.id, one(params.away))]);
-  // Another account's team, or one that's gone, names nothing.
-  if (!home || !away) return <Placeholder title="Game" />;
-  return <StartPlaceholder home={teamName(home)} away={teamName(away)} neutral={one(params.neutral) === "1"} />;
+  const game = one(params.game);
+  const request = game ? { game } : { homeId: one(params.home), awayId: one(params.away), neutral: one(params.neutral) === "1" };
+  const back = `/games/start?${new URLSearchParams(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])))}`;
+  return <StartGame request={request} back={back} start={startGame} />;
 }
 
-/** Where Create Game's Start game goes until the live board is built (Jed, Dec 2). Nothing is saved. */
+/**
+ * Start game, from Home, Games or Create Game (Phase 5): `?game=<id>` for a
+ * scheduled game, `?home&away&neutral` for one that wasn't. The page changes
+ * nothing itself; its client asks the start action once (components/game/StartGame.tsx).
+ */
 export default function StartGamePage({ searchParams }: PageProps<"/games/start">) {
   return (
     <Suspense fallback={null}>
-      <StartForViewer searchParams={searchParams} />
+      <Start searchParams={searchParams} />
     </Suspense>
   );
 }
