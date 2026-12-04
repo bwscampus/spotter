@@ -131,9 +131,13 @@ export function Hero({ children }: { children: ReactNode }) {
     const [glass, ...lines] = words;
     if (glass) runs.push(animate(glass, { opacity: [0, 1], y: [16, 0] }, { duration: 0.9, delay: 3.65, ease: power3Out }));
     lines.forEach((el, i) => runs.push(animate(el, { opacity: [0, 1], y: [14, 0] }, { duration: 0.8, delay: 3.85 + i * 0.22, ease: power3Out })));
-    const done = window.setTimeout(() => (introDone.current = true), 4800);
+    // Done when the tweens are, not by the clock: in a hidden tab they pause.
+    let alive = true;
+    void Promise.all(runs).then(() => {
+      if (alive) introDone.current = true;
+    });
     return () => {
-      window.clearTimeout(done);
+      alive = false;
       for (const run of runs) run.stop();
     };
   }, []);
@@ -145,6 +149,10 @@ export function Hero({ children }: { children: ReactNode }) {
     if (!looping) return;
     let timer = 0;
     const next = () => {
+      if (!introDone.current) {
+        timer = window.setTimeout(next, 500);
+        return;
+      }
       const from = views.current[current.current];
       current.current = (current.current + 1) % SPORTS.length;
       const to = views.current[current.current];

@@ -857,3 +857,11 @@
     display: none;
   }
 }
+
+/* Sections rise in with Motion; without scripting they never would, so show them. */
+@media (scripting: none) {
+  .lp-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

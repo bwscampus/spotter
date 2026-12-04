@@ -63,7 +63,7 @@ export function PracticeBoard({
   /** Which call this board starts with, so two boards on one page don't say the same name together. */
   start?: number;
 }) {
-  const main = useRef<HTMLElement | null>(null);
+  const main = useRef<HTMLDivElement | null>(null);
   const bar = useRef<HTMLParagraphElement | null>(null);
   const writer = useRef<BoardWriter | null>(null);
   const next = useRef(start % calls.length);
@@ -141,9 +141,10 @@ export function PracticeBoard({
       />
       <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2">
         <LeftColumn teams={[PRACTICE_BOARD.away, PRACTICE_BOARD.home]} />
-        <main ref={main} className="min-h-0 min-w-0">
+        {/* A div, not the live screen's <main>: the landing page has its own, and several boards. */}
+        <div ref={main} className="min-h-0 min-w-0">
           <Board away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} />
-        </main>
+        </div>
       </div>
       <TranscriptBar error={null} heardRef={bar} />
     </div>

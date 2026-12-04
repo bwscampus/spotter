@@ -74,11 +74,15 @@ export function BoardCanvas({
     };
 
     place();
+    // The board lays out again once its font arrives; frame it again then.
+    let alive = true;
+    void document.fonts?.ready.then(() => alive && place());
     const resize = new ResizeObserver(place);
     resize.observe(outer);
     const changes = focus ? new MutationObserver(place) : null;
     changes?.observe(inner, { subtree: true, attributes: true, attributeFilter: ["data-open", "data-next", "hidden"] });
     return () => {
+      alive = false;
       resize.disconnect();
       changes?.disconnect();
     };
