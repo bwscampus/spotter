@@ -124,7 +124,7 @@ export function PracticeBoard({
   }, [running, open, still, calls]);
 
   return (
-    <div data-live-board inert aria-hidden className="grid h-[800px] w-[1280px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-left text-ink">
+    <div data-live-board inert aria-hidden className="grid h-[800px] w-[1280px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-left text-ink">
       <TopBar
         away={PRACTICE_BOARD.away}
         home={PRACTICE_BOARD.home}
