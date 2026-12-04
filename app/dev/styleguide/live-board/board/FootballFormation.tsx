@@ -1,17 +1,18 @@
-import type { CSSProperties } from "react";
-import { cn } from "@/lib/utils";
-import { Possession } from "./FootballUnits";
-import { type BoardPlayer, type BoardTeam, type OpenTile, type Slot } from "./mockBoard";
-import { LastName, NumberBlock, OpenFace, TeamBar, TeamNumbers } from "./parts";
+import { type BoardTeam, type OpenTile, type Slot } from "./mockBoard";
+import { Barrier, Chip, OpenFace, TeamBar } from "./parts";
 
 // Football B, "Formation", after the formation spotting charts broadcasters
-// build: the team with the ball lines up in its base formation facing the
-// other team's defense across the line of scrimmage, starters at their spots.
-// Backups, kickers and returners run along a strip under each side. Each side
-// keeps a fixed space at the bottom: the team's numbers at rest, the open
-// player when one is open. Nothing on the field moves.
+// build, drawn bottom to top (Jed, Dec 3): the team with the ball at the
+// bottom in its base formation, facing up at the other team's defense across
+// the line of scrimmage. Backups, kickers and returners run along a strip at
+// each team's outer edge, with a solid team-color wall between the strip and
+// the field. An open player grows in place (Jed, Dec 3): their row gets
+// taller and their spot spreads into the empty spots beside it (on the line,
+// where there are none, their column gets wider), instantly. A long LAST name
+// may drop to 16px, as on the unit boxes. A player who isn't on the field
+// opens in their team's strip. When the ball changes hands, the teams swap.
 
-/** Distance from the line of scrimmage (0 = on it) and the row, top to bottom, for each spot. */
+/** Each spot: distance from the line of scrimmage (0 = on it) and its column, left to right as the offense sees it. */
 const SPOTS: Record<"offense" | "defense", Record<string, [number, number][]>> = {
   offense: {
     X: [[0, 1]],
@@ -46,67 +47,130 @@ const SPOTS: Record<"offense" | "defense", Record<string, [number, number][]>> =
     SS: [[2, 6]],
   },
 };
+const COLUMNS = 8;
+/** How much taller an open player's row is than a resting one. */
+const OPEN_ROW = 1.8;
+
+type Placed = { slot: Slot; depth: number; col: number };
 
 export function FootballFormation({ teams, open, ball }: { teams: BoardTeam[]; open: OpenTile[]; ball: string }) {
+  const offense = teams.find((t) => t.key === ball)!;
+  const defense = teams.find((t) => t.key !== ball)!;
+  const openFor = (t: BoardTeam) => open.find((o) => o.team === t.key) ?? null;
+  const d = place(defense, "defense");
+  const o = place(offense, "offense");
   return (
-    <div className="flex h-full flex-col gap-1">
-      <Possession teams={teams} ball={ball} />
-      <div className="grid min-h-0 flex-1 grid-cols-2">
-        {teams.map((team, side) => (
-          <Side
-            key={team.key}
-            team={team}
-            unit={team.key === ball ? "offense" : "defense"}
-            left={side === 0}
-            open={open.find((t) => t.team === team.key) ?? null}
-          />
+    <div className="flex h-full flex-col">
+      <div className="flex min-h-0 flex-1 flex-col border border-rule bg-surface">
+        <TeamBar team={defense} right={`Defense, ${defense.record}`} />
+        <Strip team={defense} slots={d.rest} placed={d.placed} open={openFor(defense)} />
+        <Barrier team={defense} />
+        {/* Defense: deepest row at the top, down to the line. */}
+        {[2, 1, 0].map((depth) => (
+          <Row key={`d${depth}`} team={defense} spots={d.placed.filter((p) => p.depth === depth)} open={openFor(defense)} />
         ))}
+        {/* The line of scrimmage carries who has the ball and the one press that flips it (Tab too). */}
+        <div className="flex shrink-0 items-center gap-2 px-2" aria-label="Line of scrimmage">
+          <span className="h-0 flex-1 border-t-4 border-dashed border-ink/70" />
+          <span className="size-3 rounded-full" style={{ background: offense.color }} aria-hidden />
+          <p className="text-body">
+            <span className="font-medium" style={{ color: offense.textColor }}>
+              {offense.mascot}
+            </span>{" "}
+            have the ball
+          </p>
+          <button type="button" className="min-h-8 border border-edge bg-surface px-3 text-body hover:bg-page">
+            Switch (Tab)
+          </button>
+          <span className="h-0 flex-1 border-t-4 border-dashed border-ink/70" />
+        </div>
+        {/* Offense: on the line first, back to the deepest row at the bottom. */}
+        {[0, 1, 2].map((depth) => (
+          <Row key={`o${depth}`} team={offense} spots={o.placed.filter((p) => p.depth === depth)} open={openFor(offense)} />
+        ))}
+        <Barrier team={offense} />
+        <Strip team={offense} slots={o.rest} placed={o.placed} open={openFor(offense)} />
+        <TeamBar team={offense} right={`Offense, ${offense.record}`} />
       </div>
     </div>
   );
 }
 
-function Side({ team, unit, left, open }: { team: BoardTeam; unit: "offense" | "defense"; left: boolean; open: OpenTile | null }) {
-  const player = (j: string) => team.players.find((p) => p.jersey === j)!;
+/** Starters at their spots; everyone else in the unit, and the kickers and returners, goes to the strip. */
+function place(team: BoardTeam, unit: "offense" | "defense"): { placed: Placed[]; rest: Slot[] } {
   const slots = (team.slots ?? []).filter((s) => s.unit === unit);
   const used = new Map<string, number>();
-  const placed: { slot: Slot; col: number; row: number }[] = [];
+  const placed: Placed[] = [];
   const rest: Slot[] = [];
   for (const slot of slots) {
     const spots = slot.starter ? SPOTS[unit][slot.label] : undefined;
     const k = used.get(slot.label) ?? 0;
     if (spots && spots[k]) {
       used.set(slot.label, k + 1);
-      const [depth, row] = spots[k];
-      placed.push({ slot, col: left ? 3 - depth : depth + 1, row });
+      placed.push({ slot, depth: spots[k][0], col: spots[k][1] });
     } else rest.push(slot);
   }
-  // Kickers and returners come from the special-teams spots, whichever unit is on.
   const special = (team.slots ?? []).filter((s) => ["K/P", "KR/PR"].includes(s.group) && !slots.includes(s));
-  const openPlayer = open ? player(open.jersey) : null;
+  return { placed, rest: [...special, ...rest] };
+}
+
+/** Where an open spot goes: into the empty spots beside it, up to three columns, nearest first. */
+function openSpan(col: number, taken: Set<number>): [number, number] {
+  let lo = col;
+  let hi = col;
+  while (hi - lo < 2) {
+    const right = hi + 1 <= COLUMNS && !taken.has(hi + 1);
+    const left = lo - 1 >= 1 && !taken.has(lo - 1);
+    if (left && (!right || col - lo <= hi - col)) lo--;
+    else if (right) hi++;
+    else break;
+  }
+  return [lo, hi];
+}
+
+function Row({ team, spots, open }: { team: BoardTeam; spots: Placed[]; open: OpenTile | null }) {
+  const player = (j: string) => team.players.find((p) => p.jersey === j)!;
+  const openSpot = spots.find((s) => s.slot.jersey === open?.jersey);
+  const [lo, hi] = openSpot ? openSpan(openSpot.col, new Set(spots.map((s) => s.col))) : [0, 0];
+  // With no empty spot beside it (the line), the open spot's own column gets wider instead.
+  const cols = Array.from({ length: COLUMNS }, (_, i) => (openSpot && lo === hi && i + 1 === lo ? "minmax(0,2.2fr)" : "minmax(0,1fr)")).join(" ");
   return (
-    <section className={cn("flex min-h-0 flex-col", left ? "pr-1" : "pl-1")} aria-label={`${team.school} ${team.mascot} ${unit}`}>
-      <TeamBar team={team} right={`${unit === "offense" ? "Offense" : "Defense"}, ${team.record}`} />
-      <div
-        className={cn("grid min-h-0 flex-1 grid-rows-8 gap-1 py-1", left ? "grid-cols-[1fr_1fr_1.35fr] border-r-2 border-dashed border-edge pr-1" : "grid-cols-[1.35fr_1fr_1fr] pl-1")}
-        aria-label={left ? "Line of scrimmage on the right" : undefined}
-      >
-        {placed.map(({ slot, col, row }) => (
-          <Spot
-            key={`${slot.label}-${row}`}
+    <div className="grid min-h-0 gap-1 px-1 py-0.5" style={{ gridTemplateColumns: cols, flexGrow: openSpot ? OPEN_ROW : 1, flexBasis: 0 }}>
+      {spots.map(({ slot, col }) =>
+        slot === openSpot?.slot && open ? (
+          <div key={slot.jersey} className="min-h-0 min-w-0" style={{ gridColumn: `${lo} / ${hi + 1}`, gridRow: 1 }}>
+            <OpenFace team={team} player={player(slot.jersey)} newest={open.newest} className="h-full w-full" />
+          </div>
+        ) : (
+          <Chip
+            key={`${slot.label}-${col}`}
             team={team}
             player={player(slot.jersey)}
             label={slot.label}
-            isOpen={openPlayer?.jersey === slot.jersey}
-            style={{ gridColumn: col, gridRow: row }}
+            stats={1}
+            minName={16}
+            maxName={21}
+            className="h-full"
+            style={{ gridColumn: col, gridRow: 1 }}
           />
-        ))}
-      </div>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** Backups, kickers and returners as number and name. A player of this team who isn't on the field opens here. */
+function Strip({ team, slots, placed, open }: { team: BoardTeam; slots: Slot[]; placed: Placed[]; open: OpenTile | null }) {
+  const player = (j: string) => team.players.find((p) => p.jersey === j)!;
+  const offField = open && !placed.some((p) => p.slot.jersey === open.jersey) ? player(open.jersey) : null;
+  return (
+    <div className="flex shrink-0 gap-2 px-1 py-0.5">
+      {offField && open ? <OpenFace team={team} player={offField} newest={open.newest} className="h-[9rem] w-[26rem] shrink-0" /> : null}
       <ul
-        className="flex h-[3.2rem] shrink-0 flex-wrap content-start gap-x-3 overflow-hidden border-t border-rule text-body leading-[1.6rem]"
-        aria-label="Backups and specialists"
+        className="flex h-[3.2rem] min-w-0 flex-1 flex-wrap content-start gap-x-3 overflow-hidden text-body leading-[1.6rem]"
+        aria-label={`${team.mascot} backups and specialists`}
       >
-        {[...special, ...rest].map((s, i) => (
+        {slots.map((s, i) => (
           <li key={`${s.jersey}-${i}`} className="whitespace-nowrap">
             <span className="text-slate">{s.label}</span>{" "}
             <span className="font-medium tabular-nums" style={{ color: team.textColor }}>
@@ -116,32 +180,6 @@ function Side({ team, unit, left, open }: { team: BoardTeam; unit: "offense" | "
           </li>
         ))}
       </ul>
-      <div className="h-[10rem] shrink-0 min-[1400px]:h-[11.5rem]">
-        {openPlayer && open ? <OpenFace team={team} player={openPlayer} newest={open.newest} className="h-full" /> : <TeamNumbers team={team} />}
-      </div>
-    </section>
-  );
-}
-
-/** A starter at their spot: the spot, the number and the LAST name, on one line. */
-function Spot({ team, player, label, isOpen, style }: { team: BoardTeam; player: BoardPlayer; label: string; isOpen: boolean; style: CSSProperties }) {
-  return (
-    <button
-      type="button"
-      aria-label={`Open ${player.first} ${player.last}`}
-      className={cn(
-        "flex min-h-0 min-w-0 items-center gap-1.5 overflow-hidden border bg-surface pr-1 text-left hover:border-edge",
-        isOpen ? "border-2" : "border-rule",
-      )}
-      style={{ ...style, ...(isOpen ? { background: team.tint, borderColor: team.color } : null) }}
-    >
-      <NumberBlock team={team} player={player} className="h-full min-w-[2.3rem] text-title" />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-body leading-none font-medium" style={{ color: team.textColor }}>
-          {label}
-        </span>
-        <LastName player={player} max={22} />
-      </span>
-    </button>
+    </div>
   );
 }

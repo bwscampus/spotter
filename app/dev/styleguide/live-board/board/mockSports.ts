@@ -223,7 +223,7 @@ function footballStats(role: Role, starter: boolean, r: () => number): { lead: S
     case "QB": {
       const att = big(150, 260);
       return {
-        lead: [s("C-A", `${Math.round(att * 0.62)}-${att}`), s("YDS", big(1400, 2600).toLocaleString("en-US")), s("TD", big(12, 28)), s("INT", n(r, 1, 8))],
+        lead: [s("YDS", big(1400, 2600).toLocaleString("en-US")), s("TD", big(12, 28)), s("C-A", `${Math.round(att * 0.62)}-${att}`), s("INT", n(r, 1, 8))],
         more: [s("RUSH", big(150, 520)), s("RTD", big(1, 7))],
       };
     }

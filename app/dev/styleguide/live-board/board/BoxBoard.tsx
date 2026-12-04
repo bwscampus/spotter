@@ -129,7 +129,7 @@ function OpenBox({ team, player, newest }: { team: BoardTeam; player: BoardPlaye
           </p>
         ))}
       </div>
-      <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden py-0.5 text-body leading-snug [&>li]:w-full [&>li]:px-2">
+      <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden py-0.5 text-body leading-snug [&>li]:w-full [&>li]:shrink-0 [&>li]:px-2">
         {player.facts.map((f) => (
           <li key={f}>* {f}</li>
         ))}

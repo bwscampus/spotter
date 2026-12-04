@@ -37,8 +37,18 @@ export const SPORTS = {
     today: FOOTBALL.today,
     open: FOOTBALL.open,
     layouts: [
-      { key: "a", name: "Unit boxes", from: "After your spotting board: position groups, two-deep", Board: (p: BoardProps) => FootballUnits({ ...p, ball: FOOTBALL.ball }) },
-      { key: "b", name: "Formation", from: "After broadcasters' formation charts: offense facing defense", Board: (p: BoardProps) => FootballFormation({ ...p, ball: FOOTBALL.ball }) },
+      {
+        key: "a",
+        name: "Unit boxes",
+        from: "After your spotting board: position groups, two-deep",
+        Board: (p: BoardProps) => FootballUnits({ ...p, ball: FOOTBALL.ball }),
+      },
+      {
+        key: "b",
+        name: "Formation",
+        from: "After broadcasters' formation charts: offense facing defense",
+        Board: (p: BoardProps) => FootballFormation({ ...p, ball: FOOTBALL.ball }),
+      },
       { key: "c", name: "Number rows", from: "After the number-order roster on two-deep boards", Board: FootballRows },
     ],
   },

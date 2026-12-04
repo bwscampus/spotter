@@ -7,6 +7,8 @@ import { Chip, GroupBar, OpenFace, TeamBar } from "./parts";
 // ball shows its offense, the other team its defense; "Switch" (or Tab) flips
 // both. An open player takes over its group's box; the rest of that group
 // shrinks to a row of numbers and names at the bottom. No other box moves.
+// A solid team-color wall runs between groups (Jed, Dec 3), and a long LAST
+// name may drop to 16px here so it fits a box at 1280 wide (Jed, Dec 3).
 
 type Group = { name: string; members: string[]; span: 2 | 4; cols: number };
 
@@ -54,12 +56,16 @@ function Half({ team, unit, open }: { team: BoardTeam; unit: "offense" | "defens
   return (
     <section className="flex min-h-0 flex-col" aria-label={`${team.school} ${team.mascot} ${unit}`}>
       <TeamBar team={team} right={`${unit === "offense" ? "Offense" : "Defense"}, ${team.record}`} />
-      <div className="grid min-h-0 flex-1 grid-cols-4 gap-1 pt-1" style={{ gridTemplateRows: layout.rows }}>
+      {/* The team color shows through the gaps: a solid wall between groups. */}
+      <div
+        className="grid min-h-0 flex-1 grid-cols-4 gap-1 border-x-4 border-b-4 pt-1"
+        style={{ gridTemplateRows: layout.rows, background: team.color, borderColor: team.color }}
+      >
         {layout.groups.map((g) => {
           const slots = slotsFor(team, unit, g.members);
           const openSlot = open ? slots.find((s) => s.jersey === open.jersey) : undefined;
           return (
-            <div key={g.name} className="flex min-h-0 min-w-0 flex-col" style={{ gridColumn: `span ${g.span}` }}>
+            <div key={g.name} className="flex min-h-0 min-w-0 flex-col bg-surface px-1 pb-1" style={{ gridColumn: `span ${g.span}` }}>
               <GroupBar team={team} name={g.name} />
               {openSlot && open ? (
                 <TakenOver
@@ -80,6 +86,7 @@ function Half({ team, unit, open }: { team: BoardTeam; unit: "offense" | "defens
                       player={player(s.jersey)}
                       label={s.label.length <= 3 && s.label !== g.name ? s.label : undefined}
                       stats={2}
+                      minName={16}
                     />
                   ))}
                 </div>

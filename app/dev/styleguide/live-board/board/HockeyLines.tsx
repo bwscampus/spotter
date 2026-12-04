@@ -6,8 +6,8 @@ import { Chip, OpenFace, TeamBar } from "./parts";
 // at the rink: four forward lines (LW, C, RW), three defense pairs, then the
 // goalies, starter first. An open player takes over their line and the line
 // grows taller; the other lines get a little shorter and drop their stat
-// line. Linemates stay beside the open player as number and name. Nothing
-// overlaps.
+// line. Linemates stay beside the open player as number and name. A solid
+// team-color wall runs between lines. Nothing overlaps.
 
 export function HockeyLines({ teams, open }: { teams: BoardTeam[]; open: OpenTile[] }) {
   return (
@@ -28,12 +28,13 @@ function TeamLines({ team, open }: { team: BoardTeam; open: OpenTile | null }) {
   return (
     <section className="flex min-h-0 flex-col" aria-label={`${team.school} ${team.mascot}`}>
       <TeamBar team={team} right={`${team.record}, ${team.numbers?.[2]?.value ?? ""} PP%`} />
-      <div className="grid min-h-0 flex-1 gap-1 pt-1" style={{ gridTemplateRows: rows }}>
+      {/* The team color shows through the gaps: a solid wall between lines (Jed, Dec 3). */}
+      <div className="grid min-h-0 flex-1 gap-1 border-x-4 border-b-4 pt-1" style={{ gridTemplateRows: rows, background: team.color, borderColor: team.color }}>
         {groups.map((g) => {
           const line = slots.filter((s) => s.group === g);
           const openSlot = g === openGroup && open ? line.find((s) => s.jersey === open.jersey) : undefined;
           return (
-            <div key={g} className="grid min-h-0 grid-cols-[2.6rem_minmax(0,1fr)] gap-1">
+            <div key={g} className="grid min-h-0 grid-cols-[2.6rem_minmax(0,1fr)] gap-1 bg-surface p-0.5">
               <span
                 className="grid place-items-center text-lead font-medium"
                 style={{ background: team.tint, color: "#0e1116", borderLeft: `4px solid ${team.color}` }}

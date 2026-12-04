@@ -208,7 +208,7 @@ function capsWidth(name: string): number {
   return em * 1.04 + 0.3;
 }
 
-/** How large a last name can be in its box (CSS container units), from its letters: big names, never under 18px. */
-export function nameSize(name: string, max: number): string {
-  return `clamp(18px, calc(100cqw / ${capsWidth(name).toFixed(2)}), ${max}px)`;
+/** How large a last name can be in its box (CSS container units), from its letters: big names, never under 18px (16px where Jed allowed it). */
+export function nameSize(name: string, max: number, min = 18): string {
+  return `clamp(${min}px, calc(100cqw / ${capsWidth(name).toFixed(2)}), ${max}px)`;
 }

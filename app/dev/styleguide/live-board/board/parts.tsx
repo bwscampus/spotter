@@ -5,11 +5,11 @@ import { type BoardPlayer, type BoardTeam, nameSize } from "./mockBoard";
 // Pieces the three layouts share: the big last name sized to its box, the
 // stat cells, the open tile's close button and the "newest" mark.
 
-/** The LAST name as big as its box allows (container units), never under 18px. */
-export function LastName({ player, max, className }: { player: BoardPlayer; max: number; className?: string }) {
+/** The LAST name as big as its box allows (container units), never under 18px unless a board says so. */
+export function LastName({ player, max, min, className }: { player: BoardPlayer; max: number; min?: number; className?: string }) {
   return (
     <span className={cn("block [container-type:inline-size]", className)}>
-      <span className="block truncate leading-[1.05] font-medium tracking-[-0.01em] uppercase" style={{ fontSize: nameSize(player.last, max) }}>
+      <span className="block truncate leading-[1.05] font-medium tracking-[-0.01em] uppercase" style={{ fontSize: nameSize(player.last, max, min) }}>
         {player.last}
       </span>
     </span>
@@ -88,6 +88,8 @@ export function Chip({
   stats = 0,
   isOpen = false,
   label,
+  minName,
+  maxName = 26,
   className,
   style,
 }: {
@@ -96,6 +98,10 @@ export function Chip({
   stats?: number;
   isOpen?: boolean;
   label?: string;
+  /** The smallest the LAST name may get; 18px unless a board was allowed less. */
+  minName?: number;
+  /** The largest the LAST name may get. */
+  maxName?: number;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -103,7 +109,11 @@ export function Chip({
     <button
       type="button"
       aria-label={`Open ${player.first} ${player.last}`}
-      className={cn("flex min-h-0 min-w-0 flex-col flex-wrap content-start justify-center gap-x-4 overflow-hidden border border-rule bg-surface px-1 text-left hover:border-edge [&>*]:w-full", isOpen && "border-2", className)}
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col flex-wrap content-start justify-center gap-x-4 overflow-hidden border border-rule bg-surface px-1 text-left hover:border-edge [&>*]:w-full",
+        isOpen && "border-2",
+        className,
+      )}
       style={{ ...style, ...(isOpen ? { background: team.tint, borderColor: team.color } : null) }}
     >
       <span className="flex min-w-0 items-center gap-1.5 text-body leading-tight">
@@ -115,7 +125,7 @@ export function Chip({
         ) : null}
         <span className="truncate text-slate">{player.first}</span>
       </span>
-      <LastName player={player} max={26} />
+      <LastName player={player} max={maxName} min={minName} />
       {stats ? <StatCells stats={player.lead.slice(0, stats)} className="h-[1.25em] gap-x-2 overflow-hidden" /> : null}
     </button>
   );
@@ -125,7 +135,7 @@ export function Chip({
 export function OpenFace({ team, player, newest, className }: { team: BoardTeam; player: BoardPlayer; newest: boolean; className?: string }) {
   return (
     <article
-      className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden border-2 bg-surface", className)}
+      className={cn("flex min-h-0 min-w-0 flex-col flex-wrap content-start gap-x-4 overflow-hidden border-2 bg-surface [&>*]:w-full", className)}
       style={{ borderColor: team.color }}
       aria-label={`${player.first} ${player.last}, open`}
     >
@@ -137,8 +147,8 @@ export function OpenFace({ team, player, newest, className }: { team: BoardTeam;
       <div className="flex shrink-0 items-center gap-2 pt-1 pr-1 pl-1.5">
         <NumberBlock team={team} player={player} className="h-12 min-w-12 text-heading" />
         <div className="min-w-0 flex-1">
-          <p className="flex items-baseline gap-2 text-body leading-tight">
-            {player.first} <Bio player={player} />
+          <p className="flex items-baseline gap-2 overflow-hidden text-body leading-tight">
+            {player.first} <Bio player={player} className="min-w-0 truncate" />
           </p>
           <LastName player={player} max={40} />
         </div>
@@ -150,7 +160,7 @@ export function OpenFace({ team, player, newest, className }: { team: BoardTeam;
         </p>
       ) : null}
       <StatCells stats={[...player.lead, ...player.more]} className="h-[1.25em] shrink-0 gap-x-3 overflow-hidden px-1.5" />
-      <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden text-body leading-snug [&>li]:w-full [&>li]:px-1.5">
+      <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden text-body leading-snug [&>li]:w-full [&>li]:shrink-0 [&>li]:px-1.5">
         {player.facts.map((f) => (
           <li key={f} className="truncate">
             {f}
@@ -161,21 +171,19 @@ export function OpenFace({ team, player, newest, className }: { team: BoardTeam;
   );
 }
 
-/** A team's own numbers in a row of tiles (the unit header strip on Jed's football board). */
-export function TeamNumbers({ team }: { team: BoardTeam }) {
-  const cells = team.numbers ?? [];
+/** A team's own numbers on one line under its bar (record, scoring, ...); whatever doesn't fit is left out whole. */
+export function TeamLine({ team, stats, className }: { team: BoardTeam; stats?: { label: string; value: string }[]; className?: string }) {
   return (
-    <dl className="grid h-full divide-x divide-rule border border-rule bg-surface" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}>
-      {cells.map((c) => (
-        <div key={c.label} className="flex flex-col items-center justify-center">
-          <dd className="text-heading leading-none font-medium tabular-nums" style={{ color: team.textColor }}>
-            {c.value}
-          </dd>
-          <dt className="text-body text-slate">{c.label}</dt>
-        </div>
-      ))}
-    </dl>
+    <StatCells
+      stats={stats ?? team.numbers ?? []}
+      className={cn("h-[1.6rem] shrink-0 items-center gap-x-4 overflow-hidden border-b border-rule px-2 leading-[1.6rem]", className)}
+    />
   );
+}
+
+/** The wall between two units or groups (Jed, Dec 3): a solid bar in the team color. */
+export function Barrier({ team, className }: { team: BoardTeam; className?: string }) {
+  return <div role="separator" className={cn("h-1 shrink-0", className)} style={{ background: team.color }} />;
 }
 
 /** A team-colored bar: the team's name and a short line on the right. */
@@ -193,7 +201,10 @@ export function TeamBar({ team, right }: { team: BoardTeam; right?: string }) {
 /** A group's title on a chart: the team color as a thin bar, the name in it. */
 export function GroupBar({ team, name }: { team: BoardTeam; name: string }) {
   return (
-    <p className="shrink-0 px-1.5 text-body leading-snug font-medium" style={{ background: team.tint, color: "#0e1116", borderLeft: `4px solid ${team.color}` }}>
+    <p
+      className="shrink-0 px-1.5 text-body leading-snug font-medium"
+      style={{ background: team.tint, color: "#0e1116", borderLeft: `4px solid ${team.color}` }}
+    >
       {name}
     </p>
   );
