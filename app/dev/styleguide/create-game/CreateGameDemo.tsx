@@ -82,7 +82,7 @@ export function CreateGameDemo() {
           </>
         }
       />
-      <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-section">
+      <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
         <MotionRoot>
           <CreateGame
             key={state ?? "empty"}

@@ -47,7 +47,7 @@ async function CreateGameForViewer({ searchParams }: { searchParams: PageProps<"
 /** Create Game (SPEC, Create Game; Jed, Dec 2). */
 export default function CreateGamePage({ searchParams }: PageProps<"/games/new">) {
   return (
-    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-section">
+    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
       <Suspense fallback={<h1 className="text-hero font-light">Create game</h1>}>
         <CreateGameForViewer searchParams={searchParams} />
       </Suspense>

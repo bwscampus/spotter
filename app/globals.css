@@ -82,10 +82,10 @@
   --text-hero--line-height: 1.05;
   --text-hero--letter-spacing: -0.03em;
 
-  /* Generous space: users must never feel crowded (SPEC, general rules). */
+  /* Elbow room without empty stretches (SPEC, general rules; Jed, Dec 3: "too much empty space"). */
   --spacing-gutter: 2rem; /* page side padding */
-  --spacing-block: 3.5rem; /* between groups inside a section */
-  --spacing-section: 7rem; /* between sections */
+  --spacing-block: 2.5rem; /* between groups inside a section */
+  --spacing-section: 4rem; /* between sections */
 
   --radius-pill: 9999px;
   --radius-glass: 1.75rem; /* glass panels */

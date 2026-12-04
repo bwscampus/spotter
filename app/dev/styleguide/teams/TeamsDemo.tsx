@@ -64,7 +64,7 @@ export function TeamsDemo({ now }: { now: number }) {
           </>
         }
       />
-      <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-section">
+      <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
         <TeamsList
           teams={empty ? [] : sampleTeams(now)}
           now={now}

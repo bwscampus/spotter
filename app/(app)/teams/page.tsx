@@ -35,7 +35,7 @@ async function TeamsForViewer({ searchParams }: { searchParams: PageProps<"/team
 /** The Teams tab (SPEC, Home Screen, "Teams"). */
 export default function TeamsPage({ searchParams }: PageProps<"/teams">) {
   return (
-    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-section">
+    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
       <Suspense fallback={<h1 className="text-hero font-light">Teams</h1>}>
         <TeamsForViewer searchParams={searchParams} />
       </Suspense>

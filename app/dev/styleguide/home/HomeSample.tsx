@@ -65,7 +65,7 @@ export function HomeSample({ now }: { now: number }) {
           </>
         }
       />
-      <main className="mx-auto w-full max-w-[1040px] flex-1 px-gutter pt-block pb-section">
+      <main className="mx-auto w-full max-w-[1040px] flex-1 px-gutter pt-block pb-block">
         <HomePage
           name="Dana Reyes"
           upcoming={isNew || state === "none" ? [] : sampleGames(now)}

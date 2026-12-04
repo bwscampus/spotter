@@ -218,11 +218,13 @@ export function GamesList({
             pending.includes(game.id) ? (
               <UndoRow key={game.id} game={game} span={5} onUndo={() => undo(game)} />
             ) : (
-              <tr key={game.id} className={cn("group relative border-b border-rule", hasPassed(game, now) && "[&_[data-dim]]:opacity-55")}>
+              <tr key={game.id} className={cn("group relative border-b border-rule", hasPassed(game, now) && "[&_[data-dim]]:text-slate")}>
                 <td className="py-3 pr-6 align-top">
                   <span data-dim>
                     <When label={timeZone ? whenLabel(game, timeZone) : null} />
                   </span>
+                  {/* Slate alone is close to ink, so a passed game also says so (Jed, Dec 3). */}
+                  {hasPassed(game, now) ? <span className="block font-medium text-slate">Passed</span> : null}
                 </td>
                 <td className="py-3 pr-6 align-top">
                   {/* The link covers the row, so a click anywhere opens the game to change it; the buttons sit above it. */}

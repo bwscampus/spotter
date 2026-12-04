@@ -73,7 +73,7 @@ export function ProfileDemo({ now }: { now: number }) {
           </>
         }
       />
-      <main className="mx-auto w-full max-w-[1040px] flex-1 px-gutter pt-block pb-section">
+      <main className="mx-auto w-full max-w-[1040px] flex-1 px-gutter pt-block pb-block">
         <h1 className="text-hero font-light">Home</h1>
       </main>
       <BottomBar />
