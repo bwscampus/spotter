@@ -145,3 +145,5 @@ Many name files the clean slate removed (they are at `mvp-testrun2-final`); the 
 - **Two players can share a surname and a number in one roster** (brothers across offense and defense). `playerIdentity` treats them as one, so never dedupe a single file's players by it.
 
 More, with their history, in `docs/LEGACY_NOTES.md`.
+- **CSS modules don't work here.** The Turbopack rule that runs Tailwind on every `*.css` file leaves a module's classes undefined, so the page renders blank. Use a plain stylesheet with prefixed class names (`components/landing/landing.css`, `lp-`).
+- **`inline-block` is not `display: inline-block` here.** The spacing token `--spacing-block` makes Tailwind read it as `inline-size: var(--spacing-block)` (2.5rem), which squeezes text into a narrow column. Use `inline-flex`, `whitespace-nowrap` or a plain style instead.

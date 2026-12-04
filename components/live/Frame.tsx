@@ -35,6 +35,7 @@ export function TopBar({
   onMenu,
   onEnd,
   menuButton,
+  listening = false,
 }: {
   away: LiveTeam;
   home: LiveTeam;
@@ -47,6 +48,8 @@ export function TopBar({
   onMenu: () => void;
   onEnd: () => void;
   menuButton: React.Ref<HTMLButtonElement>;
+  /** Voice is on and names open tiles. Only the landing page's practice board says so until the voice step exists. */
+  listening?: boolean;
 }) {
   const on = mic.status === "on" || mic.status === "starting";
   return (
@@ -56,8 +59,8 @@ export function TopBar({
       </button>
       <LevelMeter graph={mic.graph} />
       <span className="flex items-center gap-2 text-body font-medium whitespace-nowrap" role="status">
-        <span className="size-3.5 rounded-full border-2 border-edge bg-surface" aria-hidden />
-        Not listening
+        <span className={cn("size-3.5 rounded-full border-2", listening ? "border-signal bg-signal" : "border-edge bg-surface")} aria-hidden />
+        {listening ? "Listening" : "Not listening"}
       </span>
       <p className="mx-auto min-w-0 truncate text-lead">
         <span style={{ color: away.textColor }} className="font-medium">
@@ -201,10 +204,18 @@ export function LeftColumn({ teams }: { teams: LiveTeam[] }) {
   );
 }
 
-export function TranscriptBar({ error, maySleep = false }: { error: string | null; maySleep?: boolean }) {
+/**
+ * The line along the bottom. `heardRef`: a paragraph for what the mic heard,
+ * written straight to the DOM by whoever holds the ref (rule 1: no React
+ * render per word). Only the landing page's practice board passes it until the
+ * voice step exists.
+ */
+export function TranscriptBar({ error, maySleep = false, heardRef }: { error: string | null; maySleep?: boolean; heardRef?: React.Ref<HTMLParagraphElement> }) {
   return (
     <footer className="flex h-11 items-center gap-3 border-t border-rule bg-surface px-3" aria-label="What the mic hears">
-      {error ? (
+      {heardRef ? (
+        <p ref={heardRef} className="min-w-0 truncate text-body text-slate [&_mark]:bg-azure-100 [&_mark]:px-1 [&_mark]:font-medium [&_mark]:text-ink" />
+      ) : error ? (
         <p role="alert" className="min-w-0 truncate text-body text-danger">
           {error}
         </p>
