@@ -23,7 +23,7 @@ async function GamesForViewer() {
 /** The Games tab (SPEC, Home Screen "Games" and "Scheduled Games"; Jed, Dec 2), and the brief "Scheduled for …" line after Create Game's Schedule. */
 export default function GamesPage() {
   return (
-    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-section">
+    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
       <Suspense fallback={null}>
         <MotionRoot>
           <ScheduledFromQuery />

@@ -24,7 +24,7 @@ async function HomeForViewer() {
 /** Home (SPEC, Home Screen; Jed, Dec 2). */
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-[1040px] flex-1 px-gutter pt-block pb-section">
+    <main className="mx-auto w-full max-w-[1040px] flex-1 px-gutter pt-block pb-block">
       <Suspense fallback={<h1 className="sr-only">Home</h1>}>
         <HomeForViewer />
       </Suspense>

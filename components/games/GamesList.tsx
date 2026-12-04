@@ -218,7 +218,7 @@ export function GamesList({
             pending.includes(game.id) ? (
               <UndoRow key={game.id} game={game} span={5} onUndo={() => undo(game)} />
             ) : (
-              <tr key={game.id} className={cn("group relative border-b border-rule", hasPassed(game, now) && "[&_[data-dim]]:opacity-55")}>
+              <tr key={game.id} className={cn("group relative border-b border-rule", hasPassed(game, now) && "[&_[data-dim]]:text-slate")}>
                 <td className="py-3 pr-6 align-top">
                   <span data-dim>
                     <When label={timeZone ? whenLabel(game, timeZone) : null} />

@@ -28,7 +28,7 @@ async function TeamForViewer({ params }: { params: PageProps<"/teams/[id]">["par
  */
 export default function TeamRoute({ params }: PageProps<"/teams/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-[1280px] flex-1 px-gutter pt-block pb-section">
+    <main className="mx-auto w-full max-w-[1280px] flex-1 px-gutter pt-block pb-block">
       <Suspense fallback={null}>
         <TeamForViewer params={params} />
       </Suspense>

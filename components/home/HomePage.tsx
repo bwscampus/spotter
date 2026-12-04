@@ -145,7 +145,7 @@ export function HomePage({
             </motion.p>
           ) : null}
         </div>
-        <div className="mt-10 flex flex-wrap justify-center gap-3">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           <ButtonLink variant="glass" href={links.createTeam}>
             Create a team
           </ButtonLink>

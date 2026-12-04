@@ -13,7 +13,7 @@ export async function GamePlaceholder({ title, params }: { title: string; params
   const [{ id }, viewer] = await Promise.all([params, getViewer()]);
   const game = viewer.user ? (await listGames(viewer.user.id)).find((row) => row.id === id) : undefined;
   return (
-    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-section pb-section">
+    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
       <h1 className="text-hero font-light">{title}</h1>
       {game ? <p className="mt-2 text-lead">{matchup(game)}</p> : null}
       <p className="mt-4 text-lead text-slate">Coming soon.</p>
