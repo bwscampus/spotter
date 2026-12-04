@@ -130,14 +130,6 @@ describe("startNewGame", () => {
     expect(await startNewGame(owner, { homeId: home.team, awayId: theirs.team, neutral: false, timeZone: "UTC" }, db)).toBeNull();
     expect(await startNewGame(owner, { homeId: home.team, awayId: home.team, neutral: false, timeZone: "UTC" }, db)).toBeNull();
   });
-
-  it("is null for two teams of different sports", async () => {
-    const owner = await newUser("new-sports");
-    const home = await newTeam(owner, "Harbor Point", "Smith");
-    const away = await newTeam(owner, "Linden Grove", "Okafor");
-    await db.query("update rosters set sport = 'football' where id = $1", [away.team]);
-    expect(await startNewGame(owner, { homeId: home.team, awayId: away.team, neutral: false, timeZone: "UTC" }, db)).toBeNull();
-  });
 });
 
 describe("endGame", () => {

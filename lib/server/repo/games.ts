@@ -256,8 +256,8 @@ export const REOPEN_WITHIN_HOURS = 6;
  * Starts a game Create Game didn't schedule: a new live row for the owner's
  * two teams, dated where the announcer is. The same two teams started again
  * within REOPEN_WITHIN_HOURS, and not ended, reopen that game instead of
- * making a second one. Null when either team isn't the owner's, or the two
- * are of different sports.
+ * making a second one. Null when either team isn't the owner's. Two sports
+ * are allowed: Create Game warns about it, and the game takes the home team's.
  */
 export async function startNewGame(
   ownerId: string,
@@ -277,12 +277,11 @@ export async function startNewGame(
       db,
     );
     if (open) return open;
-    // Both teams the owner's, and of one sport: the board places everyone by that sport's rules.
     return queryOne<{ id: string }>(
       `insert into called_games (owner_id, status, started_at, game_date, home_roster_id, away_roster_id, home_school, away_school, sport, neutral_site)
        select $1, 'live', now(), $5::date, h.id, a.id, h.school, a.school, h.sport, $4
          from rosters h, rosters a
-        where h.owner_id = $1 and h.id = $2 and a.owner_id = $1 and a.id = $3 and h.sport = a.sport
+        where h.owner_id = $1 and h.id = $2 and a.owner_id = $1 and a.id = $3
        returning id`,
       [ownerId, game.homeId, game.awayId, game.neutral, localDate(new Date(), isTimeZone(game.timeZone) ? game.timeZone : "UTC")],
       db,
