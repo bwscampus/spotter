@@ -8,14 +8,13 @@ As I said before, we want people to use this website, so we want them on the web
 ———————————————————————————————————————  
 Landing Screen (scrollytelling)
 
-* Initial animation: A beautiful sunset (pink, orange, dark blue sky). A [headset](https://www.americanmusical.com/p/audio-technica-bphs1-broadcast-stereo-headset?srsltid=AY6E963kSHcFI7r59wFirvL7UByMDyKABPq6CVnb7ZIsPP8wjMiwum4O) comes in well-animated (the user doesn’t even notice it enters), and slowly the camera moves down, showing a football field with teams warming up (a picture–not video). Then, the user is in a broadcast booth looking out onto the field, with the same sky. The teams warming up are in light blue and red/white uniforms, but it is a bit of a blur looking outside onto the field. The reveal of the booth also needs to be seamless; you barely notice it appears. Then, you see the prep board screen on a computer (next to the headset). It all should look realistic and majestic.  
-  * Part two: a slide right to a high school basketball stadium. Same high-quality and seamless animations. Now, it’s a basketball screen, but the vibe is the same. Repeat for ice hockey, volleyball, and baseball, and it is a loop. 4 seconds on screen per sport.  
-* Text: After the initial animation (not the loop, just getting to the football press box) completes, black text should come on screen (well animated) (in a thin, sans serif font) (the initial screen should be set so that black text reads well. Everything comes in slightly after the other.  
-  * Header text: Centered. Should say: “Say the name. See the stories.”  
+* Initial animation (Jed, Dec 3: his landing demo replaces the sunset → field → booth version): the page opens in the press box, close on the window, and the camera pulls back once to show the whole booth while the headset slides in from the left. The view out the window is blurred and changes sport every 2.8 seconds (football, basketball, ice hockey, volleyball, baseball, then again) with a soft crossfade. The laptop on the desk shows the real live board with the practice basketball teams, a different player's tile opening every few seconds. Everything holds still when the tab is hidden or the hero is scrolled away, and a visitor who asked for reduced motion sees the finished booth at once.  
+* Text: After the initial animation (not the loop, just the pull back) completes, black text should come on screen on a frosted panel (well animated) (in a thin, sans serif font) (the initial screen should be set so that black text reads well. Everything comes in slightly after the other.  
+  * Header text: Centered. Should say: “Say the name. See the stats.” (Jed, Dec 3; was “See the stories.”)  
   * Subheader: Just below, smaller and thinner. Should say: “\[Product Name\] provides you with voice-activated stats and storylines in your personalized spotting board.  
   * Box: See a demo with an arrow that animates down to the video. On a phone: the demo still works, and the sign-up button reads "Send to my laptop." They sign up with Google or an email link, and we email them "Continue on your laptop" so they land right where they left off. Also a Copy link button.  
   * To the right of the box: Sign in/create an account  
-* Video: **WILL INPUT SOON**  
+* Video: **WILL INPUT SOON**. Until then (Jed, Dec 3) the spot shows the real live board with the practice teams, a name “heard” in the transcript bar and that player's tile opening; on a phone it is close up on the open tile.  
 * Under the demo, one short line: "Your files are read to build your board, then deleted. Audio is processed live and never stored." It links to a plain-English Privacy page.  
 * Table Comparing Paper to \[Product Name\]
 

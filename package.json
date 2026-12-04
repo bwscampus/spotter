@@ -33,6 +33,7 @@
     "double-metaphone": "2.0.1",
     "fastest-levenshtein": "1.0.16",
     "heic-convert": "2.1.0",
+    "lenis": "1.3.30",
     "liquid-glass-react": "1.1.1",
     "lucide-react": "^1.85.0",
     "motion": "14.14.0",

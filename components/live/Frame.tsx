@@ -223,7 +223,10 @@ export function TranscriptBar({ error, micOn = false, maySleep = false }: { erro
       ) : micOn ? (
         <>
           {/* Clipped from the left, so the newest words stay in view. */}
-          <p data-heard className="flex min-w-0 flex-1 justify-end overflow-hidden text-body whitespace-nowrap text-ink" />
+          <p
+            data-heard
+            className="flex min-w-0 flex-1 justify-end overflow-hidden text-body whitespace-nowrap text-ink [&_mark]:bg-azure-100 [&_mark]:px-1 [&_mark]:font-medium [&_mark]:text-ink"
+          />
           <p data-not-hearing hidden role="status" className="min-w-0 flex-1 truncate text-body text-ink">
             {NOT_HEARING}
           </p>
