@@ -12,6 +12,8 @@ import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } fr
 // player is made up.
 
 const ZONE = "America/Chicago";
+/** components/live/Frame.tsx, SCREEN_MAY_SLEEP. */
+const SCREEN_MAY_SLEEP = "This browser can't keep the screen awake. Set your computer to never sleep during the game.";
 test.use({ timezoneId: ZONE, viewport: { width: 1280, height: 800 } });
 
 async function seed(email: string): Promise<{ teams: Record<string, string>; gameId: string }> {
@@ -80,6 +82,7 @@ test.describe("Live screen", () => {
     );
     expect(moving).toBe(0);
     expect(await page.evaluate(() => (window as unknown as { wakeLocks: number }).wakeLocks)).toBeGreaterThan(0);
+    await expect(page.getByText(SCREEN_MAY_SLEEP)).toHaveCount(0);
 
     // No storylines saved for either team: no storylines section, just the schedules.
     await expect(page.getByRole("region", { name: "Falcons: schedule" })).toBeVisible();
@@ -134,6 +137,22 @@ test.describe("Live screen", () => {
     await expect(page.getByRole("table", { name: /completed games/ })).toContainText("Kettle Creek Comets");
   });
 
+  test("says so when the browser won't keep the screen awake", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "wakeLock", {
+        configurable: true,
+        value: { request: async () => Promise.reject(new DOMException("Not allowed", "NotAllowedError")) },
+      });
+    });
+    const email = await signIn(page, testEmail("live-sleep"));
+    const { teams } = await seed(email);
+    await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
+    await page.getByRole("button", { name: /Number rows/ }).click();
+    await expect(page.getByText(SCREEN_MAY_SLEEP)).toBeVisible();
+    expect(await smallText(page)).toEqual([]);
+  });
+
   test("another account's game is not found", async ({ page, browser }) => {
     const owner = await signIn(page, testEmail("live-owner"));
     const { teams } = await seed(owner);
@@ -143,8 +162,11 @@ test.describe("Live screen", () => {
 
     const other = await browser.newPage();
     await signIn(other, testEmail("live-other"));
-    const response = await other.goto(liveUrl);
-    expect(response?.status()).toBe(404);
+    // The page streams, so the status stays 200; what shows is the not-found page, and none of the game.
+    await other.goto(liveUrl);
+    await expect(other.getByText("This page could not be found.")).toBeVisible();
+    await expect(other.locator("[data-live-board]")).toHaveCount(0);
+    await expect(other.getByText("Pruitt")).toHaveCount(0);
     await other.close();
   });
 });

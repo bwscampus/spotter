@@ -140,6 +140,7 @@ Many name files the clean slate removed (they are at `mvp-testrun2-final`); the 
 - **Many kept files aren't Prettier-formatted.** Running `npx prettier --write` on a whole folder rewraps a dozen files the change never touched. Format only the files you edit (the hook does).
 - **React's Strict Mode runs an effect twice in development**, so a page that sends something on arrival sends twice. `ContinueOnLaptopPage` keeps one request per page load.
 - **Two requests at once that write the same unique row lock up PGlite** (it runs one query at a time for every connection); real Postgres makes the second wait. The two-tabs test skips on PGlite and runs in CI.
+- **While one connection is inside a transaction, PGlite answers no other connection** (Dec 3: `begin` on one client, `select 2` on another waits forever). Two overlapping requests from one page can deadlock that way, so on Jed's Mac Create Game's "Who opens" check (two `/names` calls) and the phone sign-up flow in `browsers.spec.ts` fail. On Postgres they pass; CI runs them.
 - **`new Date()` in a client component breaks the prerender** under Cache Components. Read the clock with `useSyncExternalStore` (server snapshot: something clock-free) or in an effect.
 - **Two players can share a surname and a number in one roster** (brothers across offense and defense). `playerIdentity` treats them as one, so never dedupe a single file's players by it.
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ds/Button";
 import { useMicrophone } from "@/lib/audio/useMicrophone";
 import { useWakeLock } from "@/lib/audio/useWakeLock";
@@ -22,6 +22,8 @@ import { BOARDS } from "./layouts";
 // screen stays awake while it's open (TECH_RULES rule 8). Full screen uses the
 // browser's own, and leaving it leaves the board working.
 // =============================================================================
+
+const noSubscribe = () => () => undefined;
 
 type EndResult = { ok: true; goTo: string } | { ok: false; message: string };
 
@@ -46,13 +48,15 @@ export function LiveScreen({
     [game.sport, rememberLayout],
   );
 
-  useWakeLock(true);
+  const wake = useWakeLock(true);
+  // The server has no navigator, so the hook reads "unsupported" there: the note waits for the browser's own answer.
+  const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
 
   if (!layout) {
     const label = SPORTS.find((s) => s.code === game.sport)?.label ?? "Game";
     return <LayoutPicker sportLabel={label} layouts={layouts} onPick={pick} />;
   }
-  return <Live game={game} layout={layout} onLayout={pick} endGame={endGame} refresh={router.refresh} />;
+  return <Live game={game} layout={layout} onLayout={pick} endGame={endGame} refresh={router.refresh} maySleep={inBrowser && (wake === "unsupported" || wake === "denied")} />;
 }
 
 function Live({
@@ -61,12 +65,14 @@ function Live({
   onLayout,
   endGame,
   refresh,
+  maySleep,
 }: {
   game: LiveGame;
   layout: LayoutKey;
   onLayout: (key: LayoutKey) => void;
   endGame: (gameId: string) => Promise<EndResult>;
   refresh: () => void;
+  maySleep: boolean;
 }) {
   const mic = useMicrophone();
   const { Board, arrange } = BOARDS[layoutId(game.sport, layout)];
@@ -168,7 +174,7 @@ function Live({
           <Board key={layout} away={game.away} home={game.home} />
         </main>
       </div>
-      <TranscriptBar error={mic.status === "error" ? mic.error : null} />
+      <TranscriptBar error={mic.status === "error" ? mic.error : null} maySleep={maySleep} />
       {menu ? (
         <MoreMenu
           devices={mic.devices}

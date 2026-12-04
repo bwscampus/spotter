@@ -30,6 +30,10 @@ export function CreateGameScreen({
   editing?: { id: string; startsAt: string; picks: string[] } | null;
 }) {
   const router = useRouter();
+  // Plain values, not `initial` itself: the server sends a new object on every refresh, and new actions would drop the names being loaded.
+  const startHome = initial.home?.id;
+  const startAway = initial.away?.id;
+  const startNeutral = initial.neutral;
   const actions = useMemo<CreateGameActions>(
     () => ({
       playersFor: async (teamId) => {
@@ -67,12 +71,12 @@ export function CreateGameScreen({
       // A scheduled game, its teams unchanged, starts itself; otherwise the two teams picked start a new game.
       start: (choice) =>
         router.push(
-          editing && choice.home?.id === initial.home?.id && choice.away?.id === initial.away?.id && choice.neutral === initial.neutral
+          editing && choice.home?.id === startHome && choice.away?.id === startAway && choice.neutral === startNeutral
             ? GAME_LINKS.start(editing)
             : `/games/start?${choiceQuery(choice)}`,
         ),
     }),
-    [router, editing, initial],
+    [router, editing, startHome, startAway, startNeutral],
   );
   return (
     <MotionRoot>

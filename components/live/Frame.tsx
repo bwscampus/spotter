@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils";
 // =============================================================================
 
 export const TRANSCRIPT_OFF = "What the mic hears shows here once voice is on.";
+/** When the browser won't keep the screen awake (useWakeLock: unsupported or denied), the announcer sets the computer instead. */
+export const SCREEN_MAY_SLEEP = "This browser can't keep the screen awake. Set your computer to never sleep during the game.";
 
 export const bordered = "min-h-10 border border-edge px-4 text-ink hover:no-underline";
 
@@ -195,7 +197,7 @@ export function LeftColumn({ teams }: { teams: LiveTeam[] }) {
   );
 }
 
-export function TranscriptBar({ error }: { error: string | null }) {
+export function TranscriptBar({ error, maySleep = false }: { error: string | null; maySleep?: boolean }) {
   return (
     <footer className="flex h-11 items-center gap-3 border-t border-rule bg-surface px-3" aria-label="What the mic hears">
       {error ? (
@@ -205,6 +207,7 @@ export function TranscriptBar({ error }: { error: string | null }) {
       ) : (
         <p className="min-w-0 truncate text-body text-slate">{TRANSCRIPT_OFF}</p>
       )}
+      {maySleep ? <p className="ml-auto min-w-0 shrink truncate text-body text-ink">{SCREEN_MAY_SLEEP}</p> : null}
     </footer>
   );
 }
