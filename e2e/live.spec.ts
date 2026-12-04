@@ -117,6 +117,16 @@ test.describe("Live screen", () => {
     await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible();
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
 
+    // Leaving the live screen loses nothing: Games has it under Live now, and Resume goes back (Jed, Dec 3).
+    await page.goto("/games");
+    const liveNow = page.getByRole("region", { name: "Live now" });
+    await expect(liveNow).toContainText("Kettle Creek Comets at Ashford Glen Falcons");
+    expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    expect(await smallText(page)).toEqual([]);
+    await liveNow.getByRole("link", { name: "Resume Kettle Creek Comets at Ashford Glen Falcons" }).click();
+    await expect(page).toHaveURL(liveUrl);
+    await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible();
+
     // End game asks once; Keep calling keeps the game.
     await page.getByRole("button", { name: "End game" }).click();
     const check = page.getByRole("dialog", { name: "End this game?" });
@@ -135,6 +145,7 @@ test.describe("Live screen", () => {
     await expect(page).toHaveURL(/\/recap$/);
     await page.goto("/games");
     await expect(page.getByRole("table", { name: /completed games/ })).toContainText("Kettle Creek Comets");
+    await expect(page.getByRole("region", { name: "Live now" })).toHaveCount(0);
   });
 
   test("says so when the browser won't keep the screen awake", async ({ page }) => {

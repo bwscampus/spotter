@@ -34,6 +34,7 @@ function sampleGames(now: number): GameRow[] {
     ...extra,
   });
   return [
+    game("g0", "live", -1, "Harbor Point Mariners", "Seaview Gulls"),
     game("g1", "scheduled", 30, "Harbor Point Mariners", "Linden Grove Lions"),
     game("g2", "scheduled", 98, "St. Brendan Friars", "Harbor Point Mariners", { neutral: true, partner: true }),
     game("g3", "scheduled", 170, "Harbor Point Mariners", "Northgate Ravens", { reminders: false }),
@@ -71,6 +72,7 @@ export function GamesDemo({ now }: { now: number }) {
             testBoard: () => "/dev/styleguide/games",
             invite: () => "/dev/styleguide/games",
             start: () => "/dev/styleguide/live-board",
+            resume: () => "/dev/styleguide/live-board",
           }}
           onDelete={() => {}}
           onReminders={async () => true}

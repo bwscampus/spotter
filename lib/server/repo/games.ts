@@ -92,7 +92,11 @@ const teamNameSql = (side: "home" | "away") => `
     g.${side}_school
   )`;
 
-/** Scheduled games (drafts with a start time) and completed ones (ended), as the Games tab shows them. */
+/**
+ * Live games (started, not ended, both teams still there: the live screen
+ * opens), scheduled games (drafts with a start time) and completed ones
+ * (ended), as the Games tab shows them.
+ */
 export async function listGames(ownerId: string, client?: Queryable): Promise<GameRow[]> {
   const rows = await query<ListRow>(
     `select g.id, g.status, g.starts_at, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id,
@@ -101,13 +105,14 @@ export async function listGames(ownerId: string, client?: Queryable): Promise<Ga
             exists (select 1 from booth_members m where m.host_game_id = g.id and m.host_id = g.owner_id and m.state = 'active') as partner
        from called_games g
       where g.owner_id = $1 and not g.booth_guest
-        and ((g.status = 'draft' and g.starts_at is not null) or g.status = 'ended')`,
+        and ((g.status = 'draft' and g.starts_at is not null) or g.status = 'ended'
+             or (g.status = 'live' and g.home_roster_id is not null and g.away_roster_id is not null))`,
     [ownerId],
     client,
   );
   return rows.map((row) => ({
     id: row.id,
-    kind: row.status === "draft" ? "scheduled" : "completed",
+    kind: row.status === "draft" ? "scheduled" : row.status === "live" ? "live" : "completed",
     startsAt: row.starts_at ? row.starts_at.toISOString() : null,
     gameDate: row.game_date,
     home: { id: row.home_roster_id, name: row.home_name ?? "Home team" },

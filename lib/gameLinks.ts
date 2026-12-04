@@ -1,7 +1,7 @@
 import type { GameRow } from "@/lib/games";
 import { CREATE_GAME_PATH } from "@/lib/nav";
 
-// Where a scheduled game's buttons go (Games tab and Home; Jed, Dec 2).
+// Where a game's buttons go (Games tab and Home; Jed, Dec 2 and 3).
 
 const game = (row: Pick<GameRow, "id">, page: string) => `/games/${encodeURIComponent(row.id)}/${page}`;
 
@@ -13,4 +13,6 @@ export const GAME_LINKS = {
   invite: (row: Pick<GameRow, "id">) => game(row, "invite"),
   /** Start game (Phase 5): the start page makes it live and opens the live screen, or the mic check before game day. */
   start: (row: Pick<GameRow, "id">) => `/games/start?game=${encodeURIComponent(row.id)}`,
+  /** A live game's Resume (Jed, Dec 3): straight back to its live screen. */
+  resume: (row: Pick<GameRow, "id">) => game(row, "live"),
 };

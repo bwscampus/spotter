@@ -138,6 +138,8 @@ describe("endGame", () => {
     const home = await newTeam(owner, "Harbor Point", "Smith");
     const away = await newTeam(owner, "Linden Grove", "Okafor");
     const made = await startNewGame(owner, { homeId: home.team, awayId: away.team, neutral: false, timeZone: "UTC" }, db);
+    // Live, it's listed as live (Games' "Live now", with Resume); ended, as completed.
+    expect((await listGames(owner, db)).find((g) => g.id === made!.id)?.kind).toBe("live");
     expect(await endGame(await newUser("end-other"), made!.id, db)).toBe(false);
     expect(await endGame(owner, made!.id, db)).toBe(true);
     expect(await endGame(owner, made!.id, db)).toBe(true);
