@@ -11,12 +11,13 @@ import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
 import { appendLogRows, type LogRow } from "@/lib/matching/matchLog";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { layoutId, layoutsFor, type LayoutKey } from "@/lib/live/layouts";
-import { buildVoice, hear, notHearing, pressX, SETTLED, step, type Waiting, withPick } from "@/lib/live/voice";
+import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, type Waiting, withPick } from "@/lib/live/voice";
 import { SPORTS } from "@/lib/onboarding";
 import type { LiveGame } from "@/lib/server/repo/live";
 import { cn } from "@/lib/utils";
 import { createBoardWriter, type BoardWriter, type CloseHow } from "./boardWriter";
 import { bordered, LeftColumn, MoreMenu, TopBar, TranscriptBar } from "./Frame";
+import { createNotice } from "./notice";
 import { LayoutPicker } from "./LayoutPicker";
 import { BOARDS } from "./layouts";
 
@@ -114,7 +115,7 @@ function Live({
   const picks = useRef<ReadonlySet<string>>(new Set(game.voice.picks));
   /** The matcher's players up after the last result, newest first. */
   const shown = useRef<string[]>([]);
-  /** Players the voice step opened together with a namesake, and who that was, for the × presses. */
+  /** Players the voice step opened, and who opened with them (a shared name), while their tiles stay open: for the × presses and keys. */
   const namesakes = useRef(new Map<string, string[]>());
   const xPresses = useRef(new Map<string, number>());
   /** Number-only first guesses waiting for the settled words, and the closes waiting on them (lib/live/voice.ts). */
@@ -172,15 +173,7 @@ function Live({
   // What was heard, for the bottom bar. Written after paint, never kept anywhere.
   const heardFinal = useRef("");
   const lastWordsAt = useRef(0);
-  const notice = useRef(false);
-  const showNotice = (on: boolean) => {
-    notice.current = on;
-    const bar = document.querySelector<HTMLElement>("[data-live-board] footer");
-    const heard = bar?.querySelector<HTMLElement>("[data-heard]");
-    const note = bar?.querySelector<HTMLElement>("[data-not-hearing]");
-    if (heard) heard.hidden = on;
-    if (note) note.hidden = !on;
-  };
+  const notice = useMemo(() => createNotice(() => (typeof document === "undefined" ? null : document)), []);
   const writeHeard = (results: DeepgramResults) => {
     const text = (results.channel.alternatives[0]?.transcript ?? "").trim();
     const line = `${heardFinal.current} ${text}`.trim().slice(-HEARD_CHARS);
@@ -201,7 +194,7 @@ function Live({
     apply(outcome, words, results.is_final);
     if (words.length > 0) {
       lastWordsAt.current = Date.now();
-      if (notice.current) showNotice(false);
+      if (notice.shown) notice.set(false);
     }
     afterPaint(() => {
       writeHeard(results);
@@ -225,29 +218,26 @@ function Live({
     heardFinal.current = "";
     const timer = window.setInterval(() => {
       const quiet = notHearing(Date.now(), since, lastWordsAt.current);
-      if (quiet !== notice.current) showNotice(quiet);
+      if (quiet !== notice.shown) notice.set(quiet);
     }, 1000);
     return () => {
       window.clearInterval(timer);
-      notice.current = false;
+      // Off the screen too, not only in our note of it: a reconnect would leave it up for good.
+      notice.set(false);
     };
-  }, [listening]);
+  }, [listening, notice]);
 
-  // Keys (Jed, Dec 3): Esc and X close the newest tile, 2 the one before it, 3 the oldest.
-  // A tile the matcher opened alone is logged as a wrong match; one of a shared-name pair just closes.
+  // Keys (Jed, Dec 3): Esc and X close the newest tile, 2 and 3 the second and third newest (nothing when
+  // there's no such tile). A tile the matcher opened alone is logged as a wrong match (lib/live/voice.ts keyClose).
   const ending = useRef<HTMLDialogElement | null>(null);
   const takeDown = (slot: number) => {
     const board = writer.current;
     if (!board) return;
-    const open = board.openPlayers();
-    const at = Math.min(slot, open.length - 1);
-    const id = at >= 0 ? open[at] : undefined;
-    if (id === undefined) return;
-    const pair = (namesakes.current.get(id) ?? []).length > 0;
-    board.closeAt(at, "key");
-    const engineSlot = shown.current.indexOf(id);
-    if (pair || engineSlot < 0) return;
-    const outcome = voice.engine.markSlotWrong(engineSlot);
+    const decided = keyClose(board.openPlayers(), slot, shown.current, namesakes.current);
+    if (!decided) return;
+    board.closeAt(slot, "key");
+    if (decided.wrong === null) return;
+    const outcome = voice.engine.markSlotWrong(decided.wrong);
     // Not settled words: a number still waiting keeps waiting.
     apply(outcome, [], false);
     afterPaint(() => logRows(outcome.rows));

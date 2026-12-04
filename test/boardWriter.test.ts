@@ -95,6 +95,18 @@ describe("createBoardWriter", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it("says so for every tile closeAll closes, so the screen forgets who opened with whom", () => {
+    const onClose = vi.fn();
+    const writer = createBoardWriter(root, { onClose });
+    writer.open("away:a1");
+    writer.open("home:h1");
+    writer.closeAll();
+    expect(onClose.mock.calls).toEqual([
+      ["a1", "board"],
+      ["h1", "board"],
+    ]);
+  });
+
   it("never opens a player inside an arrangement the board has hidden (football's other possession)", () => {
     const writer = createBoardWriter(root);
     expect(writer.openPlayer("o1")).toBe(false);

@@ -124,9 +124,12 @@ export function createBoardWriter(
   };
 
   const closeAllTiles = () => {
-    for (const tile of root.querySelectorAll<HTMLElement>("[data-tile][data-open]")) show(tile, false);
+    const open = [...root.querySelectorAll<HTMLElement>("[data-tile][data-open]")];
+    for (const tile of open) show(tile, false);
     order = [];
     settle();
+    // Told like any other close, so the screen forgets what it knew about them (who opened with a namesake).
+    for (const tile of open) closed(tile, "board");
   };
 
   const onClick = (event: MouseEvent) => {

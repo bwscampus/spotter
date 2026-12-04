@@ -175,7 +175,9 @@ export const SETTLED: Waiting = { final: true, held: [], deferred: [] };
 
 /** Spoken numbers as Deepgram may write them; digits normalize to nothing. */
 const NUMBER_WORDS = new Set(
-  "zero oh double one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred".split(" "),
+  "zero oh double one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred".split(
+    " ",
+  ),
 );
 
 /** Did the matcher hear a name in this row's words, not only a number? ("pruitt 0" yes, "13" and "double" no.) */
@@ -272,6 +274,28 @@ export function step(
   // The matcher's order: its newest last.
   const ordered = [...open.values()].sort((a, b) => now.indexOf(b.id) - now.indexOf(a.id));
   return { open: ordered, close, shown: now, held: [...held.values()], deferred };
+}
+
+/**
+ * What a close key does (Jed, Dec 3: Esc and X the newest tile, 2 and 3 the
+ * second and third newest). `open` is the board's open players, newest first;
+ * `voiceOpened` the players the voice step opened and who opened with them
+ * (an entry goes when the tile closes). Null when there's no tile in that
+ * place: the key does nothing. `wrong` is the matcher's slot to take back,
+ * only for a tile the voice step opened alone: a tapped tile, or one of a
+ * shared-name pair, just closes.
+ */
+export function keyClose(
+  open: readonly string[],
+  slot: number,
+  shown: readonly string[],
+  voiceOpened: ReadonlyMap<string, readonly string[]>,
+): { id: string; wrong: number | null } | null {
+  const id = open[slot];
+  if (id === undefined) return null;
+  const others = voiceOpened.get(id);
+  const at = shown.indexOf(id);
+  return { id, wrong: others !== undefined && others.length === 0 && at >= 0 ? at : null };
 }
 
 /**

@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { DeepgramResults } from "@/lib/deepgram/config";
-import { buildVoice, hear, MAX_KEYTERMS, notHearing, NOT_HEARING_AFTER_MS, pressX, SETTLED, step, withPick, type VoiceGame, type VoicePlayer, type Waiting } from "@/lib/live/voice";
+import {
+  buildVoice,
+  hear,
+  keyClose,
+  MAX_KEYTERMS,
+  notHearing,
+  NOT_HEARING_AFTER_MS,
+  pressX,
+  SETTLED,
+  step,
+  withPick,
+  type VoiceGame,
+  type VoicePlayer,
+  type Waiting,
+} from "@/lib/live/voice";
 import { spokenForms } from "@/lib/rosters/spokenForms";
 
 // The voice step (Phase 5, Jed, Dec 3): the real matcher, made-up players,
@@ -290,6 +304,33 @@ describe("the × presses", () => {
       if (keep) picks = withPick(picks, keep, [isaiahCarter.rosterId, dariusCarter.rosterId]);
     }
     expect(opened(listen(picks).say("carter again"))).toEqual([dariusCarter.rosterId]);
+  });
+});
+
+describe("close keys (Jed, Dec 3)", () => {
+  const shown = ["c", "b", "a"];
+  const alone = new Map<string, string[]>([
+    ["c", []],
+    ["b", []],
+  ]);
+
+  it("takes back the newest when the voice step opened it alone", () => {
+    expect(keyClose(["c", "b"], 0, shown, alone)).toEqual({ id: "c", wrong: 0 });
+    expect(keyClose(["c", "b"], 1, shown, alone)).toEqual({ id: "b", wrong: 1 });
+  });
+
+  it("does nothing for 2 or 3 when there's no second or third tile", () => {
+    expect(keyClose(["c"], 1, shown, alone)).toBeNull();
+    expect(keyClose(["c", "b"], 2, shown, alone)).toBeNull();
+  });
+
+  it("only closes a tile opened by a tap, even when the matcher still has that player up", () => {
+    expect(keyClose(["a"], 0, shown, alone)).toEqual({ id: "a", wrong: null });
+  });
+
+  it("only closes one of a shared-name pair", () => {
+    const pair = new Map([["c", ["b"]]]);
+    expect(keyClose(["c", "b"], 0, shown, pair)).toEqual({ id: "c", wrong: null });
   });
 });
 

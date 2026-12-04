@@ -71,7 +71,7 @@ test.describe("Live screen", () => {
     const board = page.locator("[data-live-board]");
     await expect(page.getByRole("button", { name: "Turn on mic" })).toBeVisible();
     await expect(page.getByText("Not listening")).toBeVisible();
-    await expect(page.getByText("What the mic hears shows here once voice is on.")).toBeVisible();
+    await expect(page.getByText("Turn on the mic, and the names it hears open their tiles.")).toBeVisible();
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
     expect(await smallText(page)).toEqual([]);
     const moving = await board.evaluate((root) =>
