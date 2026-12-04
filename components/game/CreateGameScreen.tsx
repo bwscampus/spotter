@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import type { GameTeam } from "@/lib/createGame";
+import { GAME_LINKS } from "@/lib/gameLinks";
 import type { TeamPlayer } from "@/lib/sameNames";
 import { SCHEDULE_ERRORS } from "@/lib/scheduleGame";
 import { CreateGame, type CreateGameActions } from "./CreateGame";
@@ -29,6 +30,10 @@ export function CreateGameScreen({
   editing?: { id: string; startsAt: string; picks: string[] } | null;
 }) {
   const router = useRouter();
+  // Plain values, not `initial` itself: the server sends a new object on every refresh, and new actions would drop the names being loaded.
+  const startHome = initial.home?.id;
+  const startAway = initial.away?.id;
+  const startNeutral = initial.neutral;
   const actions = useMemo<CreateGameActions>(
     () => ({
       playersFor: async (teamId) => {
@@ -63,9 +68,15 @@ export function CreateGameScreen({
         router.push(`/games?scheduled=${encodeURIComponent(startsAt.toISOString())}`);
         return { ok: true };
       },
-      start: (choice) => router.push(`/games/start?${choiceQuery(choice)}`),
+      // A scheduled game, its teams unchanged, starts itself; otherwise the two teams picked start a new game.
+      start: (choice) =>
+        router.push(
+          editing && choice.home?.id === startHome && choice.away?.id === startAway && choice.neutral === startNeutral
+            ? GAME_LINKS.start(editing)
+            : `/games/start?${choiceQuery(choice)}`,
+        ),
     }),
-    [router, editing],
+    [router, editing, startHome, startAway, startNeutral],
   );
   return (
     <MotionRoot>

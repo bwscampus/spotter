@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { READ_FAILED, readWithEngine, whyNoRoster, type ReadFileResult } from "@/components/onboarding/uploadTeam";
 import type { PlayerPatch, PlayerRow } from "@/lib/players";
+import type { TeamNotes } from "@/lib/teamNotes";
 import type { PlayerActions } from "./PlayersGrid";
+import { TeamInfo, type SaveTeamNotes } from "./TeamInfo";
 import { TeamPage, type TeamUpload } from "./TeamPage";
 
 const NOT_SAVED = "That didn't save. Try again in a moment.";
@@ -30,11 +32,21 @@ async function send(url: string, method: string, body?: unknown, keepalive = tru
 /**
  * A team's own page wired to the server: each cell edit, add and delete saves
  * through /api/teams/[id]/players, and a dropped file is read by the upload
- * engine, then put on this team through /api/teams/[id]/upload.
+ * engine, then put on this team through /api/teams/[id]/upload. The coach
+ * and storylines save through /api/teams/[id].
  */
-export function Team({ teamId, title, players }: { teamId: string; title: string; players: PlayerRow[] }) {
+export function Team({ teamId, title, players, notes: initialNotes }: { teamId: string; title: string; players: PlayerRow[]; notes: TeamNotes }) {
   const base = `/api/teams/${encodeURIComponent(teamId)}`;
   const read = useRef<{ files: ReadFileResult[]; unread: number } | null>(null);
+  // An upload can bring new storylines or a coach: the editor starts again from what was saved.
+  const [notes, setNotes] = useState({ value: initialNotes, version: 0 });
+
+  const saveNotes: SaveTeamNotes = async (patch) => {
+    const result = await send(base, "PATCH", patch);
+    if (!result.ok) return result;
+    const { coach, storylines } = result.value as TeamNotes;
+    return { ok: true, notes: { coach, storylines } };
+  };
 
   const actions: PlayerActions = {
     update: async (id: string, patch: PlayerPatch) => {
@@ -68,10 +80,19 @@ export function Team({ teamId, title, players }: { teamId: string; title: string
       if (!result.ok) return result;
       // What was read isn't needed once it's saved.
       read.current = null;
-      const { players: saved, notes } = result.value as { players: PlayerRow[]; notes: string[] };
-      return { ok: true, players: saved, notes };
+      const { players: saved, notes: said, team } = result.value as { players: PlayerRow[]; notes: string[]; team?: TeamNotes };
+      if (team) setNotes((current) => ({ value: team, version: current.version + 1 }));
+      return { ok: true, players: saved, notes: said };
     },
   };
 
-  return <TeamPage title={title} players={players} actions={actions} upload={upload} />;
+  return (
+    <TeamPage
+      title={title}
+      players={players}
+      actions={actions}
+      upload={upload}
+      teamInfo={<TeamInfo key={notes.version} initial={notes.value} save={saveNotes} />}
+    />
+  );
 }

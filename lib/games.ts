@@ -10,8 +10,8 @@ export type GameTeamName = { id: string | null; name: string };
 
 export interface GameRow {
   id: string;
-  /** "scheduled" (a draft with a start time) or "completed" (an ended game). */
-  kind: "scheduled" | "completed";
+  /** "live" (started, not ended: Resume), "scheduled" (a draft with a start time) or "completed" (an ended game). */
+  kind: "live" | "scheduled" | "completed";
   /** ISO start time; null on a completed game called without one. */
   startsAt: string | null;
   /** "2026-12-04": the game's date, for completed games and as a fallback. */

@@ -32,6 +32,8 @@ TEAM
   - From the file when it clearly shows the team's own colors: its logo, or colors named in words ("Colors: Navy and Gold" is the navy). Never a website's, publisher's or stats service's design colors.
   - For a well-known college or professional team, its known main color, even when the file doesn't show it.
   - "" for a high school whose file doesn't show its colors, or when you aren't sure.
+- coach: the head coach's name as printed, without the word "Coach" (for example "Renata Vasquez"); "" when the file doesn't name one. Never an assistant coach.
+- storylines: the team's own storylines or notes, when the file has any, in the file's order: short headlines about the team or its players that an announcer would mention (for example "Won 9 straight at home", "Okafor has thrown a TD in every game"). Keep each one short, under 120 characters, as worded in the file. At most 8. A file of mostly roster or stats with one storyline in it still gives that storyline. Leave out a player's own bio or notes that belong to one player row, and never write a storyline the file doesn't have: an empty list when there are none.
 
 PLAYERS (only when the file is a roster)
 - One entry per player, in the file's order. Never merge two entries: two players can share a number, and brothers can share a surname. Leave out coaches and staff.
@@ -56,7 +58,7 @@ SCHEDULE (only when the file has a schedule)
 - site: "away" for a game marked "@" or "at"; "neutral" for a game at a third venue (for example "vs. Laney @ Mt. San Antonio College", or a tournament at another school); "home" for a game marked "vs." or, in a list that marks away games, one left unmarked. null when the file doesn't show it.
 - league: true when the file marks it a league or conference game. When the file has a key for those marks (for example "* = league game" or "* Conference"), every game without the mark is false. null when the file says nothing about league games.
 
-A file that is none of these (or empty) gets an empty kinds list and empty lists.`;
+A file that is none of these (or empty) gets an empty kinds list and empty lists. A file that only has storylines or the coach also gets an empty kinds list, with the team filled in.`;
 
 const INTRO: Record<SourceType, string> = {
   pdf: "Here is the file, a PDF.",

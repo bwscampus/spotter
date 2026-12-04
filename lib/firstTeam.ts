@@ -1,6 +1,7 @@
 import { currentSeason, MASCOT_MAX, TEAM_NAME_MAX, cleanTeamName, type BoardPlayer, type FirstBoard } from "./firstBoard";
 import { SPORTS, type SportCode } from "./onboarding";
 import { MAX_STAT_LINE_CHARS, MAX_STAT_LINES } from "./players";
+import { MAX_TEAM_STORYLINES } from "./teamNotes";
 import { normalizeAnswer, type FileAnswer } from "./upload/normalize";
 import { findProblems, statRowIsPlayer, type ReadFile } from "./upload/problems";
 import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
@@ -43,6 +44,9 @@ export interface FirstTeamPlan {
   roster: { school: string; mascot: string; sport: SportCode; level: "varsity" | "jv" | "freshman" | null; season: string; primary_color?: string };
   players: RosterPlayerRow[];
   schedule: ScheduleRow[];
+  /** The team's storylines and coach from the files (0050): an empty list and null when none had any. */
+  storylines: string[];
+  coach: string | null;
   board: FirstBoard;
 }
 
@@ -154,6 +158,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
   };
 
   const level = roster.team.level === "other" ? null : roster.team.level;
+  const notes = teamNotes(usable);
   return {
     ok: true,
     plan: {
@@ -167,9 +172,17 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
       },
       players,
       schedule,
+      storylines: notes.storylines ?? [],
+      coach: notes.coach,
       board,
     },
   };
+}
+
+/** The team's storylines and coach from the files that have them (Jed, Dec 3): every file's storylines in order, no repeats, up to 8; the first coach. */
+export function teamNotes(files: readonly ReadFile[]): { storylines: string[] | null; coach: string | null } {
+  const lines = [...new Set(files.flatMap((file) => file.answer.team.storylines))].slice(0, MAX_TEAM_STORYLINES);
+  return { storylines: lines.length > 0 ? lines : null, coach: files.find((file) => file.answer.team.coach)?.answer.team.coach ?? null };
 }
 
 /**

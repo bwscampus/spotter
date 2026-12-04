@@ -189,3 +189,46 @@ describe("files that don't fit", () => {
     expect(planTeamUpdate(team, [okafor], cleanReadFiles([file(0, [])]), "replace")).toEqual({ ok: false, code: "nothing_usable" });
   });
 });
+
+describe("the team's storylines and coach (Jed, Dec 3)", () => {
+  const withNotes = (index: number, kinds: string[], notes: Record<string, unknown>, extra: Record<string, unknown> = {}) => {
+    const f = file(index, kinds, extra);
+    return { ...f, team: { ...f.team, ...notes } };
+  };
+
+  it("a roster-and-stats file with one storyline in it saves that storyline and the coach", () => {
+    const files = cleanReadFiles([
+      withNotes(0, ["roster"], { storylines: ["Won 9 straight at home"], coach: "Coach Renata Vasquez" }, { players: [read("0", "Marcus", "Okafor")] }),
+    ]);
+    const planned = planTeamUpdate(team, [okafor], files, "replace");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.storylines).toEqual(["Won 9 straight at home"]);
+    expect(planned.plan.coach).toBe("Renata Vasquez");
+  });
+
+  it("a file with only storylines is usable, and changes no players or schedule", () => {
+    const files = cleanReadFiles([withNotes(0, [], { storylines: ["First playoff berth since 2019", "Okafor has thrown a TD in every game"] })]);
+    const planned = planTeamUpdate(team, [okafor, harrow], files, "replace");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan).toMatchObject({ players: null, schedule: null, storylines: ["First playoff berth since 2019", "Okafor has thrown a TD in every game"] });
+  });
+
+  it("a roster with no storylines leaves the team's own (null), and storylines from several files come in order without repeats, up to 8", () => {
+    const rosterOnly = planTeamUpdate(team, [okafor], cleanReadFiles([file(0, ["roster"], { players: [read("0", "Marcus", "Okafor")] })]), "replace");
+    if (!rosterOnly.ok) throw new Error(rosterOnly.code);
+    expect([rosterOnly.plan.storylines, rosterOnly.plan.coach]).toEqual([null, null]);
+
+    const many = Array.from({ length: 6 }, (_, i) => `Storyline ${i + 1}`);
+    const files = cleanReadFiles([withNotes(0, [], { storylines: many }), withNotes(1, [], { storylines: ["Storyline 1", "Extra A", "Extra B", "Extra C"] })]);
+    const planned = planTeamUpdate(team, [okafor], files, "replace");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.storylines).toEqual([...many, "Extra A", "Extra B"]);
+  });
+
+  it("another team's storylines aren't used", () => {
+    const files = cleanReadFiles([withNotes(0, [], { storylines: ["Not ours"] }, {}), { ...withNotes(1, [], { storylines: ["Theirs"] }), team: { ...file(1, [], {}, "Cedar Falls").team, storylines: ["Theirs"] } }]);
+    const planned = planTeamUpdate(team, [okafor], files, "replace");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.storylines).toEqual(["Not ours"]);
+  });
+});

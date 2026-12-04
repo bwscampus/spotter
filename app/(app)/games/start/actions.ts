@@ -1,0 +1,36 @@
+"use server";
+
+import { headers } from "next/headers";
+import { signInHref } from "@/lib/nav";
+import { readSession } from "@/lib/server/auth";
+import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
+import { startNewGame, startScheduledGame } from "@/lib/server/repo/games";
+import { cleanStartRequest, liveHref, micCheckHref, recapHref, START_ERRORS, type StartResult } from "@/lib/startGame";
+
+/**
+ * Start game (Phase 5, Jed, Dec 3): makes the game live and says where to go,
+ * the live screen. A scheduled game before its day opens the mic check
+ * instead (answer 13); one already live reopens; one already over shows its
+ * post-game page. Logs carry codes only (TECH_RULES 4).
+ */
+export async function startGame(input: unknown, back: string): Promise<StartResult> {
+  const request = cleanStartRequest(input);
+  if (!request) return { ok: false, message: START_ERRORS.not_found };
+  try {
+    const user = await readSession(await headers());
+    if (!user) return { ok: true, goTo: signInHref(back) };
+    if (!user.approved) return { ok: false, message: SWITCHED_OFF_NOTE };
+    if ("game" in request) {
+      const started = await startScheduledGame(user.id, request.game);
+      if (!started) return { ok: false, message: START_ERRORS.not_found };
+      if (started.outcome === "team_gone") return { ok: false, message: START_ERRORS.team_gone };
+      const goTo = started.outcome === "live" ? liveHref : started.outcome === "mic_check" ? micCheckHref : recapHref;
+      return { ok: true, goTo: goTo(started.id) };
+    }
+    const made = await startNewGame(user.id, request);
+    return made ? { ok: true, goTo: liveHref(made.id) } : { ok: false, message: START_ERRORS.not_found };
+  } catch {
+    console.error("start_game_failed");
+    return { ok: false, message: START_ERRORS.unreadable };
+  }
+}

@@ -18,7 +18,14 @@ async function TeamForViewer({ params }: { params: PageProps<"/teams/[id]">["par
   // Another account's team, or one that's gone, is simply not found.
   if (!viewer.user || !team) notFound();
   const players = await listPlayers(viewer.user.id, team.id);
-  return <Team teamId={team.id} title={[teamName(team), team.season].filter(Boolean).join(" ")} players={players} />;
+  return (
+    <Team
+      teamId={team.id}
+      title={[teamName(team), team.season].filter(Boolean).join(" ")}
+      players={players}
+      notes={{ coach: team.coach, storylines: team.storylines }}
+    />
+  );
 }
 
 /**

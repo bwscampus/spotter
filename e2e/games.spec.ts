@@ -100,7 +100,8 @@ test.describe("the Games tab", () => {
       .getByRole("table", { name: /scheduled games/ })
       .getByRole("link", { name: "Start game" })
       .click();
-    await expect(page.getByRole("heading", { level: 1, name: "Harbor Point Mariners vs. Linden Grove Lions" })).toBeVisible();
+    // Before its day, Start game opens the mic check (answer 13).
+    await expect(page.getByRole("heading", { level: 1, name: "Mic check" })).toBeVisible();
 
     await page.goto("/games");
     await page.getByRole("searchbox", { name: "Search games" }).fill("coyotes");

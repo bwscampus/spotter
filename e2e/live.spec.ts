@@ -1,0 +1,183 @@
+import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
+import data from "../lib/practice/basketball.json";
+import { seedPractice } from "../scripts/seedPractice.mjs";
+import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } from "./helpers";
+
+// The live screen (Phase 5, Jed, Dec 3), on the made-up practice teams:
+// Start game makes the game live, the first basketball game asks which board,
+// a tap opens a tile and Esc closes it, Full screen comes and goes with the
+// board still working, the screen is kept awake, and End game asks once, then
+// shows the post-game page and moves the game to Completed. Every school and
+// player is made up.
+
+const ZONE = "America/Chicago";
+/** components/live/Frame.tsx, SCREEN_MAY_SLEEP. */
+const SCREEN_MAY_SLEEP = "This browser can't keep the screen awake. Set your computer to never sleep during the game.";
+test.use({ timezoneId: ZONE, viewport: { width: 1280, height: 800 } });
+
+async function seed(email: string): Promise<{ teams: Record<string, string>; gameId: string }> {
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  try {
+    const {
+      rows: [{ id }],
+    } = await db.query("select id from users where email = $1", [email]);
+    return await seedPractice(db, id, data, { timeZone: ZONE });
+  } finally {
+    await db.end();
+  }
+}
+
+/** Counts screen wake lock requests, in a browser that may not offer them headless. */
+async function stubWakeLock(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { wakeLocks: number };
+    w.wakeLocks = 0;
+    Object.defineProperty(navigator, "wakeLock", {
+      configurable: true,
+      value: {
+        request: async () => {
+          w.wakeLocks += 1;
+          return Object.assign(new EventTarget(), { released: false, type: "screen", release: async () => undefined });
+        },
+      },
+    });
+  });
+}
+
+test.describe("Live screen", () => {
+  test.skip(!hasDatabase(), NO_DATABASE);
+
+  test("starts, picks a board once, opens tiles by tap, and ends", async ({ page }) => {
+    test.setTimeout(120_000);
+    await stubWakeLock(page);
+    const email = await signIn(page, testEmail("live"));
+    const { teams, gameId } = await seed(email);
+
+    // The scheduled Dec 11 game, started before its day, opens the mic check (answer 13).
+    await page.goto(`/games/start?game=${gameId}`);
+    await expect(page).toHaveURL(new RegExp(`/games/${gameId}/mic-check$`));
+
+    // The same two teams started from Create Game: a new live game, and the picker first.
+    await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Pick your basketball board" })).toBeVisible();
+    await expect(page.getByText("Upload your own board")).toBeVisible();
+    await page.getByRole("button", { name: /Number rows/ }).click();
+    const liveUrl = page.url();
+    expect(liveUrl).toMatch(/\/games\/[0-9a-f-]+\/live$/);
+
+    // Everything there at once, at a laptop size: no side scroll, no small text, nothing moving.
+    const board = page.locator("[data-live-board]");
+    await expect(page.getByRole("button", { name: "Turn on mic" })).toBeVisible();
+    await expect(page.getByText("Not listening")).toBeVisible();
+    await expect(page.getByText("What the mic hears shows here once voice is on.")).toBeVisible();
+    expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    expect(await smallText(page)).toEqual([]);
+    const moving = await board.evaluate((root) =>
+      [root, ...root.querySelectorAll("*")].filter((el) => {
+        const s = getComputedStyle(el);
+        return (s.animationName !== "none" && s.animationDuration !== "0s") || s.transitionDuration.split(",").some((d) => parseFloat(d) > 0);
+      }).length,
+    );
+    expect(moving).toBe(0);
+    expect(await page.evaluate(() => (window as unknown as { wakeLocks: number }).wakeLocks)).toBeGreaterThan(0);
+    await expect(page.getByText(SCREEN_MAY_SLEEP)).toHaveCount(0);
+
+    // No storylines saved for either team: no storylines section, just the schedules.
+    await expect(page.getByRole("region", { name: "Falcons: schedule" })).toBeVisible();
+
+    // A tap opens a tile; another of the same team replaces it; Esc closes the newest.
+    await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
+    const pruitt = page.getByRole("article", { name: "Jaylen Pruitt, open" });
+    await expect(pruitt).toBeVisible();
+    await expect(pruitt.getByText("Newest: Esc closes")).toBeVisible();
+    const before = await page.getByRole("button", { name: "Open Obinna Nwachukwu" }).boundingBox();
+    expect(before?.height ?? 0).toBeGreaterThan(0);
+    await page.keyboard.press("Escape");
+    await expect(pruitt).toBeHidden();
+    await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible();
+
+    // Full screen comes and goes, and the board keeps working after.
+    await page.getByRole("button", { name: "Full screen" }).click();
+    await expect(page.getByRole("button", { name: "Exit full screen" })).toBeVisible();
+    await page.evaluate(() => document.exitFullscreen());
+    await expect(page.getByRole("button", { name: "Full screen" })).toBeVisible();
+    await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
+    await expect(pruitt).toBeVisible();
+
+    // The board stays picked: back on the page, no picker.
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pick your basketball board" })).toHaveCount(0);
+
+    // The "…" menu switches the board for this game.
+    await page.getByRole("button", { name: /More: audio/ }).click();
+    await page.getByRole("menuitemradio", { name: /Card grid/ }).click();
+    await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible();
+    expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+
+    // Leaving the live screen loses nothing: Games has it under Live now, and Resume goes back (Jed, Dec 3).
+    await page.goto("/games");
+    const liveNow = page.getByRole("region", { name: "Live now" });
+    await expect(liveNow).toContainText("Kettle Creek Comets at Ashford Glen Falcons");
+    expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    expect(await smallText(page)).toEqual([]);
+    await liveNow.getByRole("link", { name: "Resume Kettle Creek Comets at Ashford Glen Falcons" }).click();
+    await expect(page).toHaveURL(liveUrl);
+    await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible();
+
+    // End game asks once; Keep calling keeps the game.
+    await page.getByRole("button", { name: "End game" }).click();
+    const check = page.getByRole("dialog", { name: "End this game?" });
+    await expect(check).toBeVisible();
+    await check.getByRole("button", { name: "Keep calling" }).click();
+    await expect(check).toBeHidden();
+    await page.getByRole("button", { name: "End game" }).click();
+    await check.getByRole("button", { name: "End game" }).click();
+    await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/recap$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Game over" })).toBeVisible();
+    await expect(page.getByText("Kettle Creek Comets at Ashford Glen Falcons")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Set up your next game" })).toBeVisible();
+
+    // The live screen of an ended game shows its post-game page; Games lists it as completed.
+    await page.goto(liveUrl);
+    await expect(page).toHaveURL(/\/recap$/);
+    await page.goto("/games");
+    await expect(page.getByRole("table", { name: /completed games/ })).toContainText("Kettle Creek Comets");
+    await expect(page.getByRole("region", { name: "Live now" })).toHaveCount(0);
+  });
+
+  test("says so when the browser won't keep the screen awake", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "wakeLock", {
+        configurable: true,
+        value: { request: async () => Promise.reject(new DOMException("Not allowed", "NotAllowedError")) },
+      });
+    });
+    const email = await signIn(page, testEmail("live-sleep"));
+    const { teams } = await seed(email);
+    await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
+    await page.getByRole("button", { name: /Number rows/ }).click();
+    await expect(page.getByText(SCREEN_MAY_SLEEP)).toBeVisible();
+    expect(await smallText(page)).toEqual([]);
+  });
+
+  test("another account's game is not found", async ({ page, browser }) => {
+    const owner = await signIn(page, testEmail("live-owner"));
+    const { teams } = await seed(owner);
+    await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
+    await page.getByRole("button", { name: /Number rows/ }).click();
+    const liveUrl = new URL(page.url()).pathname;
+
+    const other = await browser.newPage();
+    await signIn(other, testEmail("live-other"));
+    // The page streams, so the status stays 200; what shows is the not-found page, and none of the game.
+    await other.goto(liveUrl);
+    await expect(other.getByText("This page could not be found.")).toBeVisible();
+    await expect(other.locator("[data-live-board]")).toHaveCount(0);
+    await expect(other.getByText("Pruitt")).toHaveCount(0);
+    await other.close();
+  });
+});

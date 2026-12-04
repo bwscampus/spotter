@@ -158,7 +158,7 @@ test.describe("Create Game", () => {
     ]);
   });
 
-  test("a team from another sport gets a warning, and Start game opens the placeholder", async ({ page }) => {
+  test("a team from another sport gets a warning, and Start game opens the live screen", async ({ page }) => {
     const email = await signIn(page, testEmail("create-game-start"));
     await seed(email, [MARINERS, LAKERS]);
     await page.goto("/games/new");
@@ -169,9 +169,9 @@ test.describe("Create Game", () => {
     await expect(page.getByRole("heading", { name: "Same or similar names" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Start game" }).click();
-    await expect(page).toHaveURL(/\/games\/start\?/);
-    await expect(page.getByRole("heading", { level: 1, name: "Harbor Point Mariners vs. Lakeview Lakers" })).toBeVisible();
-    await expect(page.getByText("The live board is coming soon.")).toBeVisible();
+    // The home team's sport decides the board: the first basketball game asks which.
+    await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Pick your basketball board" })).toBeVisible();
   });
 
   test("Upload a new team goes to Teams with the drop box open, and comes back with the new team in its line", async ({ page }) => {

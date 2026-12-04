@@ -1,5 +1,6 @@
 import { cleanTeamName, MASCOT_MAX } from "@/lib/firstBoard";
 import { SPORTS, type SportCode } from "@/lib/onboarding";
+import { MAX_COACH, MAX_TEAM_STORYLINES } from "@/lib/teamNotes";
 import { UPLOAD_KINDS, type Level, type Player, type ScheduleGame, type Site, type StatTable, type TeamInfo, type UploadKind } from "./types";
 
 // =============================================================================
@@ -15,6 +16,7 @@ const MAX_TABLES = 30;
 const MAX_COLUMNS = 60;
 const MAX_ROWS = 250;
 const MAX_GAMES = 100;
+// A team's storyline and coach limits live in lib/teamNotes.ts (0050).
 
 export interface FileAnswer {
   kinds: UploadKind[];
@@ -144,6 +146,8 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
       sportCode: oneOf<SportCode>(team.sport_code, SPORT_CODES),
       season: seasonOf(team.season),
       color: colorOf(team.color),
+      coach: field(team.coach)?.replace(/^coach\s+/i, "").slice(0, MAX_COACH) || null,
+      storylines: [...new Set(list(team.storylines, 20).flatMap((line) => field(line) ?? []))].slice(0, MAX_TEAM_STORYLINES),
     },
     players,
     stats,

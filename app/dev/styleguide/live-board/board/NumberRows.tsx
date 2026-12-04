@@ -1,15 +1,17 @@
-import { cn } from "@/lib/utils";
 import { type BoardPlayer, type BoardTeam, byNumber, type OpenTile } from "./mockBoard";
-import { Bio, CloseTile, LastName, NewestTag, StatCells } from "./parts";
+import { Bio, CloseTile, LastName, NewestTag, StatCells, TeamLine } from "./parts";
 
 // Layout C, "Number rows", after Jed's basketball prep board: both teams side
 // by side, a team bar, then one row per player in strict number order (00
 // before 0), starters with a filled number block, first name and LAST name
-// (how to say a hard name, and position and year, show when the player opens). The rows never move. Each
-// team has one fixed space at the top: at rest it holds the team's numbers
-// (record, league, PPG, allowed, streak); an open player fills it, and that
-// player's row is marked. A team shows one open player at a time, so a new
-// one from the same team takes the space. Nothing moves, nothing overlaps.
+// (how to say a hard name, and position and year, show when the player opens).
+// The team's numbers sit on one line under its bar. An open player grows in
+// place (Jed, Dec 3): their row becomes the big tile and the other rows get
+// shorter, instantly. A team shows one open player at a time, so a new one
+// from the same team replaces it. Nothing overlaps.
+
+/** How much taller an open row is than a resting one. */
+const OPEN_ROWS = 6;
 
 export function NumberRows({ teams, open }: { teams: BoardTeam[]; open: OpenTile[] }) {
   return (
@@ -30,11 +32,18 @@ function TeamRows({ team, open }: { team: BoardTeam; open: OpenTile | null }) {
         <span className="truncate text-title font-medium">
           {team.school} {team.mascot}
         </span>
-        <span className="ml-auto text-body whitespace-nowrap">{team.coach}</span>
+        <span className="ml-auto text-body whitespace-nowrap tabular-nums">
+          {team.record}, {team.streak}
+        </span>
       </h2>
-      <div className="h-[9.75rem] shrink-0 border-b-2 min-[1400px]:h-[10.5rem]" style={{ borderColor: team.color }}>
-        {openPlayer && open ? <OpenSpace team={team} player={openPlayer} newest={open.newest} /> : <TeamNumbers team={team} />}
-      </div>
+      <TeamLine
+        team={team}
+        stats={[
+          { label: "League", value: team.league },
+          { label: "PPG", value: team.ppg },
+          { label: "Allowed", value: team.oppPpg },
+        ]}
+      />
       <div className="grid grid-cols-[3rem_minmax(0,1fr)_repeat(3,3.25rem)] items-baseline gap-x-2 border-b border-rule px-2 text-body text-slate">
         <span className="text-center">#</span>
         <span>Player</span>
@@ -43,42 +52,23 @@ function TeamRows({ team, open }: { team: BoardTeam; open: OpenTile | null }) {
         <span className="text-right">AST</span>
       </div>
       <ol className="flex min-h-0 flex-1 flex-col">
-        {players.map((p) => (
-          <Row key={p.jersey} team={team} player={p} isOpen={openPlayer?.jersey === p.jersey} />
-        ))}
+        {players.map((p) =>
+          openPlayer?.jersey === p.jersey && open ? (
+            <li key={p.jersey} className="flex min-h-0 border-y-2" style={{ flexGrow: OPEN_ROWS, flexBasis: 0, borderColor: team.color }}>
+              <OpenSpace team={team} player={p} newest={open.newest} />
+            </li>
+          ) : (
+            <Row key={p.jersey} team={team} player={p} />
+          ),
+        )}
       </ol>
     </section>
   );
 }
 
-function TeamNumbers({ team }: { team: BoardTeam }) {
-  const cells = [
-    { label: "Record", value: team.record },
-    { label: "League", value: team.league },
-    { label: "PPG", value: team.ppg },
-    { label: "Allowed", value: team.oppPpg },
-    { label: "Streak", value: team.streak },
-  ];
-  return (
-    <div className="flex h-full flex-col">
-      <dl className="grid flex-1 grid-cols-5 divide-x divide-rule">
-        {cells.map((c) => (
-          <div key={c.label} className="flex flex-col items-center justify-center">
-            <dd className="text-display leading-none font-medium tabular-nums" style={{ color: team.textColor }}>
-              {c.value}
-            </dd>
-            <dt className="text-body text-slate">{c.label}</dt>
-          </div>
-        ))}
-      </dl>
-      <p className="truncate border-t border-rule px-2 text-body">{team.storylines[0]}</p>
-    </div>
-  );
-}
-
 function OpenSpace({ team, player, newest }: { team: BoardTeam; player: BoardPlayer; newest: boolean }) {
   return (
-    <article className="flex h-full flex-col overflow-hidden" style={{ background: team.tint }} aria-label={`${player.first} ${player.last}, open`}>
+    <article className="flex h-full w-full flex-col overflow-hidden" style={{ background: team.tint }} aria-label={`${player.first} ${player.last}, open`}>
       <div className="flex shrink-0 items-center gap-2 pt-1 pr-1 pl-2">
         <span
           className="grid h-14 min-w-14 shrink-0 place-items-center px-1 text-display leading-none font-medium tabular-nums"
@@ -87,8 +77,8 @@ function OpenSpace({ team, player, newest }: { team: BoardTeam; player: BoardPla
           {player.jersey}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-baseline gap-2 text-body leading-tight">
-            {player.first} <Bio player={player} className="text-ink" />
+          <p className="flex items-baseline gap-2 overflow-hidden text-body leading-tight">
+            {player.first} <Bio player={player} className="min-w-0 truncate text-ink" />
           </p>
           <LastName player={player} max={40} />
         </div>
@@ -100,8 +90,8 @@ function OpenSpace({ team, player, newest }: { team: BoardTeam; player: BoardPla
           Say it: {player.respelling}
         </p>
       ) : null}
-      <StatCells stats={[...player.lead, ...player.shooting.slice(0, 2)]} className="shrink-0 px-2" />
-      <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden text-body leading-snug [&>li]:w-full [&>li]:px-2">
+      <StatCells stats={[...player.lead, ...player.more.slice(0, 2)]} className="shrink-0 px-2" />
+      <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden text-body leading-snug [&>li]:w-full [&>li]:shrink-0 [&>li]:px-2">
         {player.facts.map((f) => (
           <li key={f} className="truncate">
             {f}
@@ -112,17 +102,13 @@ function OpenSpace({ team, player, newest }: { team: BoardTeam; player: BoardPla
   );
 }
 
-function Row({ team, player, isOpen }: { team: BoardTeam; player: BoardPlayer; isOpen: boolean }) {
+function Row({ team, player }: { team: BoardTeam; player: BoardPlayer }) {
   return (
-    <li className="flex min-h-0 flex-1">
+    <li className="flex min-h-0" style={{ flexGrow: 1, flexBasis: 0 }}>
       <button
         type="button"
         aria-label={`Open ${player.first} ${player.last}`}
-        className={cn(
-          "grid w-full grid-cols-[3rem_minmax(0,1fr)_repeat(3,3.25rem)] items-center gap-x-2 border-b border-rule/70 px-2 text-left hover:bg-page",
-          isOpen && "border-l-4",
-        )}
-        style={isOpen ? { background: team.tint, borderLeftColor: team.color } : undefined}
+        className="grid w-full grid-cols-[3rem_minmax(0,1fr)_repeat(3,3.25rem)] items-center gap-x-2 border-b border-rule/70 px-2 text-left hover:bg-page"
       >
         <span
           className="grid h-[90%] max-h-10 place-items-center text-title leading-none font-medium tabular-nums"

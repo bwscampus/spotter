@@ -483,3 +483,19 @@ describe("in memory only, codes only (TECH_RULES 3 and 4)", () => {
     expect(logs.join("\n")).not.toMatch(/Okafor|Marcus|Velasquez|Lakeview/);
   });
 });
+
+describe("the team's coach and storylines in an answer (Jed, Dec 3)", () => {
+  const base = { kinds: [], players: [], stats: [], schedule: [] };
+  it("keeps the coach without the word Coach, and up to 8 trimmed storylines without repeats", () => {
+    const lines = ["  Won 9 straight at home ", "Won 9 straight at home", ...Array.from({ length: 10 }, (_, i) => `Line ${i}`)];
+    const a = answer({ ...base, team: { school: "Lakeview", coach: "Coach  Renata Vasquez", storylines: lines } });
+    expect(a.team.coach).toBe("Renata Vasquez");
+    expect(a.team.storylines).toHaveLength(8);
+    expect(a.team.storylines[0]).toBe("Won 9 straight at home");
+    expect(a.team.storylines[1]).toBe("Line 0");
+  });
+  it("gives null and an empty list when the file has neither, or the model sends the wrong types", () => {
+    expect(answer({ ...base, team: { coach: "", storylines: [] } }).team).toMatchObject({ coach: null, storylines: [] });
+    expect(answer({ ...base, team: { coach: 7, storylines: "Won 9" } }).team).toMatchObject({ coach: "7", storylines: [] });
+  });
+});

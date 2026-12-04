@@ -1,0 +1,36 @@
+"use server";
+
+import { headers } from "next/headers";
+import { readSession } from "@/lib/server/auth";
+import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
+import { endGame } from "@/lib/server/repo/games";
+import { saveBoardLayout } from "@/lib/server/repo/live";
+import { recapHref } from "@/lib/startGame";
+
+export type EndResult = { ok: true; goTo: string } | { ok: false; message: string };
+
+/** End game, after its one check (Phase 5, Jed, Dec 3): the game is over and moves to Completed; the post-game page is next. */
+export async function endLiveGame(gameId: string): Promise<EndResult> {
+  try {
+    const user = await readSession(await headers());
+    if (!user) return { ok: false, message: "You're signed out. Sign in again, then end the game." };
+    if (!user.approved) return { ok: false, message: SWITCHED_OFF_NOTE };
+    if (!(await endGame(user.id, String(gameId)))) return { ok: false, message: "That game isn't in your account anymore." };
+    return { ok: true, goTo: recapHref(String(gameId)) };
+  } catch {
+    console.error("end_game_failed");
+    return { ok: false, message: "The game didn't end. Check your connection and try again." };
+  }
+}
+
+/** The board this sport opens with from now on: the one just picked or switched to. False when it didn't save (the board still switches). */
+export async function rememberLayout(sport: string, key: string): Promise<boolean> {
+  try {
+    const user = await readSession(await headers());
+    if (!user?.approved) return false;
+    return await saveBoardLayout(user.id, String(sport), String(key));
+  } catch {
+    console.error("board_layout_not_saved");
+    return false;
+  }
+}

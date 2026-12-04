@@ -1,4 +1,4 @@
-import { MAX_STAT_LINES, playerFor, scheduleRow, statLine, type ScheduleRow } from "./firstTeam";
+import { MAX_STAT_LINES, playerFor, scheduleRow, statLine, teamNotes, type ScheduleRow } from "./firstTeam";
 import { plain, sameSchool, type ReadFile } from "./upload/problems";
 import type { Player, StatRow } from "./upload/types";
 
@@ -13,6 +13,8 @@ import type { Player, StatRow } from "./upload/types";
 //   starter mark, and stats unless the files bring new ones.
 // - Stats go on the players they belong to, replacing those players' lines.
 // - A schedule replaces the team's schedule.
+// - The team's storylines and coach (Jed, Dec 3) replace the team's own only
+//   when a file has some, so a later roster-only file never wipes them.
 // - A file about another team isn't used.
 // =============================================================================
 
@@ -47,6 +49,10 @@ export interface TeamUpdatePlan {
   statsChanged: boolean;
   /** The team's color from the file, for a team that has none yet. */
   color: string | null;
+  /** The team's storylines from the files, or null to leave the team's own. */
+  storylines: string[] | null;
+  /** The coach from the files, or null to leave the team's own. */
+  coach: string | null;
   notes: string[];
 }
 
@@ -231,7 +237,8 @@ export function planTeamUpdate(
   if (unread > 0) notes.push(unread === 1 ? "One file couldn't be read." : `${unread} files couldn't be read.`);
 
   const statsChanged = newLines.size > 0;
-  if (!rosterChanged && !statsChanged && schedule.length === 0) {
+  const { storylines, coach } = teamNotes(usable);
+  if (!rosterChanged && !statsChanged && schedule.length === 0 && !storylines && !coach) {
     // Stats for a team with no players yet can't go anywhere: a roster has to come first.
     return { ok: false, code: players.length === 0 ? "no_roster" : notOnTeam.length > 0 ? "other_team" : "nothing_usable" };
   }
@@ -244,7 +251,10 @@ export function planTeamUpdate(
       rosterChanged,
       statsChanged,
       color,
+      storylines,
+      coach,
       notes,
     },
   };
 }
+

@@ -25,7 +25,9 @@ import { cn } from "@/lib/utils";
 // =============================================================================
 // The Games tab (SPEC, Home Screen "Games" and "Scheduled Games"; Jed, Dec 2).
 // A large Create game button at the top, one search line, then scheduled games
-// in their own table above completed ones. Rows have a thin line between them
+// in their own table above completed ones. A game that's live (started, not
+// ended) sits above them all in "Live now", with Resume (Jed, Dec 3), so a
+// closed tab never loses the game. Rows have a thin line between them
 // and no boxes. Every column sorts. Delete turns a row into an undo line for
 // UNDO_MS, as on Teams. A scheduled row also has its start time, a reminder
 // email switch, and Mic check, Test board, Invite and Start game.
@@ -41,6 +43,8 @@ export interface GameLinks {
   testBoard: (game: GameRow) => string;
   invite: (game: GameRow) => string;
   start: (game: GameRow) => string;
+  /** A live game's Resume: its live screen. */
+  resume: (game: GameRow) => string;
 }
 
 const subscribeNever = () => () => {};
@@ -160,6 +164,7 @@ export function GamesList({
 
   const left = useMemo(() => games.filter((game) => !removed.includes(game.id)), [games, removed]);
   const found = useMemo(() => searchGames(left, query, timeZone), [left, query, timeZone]);
+  const live = found.filter((game) => game.kind === "live");
   const scheduled = sortGames(
     found.filter((game) => game.kind === "scheduled"),
     scheduledSort,
@@ -197,7 +202,25 @@ export function GamesList({
         </p>
       ) : null}
 
-      <section aria-labelledby="scheduled-games" className="mt-block">
+      {live.length > 0 ? (
+        <section aria-labelledby="live-games" className="mt-block">
+          <h2 id="live-games" className="text-title font-light">
+            Live now
+          </h2>
+          <ul className="mt-4 border-t border-edge">
+            {live.map((game) => (
+              <li key={game.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-rule py-3">
+                <span className="text-lead">{matchup(game)}</span>
+                <ButtonLink href={links.resume(game)} className="min-h-12 px-8 text-lead" aria-label={`Resume ${matchup(game)}`}>
+                  Resume
+                </ButtonLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="scheduled-games" className={live.length > 0 ? "mt-section" : "mt-block"}>
         <h2 id="scheduled-games" className="text-title font-light">
           Scheduled
         </h2>
