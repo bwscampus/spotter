@@ -1,5 +1,8 @@
 import { liveTeam, type LiveTeam, type PlayerSource, type TeamSource } from "@/lib/live/board";
 import { isLayoutKey, savedLayout, type LayoutKey } from "@/lib/live/layouts";
+import type { VoicePlayer } from "@/lib/live/voice";
+import { spokenForms } from "@/lib/rosters/spokenForms";
+import { isSpotMode } from "@/lib/rosters/types";
 import { query, queryOne, type Queryable } from "../db";
 import { schedulesFor } from "./schedule";
 import { isTeamId } from "./teams";
@@ -19,6 +22,12 @@ export interface LiveGame {
   home: LiveTeam;
   /** The board this sport opens with, or null: the picker asks first. */
   layout: LayoutKey | null;
+  /**
+   * What the voice step listens for, all here before the mic turns on (TECH_RULES
+   * rule 1): each team's names as the matcher reads them, and the game's name
+   * picks (Create Game's "Same or similar names", or two × presses live).
+   */
+  voice: { home: VoicePlayer[]; away: VoicePlayer[]; picks: string[] };
 }
 
 type GameRow = {
@@ -30,7 +39,10 @@ type GameRow = {
   home_roster_id: string | null;
   away_roster_id: string | null;
   board_layouts: unknown;
+  name_picks: string[];
 };
+
+type VoiceColumns = { spoken_forms: string[]; heard_as: string[]; spot_mode: string };
 
 /**
  * One of the owner's live games with everything its board shows: both teams,
@@ -41,7 +53,7 @@ type GameRow = {
 export async function getLiveGame(ownerId: string, gameId: string, client?: Queryable): Promise<LiveGame | "ended" | null> {
   if (!isTeamId(gameId)) return null;
   const game = await queryOne<GameRow>(
-    `select g.id, g.status, g.sport, g.neutral_site, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id, u.board_layouts
+    `select g.id, g.status, g.sport, g.neutral_site, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id, u.board_layouts, g.name_picks
        from called_games g join users u on u.id = g.owner_id
       where g.owner_id = $1 and g.id = $2 and not g.booth_guest`,
     [ownerId, gameId],
@@ -57,8 +69,9 @@ export async function getLiveGame(ownerId: string, gameId: string, client?: Quer
       [ownerId, teamIds],
       client,
     ),
-    query<PlayerSource & { roster_id: string }>(
-      `select id, roster_id, jersey, first_name, last_name, position, grade, height, weight, pronunciations, starter, facts, season_lines
+    query<PlayerSource & VoiceColumns & { roster_id: string }>(
+      `select id, roster_id, jersey, first_name, last_name, position, grade, height, weight, pronunciations, starter, facts, season_lines,
+              spoken_forms, heard_as, spot_mode
          from roster_players where owner_id = $1 and roster_id = any($2::uuid[])
         order by sort_order, jersey nulls last, last_name`,
       [ownerId, teamIds],
@@ -79,6 +92,19 @@ export async function getLiveGame(ownerId: string, gameId: string, client?: Quer
       sport,
       game.game_date,
     );
+  // Built again here rather than read back, as the old game build did, so a
+  // change to how forms are made reaches every saved roster without a re-save.
+  const voiceOf = (team: TeamSource): VoicePlayer[] =>
+    players
+      .filter((p) => p.roster_id === team.id)
+      .map((p) => ({
+        rosterId: p.id,
+        jersey: p.jersey,
+        first_name: p.first_name,
+        last_name: p.last_name,
+        spoken_forms: spokenForms(p.last_name, p.pronunciations, p.heard_as),
+        spot_mode: isSpotMode(p.spot_mode) ? p.spot_mode : "normal",
+      }));
   return {
     id: game.id,
     sport,
@@ -87,7 +113,39 @@ export async function getLiveGame(ownerId: string, gameId: string, client?: Quer
     away: build("away", away),
     home: build("home", home),
     layout: savedLayout(game.board_layouts, sport),
+    voice: { home: voiceOf(home), away: voiceOf(away), picks: game.name_picks },
   };
+}
+
+/** The most players one shared name can hold. More than this is not a pick, it's a mistake. */
+const MAX_NAME_GROUP = 10;
+
+/**
+ * A pick made during a live game (Jed, Dec 3: two × presses on the same player
+ * mean "don't open this one"): `keep` opens on the shared name alone from now
+ * on, and the rest of `group` don't. Replaces any earlier pick in the group.
+ * Only the owner's live game, and only players on its two teams. False
+ * otherwise.
+ */
+export async function saveNamePick(ownerId: string, gameId: string, keep: readonly string[], group: readonly string[], client?: Queryable): Promise<boolean> {
+  if (!isTeamId(gameId)) return false;
+  if (keep.length === 0 || group.length > MAX_NAME_GROUP || ![...keep, ...group].every(isTeamId)) return false;
+  if (!keep.every((id) => group.includes(id))) return false;
+  const row = await queryOne<{ id: string }>(
+    `update called_games g set name_picks = array(
+        select distinct x from unnest(
+          array(select unnest(g.name_picks) except select unnest($4::uuid[]))
+          || array(select p.id from roster_players p
+                    where p.owner_id = $1 and p.roster_id in (g.home_roster_id, g.away_roster_id) and p.id = any($3::uuid[]))
+        ) x)
+      where g.owner_id = $1 and g.id = $2 and g.status = 'live' and not g.booth_guest
+        and exists (select 1 from roster_players p
+                     where p.owner_id = $1 and p.roster_id in (g.home_roster_id, g.away_roster_id) and p.id = any($3::uuid[]))
+      returning g.id`,
+    [ownerId, gameId, keep, group],
+    client,
+  );
+  return row !== null;
 }
 
 /** Remembers the board a sport opens with (the one used last). False when the key isn't one of the sport's boards. */

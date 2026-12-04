@@ -35,7 +35,8 @@ export function Tile({
       data-tile={`${team.side}:${player.id}${place ? `:${place}` : ""}`}
       data-player={player.id}
       data-team={team.side}
-      className={cn("group/tile", className)}
+      // The newest open tile wears the accent outline (Jed, Dec 3), drawn inside its edge so a neighbour or the board's edge never hides it.
+      className={cn("group/tile data-[newest]:outline-4 data-[newest]:-outline-offset-4 data-[newest]:outline-signal", className)}
       style={style}
     >
       {children}
@@ -72,12 +73,24 @@ export function LastName({ player, max, min, className }: { player: LivePlayer; 
   );
 }
 
+/**
+ * Scoring stats go first in a tile opened after a scoring word ("Bucket,
+ * Pruitt!"): the tile's data-scoring flips their CSS order, no render.
+ */
+export const scoringFirst = "group-data-[scoring]/tile:data-[scoring-stat]:-order-1";
+/** A scoring stat past the usual six shows only in a tile a scoring word opened. */
+export const extraHidden = "hidden group-data-[scoring]/tile:flex";
+
 /** Stat cells: the value big enough to read, the label quieter beside it. */
 export function StatCells({ stats, className }: { stats: LiveStat[]; className?: string }) {
   return (
     <dl className={cn("flex flex-wrap gap-x-3 text-body leading-tight", className)}>
       {stats.map((s, i) => (
-        <div key={`${s.label}-${i}`} className="flex items-baseline gap-1">
+        <div
+          key={`${s.label}-${i}`}
+          data-scoring-stat={s.scoring ? "" : undefined}
+          className={cn("flex items-baseline gap-1", scoringFirst, s.extra && extraHidden)}
+        >
           <dd className="font-medium tabular-nums">{s.value}</dd>
           <dt className="text-slate">{s.label}</dt>
         </div>
@@ -86,14 +99,18 @@ export function StatCells({ stats, className }: { stats: LiveStat[]; className?:
   );
 }
 
-/** The × on an open tile. boardWriter closes the tile it's in. */
-export function CloseTile({ player }: { player: LivePlayer }) {
+/**
+ * The small × in an open tile's top-right corner (Jed, Dec 3). It closes just
+ * this tile, so it's the way to close one of two players who share a name.
+ * The glyph is small; the tap area is still 40px.
+ */
+export function CloseTile({ player, className }: { player: LivePlayer; className?: string }) {
   return (
     <button
       type="button"
       data-close
       aria-label={`Close ${player.first} ${player.last}`}
-      className="grid size-10 shrink-0 place-items-center rounded-pill border border-edge bg-surface text-title leading-none text-ink hover:bg-page"
+      className={cn("-my-1 grid size-10 shrink-0 place-items-center self-start text-title leading-none text-ink hover:bg-page/80", className)}
     >
       ×
     </button>
@@ -146,11 +163,20 @@ export function SayIt({ team, player, className }: { team: LiveTeam; player: Liv
   );
 }
 
-/** The player's facts: as many whole lines as fit, never one cut in half. */
+/**
+ * A list of facts: as many whole lines as fit, never one cut in half.
+ * Each line is full width, so a line that doesn't fit wraps into a hidden
+ * second column. A flex line always keeps its first item, so an empty
+ * zero-height ::before goes first: then even the first fact hides when there's
+ * no room for one whole line.
+ */
+export const wholeLines =
+  "flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden before:h-0 before:w-full before:shrink-0 [&>li]:w-full [&>li]:shrink-0";
+
 export function Facts({ player, className }: { player: LivePlayer; className?: string }) {
   if (!player.facts.length) return null;
   return (
-    <ul className={cn("flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden text-body leading-snug [&>li]:w-full [&>li]:shrink-0", className)}>
+    <ul className={cn(wholeLines, "text-body leading-snug", className)}>
       {player.facts.map((f, i) => (
         <li key={i} className="truncate">
           {f}

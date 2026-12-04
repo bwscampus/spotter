@@ -9,22 +9,39 @@
 //     <… data-face="open" hidden>   the open tile (with a [data-close] button)
 //   </div>
 //
-// - One open tile per team: a second from the same team replaces the first.
-// - The newest open tile carries data-newest; Esc closes it (closeNewest).
+// - Up to MAX_OPEN tiles stay open on the whole board, from either team (Jed,
+//   Dec 3, voice); a fourth closes the oldest. Opening a tile that's already
+//   open changes nothing: it doesn't become the newest again.
+// - The newest open tile carries data-newest (the accent outline); Esc closes it.
+// - An open tile may carry data-scoring: its scoring stats go first (CSS order).
 // - A layout that makes room by more than CSS (a formation spot spreading into
 //   its empty neighbours) passes `arrange`, run after every change. It writes
 //   styles straight to the DOM too.
 // - Tiles may move or resize, instantly (rule 2): nothing here animates.
 // =============================================================================
 
+/** How many tiles stay open at once (Jed, Dec 3). */
+export const MAX_OPEN = 3;
+
+/** How a tile was closed: its ×, a key (Esc, X, 2, 3), the board (a fourth opening, voice taking it down, Tab) or a tap. */
+export type CloseHow = "x" | "key" | "board";
+
+export type OpenOptions = { scoring?: boolean };
+
 export interface BoardWriter {
   /** Opens one tile by its data-tile key (a click). */
-  open(tileKey: string): void;
+  open(tileKey: string, options?: OpenOptions): void;
   /** Opens a player by id, wherever the board draws them (the voice step). False when they're not on this board. */
-  openPlayer(playerId: string): boolean;
-  close(tileKey: string): void;
+  openPlayer(playerId: string, options?: OpenOptions): boolean;
+  /** Closes a player's open tile, wherever it is. False when none is open. */
+  closePlayer(playerId: string, how?: CloseHow): boolean;
+  close(tileKey: string, how?: CloseHow): void;
   /** Esc: closes the newest open tile; the one before it becomes the newest. */
-  closeNewest(): void;
+  closeNewest(how?: CloseHow): void;
+  /** Closes the open tile `slot` places back from the newest (0 is the newest), and says whose it was. Null when there's none. */
+  closeAt(slot: number, how?: CloseHow): string | null;
+  /** The open tiles' players, newest first. */
+  openPlayers(): string[];
   closeAll(): void;
   /** The open tiles' keys, oldest first. */
   openKeys(): string[];
@@ -53,13 +70,21 @@ function show(tile: HTMLElement, open: boolean) {
   else {
     tile.removeAttribute("data-open");
     tile.removeAttribute("data-newest");
+    tile.removeAttribute("data-scoring");
   }
   if (rest) rest.hidden = open;
   if (face) face.hidden = !open;
   if (hadFocus) (open ? face?.querySelector<HTMLElement>("[data-close]") : rest)?.focus();
 }
 
-export function createBoardWriter(root: HTMLElement, options: { arrange?: (root: HTMLElement) => void } = {}): BoardWriter {
+export function createBoardWriter(
+  root: HTMLElement,
+  options: {
+    arrange?: (root: HTMLElement) => void;
+    /** Told after a tile closes, with its player and how, so the screen can count × presses. */
+    onClose?: (playerId: string, how: CloseHow) => void;
+  } = {},
+): BoardWriter {
   // Oldest first; the last is the newest.
   let order: HTMLElement[] = [];
 
@@ -69,32 +94,49 @@ export function createBoardWriter(root: HTMLElement, options: { arrange?: (root:
     options.arrange?.(root);
   };
 
-  const openTile = (tile: HTMLElement) => {
-    const team = tile.dataset.team;
-    for (const other of order) if (other !== tile && other.dataset.team === team) show(other, false);
-    order = order.filter((t) => t !== tile);
+  const closed = (tile: HTMLElement, how: CloseHow) => {
+    if (tile.dataset.player) options.onClose?.(tile.dataset.player, how);
+  };
+
+  const openTile = (tile: HTMLElement, opts: OpenOptions = {}) => {
+    order = order.filter((t) => t.isConnected && t.hasAttribute("data-open"));
+    if (order.includes(tile)) return;
+    // A player drawn in two places opens in one.
+    const same = order.find((t) => t.dataset.player === tile.dataset.player);
+    if (same) return;
+    while (order.length >= MAX_OPEN) {
+      const oldest = order.shift()!;
+      show(oldest, false);
+      closed(oldest, "board");
+    }
     order.push(tile);
+    tile.toggleAttribute("data-scoring", Boolean(opts.scoring));
     show(tile, true);
     settle();
   };
 
-  const closeTile = (tile: HTMLElement) => {
+  const closeTile = (tile: HTMLElement, how: CloseHow) => {
+    if (!tile.hasAttribute("data-open")) return;
     show(tile, false);
     order = order.filter((t) => t !== tile);
     settle();
+    closed(tile, how);
   };
 
   const closeAllTiles = () => {
-    for (const tile of root.querySelectorAll<HTMLElement>("[data-tile][data-open]")) show(tile, false);
+    const open = [...root.querySelectorAll<HTMLElement>("[data-tile][data-open]")];
+    for (const tile of open) show(tile, false);
     order = [];
     settle();
+    // Told like any other close, so the screen forgets what it knew about them (who opened with a namesake).
+    for (const tile of open) closed(tile, "board");
   };
 
   const onClick = (event: MouseEvent) => {
     const target = event.target as Element | null;
     const tile = target?.closest<HTMLElement>("[data-tile]");
     if (!tile || !root.contains(tile)) return;
-    if (target?.closest("[data-close]")) closeTile(tile);
+    if (target?.closest("[data-close]")) closeTile(tile, "x");
     else if (target?.closest("[data-face='rest']")) openTile(tile);
   };
   root.addEventListener("click", onClick);
@@ -103,25 +145,45 @@ export function createBoardWriter(root: HTMLElement, options: { arrange?: (root:
   root.addEventListener(CLOSE_ALL_EVENT, onCloseAll);
 
   return {
-    open(key) {
+    open(key, opts) {
       const tile = root.querySelector<HTMLElement>(tileSelector(key));
-      if (tile) openTile(tile);
+      if (tile) openTile(tile, opts);
     },
-    openPlayer(id) {
-      const tiles = [...root.querySelectorAll<HTMLElement>(`[data-player="${esc(id)}"]`)];
-      // The first place the board actually shows them.
+    openPlayer(id, opts) {
+      // Never inside an arrangement the board has hidden (football's other possession).
+      const tiles = [...root.querySelectorAll<HTMLElement>(`[data-player="${esc(id)}"]`)].filter((t) => !t.parentElement?.closest("[hidden]"));
+      // The first place the board actually shows them, else a chip drawn hidden past its box's room (it shows when open).
       const tile = tiles.find((t) => (typeof t.checkVisibility === "function" ? t.checkVisibility() : true)) ?? tiles[0];
       if (!tile) return false;
-      openTile(tile);
+      openTile(tile, opts);
       return true;
     },
-    close(key) {
-      const tile = root.querySelector<HTMLElement>(tileSelector(key));
-      if (tile) closeTile(tile);
+    closePlayer(id, how = "board") {
+      const tile = order.find((t) => t.dataset.player === id && t.hasAttribute("data-open"));
+      if (!tile) return false;
+      closeTile(tile, how);
+      return true;
     },
-    closeNewest() {
+    close(key, how = "board") {
+      const tile = root.querySelector<HTMLElement>(tileSelector(key));
+      if (tile) closeTile(tile, how);
+    },
+    closeNewest(how = "key") {
       const newest = order[order.length - 1];
-      if (newest) closeTile(newest);
+      if (newest) closeTile(newest, how);
+    },
+    closeAt(slot, how = "key") {
+      const open = order.filter((t) => t.isConnected && t.hasAttribute("data-open"));
+      const tile = open[open.length - 1 - slot];
+      if (!tile) return null;
+      closeTile(tile, how);
+      return tile.dataset.player ?? null;
+    },
+    openPlayers() {
+      return order
+        .filter((t) => t.isConnected && t.hasAttribute("data-open"))
+        .map((t) => t.dataset.player ?? "")
+        .reverse();
     },
     closeAll: closeAllTiles,
     openKeys() {

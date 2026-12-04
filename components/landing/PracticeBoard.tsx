@@ -25,19 +25,24 @@ const MIC = { status: "on" as const, graph: null };
 export const REST_MS = 1600;
 export const OPEN_MS = 2800;
 
-/** Writes the heard line into the bar, the name marked. A DOM write, as the voice step will. */
-function writeHeard(bar: HTMLParagraphElement | null, call: PracticeCall | null) {
+/**
+ * Writes the heard line into the bar's [data-heard], the name marked. A DOM
+ * write, as the voice step does. One span holds it: the line is a flex row,
+ * and loose text beside the mark would lose the spaces at its edges.
+ */
+function writeHeard(bar: HTMLElement | null, call: PracticeCall | null) {
   if (!bar) return;
   bar.replaceChildren();
   if (!call) return;
+  const line = document.createElement("span");
   const at = call.heard.indexOf(call.name);
-  if (at < 0) {
-    bar.textContent = call.heard;
-    return;
+  if (at < 0) line.textContent = call.heard;
+  else {
+    const mark = document.createElement("mark");
+    mark.textContent = call.name;
+    line.append(call.heard.slice(0, at), mark, call.heard.slice(at + call.name.length));
   }
-  const mark = document.createElement("mark");
-  mark.textContent = call.name;
-  bar.append(call.heard.slice(0, at), mark, call.heard.slice(at + call.name.length));
+  bar.append(line);
 }
 
 /** Marks the tile the next name will open (BoardCanvas can frame it before it opens). */
@@ -64,7 +69,8 @@ export function PracticeBoard({
   start?: number;
 }) {
   const main = useRef<HTMLDivElement | null>(null);
-  const bar = useRef<HTMLParagraphElement | null>(null);
+  /** The transcript bar's [data-heard] line, found once the board is drawn. */
+  const bar = useRef<HTMLElement | null>(null);
   const writer = useRef<BoardWriter | null>(null);
   const next = useRef(start % calls.length);
   const phase = useRef<"rest" | "open">("rest");
@@ -73,6 +79,7 @@ export function PracticeBoard({
     if (!main.current) return;
     const made = createBoardWriter(main.current, { arrange });
     writer.current = made;
+    bar.current = main.current.closest("[data-live-board]")?.querySelector<HTMLElement>("[data-heard]") ?? null;
     return () => {
       made.destroy();
       writer.current = null;
@@ -124,7 +131,12 @@ export function PracticeBoard({
   }, [running, open, still, calls]);
 
   return (
-    <div data-live-board inert aria-hidden className="grid h-[800px] w-[1280px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-left text-ink">
+    <div
+      data-live-board
+      inert
+      aria-hidden
+      className="grid h-[800px] w-[1280px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-left text-ink"
+    >
       <TopBar
         away={PRACTICE_BOARD.away}
         home={PRACTICE_BOARD.home}
@@ -146,7 +158,7 @@ export function PracticeBoard({
           <Board away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} />
         </div>
       </div>
-      <TranscriptBar error={null} heardRef={bar} />
+      <TranscriptBar error={null} micOn />
     </div>
   );
 }

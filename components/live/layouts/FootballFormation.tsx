@@ -44,10 +44,12 @@ export function FootballFormation({ away, home }: BoardProps) {
 }
 
 /**
- * Makes room for an open spot by more than CSS: spreads it over the empty
- * spots beside it (grid-column) or, with none, widens its column
- * (grid-template-columns). Only the arrangement on show counts; everything
- * is put back first, so with nothing open the board is as drawn.
+ * Makes room for open spots by more than CSS: each spreads over the empty
+ * spots beside it (grid-column) or, with none left, widens its column
+ * (grid-template-columns). Two or three open in one row each take their own
+ * columns, never the same ones (voice opens up to three). Only the
+ * arrangement on show counts; everything is put back first, so with nothing
+ * open the board is as drawn.
  */
 export function arrangeFormation(root: HTMLElement): void {
   for (const row of root.querySelectorAll<HTMLElement>("[data-formation-row]")) {
@@ -55,13 +57,20 @@ export function arrangeFormation(root: HTMLElement): void {
     row.style.gridTemplateColumns = "";
     for (const spot of spots) spot.style.gridColumn = spot.dataset.col ?? "";
     if (row.closest("[hidden]")) continue;
-    const open = spots.find((spot) => spot.querySelector("[data-tile][data-open]"));
-    if (!open) continue;
-    const col = Number(open.dataset.col);
-    const [lo, hi] = openSpan(col, new Set(spots.map((spot) => Number(spot.dataset.col))));
-    if (lo === hi) {
-      row.style.gridTemplateColumns = Array.from({ length: FORMATION_COLUMNS }, (_, i) => (i + 1 === col ? "minmax(0, 2.2fr)" : "minmax(0, 1fr)")).join(" ");
-    } else open.style.gridColumn = `${lo} / ${hi + 1}`;
+    const open = spots.filter((spot) => spot.querySelector("[data-tile][data-open]"));
+    if (!open.length) continue;
+    const taken = new Set(spots.map((spot) => Number(spot.dataset.col)));
+    const wide = new Set<number>();
+    for (const spot of open) {
+      const col = Number(spot.dataset.col);
+      const [lo, hi] = openSpan(col, taken);
+      if (lo === hi) wide.add(col);
+      else {
+        spot.style.gridColumn = `${lo} / ${hi + 1}`;
+        for (let c = lo; c <= hi; c++) taken.add(c);
+      }
+    }
+    if (wide.size) row.style.gridTemplateColumns = Array.from({ length: FORMATION_COLUMNS }, (_, i) => (wide.has(i + 1) ? "minmax(0, 2.2fr)" : "minmax(0, 1fr)")).join(" ");
   }
 }
 

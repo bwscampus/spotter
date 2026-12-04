@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOSE_ALL_EVENT, createBoardWriter } from "@/components/live/boardWriter";
 
 // TECH_RULES rule 1: a tile opens by a DOM flip, never a React render. The
-// writer is plain DOM, so it's tested on plain DOM: one open tile per team,
-// the newest marked, Esc (closeNewest) closing it, and clicks on the faces.
+// writer is plain DOM, so it's tested on plain DOM: up to three open tiles
+// (Jed, Dec 3), the newest marked, the keys closing them, and clicks on the faces.
 
 function tile(key: string, team: string, player = key.split(":")[1]) {
   return `<div data-tile="${key}" data-player="${player}" data-team="${team}">
@@ -22,7 +22,7 @@ const isOpen = (key: string) => {
 const isNewest = (key: string) => get(key).hasAttribute("data-newest");
 
 beforeEach(() => {
-  document.body.innerHTML = `<main>${tile("away:a1", "away")}${tile("away:a2", "away")}${tile("home:h1", "home")}${tile("home:h2", "home")}</main>`;
+  document.body.innerHTML = `<main>${tile("away:a1", "away")}${tile("away:a2", "away")}${tile("home:h1", "home")}${tile("home:h2", "home")}<div hidden>${tile("other:h1", "home")}${tile("other:o1", "home")}</div></main>`;
   root = document.querySelector("main")!;
 });
 
@@ -35,16 +35,84 @@ describe("createBoardWriter", () => {
     expect(writer.openKeys()).toEqual(["away:a1"]);
   });
 
-  it("keeps one open tile per team: a second from the same team replaces the first", () => {
+  it("keeps up to three open, from any team; a fourth closes the oldest", () => {
+    const onClose = vi.fn();
+    const writer = createBoardWriter(root, { onClose });
+    writer.open("away:a1");
+    writer.open("away:a2");
+    writer.open("home:h1");
+    expect(writer.openKeys()).toEqual(["away:a1", "away:a2", "home:h1"]);
+    writer.open("home:h2");
+    expect(isOpen("away:a1")).toBe(false);
+    expect(get("away:a1").querySelector<HTMLElement>("[data-face=rest]")!.hidden).toBe(false);
+    expect(writer.openKeys()).toEqual(["away:a2", "home:h1", "home:h2"]);
+    expect(onClose).toHaveBeenCalledWith("a1", "board");
+    expect(isNewest("home:h2")).toBe(true);
+    expect(root.querySelectorAll("[data-newest]").length).toBe(1);
+  });
+
+  it("leaves an open tile as it is when it's opened again: no new newest, no scoring flip", () => {
+    const writer = createBoardWriter(root);
+    writer.open("away:a1");
+    writer.open("home:h1");
+    writer.open("away:a1", { scoring: true });
+    expect(writer.openKeys()).toEqual(["away:a1", "home:h1"]);
+    expect(isNewest("home:h1")).toBe(true);
+    expect(get("away:a1").hasAttribute("data-scoring")).toBe(false);
+  });
+
+  it("marks a tile a scoring word opened, and clears it on close", () => {
+    const writer = createBoardWriter(root);
+    writer.openPlayer("h1", { scoring: true });
+    expect(get("home:h1").hasAttribute("data-scoring")).toBe(true);
+    writer.closePlayer("h1");
+    expect(get("home:h1").hasAttribute("data-scoring")).toBe(false);
+  });
+
+  it("closes by place from the newest (the 2 and 3 keys), and lists the open players newest first", () => {
     const writer = createBoardWriter(root);
     writer.open("away:a1");
     writer.open("home:h1");
     writer.open("away:a2");
-    expect(isOpen("away:a1")).toBe(false);
-    expect(get("away:a1").querySelector<HTMLElement>("[data-face=rest]")!.hidden).toBe(false);
-    expect(writer.openKeys()).toEqual(["home:h1", "away:a2"]);
-    expect(isNewest("away:a2")).toBe(true);
-    expect(isNewest("home:h1")).toBe(false);
+    expect(writer.openPlayers()).toEqual(["a2", "h1", "a1"]);
+    expect(writer.closeAt(1)).toBe("h1");
+    expect(writer.openPlayers()).toEqual(["a2", "a1"]);
+    expect(writer.closeAt(5)).toBeNull();
+  });
+
+  it("says how each tile closed: ×, key or board", () => {
+    const onClose = vi.fn();
+    const writer = createBoardWriter(root, { onClose });
+    writer.open("away:a1");
+    writer.open("home:h1");
+    get("away:a1").querySelector<HTMLElement>("[data-close]")!.click();
+    writer.closeNewest();
+    expect(onClose.mock.calls).toEqual([
+      ["a1", "x"],
+      ["h1", "key"],
+    ]);
+    writer.closePlayer("h1");
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("says so for every tile closeAll closes, so the screen forgets who opened with whom", () => {
+    const onClose = vi.fn();
+    const writer = createBoardWriter(root, { onClose });
+    writer.open("away:a1");
+    writer.open("home:h1");
+    writer.closeAll();
+    expect(onClose.mock.calls).toEqual([
+      ["a1", "board"],
+      ["h1", "board"],
+    ]);
+  });
+
+  it("never opens a player inside an arrangement the board has hidden (football's other possession)", () => {
+    const writer = createBoardWriter(root);
+    expect(writer.openPlayer("o1")).toBe(false);
+    expect(writer.openPlayer("h1")).toBe(true);
+    expect(get("home:h1").hasAttribute("data-open")).toBe(true);
+    expect(root.querySelector('[data-tile="other:h1"]')!.hasAttribute("data-open")).toBe(false);
   });
 
   it("closes the newest on Esc, and the one before it becomes the newest", () => {

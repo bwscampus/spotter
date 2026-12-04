@@ -1,4 +1,5 @@
 import { contrast } from "@/lib/design/tokens";
+import { isScoringStat } from "./scoringWords";
 import { readableColor } from "@/lib/teams";
 
 // =============================================================================
@@ -8,7 +9,12 @@ import { readableColor } from "@/lib/teams";
 // database or a browser.
 // =============================================================================
 
-export type LiveStat = { label: string; value: string };
+/**
+ * One stat. `scoring` marks the ones a scoring word puts first
+ * (lib/live/scoringWords.ts); `extra` is a scoring stat past the usual six,
+ * shown only when a scoring word opened the tile.
+ */
+export type LiveStat = { label: string; value: string; scoring?: boolean; extra?: boolean };
 
 export interface LivePlayer {
   /** The roster_players id: the key a tile opens by (a click now, the voice step later). */
@@ -132,6 +138,8 @@ const TABLE_SHORT: Record<string, string> = {
 
 /** Games played: true, but not worth a tile's room. */
 const SKIPPED = new Set(["GP", "G"]);
+/** In hockey G is goals, the first scoring stat (Jed, Dec 3), so only games played is skipped. */
+const SKIPPED_HOCKEY = new Set(["GP"]);
 
 /**
  * One saved stat line as cells: "Rushing: ATT 88, YDS 455, TD 9" (the way
@@ -139,7 +147,8 @@ const SKIPPED = new Set(["GP", "G"]);
  * table's cells carry its short name after the first line ("Rec YDS"), so two
  * YDS never read alike.
  */
-export function statCells(line: string, prefix = false): LiveStat[] {
+export function statCells(line: string, prefix = false, sport?: string): LiveStat[] {
+  const skipped = sport === "ice_hockey" ? SKIPPED_HOCKEY : SKIPPED;
   const named = line.match(/^([A-Za-z][A-Za-z /&-]{0,30}):\s*(.*)$/);
   const table = named ? named[1].trim() : null;
   const body = named ? named[2] : line;
@@ -153,17 +162,26 @@ export function statCells(line: string, prefix = false): LiveStat[] {
     const valueFirst = item.match(/^(-?[\d.,:%/-]+)\s+([A-Za-z%][A-Za-z0-9%/+ .-]*)$/);
     const [label, value] = labelFirst ? [labelFirst[1], labelFirst[2]] : valueFirst ? [valueFirst[2], valueFirst[1]] : [null, null];
     if (!label || !value) continue;
-    if (SKIPPED.has(label.toUpperCase())) continue;
+    if (skipped.has(label.toUpperCase())) continue;
     cells.push({ label: prefix && short ? `${short} ${label}` : label, value });
   }
   return cells;
 }
 
-/** A player's lead numbers (the first line's first four) and the rest an open tile adds (up to six). */
-export function playerStats(lines: readonly string[]): { lead: LiveStat[]; more: LiveStat[] } {
-  const first = lines[0] ? statCells(lines[0]) : [];
-  const rest = [...first.slice(4), ...lines.slice(1).flatMap((line) => statCells(line, true))];
-  return { lead: first.slice(0, 4), more: rest.slice(0, 6) };
+/**
+ * A player's lead numbers (the first line's first four) and the rest an open
+ * tile adds (up to six). With a sport, scoring stats are marked, and any past
+ * the six come along as extras for a tile a scoring word opens.
+ */
+export function playerStats(lines: readonly string[], sport?: string): { lead: LiveStat[]; more: LiveStat[] } {
+  const mark = (s: LiveStat): LiveStat => (sport && isScoringStat(sport, s.label) ? { ...s, scoring: true } : s);
+  const first = (lines[0] ? statCells(lines[0], false, sport) : []).map(mark);
+  const rest = [...first.slice(4), ...lines.slice(1).flatMap((line) => statCells(line, true, sport))].map(mark);
+  const extra = rest
+    .slice(6)
+    .filter((s) => s.scoring)
+    .map((s) => ({ ...s, extra: true }));
+  return { lead: first.slice(0, 4), more: [...rest.slice(0, 6), ...extra] };
 }
 
 /** The stat labels most of a team's players lead with, in their order: a number-rows board's column heads. */
@@ -239,7 +257,7 @@ const shortDate = (iso: string) => {
   return `${m}/${d}`;
 };
 
-function livePlayer(p: PlayerSource): LivePlayer {
+function livePlayer(p: PlayerSource, sport: string): LivePlayer {
   const say = p.pronunciations[0]?.trim() || null;
   return {
     id: p.id,
@@ -253,7 +271,7 @@ function livePlayer(p: PlayerSource): LivePlayer {
     respelling: say && say.length <= RESPELLING_MAX ? say : null,
     starter: p.starter,
     facts: p.facts,
-    ...playerStats(p.season_lines),
+    ...playerStats(p.season_lines, sport),
   };
 }
 
@@ -324,7 +342,7 @@ export function liveTeam(
       league: g.is_league,
       today: g.game_date === today,
     })),
-    players: players.map(livePlayer),
+    players: players.map((p) => livePlayer(p, sport)),
   };
 }
 

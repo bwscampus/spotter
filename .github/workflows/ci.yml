@@ -20,7 +20,7 @@ jobs:
   # fails the job.
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:18

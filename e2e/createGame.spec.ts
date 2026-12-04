@@ -106,7 +106,10 @@ test.describe("Create Game", () => {
     await pick(page, "Home", "harbor", "Harbor Point Mariners");
     // The other line offers only basketball until something is typed, and always Upload a new team last.
     await line(page, "Away").click();
-    await expect(page.getByRole("listbox", { name: "Away suggestions" }).getByRole("option")).toHaveText(["Linden Grove LionsBasketball, 2026-27", "Upload a new team"]);
+    await expect(page.getByRole("listbox", { name: "Away suggestions" }).getByRole("option")).toHaveText([
+      "Linden Grove LionsBasketball, 2026-27",
+      "Upload a new team",
+    ]);
     await page.getByRole("option", { name: /Linden Grove Lions/ }).click();
 
     // Both picked: the two buttons (Mic check waits for its own screen).
@@ -114,15 +117,17 @@ test.describe("Create Game", () => {
     await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Mic check" })).toHaveCount(0);
 
-    // Same or similar names: the Smiths, the one with better stats first and marked.
+    // Same or similar names: the Smiths, the one with better stats first, both opening until one is picked (Jed, Dec 3).
     const names = page.getByRole("radiogroup", { name: "Who opens on “Smith”" });
     // The two teams' players load after the picks; the local test database can take a few seconds.
     await expect(names.getByRole("radio")).toHaveCount(2, { timeout: 15_000 });
     await expect(names.getByRole("radio").first()).toContainText("Jeremiah Smith");
-    await expect(names.getByRole("radio", { name: /Jeremiah Smith/ })).toHaveAttribute("aria-checked", "true");
+    await expect(names.getByText("Both open until you pick one.")).toBeVisible();
+    await expect(names.getByRole("radio", { name: /Jeremiah Smith/ })).toHaveAttribute("aria-checked", "false");
     await names.getByRole("radio", { name: /Caleb Smith/ }).click();
     await expect(names.getByRole("radio", { name: /Caleb Smith/ })).toHaveAttribute("aria-checked", "true");
     await expect(names.getByRole("radio", { name: /Jeremiah Smith/ })).toHaveAttribute("aria-checked", "false");
+    await expect(names.getByText("Both open until you pick one.")).toHaveCount(0);
 
     // Neutral site: the lines become Team 1 and Team 2.
     await page.getByRole("button", { name: "Neutral site" }).click();

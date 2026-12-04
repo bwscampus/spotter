@@ -38,7 +38,7 @@ export function BoardFrame({
   children: ReactNode;
 }) {
   return (
-    <div data-live-board className="relative grid h-dvh w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-ink">
+    <div data-live-board className="relative grid h-dvh w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-ink">
       <TopBar away={away} home={home} frame={frame} />
       <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2 min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]">
         <LeftColumn teams={[away, home]} today={today} />

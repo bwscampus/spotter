@@ -17,7 +17,9 @@ import { cn } from "@/lib/utils";
 // bottom. No glass, no blur, no animation: flat surfaces and rules.
 // =============================================================================
 
-export const TRANSCRIPT_OFF = "What the mic hears shows here once voice is on.";
+export const TRANSCRIPT_OFF = "Turn on the mic, and the names it hears open their tiles.";
+/** Shown when no words have come through for 75 seconds (SPEC; Jed, Dec 3), gone the moment they do. */
+export const NOT_HEARING = "Not hearing anything. Check the mic is near you and not muted.";
 /** When the browser won't keep the screen awake (useWakeLock: unsupported or denied), the announcer sets the computer instead. */
 export const SCREEN_MAY_SLEEP = "This browser can't keep the screen awake. Set your computer to never sleep during the game.";
 
@@ -28,6 +30,7 @@ export function TopBar({
   home,
   neutral,
   mic,
+  listening,
   fullScreen,
   menuOpen,
   onMic,
@@ -35,12 +38,13 @@ export function TopBar({
   onMenu,
   onEnd,
   menuButton,
-  listening = false,
 }: {
   away: LiveTeam;
   home: LiveTeam;
   neutral: boolean;
   mic: { status: MicStatus; graph: MicGraph | null };
+  /** The mic is on and its words reach the matcher. */
+  listening: boolean;
   fullScreen: boolean;
   menuOpen: boolean;
   onMic: () => void;
@@ -48,8 +52,6 @@ export function TopBar({
   onMenu: () => void;
   onEnd: () => void;
   menuButton: React.Ref<HTMLButtonElement>;
-  /** Voice is on and names open tiles. Only the landing page's practice board says so until the voice step exists. */
-  listening?: boolean;
 }) {
   const on = mic.status === "on" || mic.status === "starting";
   return (
@@ -58,7 +60,8 @@ export function TopBar({
         {on ? "Turn off mic" : "Turn on mic"}
       </button>
       <LevelMeter graph={mic.graph} />
-      <span className="flex items-center gap-2 text-body font-medium whitespace-nowrap" role="status">
+      {/* The listening light (SPEC: a visible "Listening" light): filled in the accent and said in words, never color alone. */}
+      <span className="flex items-center gap-2 text-body font-medium whitespace-nowrap" role="status" data-listening={listening ? "" : undefined}>
         <span className={cn("size-3.5 rounded-full border-2", listening ? "border-signal bg-signal" : "border-edge bg-surface")} aria-hidden />
         {listening ? "Listening" : "Not listening"}
       </span>
@@ -205,20 +208,29 @@ export function LeftColumn({ teams }: { teams: LiveTeam[] }) {
 }
 
 /**
- * The line along the bottom. `heardRef`: a paragraph for what the mic heard,
- * written straight to the DOM by whoever holds the ref (rule 1: no React
- * render per word). Only the landing page's practice board passes it until the
- * voice step exists.
+ * The thin line along the bottom. With the mic on, the voice step writes the
+ * last words heard straight into [data-heard] (no React render), and after 75
+ * seconds of nothing shows [data-not-hearing] in their place, hiding it again
+ * the moment words come back.
  */
-export function TranscriptBar({ error, maySleep = false, heardRef }: { error: string | null; maySleep?: boolean; heardRef?: React.Ref<HTMLParagraphElement> }) {
+export function TranscriptBar({ error, micOn = false, maySleep = false }: { error: string | null; micOn?: boolean; maySleep?: boolean }) {
   return (
     <footer className="flex h-11 items-center gap-3 border-t border-rule bg-surface px-3" aria-label="What the mic hears">
-      {heardRef ? (
-        <p ref={heardRef} className="min-w-0 truncate text-body text-slate [&_mark]:bg-azure-100 [&_mark]:px-1 [&_mark]:font-medium [&_mark]:text-ink" />
-      ) : error ? (
+      {error ? (
         <p role="alert" className="min-w-0 truncate text-body text-danger">
           {error}
         </p>
+      ) : micOn ? (
+        <>
+          {/* Clipped from the left, so the newest words stay in view. */}
+          <p
+            data-heard
+            className="flex min-w-0 flex-1 justify-end overflow-hidden text-body whitespace-nowrap text-ink [&_mark]:bg-azure-100 [&_mark]:px-1 [&_mark]:font-medium [&_mark]:text-ink"
+          />
+          <p data-not-hearing hidden role="status" className="min-w-0 flex-1 truncate text-body text-ink">
+            {NOT_HEARING}
+          </p>
+        </>
       ) : (
         <p className="min-w-0 truncate text-body text-slate">{TRANSCRIPT_OFF}</p>
       )}

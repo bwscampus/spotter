@@ -7,7 +7,7 @@ import { signInHref } from "@/lib/nav";
 import { getViewer } from "@/lib/server/auth";
 import { getLiveGame } from "@/lib/server/repo/live";
 import { recapHref } from "@/lib/startGame";
-import { endLiveGame, rememberLayout } from "./actions";
+import { endLiveGame, pickName, rememberLayout } from "./actions";
 
 export const metadata: Metadata = { title: "Live game" };
 
@@ -19,7 +19,7 @@ async function Live({ params }: { params: PageProps<"/games/[id]/live">["params"
   const game = await getLiveGame(viewer.user.id, id);
   if (game === "ended") redirect(recapHref(id));
   if (!game) notFound();
-  return <LiveScreen game={game} endGame={endLiveGame} rememberLayout={rememberLayout} />;
+  return <LiveScreen game={game} endGame={endLiveGame} rememberLayout={rememberLayout} pickName={pickName} />;
 }
 
 /** The live screen (Phase 5, Jed, Dec 3): everything is loaded before it shows, and nothing waits on the server once it's up. */

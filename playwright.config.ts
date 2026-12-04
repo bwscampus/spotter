@@ -12,6 +12,31 @@ import { defineConfig, devices } from "@playwright/test";
 // =============================================================================
 
 export const PRACTICE_CALL = resolve("e2e/fixtures/practice-call.wav");
+
+/**
+ * Jed's practice calls (Phase 5, Dec 3), each played through the fake mic by
+ * e2e/voice.spec.ts. Chromium takes one fake-mic file per launch, so each is
+ * its own project. Each plays in real time, so on CI they run side by side.
+ */
+export const RECORDINGS = {
+  clean: resolve("e2e/fixtures/basketball-call.wav"),
+  crowd: resolve("e2e/fixtures/crowd-call.wav"),
+  silences: resolve("e2e/fixtures/silences-call.wav"),
+} as const;
+
+const fakeMic = (file: string) => ({
+  ...devices["Desktop Chrome"],
+  viewport: { width: 1440, height: 900 },
+  permissions: ["microphone"],
+  launchOptions: {
+    args: [
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+      `--use-file-for-fake-audio-capture=${file}%noloop`,
+      "--autoplay-policy=no-user-gesture-required",
+    ],
+  },
+});
 /** Where the test server writes each sign-in link instead of emailing it (lib/server/email.ts). */
 export const EMAIL_OUTBOX = resolve("test-results/email-outbox.jsonl");
 const PORT = Number(process.env.E2E_PORT ?? 3123);
@@ -19,7 +44,9 @@ const BASE_URL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "e2e",
-  workers: 1,
+  // One at a time on a laptop (the local PGlite answers one connection at a
+  // time: docs/DEV_NOTES.md). On CI, the voice projects run beside the rest.
+  workers: process.env.CI ? 4 : 1,
   fullyParallel: false,
   retries: 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
@@ -31,20 +58,17 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 1440, height: 900 },
-        permissions: ["microphone"],
-        launchOptions: {
-          args: [
-            "--use-fake-device-for-media-stream",
-            "--use-fake-ui-for-media-stream",
-            `--use-file-for-fake-audio-capture=${PRACTICE_CALL}%noloop`,
-            "--autoplay-policy=no-user-gesture-required",
-          ],
-        },
-      },
+      testIgnore: /voice\.spec\.ts/,
+      workers: 1,
+      use: fakeMic(PRACTICE_CALL),
     },
+    ...Object.entries(RECORDINGS).map(([recording, file]) => ({
+      name: `voice-${recording}`,
+      testMatch: /voice\.spec\.ts/,
+      workers: 1,
+      metadata: { recording },
+      use: fakeMic(file),
+    })),
   ],
   webServer: {
     // Next keeps a cache of its dev build on disk. Playwright stops the dev
