@@ -240,6 +240,8 @@ describe("the Games tab", () => {
       neutral: false,
       startsAt: startsAt.toISOString(),
       picks: [],
+      // No storyline choices yet: the defaults (Phase 5).
+      storylines: null,
     });
 
     const later = new Date("2026-12-06T02:30:00Z");
@@ -253,6 +255,7 @@ describe("the Games tab", () => {
       neutral: true,
       startsAt: later.toISOString(),
       picks: [home.player],
+      storylines: null,
     });
   });
 
