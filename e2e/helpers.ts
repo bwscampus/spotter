@@ -61,6 +61,15 @@ export async function requestLink(page: Page, email: string): Promise<string> {
   return linkFor(email);
 }
 
+/**
+ * How long a sign-in step waits to land on the next page. Its save, then the
+ * page, may be the dev server's first visit there, compiled on the spot: on
+ * CI four workers start at once and the first ones through compile /welcome
+ * and /home together, well past the 5-second default (the voice projects
+ * timed out here, Dec 4-5).
+ */
+const NEXT_PAGE = { timeout: 30_000 };
+
 /** On Welcome (onboarding screen 1), presses Not now (or Continue) and waits to leave it. */
 export async function passWelcome(
   page: Page,
@@ -72,7 +81,7 @@ export async function passWelcome(
   // The buttons wait for the page to be ready (WelcomeForm): so does the test.
   await expect(press).toBeEnabled();
   await press.click();
-  await expect(page).not.toHaveURL(/\/welcome(\?|$)/);
+  await expect(page).not.toHaveURL(/\/welcome(\?|$)/, NEXT_PAGE);
   // Continue goes on to screen 2, Not now to screen 3: Not now there too, unless the test wants it.
   if (!stayOnHowHeard && new URL(page.url()).pathname === "/welcome/how-heard") await passHowHeard(page, { stayOnRoster });
   else if (!stayOnRoster && new URL(page.url()).pathname === "/welcome/roster") await passRoster(page);
@@ -84,7 +93,7 @@ export async function passHowHeard(page: Page, { stayOnRoster = false } = {}): P
   const notNow = page.getByRole("button", { name: "Not now", exact: true });
   await expect(notNow).toBeEnabled();
   await notNow.click();
-  await expect(page).not.toHaveURL(/\/welcome\/how-heard/);
+  await expect(page).not.toHaveURL(/\/welcome\/how-heard/, NEXT_PAGE);
   if (!stayOnRoster && new URL(page.url()).pathname === "/welcome/roster") await passRoster(page);
 }
 
@@ -94,7 +103,7 @@ export async function passRoster(page: Page): Promise<void> {
   const notNow = page.getByRole("button", { name: "Not now", exact: true });
   await expect(notNow).toBeEnabled();
   await notNow.click();
-  await expect(page).not.toHaveURL(/\/welcome/);
+  await expect(page).not.toHaveURL(/\/welcome/, NEXT_PAGE);
 }
 
 /**

@@ -38,7 +38,11 @@ export async function seedPractice(client, ownerId, data, { timeZone = "America/
         rows: [{ id }],
       } = await client.query("select public.save_roster($1, $2, $3) as id", [ownerId, JSON.stringify(team.roster), JSON.stringify(players)]);
       await client.query("select public.set_schedule($1, $2, $3)", [ownerId, id, JSON.stringify(team.schedule)]);
-      await client.query("update rosters set roster_at = now(), stats_at = now(), schedule_at = now() where id = $1 and owner_id = $2", [id, ownerId]);
+      // The team's own storylines (0050, 0051), dated like its uploads.
+      await client.query(
+        "update rosters set roster_at = now(), stats_at = now(), schedule_at = now(), storylines = $3::text[], storylines_at = now() where id = $1 and owner_id = $2",
+        [id, ownerId, team.storylines ?? []],
+      );
       ids[team.key] = id;
     }
 

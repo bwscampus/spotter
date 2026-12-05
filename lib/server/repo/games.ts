@@ -1,7 +1,10 @@
+import { cleanSetup } from "@/lib/storylines/clean";
+import type { StorylineSetup } from "@/lib/storylines/types";
 import { callRateFromLines } from "@/lib/callRate";
 import type { GameRow } from "@/lib/games";
 import type { TeamPlayer } from "@/lib/sameNames";
 import { isTimeZone, localDate, type ScheduleRequest } from "@/lib/scheduleGame";
+import type { StartChoices } from "@/lib/startGame";
 import { query, queryOne, withTransaction, type Queryable } from "../db";
 import { isTeamId } from "./teams";
 
@@ -53,12 +56,24 @@ export async function scheduleGame(ownerId: string, game: ScheduleRequest, clien
 
   return queryOne<{ id: string }>(
     `insert into called_games
-       (owner_id, status, started_at, game_date, home_roster_id, away_roster_id, sport, starts_at, time_zone, neutral_site, name_picks)
+       (owner_id, status, started_at, game_date, home_roster_id, away_roster_id, sport, starts_at, time_zone, neutral_site, name_picks, storyline_setup)
      select $1, 'draft', null, $2::date, $3, $4, $5, $6, $7, $8,
             coalesce((select array_agg(p.id) from roster_players p
-                       where p.owner_id = $1 and p.roster_id in ($3, $4) and p.id = any($9::uuid[])), '{}')
+                       where p.owner_id = $1 and p.roster_id in ($3, $4) and p.id = any($9::uuid[])), '{}'),
+            $10::jsonb
      returning id`,
-    [ownerId, localDate(game.startsAt, game.timeZone), game.homeId, game.awayId, home.sport, game.startsAt, game.timeZone, game.neutral, game.picks],
+    [
+      ownerId,
+      localDate(game.startsAt, game.timeZone),
+      game.homeId,
+      game.awayId,
+      home.sport,
+      game.startsAt,
+      game.timeZone,
+      game.neutral,
+      game.picks,
+      JSON.stringify(game.storylines ?? {}),
+    ],
     client,
   );
 }
@@ -149,6 +164,7 @@ export interface ScheduledGame {
   neutral: boolean;
   startsAt: string;
   picks: string[];
+  storylines: StorylineSetup | null;
 }
 
 /** One of the owner's scheduled games, for Create Game to change it, or null. */
@@ -161,8 +177,9 @@ export async function getScheduledGame(ownerId: string, gameId: string, client?:
     neutral_site: boolean;
     starts_at: Date;
     name_picks: string[];
+    storyline_setup: unknown;
   }>(
-    `select id, home_roster_id, away_roster_id, neutral_site, starts_at, name_picks from called_games
+    `select id, home_roster_id, away_roster_id, neutral_site, starts_at, name_picks, storyline_setup from called_games
       where owner_id = $1 and id = $2 and status = 'draft' and starts_at is not null and not booth_guest`,
     [ownerId, gameId],
     client,
@@ -175,6 +192,8 @@ export async function getScheduledGame(ownerId: string, gameId: string, client?:
     neutral: row.neutral_site,
     startsAt: row.starts_at.toISOString(),
     picks: row.name_picks,
+    // A setup that no longer reads (it can't, by 0051's check and cleanSetup) is no setup.
+    storylines: cleanSetup(row.storyline_setup)?.setup ?? null,
   };
 }
 
@@ -196,10 +215,24 @@ export async function updateScheduledGame(ownerId: string, gameId: string, game:
     `update called_games set
         game_date = $3::date, home_roster_id = $4, away_roster_id = $5, sport = $6, starts_at = $7, time_zone = $8, neutral_site = $9,
         name_picks = coalesce((select array_agg(p.id) from roster_players p
-                                where p.owner_id = $1 and p.roster_id in ($4, $5) and p.id = any($10::uuid[])), '{}')
+                                where p.owner_id = $1 and p.roster_id in ($4, $5) and p.id = any($10::uuid[])), '{}'),
+        -- Not sent (an older page): the saved choices stay.
+        storyline_setup = coalesce($11::jsonb, storyline_setup)
       where owner_id = $1 and id = $2 and status = 'draft' and not booth_guest
       returning id`,
-    [ownerId, gameId, localDate(game.startsAt, game.timeZone), game.homeId, game.awayId, home.sport, game.startsAt, game.timeZone, game.neutral, game.picks],
+    [
+      ownerId,
+      gameId,
+      localDate(game.startsAt, game.timeZone),
+      game.homeId,
+      game.awayId,
+      home.sport,
+      game.startsAt,
+      game.timeZone,
+      game.neutral,
+      game.picks,
+      game.storylines === undefined ? null : JSON.stringify(game.storylines ?? {}),
+    ],
     client,
   );
 }
@@ -254,6 +287,32 @@ export async function startScheduledGame(ownerId: string, gameId: string, now: D
   return { outcome: after.status === "draft" ? "team_gone" : after.status === "ended" ? "ended" : "live", id: gameId };
 }
 
+/**
+ * Saves Create Game's picks and storyline setup on one of the owner's games
+ * that's `status` (a draft about to start, or a live game started again).
+ * Only what was sent changes; picks not on the game's two teams are dropped.
+ */
+export async function saveStartChoices(ownerId: string, gameId: string, status: "draft" | "live", choices: StartChoices, client?: Queryable): Promise<void> {
+  if (!isTeamId(gameId) || (choices.picks === undefined && choices.storylines === undefined)) return;
+  await query(
+    `update called_games g set
+        name_picks = case when $4 then coalesce((select array_agg(p.id) from roster_players p
+                                                  where p.owner_id = $1 and p.roster_id in (g.home_roster_id, g.away_roster_id) and p.id = any($5::uuid[])), '{}')
+                          else name_picks end,
+        storyline_setup = coalesce($6::jsonb, storyline_setup)
+      where g.owner_id = $1 and g.id = $2 and g.status = $3 and not g.booth_guest`,
+    [
+      ownerId,
+      gameId,
+      status,
+      choices.picks !== undefined,
+      choices.picks ?? [],
+      choices.storylines === undefined ? null : JSON.stringify(choices.storylines ?? {}),
+    ],
+    client,
+  );
+}
+
 /** How long a game started without scheduling counts as the same game when Start game is pressed again for the same two teams. */
 export const REOPEN_WITHIN_HOURS = 6;
 
@@ -266,7 +325,7 @@ export const REOPEN_WITHIN_HOURS = 6;
  */
 export async function startNewGame(
   ownerId: string,
-  game: { homeId: string; awayId: string; neutral: boolean; timeZone: string },
+  game: { homeId: string; awayId: string; neutral: boolean; timeZone: string } & StartChoices,
   client?: Queryable,
 ): Promise<{ id: string } | null> {
   if (!isTeamId(game.homeId) || !isTeamId(game.awayId) || game.homeId === game.awayId) return null;
@@ -281,14 +340,30 @@ export async function startNewGame(
       [ownerId, game.homeId, game.awayId, REOPEN_WITHIN_HOURS],
       db,
     );
-    if (open) return open;
+    if (open) {
+      // Pressed again from Create Game: the choices made since go with it.
+      await saveStartChoices(ownerId, open.id, "live", game, db);
+      return open;
+    }
     return queryOne<{ id: string }>(
-      `insert into called_games (owner_id, status, started_at, game_date, home_roster_id, away_roster_id, home_school, away_school, sport, neutral_site)
-       select $1, 'live', now(), $5::date, h.id, a.id, h.school, a.school, h.sport, $4
+      `insert into called_games
+         (owner_id, status, started_at, game_date, home_roster_id, away_roster_id, home_school, away_school, sport, neutral_site, name_picks, storyline_setup)
+       select $1, 'live', now(), $5::date, h.id, a.id, h.school, a.school, h.sport, $4,
+              coalesce((select array_agg(p.id) from roster_players p
+                         where p.owner_id = $1 and p.roster_id in ($2, $3) and p.id = any($6::uuid[])), '{}'),
+              $7::jsonb
          from rosters h, rosters a
         where h.owner_id = $1 and h.id = $2 and a.owner_id = $1 and a.id = $3
        returning id`,
-      [ownerId, game.homeId, game.awayId, game.neutral, localDate(new Date(), isTimeZone(game.timeZone) ? game.timeZone : "UTC")],
+      [
+        ownerId,
+        game.homeId,
+        game.awayId,
+        game.neutral,
+        localDate(new Date(), isTimeZone(game.timeZone) ? game.timeZone : "UTC"),
+        game.picks ?? [],
+        JSON.stringify(game.storylines ?? {}),
+      ],
       db,
     );
   };

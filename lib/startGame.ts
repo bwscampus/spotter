@@ -4,7 +4,18 @@
 // action and its tests share one reading.
 // =============================================================================
 
-export type StartRequest = { game: string } | { homeId: string; awayId: string; neutral: boolean; timeZone: string };
+import { MAX_PICKS } from "./scheduleGame";
+import { cleanSetup } from "./storylines/clean";
+import type { StorylineSetup } from "./storylines/types";
+
+/**
+ * Create Game's choices that go with a start (Phase 5): its "Same or similar
+ * names" picks and storyline setup. Absent from a start from Home or Games,
+ * whose game keeps what was saved with it.
+ */
+export type StartChoices = { picks?: string[]; storylines?: StorylineSetup | null };
+
+export type StartRequest = ({ game: string } | { homeId: string; awayId: string; neutral: boolean; timeZone: string }) & StartChoices;
 
 export type StartResult = { ok: true; goTo: string } | { ok: false; message: string };
 
@@ -16,16 +27,36 @@ export const START_ERRORS = {
 
 const text = (value: unknown, max = 64) => (typeof value === "string" && value.length <= max ? value : null);
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The picks and setup sent with a start, checked; null when they can't be used. */
+function cleanChoices(raw: Record<string, unknown>): StartChoices | null {
+  const choices: StartChoices = {};
+  if (raw.picks !== undefined) {
+    const picks = raw.picks;
+    if (!Array.isArray(picks) || picks.length > MAX_PICKS || !picks.every((id) => typeof id === "string" && UUID.test(id))) return null;
+    choices.picks = [...new Set(picks as string[])];
+  }
+  if (raw.storylines !== undefined) {
+    const setup = cleanSetup(raw.storylines);
+    if (!setup) return null;
+    choices.storylines = setup.setup;
+  }
+  return choices;
+}
+
 /** The request the page sent, or null when it isn't one. */
 export function cleanStartRequest(input: unknown): StartRequest | null {
   if (typeof input !== "object" || input === null) return null;
   const raw = input as Record<string, unknown>;
+  const choices = cleanChoices(raw);
+  if (!choices) return null;
   const game = text(raw.game);
-  if (game) return { game };
+  if (game) return { game, ...choices };
   const homeId = text(raw.homeId);
   const awayId = text(raw.awayId);
   if (!homeId || !awayId || homeId === awayId) return null;
-  return { homeId, awayId, neutral: raw.neutral === true, timeZone: text(raw.timeZone) ?? "UTC" };
+  return { homeId, awayId, neutral: raw.neutral === true, timeZone: text(raw.timeZone) ?? "UTC", ...choices };
 }
 
 export const liveHref = (id: string) => `/games/${encodeURIComponent(id)}/live`;

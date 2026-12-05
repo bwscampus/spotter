@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import { startGame } from "@/app/(app)/games/start/actions";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import type { GameTeam } from "@/lib/createGame";
-import { GAME_LINKS } from "@/lib/gameLinks";
 import type { TeamPlayer } from "@/lib/sameNames";
-import { SCHEDULE_ERRORS } from "@/lib/scheduleGame";
+import { SCHEDULE_ERRORS, localDate } from "@/lib/scheduleGame";
+import { START_ERRORS } from "@/lib/startGame";
+import type { StoryAbout, Storyline, StorylineSetup } from "@/lib/storylines/types";
 import { CreateGame, type CreateGameActions } from "./CreateGame";
 
 /** The address of a game choice: Teams' Create team sends the announcer back here with it, and Start game goes on with it. */
@@ -27,7 +29,7 @@ export function CreateGameScreen({
   teams: GameTeam[];
   initial: { home: GameTeam | null; away: GameTeam | null; neutral: boolean };
   /** A scheduled game being changed: Schedule saves it in place (PATCH /api/games/[id]). */
-  editing?: { id: string; startsAt: string; picks: string[] } | null;
+  editing?: { id: string; startsAt: string; picks: string[]; storylines: StorylineSetup | null } | null;
 }) {
   const router = useRouter();
   // Plain values, not `initial` itself: the server sends a new object on every refresh, and new actions would drop the names being loaded.
@@ -52,13 +54,13 @@ export function CreateGameScreen({
         params.set("create", slot);
         return `/teams?${params}`;
       },
-      schedule: async ({ home, away, neutral, startsAt, timeZone, picks }) => {
+      schedule: async ({ home, away, neutral, startsAt, timeZone, picks, storylines }) => {
         let response: Response;
         try {
           response = await fetch(editing ? `/api/games/${encodeURIComponent(editing.id)}` : "/api/games", {
             method: editing ? "PATCH" : "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ homeId: home.id, awayId: away.id, neutral, startsAt: startsAt.toISOString(), timeZone, picks }),
+            body: JSON.stringify({ homeId: home.id, awayId: away.id, neutral, startsAt: startsAt.toISOString(), timeZone, picks, storylines: storylines ?? {} }),
           });
         } catch {
           return { ok: false, error: SCHEDULE_ERRORS.unreadable };
@@ -68,13 +70,35 @@ export function CreateGameScreen({
         router.push(`/games?scheduled=${encodeURIComponent(startsAt.toISOString())}`);
         return { ok: true };
       },
-      // A scheduled game, its teams unchanged, starts itself; otherwise the two teams picked start a new game.
-      start: (choice) =>
-        router.push(
-          editing && choice.home?.id === startHome && choice.away?.id === startAway && choice.neutral === startNeutral
-            ? GAME_LINKS.start(editing)
-            : `/games/start?${choiceQuery(choice)}`,
-        ),
+      // Storylines for the two teams picked, as of the game's day: a scheduled game's, else today.
+      storylinesFor: async (homeId, awayId) => {
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const date = localDate(editing ? new Date(editing.startsAt) : new Date(), timeZone);
+        const query = new URLSearchParams({ home: homeId, away: awayId, date, tz: timeZone });
+        try {
+          const response = await fetch(`/api/games/storylines?${query}`);
+          const body = (await response.json().catch(() => null)) as { rows?: Storyline[]; abouts?: StoryAbout[] } | null;
+          return response.ok && body?.rows && body.abouts ? { rows: body.rows, abouts: body.abouts } : null;
+        } catch {
+          return null;
+        }
+      },
+      // A scheduled game, its teams unchanged, starts itself with the choices made here; otherwise the two teams picked start a new game.
+      start: async (choice) => {
+        const { picks, storylines } = choice;
+        const same = editing && choice.home.id === startHome && choice.away.id === startAway && choice.neutral === startNeutral;
+        const request = same
+          ? { game: editing.id, picks, storylines }
+          : { homeId: choice.home.id, awayId: choice.away.id, neutral: choice.neutral, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, picks, storylines };
+        try {
+          const result = await startGame(request, `/games/new?${same ? new URLSearchParams({ game: editing.id }) : choiceQuery(choice)}`);
+          if (!result.ok) return { ok: false, error: result.message };
+          router.push(result.goTo);
+          return { ok: true };
+        } catch {
+          return { ok: false, error: START_ERRORS.unreadable };
+        }
+      },
     }),
     [router, editing, startHome, startAway, startNeutral],
   );

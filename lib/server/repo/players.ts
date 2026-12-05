@@ -57,7 +57,7 @@ export async function listPlayers(ownerId: string, teamId: string, client?: Quer
 export async function savedPlayers(ownerId: string, teamId: string, client?: Queryable): Promise<SavedPlayer[]> {
   return query<SavedPlayer>(
     `select jersey, first_name, last_name, position, grade, height, weight, pronunciations, spoken_forms, spot_mode,
-            season_stats, season_lines, stats_as_of::text, heard_as, facts, starter
+            season_stats, season_lines, stats_as_of::text, heard_as, facts, starter, career_lines, game_lines
        from roster_players where owner_id = $1 and roster_id = $2 order by sort_order, jersey nulls last, last_name`,
     [ownerId, teamId],
     client,

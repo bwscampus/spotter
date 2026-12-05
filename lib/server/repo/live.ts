@@ -5,6 +5,11 @@ import { spokenForms } from "@/lib/rosters/spokenForms";
 import { isSpotMode } from "@/lib/rosters/types";
 import { query, queryOne, type Queryable } from "../db";
 import { schedulesFor } from "./schedule";
+import { cleanSetup } from "@/lib/storylines/clean";
+import { computeStorylines } from "@/lib/storylines/compute";
+import type { LiveStory } from "@/lib/storylines/types";
+import { localDate } from "@/lib/scheduleGame";
+import { liveStories, STORY_PLAYER_COLUMNS, STORY_TEAM_COLUMNS, storyTeam, withPlayers, type StoryPlayerRow, type StoryTeamRow } from "./storylines";
 import { isTeamId } from "./teams";
 
 // =============================================================================
@@ -28,6 +33,8 @@ export interface LiveGame {
    * picks (Create Game's "Same or similar names", or two × presses live).
    */
   voice: { home: VoicePlayer[]; away: VoicePlayer[]; picks: string[] };
+  /** Each side's pinned storylines for the left column, in the announcer's order (Phase 5, Jed, Dec 4). */
+  stories: Record<"home" | "away", LiveStory[]>;
 }
 
 type GameRow = {
@@ -40,6 +47,8 @@ type GameRow = {
   away_roster_id: string | null;
   board_layouts: unknown;
   name_picks: string[];
+  storyline_setup: unknown;
+  time_zone: string | null;
 };
 
 type VoiceColumns = { spoken_forms: string[]; heard_as: string[]; spot_mode: string };
@@ -53,7 +62,8 @@ type VoiceColumns = { spoken_forms: string[]; heard_as: string[]; spot_mode: str
 export async function getLiveGame(ownerId: string, gameId: string, client?: Queryable): Promise<LiveGame | "ended" | null> {
   if (!isTeamId(gameId)) return null;
   const game = await queryOne<GameRow>(
-    `select g.id, g.status, g.sport, g.neutral_site, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id, u.board_layouts, g.name_picks
+    `select g.id, g.status, g.sport, g.neutral_site, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id, u.board_layouts, g.name_picks,
+            g.storyline_setup, g.time_zone
        from called_games g join users u on u.id = g.owner_id
       where g.owner_id = $1 and g.id = $2 and not g.booth_guest`,
     [ownerId, gameId],
@@ -64,14 +74,14 @@ export async function getLiveGame(ownerId: string, gameId: string, client?: Quer
   if (game.status !== "live" || !game.home_roster_id || !game.away_roster_id) return null;
   const teamIds = [game.home_roster_id, game.away_roster_id];
   const [teams, players, schedules] = await Promise.all([
-    query<TeamSource & { sport: string }>(
-      "select id, school, mascot, primary_color as color, coach, storylines, sport from rosters where owner_id = $1 and id = any($2::uuid[])",
+    query<TeamSource & StoryTeamRow>(
+      `select id, school, mascot, primary_color as color, coach, storylines, sport, ${STORY_TEAM_COLUMNS} from rosters where owner_id = $1 and id = any($2::uuid[])`,
       [ownerId, teamIds],
       client,
     ),
-    query<PlayerSource & VoiceColumns & { roster_id: string }>(
+    query<PlayerSource & VoiceColumns & StoryPlayerRow>(
       `select id, roster_id, jersey, first_name, last_name, position, grade, height, weight, pronunciations, starter, facts, season_lines,
-              spoken_forms, heard_as, spot_mode
+              spoken_forms, heard_as, spot_mode, ${STORY_PLAYER_COLUMNS}
          from roster_players where owner_id = $1 and roster_id = any($2::uuid[])
         order by sort_order, jersey nulls last, last_name`,
       [ownerId, teamIds],
@@ -105,6 +115,17 @@ export async function getLiveGame(ownerId: string, gameId: string, client?: Quer
         spoken_forms: spokenForms(p.last_name, p.pronunciations, p.heard_as),
         spot_mode: isSpotMode(p.spot_mode) ? p.spot_mode : "normal",
       }));
+  // The storylines as Create Game showed them, with the announcer's choices; worked out again, so a new upload reaches them.
+  const homeStory = storyTeam("home", home, players, schedules.get(home.id) ?? []);
+  const awayStory = storyTeam("away", away, players, schedules.get(away.id) ?? []);
+  const rows = computeStorylines({
+    sport,
+    home: homeStory,
+    away: awayStory,
+    date: game.game_date ?? localDate(new Date(), "UTC"),
+    timeZone: game.time_zone,
+  });
+  const setup = withPlayers(cleanSetup(game.storyline_setup)?.setup ?? null, [homeStory, awayStory]);
   return {
     id: game.id,
     sport,
@@ -114,6 +135,7 @@ export async function getLiveGame(ownerId: string, gameId: string, client?: Quer
     home: build("home", home),
     layout: savedLayout(game.board_layouts, sport),
     voice: { home: voiceOf(home), away: voiceOf(away), picks: game.name_picks },
+    stories: liveStories(rows, setup),
   };
 }
 

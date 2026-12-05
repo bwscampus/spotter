@@ -6,7 +6,9 @@ import { buttonClass } from "@/components/ds/Button";
 import type { InputDevice, MicGraph, MicStatus } from "@/lib/audio/useMicrophone";
 import { fullName, type LiveTeam } from "@/lib/live/board";
 import type { LayoutKey, LayoutOption } from "@/lib/live/layouts";
+import type { LiveStory } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
+import { fitStories } from "./stories";
 
 // =============================================================================
 // What every live board sits in (Phase 5, Jed, Dec 3; mockup:
@@ -154,18 +156,63 @@ function LevelMeter({ graph }: { graph: MicGraph | null }) {
   );
 }
 
-export function LeftColumn({ teams }: { teams: LiveTeam[] }) {
+/** A team's storylines in the left column (Jed, Dec 4): headlines in large type, whole lines only, lit while their player's tile is open. */
+function Stories({ stories }: { stories: readonly LiveStory[] }) {
   return (
-    <aside className="flex min-h-0 flex-col gap-2 overflow-hidden" aria-label="Storylines and schedules">
+    <ul
+      data-stories
+      className="flex min-h-0 shrink flex-col flex-wrap content-start overflow-hidden border-b border-rule py-1 before:h-0 before:w-full before:shrink-0"
+    >
+      {stories.map((story, i) => (
+        <li
+          key={story.key}
+          data-story
+          data-story-player={story.playerId ?? undefined}
+          style={{ order: i * 2 }}
+          className="w-full shrink-0 px-2 py-1 text-lead leading-snug font-medium data-lit:bg-azure-50 data-lit:font-semibold data-lit:shadow-[inset_0.3rem_0_0_var(--sc-signal)]"
+        >
+          {story.headline}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function LeftColumn({
+  teams,
+  stories,
+}: {
+  teams: LiveTeam[];
+  /** The game's pinned storylines per side (lib/storylines); else the teams' own. */
+  stories?: Record<"home" | "away", readonly LiveStory[]>;
+}) {
+  const aside = useRef<HTMLElement | null>(null);
+  // What fits is measured whenever the column or a storyline changes size (a
+  // lit one is semibold and may wrap to another line), never on the voice path.
+  useEffect(() => {
+    const root = aside.current;
+    if (!root) return;
+    const observer = new ResizeObserver(() => fitStories(root));
+    observer.observe(root);
+    for (const item of root.querySelectorAll("[data-stories] > [data-story]")) observer.observe(item);
+    fitStories(root);
+    return () => observer.disconnect();
+  }, [stories]);
+  return (
+    <aside ref={aside} className="flex min-h-0 flex-col gap-2 overflow-hidden" aria-label="Storylines and schedules">
       {teams.map((team) => {
         const league = team.numbers.find((n) => n.label === "League")?.value;
+        const own = stories ? stories[team.side] : team.storylines.map((line, i) => ({ key: `team:${i}`, headline: line, playerId: null }));
         return (
           <section
             key={team.side}
             className="flex min-h-0 flex-1 flex-col overflow-hidden border border-rule bg-surface"
-            aria-label={`${team.mascot || team.school}: ${team.storylines.length ? "storylines and " : ""}schedule`}
+            aria-label={`${team.mascot || team.school}: ${own.length ? "storylines and " : ""}schedule`}
           >
-            <h2 className="flex items-baseline justify-between gap-2 px-2 py-1 text-lead font-medium" style={{ background: team.color, color: team.onColor }}>
+            <h2
+              className="flex shrink-0 items-baseline justify-between gap-2 px-2 py-1 text-lead font-medium"
+              style={{ background: team.color, color: team.onColor }}
+            >
               <span className="truncate">{team.mascot || team.school}</span>
               {team.record ? (
                 <span className="text-body whitespace-nowrap">
@@ -175,16 +222,8 @@ export function LeftColumn({ teams }: { teams: LiveTeam[] }) {
               ) : null}
             </h2>
             {team.coach ? <p className="shrink-0 truncate border-b border-rule px-2 text-body text-slate">Coach {team.coach}</p> : null}
-            {/* Shown only when the team has storylines (Jed, Dec 3: "the name of the game is dynamic"). */}
-            {team.storylines.length ? (
-              <ul className="shrink-0 border-b border-rule px-2 py-1">
-                {team.storylines.map((line, i) => (
-                  <li key={i} className="py-0.5 text-body leading-snug">
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            {/* Shown only when there are storylines (Jed, Dec 3: "the name of the game is dynamic"). */}
+            {own.length ? <Stories stories={own} /> : null}
             {/* As many games as fit: a game that doesn't fit wraps into a hidden second column, never half shown. */}
             {team.results.length ? (
               <ol className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden text-body leading-tight">

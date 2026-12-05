@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { signInHref } from "@/lib/nav";
 import { readSession } from "@/lib/server/auth";
 import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
-import { startNewGame, startScheduledGame } from "@/lib/server/repo/games";
+import { saveStartChoices, startNewGame, startScheduledGame } from "@/lib/server/repo/games";
 import { cleanStartRequest, liveHref, micCheckHref, recapHref, START_ERRORS, type StartResult } from "@/lib/startGame";
 
 /**
@@ -21,6 +21,8 @@ export async function startGame(input: unknown, back: string): Promise<StartResu
     if (!user) return { ok: true, goTo: signInHref(back) };
     if (!user.approved) return { ok: false, message: SWITCHED_OFF_NOTE };
     if ("game" in request) {
+      // From Create Game changing a scheduled game: its picks and storylines as they are on the page.
+      await saveStartChoices(user.id, request.game, "draft", request);
       const started = await startScheduledGame(user.id, request.game);
       if (!started) return { ok: false, message: START_ERRORS.not_found };
       if (started.outcome === "team_gone") return { ok: false, message: START_ERRORS.team_gone };

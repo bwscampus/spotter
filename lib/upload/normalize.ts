@@ -1,7 +1,7 @@
 import { cleanTeamName, MASCOT_MAX } from "@/lib/firstBoard";
 import { SPORTS, type SportCode } from "@/lib/onboarding";
 import { MAX_COACH, MAX_TEAM_STORYLINES } from "@/lib/teamNotes";
-import { UPLOAD_KINDS, type Level, type Player, type ScheduleGame, type Site, type StatTable, type TeamInfo, type UploadKind } from "./types";
+import { STAT_SCOPES, UPLOAD_KINDS, type Level, type Player, type ScheduleGame, type Site, type StatScope, type StatTable, type TeamInfo, type UploadKind } from "./types";
 
 // =============================================================================
 // The model's answer, checked. Strict output makes the shape near-certain,
@@ -106,6 +106,8 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
   const stats: StatTable[] = [];
   for (const item of list(raw.stats, MAX_TABLES)) {
     if (!isObject(item)) continue;
+    // A table from an older answer, before scopes (Phase 5), is a season's.
+    const scope = oneOf<StatScope>(item.scope, STAT_SCOPES) ?? "season";
     const columns = list(item.columns, MAX_COLUMNS).map((column) => field(column) ?? "");
     const rows = list(item.rows, MAX_ROWS).flatMap((row) => {
       if (!isObject(row)) return [];
@@ -116,10 +118,10 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
       const given = list(row.values, MAX_COLUMNS);
       // One value per column: a short row is padded with blanks, never filled.
       const values = columns.map((_, i) => field(given[i]));
-      return [{ number, first, last, values }];
+      return [{ number, first, last, date: scope === "game" ? field(row.date) : null, opponent: scope === "game" ? field(row.opponent) : null, values }];
     });
     if (columns.length === 0 || rows.length === 0) continue;
-    stats.push({ name: field(item.name), columns, rows });
+    stats.push({ name: field(item.name), scope, columns, rows });
   }
 
   const schedule: ScheduleGame[] = [];

@@ -84,8 +84,8 @@ test.describe("Live screen", () => {
     expect(await page.evaluate(() => (window as unknown as { wakeLocks: number }).wakeLocks)).toBeGreaterThan(0);
     await expect(page.getByText(SCREEN_MAY_SLEEP)).toHaveCount(0);
 
-    // No storylines saved for either team: no storylines section, just the schedules.
-    await expect(page.getByRole("region", { name: "Falcons: schedule" })).toBeVisible();
+    // The game's storylines (the top 5 until the announcer chooses, Phase 5) over each team's schedule.
+    await expect(page.getByRole("region", { name: "Falcons: storylines and schedule" })).toBeVisible();
 
     // A tap opens a tile; another of the same team replaces it; Esc closes the newest.
     await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();

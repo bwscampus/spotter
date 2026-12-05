@@ -1,4 +1,4 @@
-import { MAX_STAT_LINES, playerFor, scheduleRow, statLine, teamNotes, type ScheduleRow } from "./firstTeam";
+import { addStatLine, mergeGameLines, noLines, playerFor, scheduleRow, teamNotes, type GameLine, type PlayerLines, type ScheduleRow } from "./firstTeam";
 import { plain, sameSchool, type ReadFile } from "./upload/problems";
 import type { Player, StatRow } from "./upload/types";
 
@@ -36,6 +36,9 @@ export interface SavedPlayer {
   heard_as: string[];
   facts: string[];
   starter: boolean;
+  /** Career totals and game-by-game lines (0051). */
+  career_lines: string[];
+  game_lines: GameLine[];
 }
 
 export type UpdateMode = "replace" | "add";
@@ -120,6 +123,8 @@ function fresh(read: Player): SavedPlayer {
     heard_as: [],
     facts: [],
     starter: false,
+    career_lines: [],
+    game_lines: [],
   };
 }
 
@@ -193,8 +198,10 @@ export function planTeamUpdate(
     if (unsure > 0) notes.push(unsure === 1 ? "One name was hard to read: check its spelling." : `${unsure} names were hard to read: check their spelling.`);
   }
 
-  // Stats: every stats row on the player it belongs to. A player with new lines gets only the new ones.
-  const newLines = new Map<number, string[]>();
+  // Stats: every stats row on the player it belongs to. A player with new
+  // season or career lines gets only the new ones of that scope; new game
+  // lines join the saved ones.
+  const newLines = new Map<number, PlayerLines>();
   const notOnTeam: StatRow[] = [];
   const asPlayers = players.map(asPlayer);
   for (const file of usable) {
@@ -205,14 +212,22 @@ export function planTeamUpdate(
           notOnTeam.push(row);
           continue;
         }
-        const lines = newLines.get(i) ?? [];
-        const line = statLine(table, row);
-        if (line && lines.length < MAX_STAT_LINES) lines.push(line);
+        const lines = newLines.get(i) ?? noLines();
+        addStatLine(lines, table, row);
         newLines.set(i, lines);
       }
     }
   }
-  for (const [i, lines] of newLines) players[i] = { ...players[i], season_lines: lines, season_stats: null, stats_as_of: null };
+  for (const [i, lines] of newLines) {
+    const player = players[i];
+    players[i] = {
+      ...player,
+      ...(lines.season_lines.length ? { season_lines: lines.season_lines, season_stats: null, stats_as_of: null } : {}),
+      ...(lines.career_lines.length ? { career_lines: lines.career_lines } : {}),
+      // A game already saved is replaced, the rest kept (a box score adds to a game log).
+      ...(lines.game_lines.length ? { game_lines: mergeGameLines(player.game_lines, lines.game_lines) } : {}),
+    };
+  }
   for (const row of notOnTeam.slice(0, MAX_NOTES_PER_KIND)) {
     const who = [row.number ? `#${row.number}` : null, [row.first, row.last].filter(Boolean).join(" ")].filter(Boolean).join(" ");
     notes.push(`${who} is in the stats but not on the team.`);
