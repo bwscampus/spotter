@@ -172,6 +172,35 @@ describe("season highs", () => {
       source: "Comets game stats, uploaded Dec 1",
     });
   });
+
+  it("football's game highs come from their own table: a passing day is no rushing high", () => {
+    const log = (table: string, yards: number[]) => yards.map((n, i) => ({ date: `2026-10-0${i + 1}`, opponent: `Opponent ${i}`, line: `${table}: YDS ${n}` }));
+    const rows = computeStorylines({
+      ...input(
+        {
+          players: [
+            player("f", "12", "Drew", "Hollins", { games: log("Passing", [250, 310, 198]) }),
+            player("f", "4", "Marcus", "Odom", { games: log("Rushing", [112, 141, 90]) }),
+            // No table name: which YDS it is can't be told, so it tells nothing.
+            player("f", "8", "Leo", "Vance", { games: [{ date: "2026-10-01", opponent: "Opponent 0", line: "YDS 400" }, ...log("Receiving", [80, 60])] }),
+          ],
+        },
+        {},
+      ),
+      sport: "football",
+    }).filter((row) => row.kind === "high");
+    // Too long with the opponent too: the stat stays in the headline and the opponent moves to the support line.
+    expect(rows.map((row) => [row.headline, row.support])).toEqual([
+      ["Odom's season high: 141 rushing yards", "Oct 2 vs. Opponent 1"],
+      ["Hollins' season high: 310 passing yards", "Oct 2 vs. Opponent 1"],
+    ]);
+  });
+
+  it("a team name not ending in s takes 's", () => {
+    const schedule = [game("2026-11-20", "Briar Point", "H", 70, 60), game("2026-11-24", "Stonegate", "A", 82, 59), game("2026-11-28", "Seaview", "H", 75, 70), game("2026-12-01", "Linden", "A", 72, 74)];
+    const [high] = computeStorylines({ ...input({}, {}), away: team("away", "Kettle Creek", "Storm", { schedule }) }).filter((row) => row.kind === "high");
+    expect(high.headline).toBe("Storm's season high: 82 at Stonegate");
+  });
 });
 
 describe("streaks and form", () => {

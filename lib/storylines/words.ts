@@ -49,6 +49,9 @@ export function source(team: string, what: string, at: string | null, timeZone?:
   return when ? `${team} ${what}, uploaded ${when}` : `${team} ${what}`;
 }
 
+/** "Falcons'", "Hollins'", "Storm's", "Tuipulotu's". */
+export const possessive = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
+
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 /** "three" up to ten, then digits: as it's said. */
 export const countWord = (n: number) => WORDS[n] ?? String(n);

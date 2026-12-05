@@ -2,7 +2,7 @@ import type { GameLine } from "@/lib/firstTeam";
 import type { ScheduleSource } from "@/lib/live/board";
 import { splitStoryline } from "./split";
 import { STORY_KINDS, type StorySide, type Storyline, type StoryText } from "./types";
-import { countWord, day, fit, hash, num, plain, source, support } from "./words";
+import { countWord, day, fit, hash, num, plain, possessive, source, support } from "./words";
 
 // =============================================================================
 // A game's storylines, worked out in code from the two teams' uploads (Phase
@@ -97,12 +97,14 @@ const RULES: Record<string, readonly Rule[]> = {
     { id: "pass", noun: "passing yards", total: ["YDS", "YARDS"], table: /pass/i, marks: thousands(1000, 10000, 1000) },
     { id: "rec", noun: "receiving yards", total: ["YDS", "YARDS"], table: /rec/i, marks: thousands(1000, 5000, 1000) },
     { id: "tackles", noun: "tackles", total: ["TOT", "TKL", "TACKLES"], table: /def|tackl/i, marks: [100, 200, 300, 400] },
-    { id: "sacks", noun: "sacks", total: ["SACKS", "SCK", "SK"], marks: [10, 20, 30, 40] },
+    // A passing table's SCK is times sacked.
+    { id: "sacks", noun: "sacks", total: ["SACKS", "SCK", "SK"], table: /def|tackl|sack/i, marks: [10, 20, 30, 40] },
   ],
   baseball: [
     { id: "hits", noun: "hits", total: ["H", "HITS"], table: /bat|hit|offen/i, marks: [100, 150, 200, 250] },
-    { id: "hr", noun: "home runs", total: ["HR"], marks: [10, 20, 30, 40] },
-    { id: "rbi", noun: "RBIs", total: ["RBI"], marks: [100, 150, 200] },
+    // A pitcher's H, HR and SO are allowed or thrown: batting tables only for a batter's.
+    { id: "hr", noun: "home runs", total: ["HR"], table: /bat|hit|offen/i, marks: [10, 20, 30, 40] },
+    { id: "rbi", noun: "RBIs", total: ["RBI"], table: /bat|hit|offen/i, marks: [100, 150, 200] },
     { id: "strikeouts", noun: "strikeouts", total: ["SO", "K"], table: /pitch/i, marks: [100, 200, 300, 400] },
   ],
   soccer: [GOALS([25, 50, 75, 100]), ASSISTS([25, 50])],
@@ -185,8 +187,8 @@ const nameOf = (team: StoryTeam) => team.mascot || team.school;
 const theTeam = (team: StoryTeam) => (team.mascot ? `the ${team.mascot}` : team.school);
 /** "Falcons have", "Kettle Creek has". */
 const has = (team: StoryTeam) => `${nameOf(team)} ${team.mascot ? "have" : "has"}`;
-/** "Falcons'", "Kettle Creek's". */
-const whose = (team: StoryTeam) => (team.mascot ? `${team.mascot}'` : `${team.school}'s`);
+/** "Falcons'", "Storm's", "Kettle Creek's". */
+const whose = (team: StoryTeam) => possessive(nameOf(team));
 
 const playerAbout = (team: StoryTeam, player: StoryPlayer) => `${[player.first, player.last].filter(Boolean).join(" ")}, ${nameOf(team)}`;
 
@@ -298,18 +300,21 @@ function playerHighs(team: StoryTeam, sport: string, timeZone?: string | null): 
   for (const rule of rulesFor(sport).slice(0, MAX_PLAYER_HIGHS)) {
     const best = team.players
       .filter((player) => player.games.length >= MIN_GAMES_FOR_PLAYER_HIGH)
-      .flatMap((player) => player.games.map((game) => ({ player, game, n: find([game.line], rule.total) })))
+      // Only lines from the rule's table, when it has one: a passing YDS is no rushing high.
+      .flatMap((player) => player.games.map((game) => ({ player, game, n: find([game.line], rule.total, rule.table) })))
       .filter((row): row is typeof row & { n: number } => row.n !== null && row.n > 0)
       .sort((a, b) => b.n - a.n);
     const [top, next] = best;
     if (!top || (next && next.n === top.n && next.player !== top.player)) continue;
     const against = top.game.opponent ? ` vs. ${top.game.opponent}` : "";
+    // The stat before the opponent: "141 vs. Stonegate" alone doesn't say 141 what. A dropped opponent goes in the support line.
     const headline = fit(
-      `${top.player.last}'s season high: ${num(top.n)} ${rule.noun}${against}`,
-      `${top.player.last}'s season high: ${num(top.n)}${against}`,
-      `${top.player.last}'s season high: ${num(top.n)} ${rule.noun}`,
+      `${possessive(top.player.last)} season high: ${num(top.n)} ${rule.noun}${against}`,
+      `${possessive(top.player.last)} season high: ${num(top.n)} ${rule.noun}`,
+      `${possessive(top.player.last)} high: ${num(top.n)} ${rule.noun}`,
     );
     if (!headline) continue;
+    const when = [day(top.game.date), against && !headline.endsWith(against) ? against.trim() : ""].filter(Boolean).join(" ");
     // The rest of that game's line, as the upload printed it.
     const rest = cellsOf(top.game.line)
       .filter((cell) => !rule.total.includes(cell.label.toUpperCase()))
@@ -321,7 +326,7 @@ function playerHighs(team: StoryTeam, sport: string, timeZone?: string | null): 
         key: `high:${team.side}:${top.player.who}:${rule.id}`,
         kind: "high",
         headline,
-        support: support([day(top.game.date), rest ? `with ${rest}` : ""].filter(Boolean).join(", ") || "This season's best in the team"),
+        support: support([when, rest ? `with ${rest}` : ""].filter(Boolean).join(", ") || "This season's best in the team"),
         source: source(nameOf(team), "game stats", team.statsAt, timeZone),
       }),
     );

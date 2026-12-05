@@ -1,4 +1,4 @@
-import { addStatLine, noLines, playerFor, scheduleRow, teamNotes, type GameLine, type PlayerLines, type ScheduleRow } from "./firstTeam";
+import { addStatLine, mergeGameLines, noLines, playerFor, scheduleRow, teamNotes, type GameLine, type PlayerLines, type ScheduleRow } from "./firstTeam";
 import { plain, sameSchool, type ReadFile } from "./upload/problems";
 import type { Player, StatRow } from "./upload/types";
 
@@ -199,7 +199,8 @@ export function planTeamUpdate(
   }
 
   // Stats: every stats row on the player it belongs to. A player with new
-  // lines of a scope (season, career, games) gets only the new ones of it.
+  // season or career lines gets only the new ones of that scope; new game
+  // lines join the saved ones.
   const newLines = new Map<number, PlayerLines>();
   const notOnTeam: StatRow[] = [];
   const asPlayers = players.map(asPlayer);
@@ -223,7 +224,8 @@ export function planTeamUpdate(
       ...player,
       ...(lines.season_lines.length ? { season_lines: lines.season_lines, season_stats: null, stats_as_of: null } : {}),
       ...(lines.career_lines.length ? { career_lines: lines.career_lines } : {}),
-      ...(lines.game_lines.length ? { game_lines: lines.game_lines } : {}),
+      // A game already saved is replaced, the rest kept (a box score adds to a game log).
+      ...(lines.game_lines.length ? { game_lines: mergeGameLines(player.game_lines, lines.game_lines) } : {}),
     };
   }
   for (const row of notOnTeam.slice(0, MAX_NOTES_PER_KIND)) {

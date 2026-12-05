@@ -12,7 +12,8 @@ export const MAX_KEYS = 120;
 export const MAX_KEY_CHARS = 120;
 export const MAX_EDITS = 60;
 export const MAX_ADDED = 20;
-const MAX_HEADLINE_CHARS = 120;
+/** A headline's 8 words in characters: Create Game checks it too. */
+export const MAX_HEADLINE_CHARS = 120;
 const MAX_ABOUT_CHARS = 120;
 
 type Json = Record<string, unknown>;

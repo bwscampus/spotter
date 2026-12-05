@@ -77,11 +77,15 @@ export const noLines = (): PlayerLines => ({ season_lines: [], career_lines: [],
 
 const isoDate = (date: string | null) => (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) ? date : "");
 
+/** A table name a line can start with ("Rushing: YDS 112"): words only, so the storylines can tell which table a stat is from. */
+const LINE_TABLE = /^[A-Za-z][A-Za-z /&-]{0,30}$/;
+
 /** Puts one stats row's line on its player, by its table's scope. Past a scope's cap, the rest are left out. */
 export function addStatLine(into: PlayerLines, table: StatTable, row: StatRow): void {
   if (table.scope === "game") {
-    // A game's line needs no table name: the date and opponent say which.
-    const line = statLine({ ...table, name: null }, row);
+    // The date and opponent say which game; the table's name (when it's a plain one, "Rushing") says which YDS.
+    const name = table.name && LINE_TABLE.test(table.name) ? table.name : null;
+    const line = statLine({ ...table, name }, row);
     if (!line || into.game_lines.length >= MAX_GAME_LINES) return;
     const game = { date: isoDate(row.date), opponent: (row.opponent ?? "").slice(0, MAX_OPPONENT_CHARS), line };
     if (JSON.stringify([...into.game_lines, game]).length > MAX_GAME_LINES_CHARS) return;
@@ -91,6 +95,29 @@ export function addStatLine(into: PlayerLines, table: StatTable, row: StatRow): 
   const line = statLine(table, row);
   const lines = table.scope === "career" ? into.career_lines : into.season_lines;
   if (line && lines.length < (table.scope === "career" ? MAX_CAREER_LINES : MAX_STAT_LINES)) lines.push(line);
+}
+/** One game's key: its date and opponent as printed. Lines with no date can't be told apart. */
+const gameKey = (game: GameLine) => (game.date ? `${game.date}|${game.opponent.toLowerCase().replace(/\s+/g, " ").trim()}` : null);
+
+/**
+ * A player's saved game lines with an upload's new ones: a game the upload
+ * has replaces its saved lines, and the rest stay (a box score after a game
+ * log adds a game, it doesn't wipe the log). New lines with no date can't be
+ * matched to saved ones, so they replace them all. Newest first, within
+ * 0051's caps.
+ */
+export function mergeGameLines(saved: readonly GameLine[], added: readonly GameLine[]): GameLine[] {
+  if (added.length === 0) return [...saved];
+  if (added.some((game) => !gameKey(game))) return [...added];
+  const fresh = new Set(added.map(gameKey));
+  const kept = saved.filter((game) => !fresh.has(gameKey(game)));
+  const all = [...added, ...kept].sort((a, b) => b.date.localeCompare(a.date));
+  const out: GameLine[] = [];
+  for (const game of all) {
+    if (out.length >= MAX_GAME_LINES || JSON.stringify([...out, game]).length > MAX_GAME_LINES_CHARS) break;
+    out.push(game);
+  }
+  return out;
 }
 const MAX_SCHEDULE_GAMES = 80;
 const MAX_NOTES_PER_KIND = 4;

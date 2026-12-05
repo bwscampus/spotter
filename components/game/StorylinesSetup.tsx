@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_HEADLINE_CHARS } from "@/lib/storylines/clean";
 import { ArrowDown, ArrowUp, EyeOff, Pencil } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ds/Button";
@@ -32,7 +33,12 @@ export type { StoryAbout };
 /** Checks a headline and support line: the words they'll see under the field, and whether it can be saved. */
 function checkText(text: StoryText): { headline: string | undefined; support: string | undefined; ok: boolean } {
   const words = wordsIn(text.headline);
-  const headline = words > MAX_HEADLINE_WORDS ? `${MAX_HEADLINE_WORDS} words at most. This has ${words}.` : undefined;
+  const headline =
+    words > MAX_HEADLINE_WORDS
+      ? `${MAX_HEADLINE_WORDS} words at most. This has ${words}.`
+      : text.headline.trim().length > MAX_HEADLINE_CHARS
+        ? `${MAX_HEADLINE_CHARS} characters at most.`
+        : undefined;
   const support = text.support.trim().length > MAX_SUPPORT_CHARS ? `${MAX_SUPPORT_CHARS} characters at most.` : undefined;
   return { headline, support, ok: words > 0 && !headline && !support };
 }

@@ -107,18 +107,20 @@ export function CreateGame({
 
   // The game's storylines: worked out for the two teams picked, and the announcer's choices. Other teams start the list again.
   const [stories, setStories] = useState<{ pair: string; rows: Storyline[]; abouts: StoryAbout[] } | null>(null);
-  const [storySetup, setStorySetup] = useState<StorylineSetup | null>(initial?.editing?.storylines ?? initial?.storylines?.setup ?? null);
   const pair = home && away ? `${home.id}:${away.id}` : null;
+  // The choices and the teams they were made for: a scheduled game's saved ones go with the teams the page opened with.
+  const [storySetup, setStorySetupFor] = useState<{ pair: string | null; setup: StorylineSetup | null }>(() => ({
+    pair,
+    setup: initial?.editing?.storylines ?? initial?.storylines?.setup ?? null,
+  }));
   const firstPair = useRef(pair);
-  // The teams the page opened with: a scheduled game's saved choices go with them, even before its list loads.
-  const [openedPair] = useState(pair);
   useEffect(() => {
     if (!pair || !home || !away || !actions.storylinesFor) return;
     let current = true;
     void actions.storylinesFor(home.id, away.id).then((got) => {
       if (!current || !got) return;
       setStories({ pair, ...got });
-      if (pair !== firstPair.current) setStorySetup(null);
+      if (pair !== firstPair.current) setStorySetupFor({ pair, setup: null });
       firstPair.current = pair;
     });
     return () => {
@@ -184,7 +186,8 @@ export function CreateGame({
           ...both,
           neutral,
           picks: groups.map((group) => picks[group.key]).filter((id): id is string => Boolean(id)),
-          storylines: stories?.pair === pair || pair === openedPair ? storySetup : null,
+          // Only choices made for these two teams: another pair's keys and notes aren't theirs.
+          storylines: storySetup.pair === pair ? storySetup.setup : null,
         }
       : null;
 
@@ -323,8 +326,8 @@ export function CreateGame({
         <StorylinesSetup
           rows={stories.rows}
           abouts={stories.abouts}
-          setup={storySetup}
-          onChange={setStorySetup}
+          setup={storySetup.pair === pair ? storySetup.setup : null}
+          onChange={(setup) => setStorySetupFor({ pair, setup })}
           startEditing={initial?.storylines?.editing ?? null}
           startAdding={initial?.storylines?.adding ?? false}
         />

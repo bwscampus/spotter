@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addStatLine, noLines, cleanReadFiles, cleanTeamChoice, parseScore, planFirstTeam, scheduleRow, statLine } from "@/lib/firstTeam";
+import { addStatLine, mergeGameLines, noLines, cleanReadFiles, cleanTeamChoice, parseScore, planFirstTeam, scheduleRow, statLine } from "@/lib/firstTeam";
 
 // Onboarding screen 3's first team, planned from what the upload engine read
 // (lib/firstTeam.ts). Every name is made up.
@@ -153,11 +153,36 @@ describe("the pieces", () => {
       season_lines: ["Scoring: PPG 22.0"],
       career_lines: ["Career: PTS 988"],
       game_lines: [
-        { date: "2026-12-01", opponent: "Seaview", line: "PTS 24, REB 14" },
+        // A plain table name stays, so a storyline can tell which table a stat is from.
+        { date: "2026-12-01", opponent: "Seaview", line: "Game log: PTS 24, REB 14" },
         // A date without its year isn't kept as one.
         { date: "", opponent: "Seaview", line: "PTS 9" },
       ],
     });
+  });
+
+  it("a box score's game joins the saved log; the same game again replaces its lines", () => {
+    const g = (date: string, opponent: string, line: string) => ({ date, opponent, line });
+    const log = [g("2026-11-20", "Briar Point", "PTS 10"), g("2026-11-24", "Stonegate", "PTS 18"), g("2026-11-28", "Seaview", "PTS 12")];
+    expect(mergeGameLines(log, [g("2026-12-01", "Linden", "PTS 24")]).map((game) => game.line)).toEqual(["PTS 24", "PTS 12", "PTS 18", "PTS 10"]);
+    expect(mergeGameLines(log, [g("2026-11-24", "stonegate", "PTS 19"), g("2026-11-24", "Stonegate ", "REB 9")]).map((game) => game.line)).toEqual([
+      "PTS 12",
+      "PTS 19",
+      "REB 9",
+      "PTS 10",
+    ]);
+    // New lines without dates can't be matched to saved games: they replace them.
+    expect(mergeGameLines(log, [g("", "Linden", "PTS 24")])).toEqual([g("", "Linden", "PTS 24")]);
+    expect(mergeGameLines(log, [])).toEqual(log);
+  });
+
+  it("merged game lines keep the newest 60", () => {
+    const g = (day: number) => ({ date: `2026-${String(Math.floor(day / 28) + 1).padStart(2, "0")}-${String((day % 28) + 1).padStart(2, "0")}`, opponent: "Seaview", line: `PTS ${day}` });
+    const saved = Array.from({ length: 60 }, (_, i) => g(i));
+    const merged = mergeGameLines(saved, [g(70)]);
+    expect(merged).toHaveLength(60);
+    expect(merged[0].line).toBe("PTS 70");
+    expect(merged.at(-1)!.line).toBe("PTS 1");
   });
 
   it("game lines stop at 60", () => {
