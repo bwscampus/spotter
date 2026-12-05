@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanReadFiles, cleanTeamChoice, parseScore, planFirstTeam, scheduleRow, statLine } from "@/lib/firstTeam";
+import { addStatLine, noLines, cleanReadFiles, cleanTeamChoice, parseScore, planFirstTeam, scheduleRow, statLine } from "@/lib/firstTeam";
 
 // Onboarding screen 3's first team, planned from what the upload engine read
 // (lib/firstTeam.ts). Every name is made up.
@@ -45,7 +45,7 @@ const statsFile = (index: number, rows: unknown[], school = "Lakeview") => ({
   stats: [{ name: "Rushing", columns: ["ATT", "YDS", "TD"], rows }],
   schedule: [],
 });
-const row = (number: string | null, first: string | null, last: string | null, values: (string | null)[]) => ({ number, first, last, values });
+const row = (number: string | null, first: string | null, last: string | null, values: (string | null)[]) => ({ number, first, last, date: null, opponent: null, values });
 const choice = { name: "Lakeview", mascot: "Lakers", sport: "football" as const, season: "2026-27" };
 
 describe("planFirstTeam", () => {
@@ -139,9 +139,36 @@ describe("planFirstTeam", () => {
 });
 
 describe("the pieces", () => {
+  it("a stats row goes on its player by its table's scope (Phase 5)", () => {
+    const lines = noLines();
+    addStatLine(lines, { name: "Scoring", scope: "season", columns: ["PPG"], rows: [] }, row("3", "Tyson", "Hargrove", ["22.0"]));
+    addStatLine(lines, { name: "Career", scope: "career", columns: ["PTS"], rows: [] }, row("3", "Tyson", "Hargrove", ["988"]));
+    addStatLine(
+      lines,
+      { name: "Game log", scope: "game", columns: ["PTS", "REB"], rows: [] },
+      { ...row("3", "Tyson", "Hargrove", ["24", "14"]), date: "2026-12-01", opponent: "Seaview" },
+    );
+    addStatLine(lines, { name: null, scope: "game", columns: ["PTS"], rows: [] }, { ...row("3", "Tyson", "Hargrove", ["9"]), date: "Dec 1", opponent: "Seaview" });
+    expect(lines).toEqual({
+      season_lines: ["Scoring: PPG 22.0"],
+      career_lines: ["Career: PTS 988"],
+      game_lines: [
+        { date: "2026-12-01", opponent: "Seaview", line: "PTS 24, REB 14" },
+        // A date without its year isn't kept as one.
+        { date: "", opponent: "Seaview", line: "PTS 9" },
+      ],
+    });
+  });
+
+  it("game lines stop at 60", () => {
+    const lines = noLines();
+    for (let i = 0; i < 70; i++) addStatLine(lines, { name: null, scope: "game", columns: ["PTS"], rows: [] }, { ...row("3", "A", "B", [String(i)]), date: "2026-12-01", opponent: "Seaview" });
+    expect(lines.game_lines).toHaveLength(60);
+  });
+
   it("a stat line has only the printed cells", () => {
-    expect(statLine({ name: null, columns: ["PTS", "REB", "AST"], rows: [] }, row("1", "A", "B", ["17.7", null, "6.0"]))).toBe("PTS 17.7, AST 6.0");
-    expect(statLine({ name: "Passing", columns: ["CMP"], rows: [] }, row("1", "A", "B", [null]))).toBeNull();
+    expect(statLine({ name: null, scope: "season", columns: ["PTS", "REB", "AST"], rows: [] }, row("1", "A", "B", ["17.7", null, "6.0"]))).toBe("PTS 17.7, AST 6.0");
+    expect(statLine({ name: "Passing", scope: "season", columns: ["CMP"], rows: [] }, row("1", "A", "B", [null]))).toBeNull();
   });
 
   it("brothers wearing the same number each keep their own stats", () => {

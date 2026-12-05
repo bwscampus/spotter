@@ -11,7 +11,8 @@ import { readJsonBody } from "@/lib/usage/body";
 // account's game, or a malformed id, is a 404 (TECH_RULES 7).
 // =============================================================================
 
-const MAX_BODY_BYTES = 16 * 1024;
+// The storyline setup can run to 24,000 characters (0051).
+const MAX_BODY_BYTES = 64 * 1024;
 
 const fail = (status: number, code: string, error: string) => Response.json({ ok: false, code, error }, { status, headers: NO_STORE });
 const GONE = "That game is gone.";

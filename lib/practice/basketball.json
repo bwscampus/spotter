@@ -1,5 +1,5 @@
 {
-  "about": "Made-up practice teams for tests and demos (Phase 5, Dec 2 2026). Every school and player is invented. Never put a real player or roster here: rosters name minors. Built by hand-tuned totals; season_lines come from season_stats (test/practiceData.test.ts checks).",
+  "about": "Made-up practice teams for tests and demos (Phase 5, Dec 2 2026). Every school and player is invented. Never put a real player or roster here: rosters name minors. Built by hand-tuned totals; season_lines come from season_stats (test/practiceData.test.ts checks). Pruitt's career line, Tuipulotu's game lines and each team's storyline (Phase 5) add up with them.",
   "teams": [
     {
       "key": "falcons",
@@ -44,7 +44,8 @@
             "tov": 10,
             "pf": 8
           },
-          "season_lines": ["PPG 19.0, RPG 4.3, APG 4.8, SPG 2.3, BPG 0.3", "GP 4, FGM 27, FGA 56, 3PM 10, 3PA 25, FTM 12, FTA 14, TO 10"]
+          "season_lines": ["PPG 19.0, RPG 4.3, APG 4.8, SPG 2.3, BPG 0.3", "GP 4, FGM 27, FGA 56, 3PM 10, 3PA 25, FTM 12, FTA 14, TO 10"],
+          "career_lines": ["Career: GP 64, PTS 988, REB 270, AST 301"]
         },
         {
           "jersey": "00",
@@ -640,7 +641,8 @@
           "opponent_score": null,
           "is_league": false
         }
-      ]
+      ],
+      "storylines": ["Won 9 straight at home, dating to last February"]
     },
     {
       "key": "comets",
@@ -749,7 +751,29 @@
             "tov": 8,
             "pf": 12
           },
-          "season_lines": ["PPG 12.5, RPG 9.5, APG 1.8, SPG 0.5, BPG 1.5", "GP 4, FGM 20, FGA 36, 3PM 0, 3PA 1, FTM 10, FTA 17, TO 8"]
+          "season_lines": ["PPG 12.5, RPG 9.5, APG 1.8, SPG 0.5, BPG 1.5", "GP 4, FGM 20, FGA 36, 3PM 0, 3PA 1, FTM 10, FTA 17, TO 8"],
+          "game_lines": [
+            {
+              "date": "2026-11-21",
+              "opponent": "Elmwood Park",
+              "line": "PTS 10, REB 7"
+            },
+            {
+              "date": "2026-11-24",
+              "opponent": "Fairhaven",
+              "line": "PTS 8, REB 8"
+            },
+            {
+              "date": "2026-11-28",
+              "opponent": "Tolland Ridge",
+              "line": "PTS 8, REB 9"
+            },
+            {
+              "date": "2026-12-01",
+              "opponent": "Seaview",
+              "line": "PTS 24, REB 14"
+            }
+          ]
         },
         {
           "jersey": "23",
@@ -1281,7 +1305,8 @@
           "opponent_score": null,
           "is_league": false
         }
-      ]
+      ],
+      "storylines": ["Hargrove hit the game-winner vs. Tolland Ridge with 2 seconds left"]
     }
   ],
   "matchup": {

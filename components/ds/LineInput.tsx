@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type SelectHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 // Inputs and search are lines, not boxes (SPEC). The line turns deep azure and
@@ -42,6 +42,32 @@ export function SearchLine({ label, className, ...props }: InputHTMLAttributes<H
     <div className={cn("relative", className)}>
       <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-0 size-5 -translate-y-1/2 text-slate" />
       <input type="search" aria-label={label} className={cn(field, "pl-8")} {...props} />
+    </div>
+  );
+}
+
+/** A choice from a short list, drawn as a line like the inputs: the browser's own list opens on a click. */
+export function LineSelect({
+  label,
+  options,
+  className,
+  id,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: readonly { value: string; label: string }[] }) {
+  const autoId = useId();
+  const selectId = id ?? autoId;
+  return (
+    <div className={cn("flex flex-col gap-1", className)}>
+      <label htmlFor={selectId} className="text-slate">
+        {label}
+      </label>
+      <select id={selectId} className={cn(field, "cursor-pointer")} {...props}>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

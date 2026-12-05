@@ -49,12 +49,20 @@ export interface StatRow {
   number: string | null;
   first: string | null;
   last: string | null;
+  /** A game row's date (YYYY-MM-DD when the file makes the year clear) and opponent; null otherwise. */
+  date: string | null;
+  opponent: string | null;
   /** One per column, as printed; null when the cell is blank. */
   values: (string | null)[];
 }
 
+/** Season totals or averages, career totals (Phase 5: milestones), or one game's lines (season highs). */
+export type StatScope = "season" | "career" | "game";
+export const STAT_SCOPES: readonly StatScope[] = ["season", "career", "game"];
+
 export interface StatTable {
   name: string | null;
+  scope: StatScope;
   columns: string[];
   rows: StatRow[];
 }

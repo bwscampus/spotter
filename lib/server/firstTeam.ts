@@ -42,6 +42,8 @@ export async function saveFirstTeam(
                 schedule_at = case when $4 then now() else schedule_at end,
                 -- The team's storylines and coach, when the files had some (0050).
                 storylines = case when cardinality($5::text[]) > 0 then $5::text[] else storylines end,
+                -- When they came, for a storyline's "From" line (0051).
+                storylines_at = case when cardinality($5::text[]) > 0 then now() else storylines_at end,
                 coach = coalesce($6, coach)
           where id = $1 and owner_id = $2`,
         [id, userId, hasStats, plan.schedule.length > 0, plan.storylines ?? [], plan.coach ?? null],

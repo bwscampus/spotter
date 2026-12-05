@@ -8,8 +8,10 @@ import { StadiumMark } from "@/components/ds/StadiumMark";
 import { slotLabel, sportWarning, zoneLabel, type GameTeam, type Slot } from "@/lib/createGame";
 import { presets } from "@/lib/motion/presets";
 import { findSameNames, type TeamPlayer } from "@/lib/sameNames";
+import type { Storyline, StorylineSetup } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
 import { SameNames } from "./SameNames";
+import { StorylinesSetup, type StoryAbout } from "./StorylinesSetup";
 import { TeamLine } from "./TeamLine";
 
 // =============================================================================
@@ -17,7 +19,9 @@ import { TeamLine } from "./TeamLine";
 // site button between them; once both have a team, Schedule game and Start
 // game (Mic check waits for its own screen). Schedule opens a date line and a
 // Start time line in the announcer's time zone. Under the buttons, the calm
-// "Same or similar names" list, or nothing.
+// "Same or similar names" list, or nothing, then the game's storylines (Jed,
+// Dec 4): pinned, hidden, edited, added and ordered here, saved with Schedule
+// game or Start game.
 // =============================================================================
 
 export type { TeamPlayer };
@@ -28,6 +32,8 @@ export interface GameChoice {
   neutral: boolean;
   /** The announcer's pick per same-name group: player ids, never names. */
   picks: string[];
+  /** The announcer's storyline choices, or null for the list as it comes (the top 5 pinned). */
+  storylines: StorylineSetup | null;
 }
 
 export interface ScheduleInput extends GameChoice {
@@ -44,7 +50,10 @@ export interface CreateGameActions {
   uploadHref: (slot: Slot, state: { home: GameTeam | null; away: GameTeam | null; neutral: boolean }) => string;
   /** Saves the scheduled game. On success the caller moves on. */
   schedule: (input: ScheduleInput) => Promise<{ ok: true } | { ok: false; error: string }>;
-  start: (choice: GameChoice) => void;
+  /** Starts the game with the choices made here. On success the caller moves on; an error shows under the buttons. */
+  start: (choice: GameChoice) => Promise<{ ok: true } | { ok: false; error: string }> | void;
+  /** The two teams' storylines, worked out from their uploads, and who one can be about; null when they didn't load. */
+  storylinesFor?: (homeId: string, awayId: string) => Promise<{ rows: Storyline[]; abouts: StoryAbout[] } | null>;
 }
 
 /** How long before a team's players are asked for again after a failed read. */
@@ -72,7 +81,9 @@ export function CreateGame({
     neutral?: boolean;
     scheduling?: boolean;
     /** A scheduled game being changed (a click on its row on Games): its start time and saved picks. */
-    editing?: { startsAt: string; picks: string[] };
+    editing?: { startsAt: string; picks: string[]; storylines?: StorylineSetup | null };
+    /** For the mockups: storyline choices already made, a storyline open for editing, or the add form open. */
+    storylines?: { setup?: StorylineSetup | null; editing?: string; adding?: boolean };
   };
   actions: CreateGameActions;
 }) {
@@ -90,7 +101,30 @@ export function CreateGame({
   const [time, setTime] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const timeZone = useTimeZone();
+
+  // The game's storylines: worked out for the two teams picked, and the announcer's choices. Other teams start the list again.
+  const [stories, setStories] = useState<{ pair: string; rows: Storyline[]; abouts: StoryAbout[] } | null>(null);
+  const [storySetup, setStorySetup] = useState<StorylineSetup | null>(initial?.editing?.storylines ?? initial?.storylines?.setup ?? null);
+  const pair = home && away ? `${home.id}:${away.id}` : null;
+  const firstPair = useRef(pair);
+  // The teams the page opened with: a scheduled game's saved choices go with them, even before its list loads.
+  const [openedPair] = useState(pair);
+  useEffect(() => {
+    if (!pair || !home || !away || !actions.storylinesFor) return;
+    let current = true;
+    void actions.storylinesFor(home.id, away.id).then((got) => {
+      if (!current || !got) return;
+      setStories({ pair, ...got });
+      if (pair !== firstPair.current) setStorySetup(null);
+      firstPair.current = pair;
+    });
+    return () => {
+      current = false;
+    };
+  }, [pair, home, away, actions]);
 
   // Read each picked team's players once, for the names list: one request per team, even while the other line changes.
   const asked = useRef(new Set<string>());
@@ -145,7 +179,14 @@ export function CreateGame({
 
   const shortName = (team: GameTeam) => team.mascot ?? team.school;
   const choice = (): GameChoice | null =>
-    both ? { ...both, neutral, picks: groups.map((group) => picks[group.key]).filter((id): id is string => Boolean(id)) } : null;
+    both
+      ? {
+          ...both,
+          neutral,
+          picks: groups.map((group) => picks[group.key]).filter((id): id is string => Boolean(id)),
+          storylines: stories?.pair === pair || pair === openedPair ? storySetup : null,
+        }
+      : null;
 
   const startsAt = date && time ? new Date(`${date}T${time}`) : null;
 
@@ -204,14 +245,27 @@ export function CreateGame({
               </Button>
               <Button
                 variant={scheduling ? "glass" : "primary"}
-                onClick={() => {
+                working={starting}
+                onClick={async () => {
                   const game = choice();
-                  if (game) actions.start(game);
+                  if (!game || starting) return;
+                  setStartError(null);
+                  setStarting(true);
+                  const result = await actions.start(game);
+                  if (result && !result.ok) {
+                    setStarting(false);
+                    setStartError(result.error);
+                  }
                 }}
               >
                 Start game
               </Button>
             </div>
+            {startError ? (
+              <p role="alert" className="mt-4 text-danger">
+                {startError}
+              </p>
+            ) : null}
 
             <AnimatePresence initial={false}>
               {scheduling ? (
@@ -262,6 +316,17 @@ export function CreateGame({
           picks={picks}
           teamOf={(player) => shortName(player.side === "home" ? both.home : both.away)}
           onPick={(key, id) => setPicks((known) => ({ ...known, [key]: id }))}
+        />
+      ) : null}
+
+      {both && stories?.pair === pair ? (
+        <StorylinesSetup
+          rows={stories.rows}
+          abouts={stories.abouts}
+          setup={storySetup}
+          onChange={setStorySetup}
+          startEditing={initial?.storylines?.editing ?? null}
+          startAdding={initial?.storylines?.adding ?? false}
         />
       ) : null}
     </div>

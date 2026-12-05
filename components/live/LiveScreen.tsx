@@ -17,6 +17,7 @@ import type { LiveGame } from "@/lib/server/repo/live";
 import { cn } from "@/lib/utils";
 import { createBoardWriter, type BoardWriter, type CloseHow } from "./boardWriter";
 import { bordered, LeftColumn, MoreMenu, TopBar, TranscriptBar } from "./Frame";
+import { lightStories } from "./lightStories";
 import { createNotice } from "./notice";
 import { LayoutPicker } from "./LayoutPicker";
 import { BOARDS } from "./layouts";
@@ -133,7 +134,12 @@ function Live({
   const onClose = useRef<(playerId: string, how: CloseHow) => void>(() => undefined);
   useEffect(() => {
     if (!boardRoot.current) return;
-    const made = createBoardWriter(boardRoot.current, { arrange, onClose: (id, how) => onClose.current(id, how) });
+    const made = createBoardWriter(boardRoot.current, {
+      arrange,
+      onClose: (id, how) => onClose.current(id, how),
+      // A player's storylines in the left column stay lit while their tile is open (Jed, Dec 4). Attribute flips only.
+      onOpenChange: (open) => lightStories(document.querySelector("[data-live-board]"), open),
+    });
     writer.current = made;
     return () => {
       made.closeAll();
@@ -319,7 +325,7 @@ function Live({
         menuButton={menuButton}
       />
       <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2 min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]">
-        <LeftColumn teams={[game.away, game.home]} />
+        <LeftColumn teams={[game.away, game.home]} stories={game.stories} />
         <main
           ref={(el) => {
             boardRoot.current = el;

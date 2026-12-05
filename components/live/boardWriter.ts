@@ -83,6 +83,12 @@ export function createBoardWriter(
     arrange?: (root: HTMLElement) => void;
     /** Told after a tile closes, with its player and how, so the screen can count × presses. */
     onClose?: (playerId: string, how: CloseHow) => void;
+    /**
+     * Told after any open or close, however it came (voice, a tap, a key, ×),
+     * with the open tiles' players, newest first: the left column lights their
+     * storylines (Phase 5). Called synchronously, so it must only flip attributes.
+     */
+    onOpenChange?: (players: string[]) => void;
   } = {},
 ): BoardWriter {
   // Oldest first; the last is the newest.
@@ -92,6 +98,7 @@ export function createBoardWriter(
     order = order.filter((tile) => tile.isConnected && tile.hasAttribute("data-open"));
     order.forEach((tile, i) => tile.toggleAttribute("data-newest", i === order.length - 1));
     options.arrange?.(root);
+    options.onOpenChange?.(order.map((tile) => tile.dataset.player ?? "").reverse());
   };
 
   const closed = (tile: HTMLElement, how: CloseHow) => {

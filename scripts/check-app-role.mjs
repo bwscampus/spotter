@@ -444,6 +444,39 @@ try {
       rows: [legacy],
     } = await app.query(`select p.facts from roster_players p where p.roster_id = $1`, [wholeId]);
     expect(legacy.facts.join("|") === "Back from injury", "save_roster() makes an old storyline the one fact", `save_roster() left ${JSON.stringify(legacy)}`);
+    // Career and game lines (0051): saved when sent, kept when not.
+    await app.query(`select public.save_roster($1, $2::jsonb, $3::jsonb)`, [
+      userId,
+      JSON.stringify({ id: wholeId, school: "Whole High", sport: "football" }),
+      JSON.stringify([
+        { jersey: "7", last_name: "Fifita", career_lines: ["YDS 2,140, TD 18"], game_lines: [{ date: "2026-09-04", opponent: "Lakeview", line: "YDS 212" }] },
+      ]),
+    ]);
+    await app.query(`select public.save_roster($1, $2::jsonb, $3::jsonb)`, [
+      userId,
+      JSON.stringify({ id: wholeId, school: "Whole High", sport: "football" }),
+      JSON.stringify([{ jersey: "7", last_name: "Fifita" }]),
+    ]);
+    const {
+      rows: [lines],
+    } = await app.query(`select p.career_lines, p.game_lines from roster_players p where p.roster_id = $1`, [wholeId]);
+    expect(
+      lines.career_lines.join() === "YDS 2,140, TD 18" && lines.game_lines.length === 1 && lines.game_lines[0].opponent === "Lakeview",
+      "save_roster() writes career and game lines and keeps them for a client that doesn't send them (0051)",
+      `save_roster() left ${JSON.stringify(lines)}`,
+    );
+    await expectRefused(
+      app,
+      "save_roster() with more than 60 game lines",
+      `select public.save_roster($1, $2::jsonb, $3::jsonb)`,
+      [
+        userId,
+        JSON.stringify({ id: wholeId, school: "Whole High", sport: "football" }),
+        JSON.stringify([{ jersey: "7", last_name: "Fifita", game_lines: Array.from({ length: 61 }, () => ({ date: "", opponent: "A", line: "YDS 1" })) }]),
+      ],
+      ["23514"],
+    );
+    await expectRefused(app, "a storyline setup that isn't an object (0051)", `update called_games set storyline_setup = '[]'::jsonb where owner_id = $1`, [userId], ["23514"]);
     const {
       rows: [{ stats }],
     } = await app.query(`select public.clean_season_stats('{"int_td": 1, "fr_td": 2, "x": 3}'::jsonb) as stats`);
