@@ -187,12 +187,14 @@ export function LeftColumn({
   stories?: Record<"home" | "away", readonly LiveStory[]>;
 }) {
   const aside = useRef<HTMLElement | null>(null);
-  // What fits is measured whenever the column changes size, never on the voice path.
+  // What fits is measured whenever the column or a storyline changes size (a
+  // lit one is semibold and may wrap to another line), never on the voice path.
   useEffect(() => {
     const root = aside.current;
     if (!root) return;
     const observer = new ResizeObserver(() => fitStories(root));
     observer.observe(root);
+    for (const item of root.querySelectorAll("[data-stories] > [data-story]")) observer.observe(item);
     fitStories(root);
     return () => observer.disconnect();
   }, [stories]);

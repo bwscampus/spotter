@@ -123,4 +123,31 @@ test.describe("Storylines", () => {
     await page.reload();
     await expect.poll(() => shown(page, "Comets")).toContain("Comets coach in his 20th season");
   });
+
+  test("a storyline that grows (a lit one is semibold) makes its list fit again", async ({ page }) => {
+    test.setTimeout(120_000);
+    const email = await signIn(page, testEmail("storylines-fit"));
+    const { teams } = await seed(email);
+    await page.goto(`/games/new?home=${teams.falcons}&away=${teams.comets}`);
+    await expect(page.getByText("5 of 8 pinned")).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Start game" }).click();
+    await page.getByRole("button", { name: /Number rows/ }).click();
+    const list = page.getByRole("region", { name: "Falcons: storylines and schedule" }).locator("[data-stories]");
+    await expect(list.locator("[data-story]").first()).toBeVisible();
+    // Each storyline is marked cut exactly when it's pushed out of view.
+    const marks = () =>
+      list.locator("[data-story]").evaluateAll((items) => {
+        const left = items[0].parentElement!.getBoundingClientRect().left;
+        return items.map((item) => item.hasAttribute("data-cut") === item.getBoundingClientRect().left - left >= 1);
+      });
+    expect(await marks()).toEqual([true, true, true, true]);
+    await list
+      .locator("[data-story]")
+      .first()
+      .evaluate((item) => {
+        item.textContent += " and a much longer line that wraps onto several more rows in this column";
+      });
+    await expect.poll(marks).toEqual([true, true, true, true]);
+    await expect(list.locator("[data-story][data-cut]")).not.toHaveCount(0);
+  });
 });
