@@ -1,0 +1,80 @@
+"use client";
+
+import { useState, type KeyboardEvent } from "react";
+import { LineInput } from "@/components/ds/LineInput";
+import type { RecapTeam } from "@/lib/recap/view";
+
+// The final score (SPEC, Post-Game Screen; Jed, Dec 5): optional, each number
+// on a line under its own team's name, in the order Games names the teams. It
+// saves itself once both are typed, or once both are cleared; one number alone
+// is never saved.
+
+const digits = (value: string) => value.replace(/\D/g, "").slice(0, 3);
+const shown = (score: number | null) => (score === null ? "" : String(score));
+
+export function ScoreLines({
+  teams,
+  joiner,
+  onSave,
+}: {
+  teams: readonly [RecapTeam, RecapTeam];
+  joiner: "at" | "vs.";
+  /** Both numbers, or both null to clear the score. Resolves false when it wasn't saved. */
+  onSave: (first: number | null, second: number | null) => Promise<boolean>;
+}) {
+  const [values, setValues] = useState<[string, string]>([shown(teams[0].score), shown(teams[1].score)]);
+  const [saved, setSaved] = useState<[string, string]>(values);
+  const [note, setNote] = useState<string | null>(null);
+
+  async function save() {
+    const [first, second] = values;
+    if (first === saved[0] && second === saved[1]) return;
+    if ((first === "") !== (second === "")) {
+      setNote("Add both scores to save.");
+      return;
+    }
+    const ok = await onSave(first === "" ? null : Number(first), second === "" ? null : Number(second));
+    if (ok) setSaved([first, second]);
+    setNote(ok ? (first === "" ? "Score removed." : "Saved.") : "That didn't save. Try again.");
+  }
+
+  const set = (index: 0 | 1, value: string) => {
+    setNote(null);
+    setValues((now) => (index === 0 ? [digits(value), now[1]] : [now[0], digits(value)]));
+  };
+  const onKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") void save();
+  };
+
+  return (
+    <section aria-label="Final score">
+      {/* Saved when the keyboard leaves both lines, so moving from one score to the other never asks for the second. */}
+      <div
+        className="flex flex-wrap items-start gap-x-8 gap-y-4"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) void save();
+        }}
+      >
+        {teams.map((team, index) => (
+          <div key={index} className="contents">
+            {index === 1 ? <span className="pt-0.5 text-title font-light text-slate">{joiner}</span> : null}
+            <LineInput
+              label={team.name}
+              labelClassName="text-title font-light text-ink"
+              inputClassName="w-28 py-1 text-display font-light tabular-nums"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="—"
+              value={values[index]}
+              onChange={(event) => set(index as 0 | 1, event.target.value)}
+              onKeyDown={onKey}
+            />
+          </div>
+        ))}
+      </div>
+      <p role="status" className="mt-3 text-slate">
+        {note ?? "Type the final score, if you'd like."}
+      </p>
+    </section>
+  );
+}

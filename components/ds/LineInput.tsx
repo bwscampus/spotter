@@ -12,18 +12,33 @@ export function LineInput({
   hint,
   error,
   className,
+  labelClassName,
+  inputClassName,
   id,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: string;
+  error?: string;
+  /** For a line whose label is the thing itself, like a team's name over its score. */
+  labelClassName?: string;
+  inputClassName?: string;
+}) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const noteId = `${inputId}-note`;
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <label htmlFor={inputId} className="text-slate">
+      <label htmlFor={inputId} className={cn("text-slate", labelClassName)}>
         {label}
       </label>
-      <input id={inputId} className={field} aria-invalid={error ? true : undefined} aria-describedby={hint || error ? noteId : undefined} {...props} />
+      <input
+        id={inputId}
+        className={cn(field, inputClassName)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={hint || error ? noteId : undefined}
+        {...props}
+      />
       {error ? (
         <p id={noteId} className="text-danger">
           {error}
