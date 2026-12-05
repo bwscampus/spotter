@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ds/Button";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { useTimeZone } from "@/components/games/GamesList";
 import { whenLabel } from "@/lib/games";
-import { playerName, type RecapPlayer, type RecapView } from "@/lib/recap/view";
+import { droppedLine, playerName, type RecapPlayer, type RecapView } from "@/lib/recap/view";
 import { MissedList } from "./MissedList";
 import { ScoreLines } from "./ScoreLines";
 
@@ -92,9 +92,9 @@ export function Recap({
         <p className="mt-block text-lead text-slate">No recap was saved for this game.</p>
       )}
 
-      {view.dropped.map((team) => (
-        <p key={team} className="mt-4 text-slate">
-          The {team} roster was uploaded again, so its names aren&rsquo;t kept.
+      {view.dropped.map((dropped) => (
+        <p key={dropped.team} className="mt-4 text-slate">
+          {droppedLine(dropped)}
         </p>
       ))}
 

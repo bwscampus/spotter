@@ -93,7 +93,7 @@ export function fakeRecap(state: RecapState): RecapView {
         ...full,
         said: full.said.filter((row) => row.player.team === "Falcons"),
         missed: full.missed.filter((row) => row.player.team === "Falcons"),
-        dropped: ["Comets"],
+        dropped: [{ team: "Comets", why: "uploaded" }],
       };
     default:
       return full;

@@ -51,6 +51,27 @@ describe("createBoardWriter", () => {
     expect(root.querySelectorAll("[data-newest]").length).toBe(1);
   });
 
+  it("says when a closed tile opens, and how: a tap on it, or a call from the screen", () => {
+    const onOpen = vi.fn();
+    const writer = createBoardWriter(root, { onOpen });
+    get("away:a1").querySelector<HTMLElement>("[data-face=rest]")!.click();
+    writer.openPlayer("h1");
+    writer.open("away:a2");
+    expect(onOpen.mock.calls).toEqual([
+      ["a1", "tap"],
+      ["h1", "call"],
+      ["a2", "call"],
+    ]);
+    // Already open, by either way in: nothing opened, so nothing is said.
+    writer.openPlayer("a1");
+    writer.open("home:h1");
+    expect(onOpen).toHaveBeenCalledTimes(3);
+    // A fourth tile opens and is counted; the one it pushed out isn't opened again.
+    writer.open("home:h2");
+    expect(onOpen).toHaveBeenLastCalledWith("h2", "call");
+    expect(onOpen).toHaveBeenCalledTimes(4);
+  });
+
   it("leaves an open tile as it is when it's opened again: no new newest, no scoring flip", () => {
     const writer = createBoardWriter(root);
     writer.open("away:a1");

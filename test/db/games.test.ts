@@ -205,7 +205,7 @@ describe("the Games tab", () => {
       finalScore: null,
     });
     const c = games.find((g) => g.id === ended)!;
-    expect(c).toMatchObject({ home: { id: null, name: "Mesa Grande Coyotes" }, finalScore: "58-51" });
+    expect(c).toMatchObject({ home: { id: null, name: "Mesa Grande Coyotes" }, finalScore: "51-58" });
     expect(await listGames(await newUser("list-other"), db)).toEqual([]);
   });
 

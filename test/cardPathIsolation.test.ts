@@ -28,6 +28,8 @@ const VOICE_PATH = [
   "lib/rosters/buildWatchlist.ts",
   "lib/watchlist.ts",
   "lib/game/teamCues.ts",
+  // The game's counts for the recap (Jed, Dec 5): the board tells it about every open and close as it happens.
+  "lib/recap/tally.ts",
 ];
 const ENGINE = readdirSync(join(ROOT, "lib/matching"))
   .filter((file) => /\.tsx?$/.test(file))
@@ -35,6 +37,8 @@ const ENGINE = readdirSync(join(ROOT, "lib/matching"))
 const LIVE_SCREEN = "components/live/LiveScreen.tsx";
 /** The browser's match log: it keeps rows in localStorage, so only the live screen may call it, and only after paint. */
 const MATCH_LOG = "lib/matching/matchLog.ts";
+/** Where the game's counts are kept across a reload: localStorage, so never from the path. */
+const CHECKPOINT = "lib/recap/checkpoint.ts";
 
 const NEVER_ON_THE_PATH = /\bawait\b|\basync\b|\bfetch\(|localStorage|sessionStorage|indexedDB|\bapi\(|apiClient/;
 
@@ -115,9 +119,9 @@ describe("the voice path", () => {
     });
   }
 
-  it("reaches nothing on the server, and the match log only by type, through anything it imports", () => {
+  it("reaches nothing on the server, no storage, and the match log only by type, through anything it imports", () => {
     const leaks = [...reachable([...VOICE_PATH, ...ENGINE.filter((file) => file !== MATCH_LOG)], true)]
-      .filter(([path]) => path.startsWith("lib/server/") || path === MATCH_LOG || path.startsWith("app/"))
+      .filter(([path]) => path.startsWith("lib/server/") || path === MATCH_LOG || path === CHECKPOINT || path.startsWith("app/"))
       .map(([path, importer]) => `${importer} -> ${path}`);
     expect(leaks).toEqual([]);
   });
@@ -180,6 +184,20 @@ describe("the live screen's result handler", () => {
     expect(calls).toBe(inPaint + 1);
   });
 
+  it("counts for the recap without storing: opens and closes in memory, names with the log after paint, saves from a timer", () => {
+    const text = withoutComments(source(LIVE_SCREEN));
+    expect(existsSync(join(ROOT, CHECKPOINT))).toBe(true);
+    // The writer's onOpen is on the path: one call into the in-memory tally and nothing else.
+    expect(text).toMatch(/onOpen:\s*\(id, how\)\s*=>\s*tally\.current\.opened\(id, how, performance\.now\(\)\),/);
+    // Names said and held back are counted where the log is written, which only ever runs after paint.
+    expect(liveFunction("logRows")).toMatch(/tally\.current\.heard\(/);
+    expect([...text.matchAll(/tally\.current\.heard\(/g)].length).toBe(1);
+    // The checkpoint is written in one place: the timer's save, never the result handler or the board writes.
+    expect([...text.matchAll(/writeCheckpoint\(/g)].length).toBe(1);
+    expect(liveFunction("save")).toMatch(/writeCheckpoint\(/);
+    for (const name of ["onResults", "apply", "logRows", "takeDown"]) expect(liveFunction(name), name).not.toMatch(/Checkpoint\(/);
+  });
+
   it("afterPaint is the real one, from lib/afterPaint", () => {
     expect(specifiersIn(source(LIVE_SCREEN))).toContain("@/lib/afterPaint");
   });
@@ -197,7 +215,10 @@ describe("the board writer, the DOM writes on the path", () => {
       const text = withoutComments(source(file));
       expect(text, file).not.toMatch(LAYOUT_READ);
       expect(text, file).not.toMatch(MAKES_ELEMENTS);
-      expect(specifiersIn(text).filter((specifier) => /^react/.test(specifier)), file).toEqual([]);
+      expect(
+        specifiersIn(text).filter((specifier) => /^react/.test(specifier)),
+        file,
+      ).toEqual([]);
     }
   });
 

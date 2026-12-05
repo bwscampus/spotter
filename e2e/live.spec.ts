@@ -8,8 +8,10 @@ import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } fr
 // Start game makes the game live, the first basketball game asks which board,
 // a tap opens a tile and Esc closes it, Full screen comes and goes with the
 // board still working, the screen is kept awake, and End game asks once, then
-// shows the post-game page and moves the game to Completed. Every school and
-// player is made up.
+// shows the post-game page with what the board counted (Jed, Dec 5: tiles
+// shown, the names missed, Fix pronunciation, the final score) and moves the
+// game to Completed, whose row opens the recap again. Every school and player
+// is made up.
 
 const ZONE = "America/Chicago";
 /** components/live/Frame.tsx, SCREEN_MAY_SLEEP. */
@@ -24,6 +26,18 @@ async function seed(email: string): Promise<{ teams: Record<string, string>; gam
       rows: [{ id }],
     } = await db.query("select id from users where email = $1", [email]);
     return await seedPractice(db, id, data, { timeZone: ZONE });
+  } finally {
+    await db.end();
+  }
+}
+
+/** How a player's name is said, as saved on the team. */
+async function pronunciationOf(teamId: string, last: string): Promise<string[]> {
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  try {
+    const { rows } = await db.query("select pronunciations from roster_players where roster_id = $1 and last_name = $2", [teamId, last]);
+    return rows[0]?.pronunciations ?? [];
   } finally {
     await db.end();
   }
@@ -74,11 +88,12 @@ test.describe("Live screen", () => {
     await expect(page.getByText("Turn on the mic, and the names it hears open their tiles.")).toBeVisible();
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
     expect(await smallText(page)).toEqual([]);
-    const moving = await board.evaluate((root) =>
-      [root, ...root.querySelectorAll("*")].filter((el) => {
-        const s = getComputedStyle(el);
-        return (s.animationName !== "none" && s.animationDuration !== "0s") || s.transitionDuration.split(",").some((d) => parseFloat(d) > 0);
-      }).length,
+    const moving = await board.evaluate(
+      (root) =>
+        [root, ...root.querySelectorAll("*")].filter((el) => {
+          const s = getComputedStyle(el);
+          return (s.animationName !== "none" && s.animationDuration !== "0s") || s.transitionDuration.split(",").some((d) => parseFloat(d) > 0);
+        }).length,
     );
     expect(moving).toBe(0);
     expect(await page.evaluate(() => (window as unknown as { wakeLocks: number }).wakeLocks)).toBeGreaterThan(0);
@@ -136,16 +151,57 @@ test.describe("Live screen", () => {
     await page.getByRole("button", { name: "End game" }).click();
     await check.getByRole("button", { name: "End game" }).click();
     await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/recap$/);
+    const recapUrl = page.url();
     await expect(page.getByRole("heading", { level: 1, name: "Game over" })).toBeVisible();
-    await expect(page.getByText("Kettle Creek Comets at Ashford Glen Falcons")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Set up your next game" })).toBeVisible();
 
-    // The live screen of an ended game shows its post-game page; Games lists it as completed.
+    // The recap counted the game (Jed, Dec 5): Pruitt's tile was opened by hand twice, once before the reload,
+    // and no name was ever heard, so he's the one missed name.
+    await expect(page.getByText("2 tiles shown")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Names said most" })).toContainText("No names heard this game.");
+    const missed = page.getByRole("region", { name: "Missed or unsure" });
+    await expect(missed.getByRole("listitem")).toHaveCount(1);
+    await expect(missed).toContainText("Jaylen Pruitt");
+    await expect(missed).toContainText("Opened by hand twice");
+    await expect(page.getByRole("link", { name: "Set up your next game" })).toHaveAttribute("href", "/games/new");
+    await expect(page.getByRole("link", { name: "Print board" })).toHaveAttribute("href", /\/games\/[0-9a-f-]+\/print$/);
+    await expect(page.getByRole("link", { name: "Invite a partner for next game" })).toHaveAttribute("href", /\/games\/[0-9a-f-]+\/invite$/);
+    expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    expect(await smallText(page)).toEqual([]);
+
+    // Fix pronunciation saves how the announcer says the name, on the player, for later games.
+    await missed.getByRole("button", { name: "Fix pronunciation" }).click();
+    await missed.getByLabel("How you say Pruitt").fill("PREW-it");
+    await missed.getByRole("button", { name: "Save" }).click();
+    await expect(missed.getByText("Saved for future games")).toBeVisible();
+    expect(await pronunciationOf(teams.falcons, "Pruitt")).toEqual(["PREW-it"]);
+
+    // The final score, typed under each team in the order they're named, saves itself.
+    const score = page.getByRole("region", { name: "Final score" });
+    await score.getByLabel("Kettle Creek Comets").fill("51");
+    await score.getByLabel("Ashford Glen Falcons").fill("58");
+    await score.getByLabel("Ashford Glen Falcons").press("Enter");
+    await expect(score.getByText("Saved.")).toBeVisible();
+
+    // The live screen of an ended game shows its post-game page; Games lists it as completed, with the score, away first.
     await page.goto(liveUrl);
     await expect(page).toHaveURL(/\/recap$/);
     await page.goto("/games");
-    await expect(page.getByRole("table", { name: /completed games/ })).toContainText("Kettle Creek Comets");
     await expect(page.getByRole("region", { name: "Live now" })).toHaveCount(0);
+    const completed = page.getByRole("table", { name: /completed games/ });
+    await expect(completed).toContainText("Kettle Creek Comets at Ashford Glen Falcons");
+    await expect(completed).toContainText("51-58");
+
+    // The completed row opens the recap again, as it was left.
+    await completed.getByRole("link", { name: "Kettle Creek Comets at Ashford Glen Falcons" }).click();
+    await expect(page).toHaveURL(recapUrl);
+    await expect(page.getByRole("region", { name: "Final score" }).getByLabel("Kettle Creek Comets")).toHaveValue("51");
+    await expect(page.getByRole("region", { name: "Final score" }).getByLabel("Ashford Glen Falcons")).toHaveValue("58");
+    await expect(page.getByText("2 tiles shown")).toBeVisible();
+
+    // Print board is a page of its own for now.
+    await page.getByRole("link", { name: "Print board" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Print board" })).toBeVisible();
+    await expect(page.getByText("Coming soon.")).toBeVisible();
   });
 
   test("says so when the browser won't keep the screen awake", async ({ page }) => {

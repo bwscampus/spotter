@@ -476,7 +476,47 @@ try {
       ],
       ["23514"],
     );
-    await expectRefused(app, "a storyline setup that isn't an object (0051)", `update called_games set storyline_setup = '[]'::jsonb where owner_id = $1`, [userId], ["23514"]);
+    await expectRefused(
+      app,
+      "a storyline setup that isn't an object (0051)",
+      `update called_games set storyline_setup = '[]'::jsonb where owner_id = $1`,
+      [userId],
+      ["23514"],
+    );
+
+    console.log("• the post-game recap (0052)");
+    const {
+      rows: [recapPlayer],
+    } = await app.query("select id from roster_players where roster_id = $1 and owner_id = $2 limit 1", [rosterId, userId]);
+    const {
+      rows: [recapRow],
+    } = await app.query("insert into game_recap_players (owner_id, game_id, player_id, said, opened) values ($1, $2, $3, 4, 3) returning said", [
+      userId,
+      gameId,
+      recapPlayer.id,
+    ]);
+    expect(recapRow?.said === 4, "save a player's counts for a game", "recap row insert failed");
+    await app.query(
+      "update called_games set cards_shown = 12, recap_at = now(), recap_home_players = 1, recap_away_players = 0 where id = $1 and owner_id = $2",
+      [gameId, userId],
+    );
+    expect(true, "date a game's recap and count its tiles");
+    await expectRefused(
+      app,
+      "a recap row that crosses accounts",
+      "insert into game_recap_players (owner_id, game_id, player_id) values ($1, $2, $3)",
+      [otherId, gameId, recapPlayer.id],
+      ["23503"],
+    );
+    await expectRefused(
+      app,
+      "a count past 9999",
+      "update game_recap_players set said = 10000 where game_id = $1 and owner_id = $2",
+      [gameId, userId],
+      ["23514"],
+    );
+    await app.query("delete from game_recap_players where game_id = $1 and owner_id = $2", [gameId, userId]);
+    expect(true, "delete a game's recap rows");
     const {
       rows: [{ stats }],
     } = await app.query(`select public.clean_season_stats('{"int_td": 1, "fr_td": 2, "x": 3}'::jsonb) as stats`);

@@ -51,8 +51,19 @@ export interface RecapView {
   said: SaidRow[];
   /** Most missed first. */
   missed: MissedRow[];
-  /** Teams whose roster was uploaded again since the game, so their names are gone. */
-  dropped: string[];
+  /** Teams whose names are gone from this recap: the roster was uploaded again since the game, or the team was deleted. */
+  dropped: DroppedTeam[];
+}
+
+export interface DroppedTeam {
+  /** The team's short name ("Comets"), or its school when the team is gone. */
+  team: string;
+  why: "uploaded" | "deleted";
+}
+
+/** Why a team's names aren't on an old recap (Jed, Dec 5: a team's next upload drops them). */
+export function droppedLine({ team, why }: DroppedTeam): string {
+  return why === "deleted" ? `${team} was deleted, so its names aren’t kept.` : `The ${team} roster was uploaded again, so its names aren’t kept.`;
 }
 
 /** Names said most: the top five, both teams together (Jed, Dec 5). */

@@ -2,6 +2,8 @@ import { cleanSetup } from "@/lib/storylines/clean";
 import type { StorylineSetup } from "@/lib/storylines/types";
 import { callRateFromLines } from "@/lib/callRate";
 import type { GameRow } from "@/lib/games";
+import { scoreLabel } from "@/lib/recap/score";
+import type { TallySnapshot } from "@/lib/recap/tally";
 import type { TeamPlayer } from "@/lib/sameNames";
 import { isTimeZone, localDate, type ScheduleRequest } from "@/lib/scheduleGame";
 import type { StartChoices } from "@/lib/startGame";
@@ -135,7 +137,8 @@ export async function listGames(ownerId: string, client?: Queryable): Promise<Ga
     neutral: row.neutral_site,
     partner: row.partner,
     reminders: row.reminders,
-    finalScore: row.home_score !== null && row.away_score !== null ? `${row.home_score}-${row.away_score}` : null,
+    // In the order the row names the teams (Jed, Dec 5): away first, or Team 1 first at a neutral site.
+    finalScore: scoreLabel(row.neutral_site, row.home_score, row.away_score),
   }));
 }
 
@@ -370,20 +373,50 @@ export async function startNewGame(
   return client ? start(client) : withTransaction(start);
 }
 
-/** Ends one of the owner's live games. True when it's ended now or already was; false when the owner has no such game, or it never started. */
-export async function endGame(ownerId: string, gameId: string, client?: Queryable): Promise<boolean> {
+/**
+ * Ends one of the owner's live games. True when it's ended now or already was;
+ * false when the owner has no such game, or it never started.
+ *
+ * `tally` is the calling laptop's counts for the Post-Game Screen (0052; Jed,
+ * Dec 5), already through cleanTally. They're saved in the same statement
+ * that ends the game, and only then: a second press, or a second laptop,
+ * changes nothing. A player who isn't on one of the game's two teams is
+ * dropped. Null (the counts never arrived) ends the game with no recap.
+ */
+export async function endGame(ownerId: string, gameId: string, tally: TallySnapshot | null = null, client?: Queryable): Promise<boolean> {
   if (!isTeamId(gameId)) return false;
+  const counts = tally
+    ? JSON.stringify(
+        tally.players.map((p) => ({ id: p.id, said: p.said, opened: p.opened, tapped: p.tapped, held_back: p.heldBack, closed_fast: p.closedFast })),
+      )
+    : null;
   const row = await queryOne<{ status: string }>(
-    `with ended as (
-       update called_games set status = 'ended', ended_at = now()
-        where owner_id = $1 and id = $2 and status = 'live' and not booth_guest
-        returning status
+    `with counted as (
+       select p.id, p.roster_id, t.said, t.opened, t.tapped, t.held_back, t.closed_fast
+         from jsonb_to_recordset(coalesce($3::jsonb, '[]'::jsonb)) as t (id uuid, said int, opened int, tapped int, held_back int, closed_fast int)
+         join called_games g on g.owner_id = $1 and g.id = $2
+         join roster_players p on p.owner_id = g.owner_id and p.id = t.id and p.roster_id in (g.home_roster_id, g.away_roster_id)
+     ),
+     ended as (
+       update called_games g
+          set status = 'ended', ended_at = now(),
+              cards_shown = case when $3::jsonb is null then g.cards_shown else $4::int end,
+              recap_at = case when $3::jsonb is null then null else now() end,
+              recap_home_players = case when $3::jsonb is null then null else (select count(*) from counted c where c.roster_id = g.home_roster_id) end,
+              recap_away_players = case when $3::jsonb is null then null else (select count(*) from counted c where c.roster_id = g.away_roster_id) end
+        where g.owner_id = $1 and g.id = $2 and g.status = 'live' and not g.booth_guest
+        returning g.id, g.owner_id
+     ),
+     saved as (
+       insert into game_recap_players (owner_id, game_id, player_id, said, opened, tapped, held_back, closed_fast)
+       select e.owner_id, e.id, c.id, c.said, c.opened, c.tapped, c.held_back, c.closed_fast from ended e cross join counted c
+       on conflict do nothing
      )
-     select status from ended
+     select 'ended' as status from ended
      union all
      select status from called_games where owner_id = $1 and id = $2 and status = 'ended' and not booth_guest
      limit 1`,
-    [ownerId, gameId],
+    [ownerId, gameId, counts, tally?.tiles ?? 0],
     client,
   );
   return row !== null;
