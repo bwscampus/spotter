@@ -134,3 +134,22 @@ test.describe("Print", () => {
     await other.close();
   });
 });
+
+// The longest rosters still print every player (spec review, Dec 6): a page whose type
+// can't shrink enough would cut players off the bottom. Made-up teams, padded with copies.
+test("the longest rosters still fit their pages", async ({ page }) => {
+  for (const query of [
+    "sport=basketball&kind=classic&size=tabloid&roster=35",
+    "sport=basketball&kind=classic&size=letter&roster=35",
+    "sport=football&kind=classic&size=tabloid&roster=120",
+    "sport=football&kind=classic&size=letter&roster=110",
+    "sport=football&kind=partner&roster=120",
+  ]) {
+    await page.goto(`/dev/styleguide/print?${query}`);
+    await page.evaluate(() => document.fonts.ready);
+    const boxes = page.locator("[data-sheet-content][data-fit-pt]");
+    await expect(boxes.first()).toBeVisible();
+    const overflowing = await boxes.evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length);
+    expect(overflowing, query).toBe(0);
+  }
+});

@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { BOARDS } from "@/components/live/layouts";
 import { fullName, type LivePlayer, type LiveStat, type LiveTeam } from "@/lib/live/board";
 import { layoutId } from "@/lib/live/layouts";
+import { cn } from "@/lib/utils";
 import {
   boardSheets,
   layoutSheets,
@@ -227,6 +228,15 @@ function BoardPages({ game, size }: { game: PrintGame; size: PaperSize }) {
 // The partner sheet
 // -----------------------------------------------------------------------------
 
+/** Past this many players, a team's partner-sheet list runs in two columns. */
+const LONG_ROSTER = 40;
+
+/** A list cut into `parts` runs of near-equal length, in order. */
+function halves<T>(list: readonly T[], parts: number): T[][] {
+  const size = Math.ceil(list.length / parts);
+  return Array.from({ length: parts }, (_, i) => list.slice(i * size, (i + 1) * size));
+}
+
 function PartnerPage({ game }: { game: PrintGame }) {
   return (
     <Sheet width={PARTNER_PAPER.width} height={PARTNER_PAPER.height} max={13} fitKey={`partner-${game.away.id}-${game.home.id}`} top={<GameLine game={game} />}>
@@ -234,21 +244,26 @@ function PartnerPage({ game }: { game: PrintGame }) {
         {partnerColumns(game).map(({ team, players, stories }) => (
           <div key={team.side} data-print-team={team.side} className="min-w-0">
             <TeamBand team={team} unit={null} />
-            <table className="mt-[0.5em] w-full border-collapse tabular-nums">
-              <tbody>
-                {players.map((player) => (
-                  <tr key={player.id} className="border-b" style={{ borderColor: RULE }}>
-                    <td className="w-[2.6em] py-[0.22em] pr-[0.5em] text-right font-bold" style={{ color: team.textColor }}>
-                      {player.jersey}
-                    </td>
-                    <td className="py-[0.22em]">
-                      <span className="font-semibold">{player.last}</span>, {player.first}
-                    </td>
-                    <td className="py-[0.22em] pl-[0.5em] text-right">{player.position}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {/* A long roster (a big football team) runs in two lists side by side, so it stays on one readable page. */}
+            <div className={cn("mt-[0.5em] grid gap-x-[0.15in]", players.length > LONG_ROSTER ? "grid-cols-2" : "grid-cols-1")}>
+              {halves(players, players.length > LONG_ROSTER ? 2 : 1).map((part, i) => (
+                <table key={i} className="w-full self-start border-collapse tabular-nums">
+                  <tbody>
+                    {part.map((player) => (
+                      <tr key={player.id} className="border-b" style={{ borderColor: RULE }}>
+                        <td className="w-[2.6em] py-[0.22em] pr-[0.5em] text-right font-bold" style={{ color: team.textColor }}>
+                          {player.jersey}
+                        </td>
+                        <td className="py-[0.22em]">
+                          <span className="font-semibold">{player.last}</span>, {player.first}
+                        </td>
+                        <td className="py-[0.22em] pl-[0.5em] text-right">{player.position}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ))}
+            </div>
             {stories.length > 0 ? (
               <>
                 <h3 className="mt-[1em] text-[1.1em] font-semibold">Storylines</h3>

@@ -70,8 +70,31 @@ const FOOTBALL_GAME: PrintGame = {
 
 const KINDS: readonly PrintKind[] = ["mine", "classic", "partner"];
 
-export function PrintDemo({ sport, kind, size, layout }: { sport: string | null; kind: string | null; size: string | null; layout: string | null }) {
-  const sample = sport === "football" ? FOOTBALL_GAME : BASKETBALL;
+/** A team padded to `size` players with made-up copies (new numbers), for the longest-roster check. */
+function padded(team: LiveTeam, size: number): LiveTeam {
+  const players = [...team.players];
+  for (let i = 0; players.length < size; i++) {
+    const from = team.players[i % team.players.length];
+    players.push({ ...from, id: `${from.id}-copy-${i}`, jersey: String(100 + i) });
+  }
+  return { ...team, players };
+}
+
+export function PrintDemo({
+  sport,
+  kind,
+  size,
+  layout,
+  pad = 0,
+}: {
+  sport: string | null;
+  kind: string | null;
+  size: string | null;
+  layout: string | null;
+  pad?: number;
+}) {
+  const chosen = sport === "football" ? FOOTBALL_GAME : BASKETBALL;
+  const sample = pad > 0 ? { ...chosen, away: padded(chosen.away, pad), home: padded(chosen.home, pad) } : chosen;
   // ?layout=a|b|c picks the announcer's board; none means they never picked one.
   const game: PrintGame = { ...sample, layout: layout === "none" ? null : layout === "b" || layout === "c" ? layout : "a" };
   return (
@@ -86,7 +109,7 @@ export function PrintDemo({ sport, kind, size, layout }: { sport: string | null;
         }
       />
       <PrintScreen
-        key={`${game.sport}-${kind}-${size}-${game.layout}`}
+        key={`${game.sport}-${kind}-${size}-${game.layout}-${pad}`}
         game={game}
         start={{ kind: KINDS.find((k) => k === kind), size: size === "letter" ? "letter" : ("tabloid" satisfies PaperSize) }}
       />
