@@ -48,7 +48,8 @@ export function MissedList({
           return (
             <li key={player.id} className="border-b border-rule">
               <div className="flex min-h-12 flex-wrap items-center gap-x-5">
-                <p className="min-w-0 flex-1 whitespace-nowrap">
+                {/* No min-w-0: in a narrow window the reason and the button wrap under the name instead of running over it. */}
+                <p className="flex-1 whitespace-nowrap">
                   {playerName(player)} <span className="text-slate">{player.team}</span>
                 </p>
                 {fixed.includes(player.id) ? (
