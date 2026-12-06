@@ -26,7 +26,20 @@ const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valu
 /** Which Sign-In screen: a laptop's, or a phone's, which sends StatCast on to the laptop (Jed, Dec 2). */
 export type SignInVariant = "laptop" | "phone";
 
-export function SignInForm({ actions, notice, variant = "laptop" }: { actions: SignInActions; notice?: string; variant?: SignInVariant }) {
+/** Another page that signs people in (the Join page) gives its own heading and line. */
+export type SignInIntro = { heading: string; lead: string };
+
+export function SignInForm({
+  actions,
+  notice,
+  variant = "laptop",
+  intro,
+}: {
+  actions: SignInActions;
+  notice?: string;
+  variant?: SignInVariant;
+  intro?: SignInIntro;
+}) {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | undefined>();
@@ -106,7 +119,12 @@ export function SignInForm({ actions, notice, variant = "laptop" }: { actions: S
             </motion.div>
           ) : (
             <motion.div key="form" variants={presets.fade} initial="hidden" animate="shown" exit="exit">
-              {variant === "phone" ? (
+              {intro ? (
+                <>
+                  <h2 className="text-heading font-light">{intro.heading}</h2>
+                  <p className="mt-3 text-lead text-slate">{intro.lead}</p>
+                </>
+              ) : variant === "phone" ? (
                 <>
                   <h1 className="text-heading font-light">Send {APP_NAME} to your laptop</h1>
                   <p className="mt-3 text-lead text-slate">Sign up here and we&rsquo;ll email you a link that opens on your laptop.</p>

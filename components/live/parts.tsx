@@ -117,18 +117,34 @@ export function CloseTile({ player, className }: { player: LivePlayer; className
   );
 }
 
-/** Shown only on the newest open tile, the one Esc closes. */
+/**
+ * Shown only on the newest open tile, the one Esc closes; and beside it, on a
+ * tile a booth partner opened, a still mark with their name (Jed, Dec 6). The
+ * board writer sets data-from="partner" and writes the name into
+ * [data-partner-tag]: no React render.
+ */
 export function NewestTag({ team, block = false }: { team: LiveTeam; block?: boolean }) {
   return (
-    <span
-      className={cn(
-        "hidden shrink-0 px-2 text-body font-medium whitespace-nowrap",
-        block ? "group-data-[newest]/tile:block" : "group-data-[newest]/tile:inline",
-      )}
-      style={{ background: team.color, color: team.onColor }}
-    >
-      Newest: Esc closes
-    </span>
+    <>
+      <span
+        className={cn(
+          "hidden shrink-0 px-2 text-body font-medium whitespace-nowrap",
+          block ? "group-data-[newest]/tile:block" : "group-data-[newest]/tile:inline",
+        )}
+        style={{ background: team.color, color: team.onColor }}
+      >
+        Newest: Esc closes
+      </span>
+      <span
+        data-partner-tag
+        className={cn(
+          "hidden shrink-0 border border-ink px-2 text-body font-medium whitespace-nowrap text-ink",
+          block ? "group-data-[from=partner]/tile:block" : "group-data-[from=partner]/tile:inline",
+        )}
+      >
+        Opened by your partner
+      </span>
+    </>
   );
 }
 

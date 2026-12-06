@@ -131,5 +131,6 @@ export const config = {
     "/welcome",
     "/welcome/how-heard",
     "/welcome/roster",
+    "/join/:path*",
   ],
 };

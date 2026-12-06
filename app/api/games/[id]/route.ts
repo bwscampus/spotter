@@ -1,4 +1,6 @@
 import { requireApprovedUser } from "@/lib/server/auth";
+import { publish } from "@/lib/server/booth/bus";
+import { hostWithPartners } from "@/lib/server/repo/booth";
 import { deleteGame, getScheduledGame, setReminders, updateScheduledGame } from "@/lib/server/repo/games";
 import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
 import { cleanSchedule, SCHEDULE_ERRORS } from "@/lib/scheduleGame";
@@ -23,7 +25,10 @@ export async function DELETE(request: Request, ctx: RouteContext<"/api/games/[id
   if (!gate.ok) return gate.response;
   const { id } = await ctx.params;
   try {
+    // Read before the delete takes the memberships with it: partners' boards hear the game is over.
+    const host = await hostWithPartners(gate.user.id, id);
     if (!(await deleteGame(gate.user.id, id))) return fail(404, "not_found", GONE);
+    if (host) publish(id, { type: "ended", by: host }, { except: gate.user.id });
     return Response.json({ ok: true }, { headers: NO_STORE });
   } catch (error) {
     console.error(`[StatCast] Game not deleted (${(error as { code?: string })?.code ?? "threw"}).`);

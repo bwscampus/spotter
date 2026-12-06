@@ -83,8 +83,9 @@ export async function scheduleGame(ownerId: string, game: ScheduleRequest, clien
 // -----------------------------------------------------------------------------
 // The Games tab (Jed, Dec 2): the owner's scheduled and completed games,
 // Delete, the reminder switch, and one scheduled game read back for editing.
-// A booth partner's own copy of a game (booth_guest) isn't listed: it's the
-// host's game.
+// A booth partner's own copy of a game (booth_guest) is listed once it ends,
+// as a completed game with no recap (Jed, Dec 6); while it's live it belongs
+// to the host's game.
 // -----------------------------------------------------------------------------
 
 type ListRow = {
@@ -101,6 +102,7 @@ type ListRow = {
   reminders: boolean;
   home_score: number | null;
   away_score: number | null;
+  booth_guest: boolean;
 };
 
 const teamNameSql = (side: "home" | "away") => `
@@ -118,12 +120,13 @@ export async function listGames(ownerId: string, client?: Queryable): Promise<Ga
   const rows = await query<ListRow>(
     `select g.id, g.status, g.starts_at, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id,
             ${teamNameSql("home")} as home_name, ${teamNameSql("away")} as away_name,
-            g.neutral_site, g.reminders, g.home_score, g.away_score,
-            exists (select 1 from booth_members m where m.host_game_id = g.id and m.host_id = g.owner_id and m.state = 'active') as partner
+            g.neutral_site, g.reminders, g.home_score, g.away_score, g.booth_guest,
+            g.booth_guest or exists (select 1 from booth_members m where m.host_game_id = g.id and m.host_id = g.owner_id and m.state = 'active') as partner
        from called_games g
-      where g.owner_id = $1 and not g.booth_guest
-        and ((g.status = 'draft' and g.starts_at is not null) or g.status = 'ended'
-             or (g.status = 'live' and g.home_roster_id is not null and g.away_roster_id is not null))`,
+      where g.owner_id = $1
+        and (g.status = 'ended'
+             or (not g.booth_guest and g.status = 'draft' and g.starts_at is not null)
+             or (not g.booth_guest and g.status = 'live' and g.home_roster_id is not null and g.away_roster_id is not null))`,
     [ownerId],
     client,
   );
@@ -139,13 +142,18 @@ export async function listGames(ownerId: string, client?: Queryable): Promise<Ga
     reminders: row.reminders,
     // In the order the row names the teams (Jed, Dec 5): away first, or Team 1 first at a neutral site.
     finalScore: scoreLabel(row.neutral_site, row.home_score, row.away_score),
+    ...(row.booth_guest ? { guest: true as const } : {}),
   }));
 }
 
-/** Deletes one of the owner's games (a booth partner's copy goes with it, 0031). False when the owner has no such game. */
+/** Deletes one of the owner's games (a booth partner's copy goes with it, 0031), or a partner's own ended copy. False when the owner has no such game. */
 export async function deleteGame(ownerId: string, gameId: string, client?: Queryable): Promise<boolean> {
   if (!isTeamId(gameId)) return false;
-  const rows = await query("delete from called_games where owner_id = $1 and id = $2 and not booth_guest returning id", [ownerId, gameId], client);
+  const rows = await query(
+    "delete from called_games where owner_id = $1 and id = $2 and (not booth_guest or status = 'ended') returning id",
+    [ownerId, gameId],
+    client,
+  );
   return rows.length > 0;
 }
 

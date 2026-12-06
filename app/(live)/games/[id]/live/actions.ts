@@ -4,6 +4,8 @@ import { headers } from "next/headers";
 import { cleanTally } from "@/lib/recap/clean";
 import { readSession } from "@/lib/server/auth";
 import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
+import { publish } from "@/lib/server/booth/bus";
+import { hostWithPartners } from "@/lib/server/repo/booth";
 import { endGame } from "@/lib/server/repo/games";
 import { saveBoardLayout, saveNamePick } from "@/lib/server/repo/live";
 import { recapHref } from "@/lib/startGame";
@@ -18,6 +20,9 @@ export async function endLiveGame(gameId: string, tally?: unknown): Promise<EndR
     if (!user.approved) return { ok: false, message: SWITCHED_OFF_NOTE };
     // The laptop's counts for the recap (Jed, Dec 5): ids and whole numbers, checked here. Counts that can't be read still end the game.
     if (!(await endGame(user.id, String(gameId), cleanTally(tally)))) return { ok: false, message: "That game isn't in your account anymore." };
+    // Partners' boards hear it at once (Jed, Dec 6: "Dana Reyes ended the game.").
+    const host = await hostWithPartners(user.id, String(gameId));
+    if (host) publish(String(gameId), { type: "ended", by: host }, { except: user.id });
     return { ok: true, goTo: recapHref(String(gameId)) };
   } catch {
     console.error("end_game_failed");

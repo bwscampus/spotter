@@ -73,7 +73,7 @@ export function isWelcomePath(pathname: string): boolean {
 }
 
 /**
- * Booth-partner invites will live under here (SPEC, Booth Partner Invite). A
+ * Booth-partner invites live under here (SPEC, Booth Partner Invite). A
  * partner on their way to one sees the name-only Welcome and skips the rest
  * of onboarding.
  */
@@ -86,9 +86,9 @@ export function needsSignIn(pathname: string): boolean {
   return pathname === CONTINUE_ON_LAPTOP_PATH || isWelcomePath(pathname) || SIGNED_IN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-/** Pages a laptop browser we don't support can't open: sign-in and everything signed in (Jed, Dec 2). */
+/** Pages a laptop browser we don't support can't open: sign-in, everything signed in (Jed, Dec 2), and a partner's invite, which signs in too. */
 export function needsSupportedBrowser(pathname: string): boolean {
-  return pathname === SIGN_IN_PATH || needsSignIn(pathname);
+  return pathname === SIGN_IN_PATH || pathname.startsWith(INVITE_PATH_PREFIX) || needsSignIn(pathname);
 }
 
 /**

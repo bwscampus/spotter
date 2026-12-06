@@ -32,7 +32,8 @@ export async function homeData(ownerId: string, now: number, client?: Queryable)
     `select u.name,
             (u.first_roster_at is not null or exists (select 1 from rosters r where r.owner_id = u.id)) as roster,
             exists (select 1 from called_games g where g.owner_id = u.id and not g.booth_guest) as game,
-            exists (select 1 from booth_invites i where i.owner_id = u.id) as invite,
+            exists (select 1 from booth_invites i where i.owner_id = u.id and i.shared_at is not null)
+              or exists (select 1 from booth_members m where m.host_id = u.id) as invite,
             exists (select 1 from called_games g where g.owner_id = u.id and not g.booth_guest and g.status = 'ended') as called
        from users u where u.id = $1`,
     [ownerId],

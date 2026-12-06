@@ -62,3 +62,5 @@ export function cleanStartRequest(input: unknown): StartRequest | null {
 export const liveHref = (id: string) => `/games/${encodeURIComponent(id)}/live`;
 export const recapHref = (id: string) => `/games/${encodeURIComponent(id)}/recap`;
 export const testBoardHref = (id: string) => `/games/${encodeURIComponent(id)}/test-board`;
+/** A booth partner's own board for the host's game (SPEC, Booth Partner Invite). */
+export const partnerBoardHref = (hostGameId: string) => `/games/booth/${encodeURIComponent(hostGameId)}/live`;

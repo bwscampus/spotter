@@ -37,7 +37,7 @@ export interface LiveGame {
   stories: Record<"home" | "away", LiveStory[]>;
 }
 
-type GameRow = {
+export type LiveGameRow = {
   id: string;
   status: string;
   sport: string | null;
@@ -61,9 +61,8 @@ type VoiceColumns = { spoken_forms: string[]; heard_as: string[]; spot_mode: str
  */
 export async function getLiveGame(ownerId: string, gameId: string, client?: Queryable): Promise<LiveGame | "ended" | null> {
   if (!isTeamId(gameId)) return null;
-  const game = await queryOne<GameRow>(
-    `select g.id, g.status, g.sport, g.neutral_site, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id, u.board_layouts, g.name_picks,
-            g.storyline_setup, g.time_zone
+  const game = await queryOne<LiveGameRow>(
+    `select ${LIVE_GAME_COLUMNS}
        from called_games g join users u on u.id = g.owner_id
       where g.owner_id = $1 and g.id = $2 and not g.booth_guest`,
     [ownerId, gameId],
@@ -71,7 +70,24 @@ export async function getLiveGame(ownerId: string, gameId: string, client?: Quer
   );
   if (!game) return null;
   if (game.status === "ended") return "ended";
-  if (game.status !== "live" || !game.home_roster_id || !game.away_roster_id) return null;
+  if (game.status !== "live") return null;
+  return liveBoard(ownerId, game, client);
+}
+
+/** The columns liveBoard reads from called_games (g) and the reader's own users row (u). */
+export const LIVE_GAME_COLUMNS = `g.id, g.status, g.sport, g.neutral_site, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id, u.board_layouts, g.name_picks,
+            g.storyline_setup, g.time_zone`;
+
+/**
+ * Everything a board shows for one game row: its two teams (owned by
+ * `rosterOwner`), their players, schedules and storylines, the game's name
+ * picks, and the board the reader opens this sport with. Null when a team is
+ * gone. A booth partner's board reads the host's game through it
+ * (lib/server/repo/booth.ts), with the partner's own board choice.
+ */
+export async function liveBoard(rosterOwner: string, game: LiveGameRow, client?: Queryable): Promise<LiveGame | null> {
+  const ownerId = rosterOwner;
+  if (!game.home_roster_id || !game.away_roster_id) return null;
   const teamIds = [game.home_roster_id, game.away_roster_id];
   const [teams, players, schedules] = await Promise.all([
     query<TeamSource & StoryTeamRow>(

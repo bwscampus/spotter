@@ -1,8 +1,9 @@
-import { dayBeforeEmail, preGameEmail, recapEmail, type EmailKind, type EmailLinks, type RecapEntry } from "@/lib/email/gameEmails";
+import { dayBeforeEmail, preGameEmail, recapEmail, type EmailGame, type EmailKind, type EmailLinks, type RecapEntry } from "@/lib/email/gameEmails";
 import { seasonStartEmail, tipEmail } from "@/lib/email/offSeason";
-import { dueGameEmails, dueOffSeason, type DueGameEmail } from "@/lib/email/schedule";
+import { dueGameEmails, dueOffSeason, duePartnerEmails, type DueGameEmail, type PartnerGame } from "@/lib/email/schedule";
+import { partnerBoardHref } from "@/lib/startGame";
 import { sendGameDayEmail, type GameDayKind } from "./email";
-import { claimSend, finishSend, gamesAround, tipsAccounts, type JobGame, type JobOwner } from "./repo/emails";
+import { claimSend, finishSend, gamesAround, partnersAround, tipsAccounts, type JobGame, type JobOwner } from "./repo/emails";
 import { getRecap } from "./repo/recap";
 import { oneClickUrl, unsubscribeToken, unsubscribeUrl } from "./unsubscribe";
 
@@ -101,6 +102,15 @@ export async function runEmailJob(now = new Date(), env: Record<string, string |
   for (const due of dueGameEmails(games, owners, now)) {
     const owner = owners.get(due.ownerId);
     if (owner) outgoing.push(gameEmail(due, owner));
+  }
+
+  // Booth partners: the 90-minute email for the host's game, linking to their own board (Jed, Dec 6).
+  const partners = await partnersAround(now);
+  for (const due of duePartnerEmails(partners.games, now)) {
+    const to = partners.emails.get(due.partnerId);
+    if (!to) continue;
+    const games = due.games as (PartnerGame & EmailGame)[];
+    outgoing.push({ ownerId: due.partnerId, to, kind: "pre_game", key: due.key, build: async (links) => preGameEmail(games, links, partnerBoardHref) });
   }
 
   for (const account of await tipsAccounts(now)) {

@@ -314,13 +314,21 @@ export function GamesList({
                   <When label={timeZone ? whenLabel(game, timeZone) : null} />
                 </td>
                 <td className="py-2 pr-6 align-middle">
-                  {/* The link covers the row, so a click anywhere opens the game's recap (Jed, Dec 5); Delete sits above it. */}
-                  <Link
-                    href={links.recap(game)}
-                    className="block min-h-12 content-center text-lead after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-has-[:focus-visible]:underline"
-                  >
-                    {matchup(game)}
-                  </Link>
+                  {game.guest ? (
+                    // Called as someone else's booth partner: the game has no recap of its own (Jed, Dec 6).
+                    <span className="block min-h-12 content-center text-lead">
+                      {matchup(game)}
+                      <span className="block text-body text-slate">As booth partner</span>
+                    </span>
+                  ) : (
+                    // The link covers the row, so a click anywhere opens the game's recap (Jed, Dec 5); Delete sits above it.
+                    <Link
+                      href={links.recap(game)}
+                      className="block min-h-12 content-center text-lead after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-has-[:focus-visible]:underline"
+                    >
+                      {matchup(game)}
+                    </Link>
+                  )}
                 </td>
                 <td className="py-2 align-middle">{game.partner ? "Y" : "N"}</td>
                 <td className="py-2 align-middle tabular-nums">{game.finalScore ?? "—"}</td>

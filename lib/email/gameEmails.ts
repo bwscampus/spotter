@@ -109,7 +109,8 @@ export function dayBeforeEmail(games: readonly EmailGame[], links: EmailLinks) {
 }
 
 /** About 90 minutes before the day's first game (SPEC, Emails; Jed, Dec 6: the mic check is gone, the button opens the board). */
-export function preGameEmail(games: readonly EmailGame[], links: EmailLinks) {
+/** `board` is where "Open your board" goes: the test board, or a booth partner's own board (Jed, Dec 6). */
+export function preGameEmail(games: readonly EmailGame[], links: EmailLinks, board: (gameId: string) => string = testBoardHref) {
   const sorted = [...games].sort(byStart);
   const [first] = sorted;
   const when = todayWord(first);
@@ -125,7 +126,7 @@ export function preGameEmail(games: readonly EmailGame[], links: EmailLinks) {
     subject: sorted.length === 1 ? `${when}, ${gameName(first)}` : `${when}, ${sorted.length} games: the first at ${timeOf(first)}`,
     preview: `When you get to the press box, open ${APP_NAME} on your laptop and turn on your mic.`,
     blocks,
-    button: { text: "Open your board", url: at(links.appUrl, testBoardHref(first.id)) },
+    button: { text: "Open your board", url: at(links.appUrl, board(first.id)) },
     footer: footerFor("reminders", links),
   });
 }

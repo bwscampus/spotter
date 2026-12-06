@@ -198,6 +198,30 @@ describe("the live screen's result handler", () => {
     for (const name of ["onResults", "apply", "logRows", "takeDown"]) expect(liveFunction(name), name).not.toMatch(/Checkpoint\(/);
   });
 
+  it("shares this laptop's opens with the booth without sending on the path: queued in memory, sent after paint (Jed, Dec 6)", () => {
+    const text = withoutComments(source(LIVE_SCREEN));
+    // The writer's onShare only hands the open to a ref.
+    expect(text).toMatch(/onShare:\s*\(id, how\)\s*=>\s*shareOpen\.current\(id, how\),/);
+    // What that ref does: push to a list, and ask for the send after paint. No await, fetch or storage.
+    const start = text.indexOf("shareOpen.current = (id, how) => {");
+    expect(start).toBeGreaterThan(-1);
+    const share = text.slice(start, text.indexOf("\n    };", start));
+    expect(share).not.toMatch(NEVER_ON_THE_PATH);
+    expect(share).not.toMatch(/\.send\(|set[A-Z]\w*\(/);
+    expect(share).toMatch(/outgoing\.current\.push\(id\)/);
+    expect(share).toMatch(/afterPaint\(\(\) => sendOpens\(\)\)/);
+    // The one place this laptop's opens leave it.
+    expect([...text.matchAll(/\.send\(/g)].length).toBe(1);
+    expect(liveFunction("sendOpens")).toMatch(/link\.current\?\.send\(ids\)/);
+  });
+
+  it("the booth's link is never reachable from the voice path", () => {
+    const BOOTH = ["lib/booth/client.ts", "lib/booth/wire.ts"];
+    for (const path of BOOTH) expect(existsSync(join(ROOT, path)), path).toBe(true);
+    const reached = reachable([...VOICE_PATH, ...ENGINE.filter((file) => file !== MATCH_LOG)]);
+    expect(BOOTH.filter((path) => reached.has(path))).toEqual([]);
+  });
+
   it("afterPaint is the real one, from lib/afterPaint", () => {
     expect(specifiersIn(source(LIVE_SCREEN))).toContain("@/lib/afterPaint");
   });

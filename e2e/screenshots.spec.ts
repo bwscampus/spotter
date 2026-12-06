@@ -103,6 +103,24 @@ const SHOTS: Shot[] = [
   { file: "unsubscribe-tips", path: "/dev/styleguide/unsubscribe?kind=tips" },
   { file: "unsubscribe-bad", path: "/dev/styleguide/unsubscribe?kind=bad" },
   { file: "profile-notifications", path: "/dev/styleguide/profile?section=Notifications" },
+  // The booth-partner invite (item 3, Dec 6): the host's Invite page, the partner's Join page,
+  // the invite email and the live board with a partner.
+  ...["new", "email", "sent", "joined", "remove", "renew", "full", "ended"].map((state) => ({
+    file: `invite-${state}`,
+    path: `/dev/styleguide/invite?state=${state}`,
+  })),
+  { file: "invite-night", path: "/dev/styleguide/invite?state=joined", night: true },
+  ...["signed-out", "signed-in", "no-name", "full", "ended", "removed", "bad"].map((state) => ({
+    file: `join-${state}`,
+    path: `/dev/styleguide/join?state=${state}`,
+  })),
+  { file: "join-night", path: "/dev/styleguide/join", night: true },
+  { file: "join-phone", path: "/dev/styleguide/join?state=phone", phone: true },
+  { file: "join-phone-signed-in", path: "/dev/styleguide/join?state=phone-in", phone: true },
+  { file: "email-invite", path: "/dev/styleguide/emails/invite" },
+  { file: "email-invite-no-name", path: "/dev/styleguide/emails/invite-no-name" },
+  ...["joined", "left", "partner", "ended", "removed"].map((state) => ({ file: `live-partner-${state}`, path: `/dev/styleguide/live-partner?state=${state}` })),
+  { file: "live-partner-night", path: "/dev/styleguide/live-partner?state=ended", night: true },
 ];
 
 test.skip(!name, "Set SCREENSHOTS=<folder name> to take screenshots.");
