@@ -223,7 +223,7 @@ The home checklist should start partly done ("Account created ✓, Practice done
 **What to do.** When someone sets up a game, ask one question: "When is tip-off?" Then send three emails, each opt-in, each with one button.
 
 * The day before: "Your board for Friday vs. Central is ready. 2 things to check: pronunciations for 3 new names."  
-* About 90 minutes before tip-off: "Tonight vs. Central. Open your board on your laptop: \[link\]. Turn on your mic when you get to the press box."  
+* About 90 minutes before tip-off: "Tonight vs. Central. When you get to the press box, open StatCast on your laptop and turn on your mic.", with an "Open your board" button.  
 * The morning after: the recap (see \#4).
 
 Between seasons, send at most one email a month, with something useful (a pronunciation tip, the next sport's template), and one "season starts in 2 weeks, want me to build your first board?" email.

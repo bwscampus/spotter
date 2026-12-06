@@ -103,6 +103,9 @@ test.describe("the Games tab", () => {
     // Before its day, Start game opens its test board (Jed, Dec 6).
     await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
     await expect(page.getByRole("heading", { level: 1, name: "Test board" })).toBeVisible();
+    // An old Mic check link or bookmark lands on the test board too.
+    await page.goto(`/games/${ids.scheduled}/mic-check`);
+    await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
 
     await page.goto("/games");
     await page.getByRole("searchbox", { name: "Search games" }).fill("coyotes");

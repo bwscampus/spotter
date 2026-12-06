@@ -155,8 +155,15 @@ describe("the games the job reads", () => {
       recapSaved: true,
     });
 
-    // Once the account schedules a game, its zone is the one the recap uses.
-    await scheduled(owner, "2030-01-11T03:00:00Z");
+    // A game scheduled after the spot game ended doesn't move it (its day, the email's key, would change).
+    const later = await scheduled(owner, "2030-01-11T03:00:00Z");
+    await db.query("update called_games set scheduled_at = now() + interval '1 hour' where id = $1", [later]);
+    expect(await spot()).toMatchObject({ timeZone: "America/Chicago" });
+    // One scheduled before it ended is the account's zone at the time: the recap uses it.
+    await db.query("update called_games set scheduled_at = (select ended_at from called_games where id = $2) - interval '1 day' where id = $1", [
+      later,
+      made!.id,
+    ]);
     expect(await spot()).toMatchObject({ timeZone: LA });
   });
 

@@ -92,7 +92,7 @@ export interface ScheduledGame {
   status: "draft" | "live" | "ended";
   /** Its start time; for a game started on the spot, when it started. */
   startsAt: Date;
-  /** Its own time zone; for a game started on the spot, the account's latest scheduled game's, or Central. */
+  /** Its own time zone; for a game started on the spot, that of the game the account last scheduled before it ended, or Central. */
   timeZone: string;
   /** Started on the spot, never scheduled: recap only. */
   spot?: boolean;
