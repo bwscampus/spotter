@@ -17,6 +17,8 @@
 // - A layout that makes room by more than CSS (a formation spot spreading into
 //   its empty neighbours) passes `arrange`, run after every change. It writes
 //   styles straight to the DOM too.
+// - A tile a booth partner opened (Jed, Dec 6) carries data-from="partner"
+//   and the partner's name in its [data-partner-tag]: a still mark.
 // - Tiles may move or resize, instantly (rule 2): nothing here animates.
 // =============================================================================
 
@@ -26,10 +28,11 @@ export const MAX_OPEN = 3;
 /** How a tile was closed: its ×, a key (Esc, X, 2, 3), the board (a fourth opening, voice taking it down, Tab) or a tap. */
 export type CloseHow = "x" | "key" | "board";
 
-/** How a tile was opened: a tap or click on it, or a call from the screen (the voice step). */
-export type OpenHow = "tap" | "call";
+/** How a tile was opened: a tap or click on it, a call from the screen (the voice step), or a booth partner's laptop. */
+export type OpenHow = "tap" | "call" | "partner";
 
-export type OpenOptions = { scoring?: boolean };
+/** `from`: the booth partner whose laptop opened it, as the mark names them ("Sam"). */
+export type OpenOptions = { scoring?: boolean; from?: string };
 
 export interface BoardWriter {
   /** Opens one tile by its data-tile key. */
@@ -74,6 +77,7 @@ function show(tile: HTMLElement, open: boolean) {
     tile.removeAttribute("data-open");
     tile.removeAttribute("data-newest");
     tile.removeAttribute("data-scoring");
+    tile.removeAttribute("data-from");
   }
   if (rest) rest.hidden = open;
   if (face) face.hidden = !open;
@@ -91,6 +95,12 @@ export function createBoardWriter(
      * Never for a tile that was already open. Called synchronously on the voice path, so it must only count.
      */
     onOpen?: (playerId: string, how: OpenHow) => void;
+    /**
+     * Told after onOpen, the same way: the booth (Jed, Dec 6) queues this
+     * laptop's own opens here for its partners. Called synchronously on the
+     * voice path, so it must only queue; the sending waits for paint.
+     */
+    onShare?: (playerId: string, how: OpenHow) => void;
     /**
      * Told after any open or close, however it came (voice, a tap, a key, ×),
      * with the open tiles' players, newest first: the left column lights their
@@ -126,9 +136,16 @@ export function createBoardWriter(
     }
     order.push(tile);
     tile.toggleAttribute("data-scoring", Boolean(opts.scoring));
+    if (opts.from) {
+      tile.setAttribute("data-from", "partner");
+      for (const tag of tile.querySelectorAll<HTMLElement>("[data-partner-tag]")) tag.textContent = `Opened by ${opts.from}`;
+    }
     show(tile, true);
     settle();
-    if (tile.dataset.player) options.onOpen?.(tile.dataset.player, how);
+    if (tile.dataset.player) {
+      options.onOpen?.(tile.dataset.player, how);
+      options.onShare?.(tile.dataset.player, how);
+    }
   };
 
   const closeTile = (tile: HTMLElement, how: CloseHow) => {
@@ -163,7 +180,7 @@ export function createBoardWriter(
   return {
     open(key, opts) {
       const tile = root.querySelector<HTMLElement>(tileSelector(key));
-      if (tile) openTile(tile, opts);
+      if (tile) openTile(tile, opts, opts?.from ? "partner" : "call");
     },
     openPlayer(id, opts) {
       // Never inside an arrangement the board has hidden (football's other possession).
@@ -171,7 +188,7 @@ export function createBoardWriter(
       // The first place the board actually shows them, else a chip drawn hidden past its box's room (it shows when open).
       const tile = tiles.find((t) => (typeof t.checkVisibility === "function" ? t.checkVisibility() : true)) ?? tiles[0];
       if (!tile) return false;
-      openTile(tile, opts);
+      openTile(tile, opts, opts?.from ? "partner" : "call");
       return true;
     },
     closePlayer(id, how = "board") {

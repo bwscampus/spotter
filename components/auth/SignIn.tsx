@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { SignInForm, type SignInVariant } from "@/components/auth/SignInForm";
+import { SignInForm, type SignInIntro, type SignInVariant } from "@/components/auth/SignInForm";
 import { isTouchMac } from "@/components/shell/TouchHint";
 import { authClient } from "@/lib/auth/client";
 import { CONTINUE_ON_LAPTOP_PATH, SIGN_IN_PATH } from "@/lib/nav";
@@ -13,7 +13,18 @@ const noSubscribe = () => () => {};
  * (safeNext). `variant` comes from the server's read of the browser; an iPad
  * reads as a Mac there, so the browser corrects it (lib/device.ts).
  */
-export function SignIn({ next, notice, variant: fromServer }: { next: string; notice?: string; variant: SignInVariant }) {
+export function SignIn({
+  next,
+  notice,
+  variant: fromServer,
+  intro,
+}: {
+  next: string;
+  notice?: string;
+  variant: SignInVariant;
+  /** Another page's heading (the Join page), by the variant the browser turned out to be. */
+  intro?: (variant: SignInVariant) => SignInIntro;
+}) {
   const touchMac = useSyncExternalStore(noSubscribe, isTouchMac, () => false);
   const variant: SignInVariant = touchMac ? "phone" : fromServer;
   // A phone signs in, then lands on its continue page, which emails the laptop link (Jed, Dec 2).
@@ -23,6 +34,7 @@ export function SignIn({ next, notice, variant: fromServer }: { next: string; no
     <SignInForm
       notice={notice}
       variant={variant}
+      intro={intro?.(variant)}
       actions={{
         google: async () => {
           const { error } = await authClient.signIn.social({ provider: "google", callbackURL: after, errorCallbackURL: errorUrl("google") });

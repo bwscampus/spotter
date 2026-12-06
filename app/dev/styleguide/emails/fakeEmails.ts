@@ -1,4 +1,5 @@
 import { dayBeforeEmail, preGameEmail, recapEmail, type EmailGame, type EmailLinks, type RecapEntry } from "@/lib/email/gameEmails";
+import { inviteEmail } from "@/lib/email/inviteEmail";
 import { SEASON_STARTS, seasonStartEmail, TIPS, tipEmail } from "@/lib/email/offSeason";
 import type { RecapPlayer, RecapView } from "@/lib/recap/view";
 import { fakeRecap } from "../recap/fakeRecap";
@@ -95,5 +96,17 @@ export const SAMPLE_EMAILS: readonly SampleEmail[] = [
       links,
       MAILING_ADDRESS,
     ),
+  },
+  {
+    key: "invite",
+    title: "A booth-partner invite",
+    when: "When the announcer types an address on the Invite page and presses Send (the item 3 mockup)",
+    email: inviteEmail({ host: "Dana Reyes", game: varsity }, "https://test.thestatcast.com/join/sample", true),
+  },
+  {
+    key: "invite-no-name",
+    title: "A booth-partner invite, from an account with no name",
+    when: "The same, when the announcer hasn't given a name",
+    email: inviteEmail({ host: null, game: varsity }, "https://test.thestatcast.com/join/sample", true),
   },
 ];

@@ -19,7 +19,7 @@ async function Live({ params }: { params: PageProps<"/games/[id]/live">["params"
   const game = await getLiveGame(viewer.user.id, id);
   if (game === "ended") redirect(recapHref(id));
   if (!game) notFound();
-  return <LiveScreen game={game} endGame={endLiveGame} rememberLayout={rememberLayout} pickName={pickName} />;
+  return <LiveScreen game={game} endGame={endLiveGame} rememberLayout={rememberLayout} pickName={pickName} booth={{ role: "host" }} />;
 }
 
 /** The live screen (Phase 5, Jed, Dec 3): everything is loaded before it shows, and nothing waits on the server once it's up. */

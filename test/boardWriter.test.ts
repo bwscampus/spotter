@@ -201,6 +201,33 @@ describe("createBoardWriter", () => {
     expect(arrange).toHaveBeenCalledWith(root);
   });
 
+  it("marks a tile a booth partner opened, and tells the screen it came from the partner (Jed, Dec 6)", () => {
+    get("home:h1").querySelector("article")!.insertAdjacentHTML("beforeend", "<span data-partner-tag>Opened by your partner</span>");
+    const onOpen = vi.fn();
+    const onShare = vi.fn();
+    const writer = createBoardWriter(root, { onOpen, onShare });
+    expect(writer.openPlayer("h1", { from: "Sam" })).toBe(true);
+    expect(get("home:h1").getAttribute("data-from")).toBe("partner");
+    expect(get("home:h1").querySelector("[data-partner-tag]")!.textContent).toBe("Opened by Sam");
+    expect(onOpen).toHaveBeenCalledWith("h1", "partner");
+    expect(onShare).toHaveBeenCalledWith("h1", "partner");
+    // Closed here, it loses the mark; opened by this laptop next time, it has none.
+    writer.close("home:h1");
+    expect(get("home:h1").hasAttribute("data-from")).toBe(false);
+    writer.openPlayer("h1");
+    expect(get("home:h1").hasAttribute("data-from")).toBe(false);
+    expect(onShare).toHaveBeenLastCalledWith("h1", "call");
+  });
+
+  it("tells onShare about every open after onOpen, a tap included, and never about one already open", () => {
+    const calls: string[] = [];
+    const writer = createBoardWriter(root, { onOpen: (id, how) => calls.push(`open ${id} ${how}`), onShare: (id, how) => calls.push(`share ${id} ${how}`) });
+    get("away:a1").querySelector<HTMLElement>("[data-face=rest]")!.click();
+    writer.openPlayer("a1");
+    writer.openPlayer("a2");
+    expect(calls).toEqual(["open a1 tap", "share a1 tap", "open a2 call", "share a2 call"]);
+  });
+
   it("ignores a key that isn't on the board", () => {
     const writer = createBoardWriter(root);
     writer.open("away:missing");

@@ -176,6 +176,24 @@ describe("tiles", () => {
   });
 });
 
+describe("a booth partner's opens (Jed, Dec 6)", () => {
+  it("count as tiles shown, never as this mic's opens or taps", () => {
+    const tally = createTally();
+    tally.opened(PRUITT, "partner", 0);
+    tally.opened(OKAFOR, "call", 0);
+    expect(tally.snapshot().tiles).toBe(2);
+    expect(of(tally, PRUITT)).toEqual({ said: 0, opened: 0, tapped: 0, heldBack: 0, closedFast: 0 });
+    expect(of(tally, OKAFOR).opened).toBe(1);
+  });
+
+  it("a partner's tile closed right away isn't this mic's wrong tile", () => {
+    const tally = createTally();
+    tally.opened(PRUITT, "partner", 0);
+    tally.closed(PRUITT, "x", 100);
+    expect(of(tally, PRUITT).closedFast).toBe(0);
+  });
+});
+
 describe("snapshot and restore", () => {
   it("starts again from a saved snapshot, and says when something changed", () => {
     const first = createTally();

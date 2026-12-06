@@ -17,7 +17,7 @@ import { SOUNDS_ALIKE_RATIO } from "@/lib/sameNames";
 // (lib/recap/checkpoint.ts, off the voice path, and End game).
 // =============================================================================
 
-export type OpenHow = "tap" | "call";
+export type OpenHow = "tap" | "call" | "partner";
 /** components/live/boardWriter.ts's CloseHow. */
 export type CloseHow = "x" | "key" | "board";
 
@@ -37,7 +37,7 @@ export interface TallyRow {
 }
 
 export interface TallySnapshot {
-  /** Every tile opened, by voice or by hand. */
+  /** Every tile opened, by voice, by hand, or by a booth partner's laptop (Jed, Dec 6: Tiles shown counts them). */
   tiles: number;
   players: TallyRow[];
 }
@@ -119,6 +119,9 @@ export function createTally(start?: TallySnapshot | null): Tally {
       if (how === "call") {
         voiceOpenedAt.set(id, now);
         add(id, "opened", 1);
+      } else if (how === "partner") {
+        // A booth partner's open counts as a tile shown, never as this mic's (Jed, Dec 6).
+        voiceOpenedAt.delete(id);
       } else {
         voiceOpenedAt.delete(id);
         add(id, "tapped", 1);

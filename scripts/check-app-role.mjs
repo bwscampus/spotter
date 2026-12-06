@@ -341,11 +341,70 @@ try {
     await app.query(`insert into booth_invites (game_id, owner_id, code) values ($1, $2, 'AB2C')`, [hostGame.id, userId]);
     await app.query(`update called_games set status = 'ended', ended_at = now() where id = $1`, [hostGame.id]);
     const { rowCount: invitesLeft } = await app.query("select 1 from booth_invites where game_id = $1", [hostGame.id]);
-    expect(invitesLeft === 0, "ending the host's game deletes its code and link", `${invitesLeft} invite(s) left`);
+    // 0054: the invite stays, so the link can say the game is over.
+    expect(invitesLeft === 1, "ending the host's game keeps its link row (0054)", `${invitesLeft} invite(s) left`);
     const { rowCount: draftsLeft } = await app.query("select 1 from called_games where id = $1", [joined.guest_game_id]);
     expect(draftsLeft === 0, "ending it deletes a guest's draft that never started", "the guest's draft was left");
     await app.query("select public.end_stale_booth_games()");
     expect(true, "end_stale_booth_games() runs as the app");
+
+    console.log("• the booth-partner invite (0054)");
+    const {
+      rows: [booth],
+    } = await app.query(
+      `insert into called_games (owner_id, status, started_at, game_date, home_roster_id) values ($1, 'draft', null, current_date + 2, $2) returning id`,
+      [userId, rosterId],
+    );
+    await app.query(`insert into booth_invites (game_id, owner_id, token_hash) values ($1, $2, repeat('a', 64))`, [booth.id, userId]);
+    expect(true, "an invite with a link and no code");
+    const {
+      rows: [first],
+    } = await app.query("select guest_game_id from public.booth_join($1, $2, 'link')", [otherId, booth.id]);
+    const {
+      rows: [second],
+    } = await app.query("select guest_game_id from public.booth_join($1, $2, 'link')", [extra[0], booth.id]);
+    const {
+      rows: [start],
+    } = await app.query("select status from public.booth_start($1, $2)", [otherId, booth.id]);
+    const {
+      rows: [hostAfter],
+    } = await app.query("select status from called_games where id = $1", [booth.id]);
+    expect(
+      start?.status === "teams" && hostAfter?.status === "draft",
+      "a partner's start never starts the host's game",
+      `start ${start?.status}, host ${hostAfter?.status}`,
+    );
+    const {
+      rows: [notHost],
+    } = await app.query("select public.booth_remove($1, $2, $3) as removed", [extra[1], booth.id, otherId]);
+    expect(notHost?.removed === false, "only the host can remove a partner", "someone else removed a partner");
+    // The first partner opened their board (as booth_start does with both teams there); the second never did.
+    await app.query(`update called_games set status = 'live', started_at = now(), home_school = 'Probe High', away_school = 'Other High' where id = $1`, [
+      first.guest_game_id,
+    ]);
+    const {
+      rows: [removed],
+    } = await app.query("select public.booth_remove($1, $2, $3) as removed", [userId, booth.id, otherId]);
+    const {
+      rows: [kept],
+    } = await app.query("select status from called_games where id = $1", [first.guest_game_id]);
+    expect(
+      removed?.removed === true && kept?.status === "ended",
+      "Remove ends the partner's opened board and keeps it",
+      `removed ${removed?.removed}, row ${kept?.status}`,
+    );
+    const {
+      rows: [rejoin],
+    } = await app.query("select status from public.booth_join($1, $2, 'link')", [otherId, booth.id]);
+    expect(rejoin?.status === "removed", "a removed partner can't join again", `rejoin said ${rejoin?.status}`);
+    const {
+      rows: [leaving],
+    } = await app.query("select public.booth_leave($1, $2) as left", [extra[0], booth.id]);
+    const { rowCount: draftGone } = await app.query("select 1 from called_games where id = $1", [second.guest_game_id]);
+    expect(leaving?.left === true && draftGone === 0, "Leave game takes a board never opened", `left ${leaving?.left}, ${draftGone} row(s)`);
+    await app.query("insert into booth_invite_emails (owner_id) values ($1)", [userId]);
+    await app.query("delete from called_games where id = $1", [booth.id]);
+    expect(true, "an invite email counted, and the host's game deleted with its partners");
 
     console.log("• ownership and admin guards");
     await expectRefused(

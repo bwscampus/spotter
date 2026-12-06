@@ -1,5 +1,5 @@
 import type { EmailGame } from "@/lib/email/gameEmails";
-import { FALLBACK_ZONE, type EmailOwner, type ScheduledGame, type TipsAccount } from "@/lib/email/schedule";
+import { FALLBACK_ZONE, type EmailOwner, type PartnerGame, type ScheduledGame, type TipsAccount } from "@/lib/email/schedule";
 import { query, queryOne, type Queryable } from "../db";
 
 // =============================================================================
@@ -16,9 +16,10 @@ import { query, queryOne, type Queryable } from "../db";
 // or Central. Games that are live are read too: a day's first game decides
 // its 90-minute email.
 //
-// Partner copies (booth_guest) get no email until the booth-partner invite
-// (item 3). Only accounts that proved their address (email_verified) and
-// aren't switched off (approved) get one.
+// Partner copies (booth_guest) get no email of their own. A booth partner
+// gets the 90-minute email for the host's game they joined (partnersAround).
+// Only accounts that proved their address (email_verified) and aren't
+// switched off (approved) get one.
 // =============================================================================
 
 /** A game as the job reads it: what decides whether an email is due, and what the email says. */
@@ -105,6 +106,56 @@ export async function gamesAround(now: Date, client?: Queryable): Promise<{ game
     };
   });
   return { games, owners };
+}
+
+type PartnerRow = {
+  id: string;
+  guest_id: string;
+  starts_at: Date;
+  time_zone: string;
+  joined_at: Date;
+  neutral_site: boolean;
+  home: string | null;
+  away: string | null;
+  email: string;
+};
+
+/**
+ * Booth partners of games starting in the next PRE_GAME window (Jed, Dec 6):
+ * their 90-minute email, under their own reminder switch. The host's game,
+ * its schools' names and the partner's address only; nothing else of the
+ * host's is read.
+ */
+export async function partnersAround(now: Date, client?: Queryable): Promise<{ games: (PartnerGame & EmailGame)[]; emails: Map<string, string> }> {
+  const rows = await query<PartnerRow>(
+    `select g.id, m.guest_id, g.starts_at, g.time_zone, m.joined_at, g.neutral_site,
+            coalesce((select r.school from rosters r where r.id = g.home_roster_id and r.owner_id = g.owner_id), g.home_school) as home,
+            coalesce((select r.school from rosters r where r.id = g.away_roster_id and r.owner_id = g.owner_id), g.away_school) as away,
+            u.email
+       from called_games g
+       join booth_members m on m.host_game_id = g.id and m.host_id = g.owner_id and m.state = 'active'
+       join users u on u.id = m.guest_id
+      where not g.booth_guest and g.status <> 'ended' and g.starts_at is not null
+        and g.starts_at between $1::timestamptz and $1::timestamptz + make_interval(hours => 2)
+        and u.reminder_emails and u.email_verified and u.approved`,
+    [now],
+    client,
+  );
+  const emails = new Map<string, string>();
+  const games = rows.map((row) => {
+    emails.set(row.guest_id, row.email);
+    return {
+      id: row.id,
+      partnerId: row.guest_id,
+      startsAt: row.starts_at,
+      timeZone: row.time_zone,
+      joinedAt: row.joined_at,
+      neutral: row.neutral_site,
+      home: row.home ?? "Home team",
+      away: row.away ?? "Away team",
+    };
+  });
+  return { games, emails };
 }
 
 type TipsRow = {

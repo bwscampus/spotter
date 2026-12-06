@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { RecapScreen } from "@/components/recap/RecapScreen";
 import { GAME_LINKS } from "@/lib/gameLinks";
+import { nextScheduled } from "@/lib/games";
 import { CREATE_GAME_PATH } from "@/lib/nav";
 import { getViewer } from "@/lib/server/auth";
+import { listGames } from "@/lib/server/repo/games";
 import { getRecap } from "@/lib/server/repo/recap";
 import { pronounce, saveScore, teach } from "./actions";
 
@@ -15,14 +17,16 @@ async function GameRecap({ params }: { params: PageProps<"/games/[id]/recap">["p
   await connection();
   const [{ id }, viewer] = await Promise.all([params, getViewer()]);
   // Another account's game, a game that's still live, or one that's gone: not found.
-  const recap = viewer.user ? await getRecap(viewer.user.id, id) : null;
+  const [recap, games] = viewer.user ? await Promise.all([getRecap(viewer.user.id, id), listGames(viewer.user.id)]) : [null, []];
   if (!recap) notFound();
   const game = { id: recap.view.gameId };
+  // "Invite a partner for next game": the next scheduled game's Invite, or Create Game when none is scheduled (Jed, Dec 6).
+  const next = nextScheduled(games);
   return (
     <RecapScreen
       view={recap.view}
       teams={recap.teach}
-      links={{ next: CREATE_GAME_PATH, print: GAME_LINKS.print(game), invite: GAME_LINKS.invite(game) }}
+      links={{ next: CREATE_GAME_PATH, print: GAME_LINKS.print(game), invite: next ? GAME_LINKS.invite(next) : CREATE_GAME_PATH }}
       actions={{ saveScore, teach, pronounce }}
     />
   );

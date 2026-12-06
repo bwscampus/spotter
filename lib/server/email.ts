@@ -16,7 +16,8 @@ import { signInEmail } from "@/lib/email/signInEmail";
 // EMAIL_REPLY_TO is set (Jed, Dec 6: replies reach a real inbox, never his own
 // address in the code), the one-click unsubscribe headers mail apps show as
 // their own Unsubscribe button (RFC 8058), and an idempotency key, so Resend
-// drops a second copy of the same email.
+// drops a second copy of the same email. The booth-partner invite
+// (sendPartnerInvite) goes to an address the host typed, used once.
 
 /** Which email: the sign-in link, or "Continue on your laptop" (after a phone sign-in). */
 export type EmailKind = "sign-in" | "continue";
@@ -109,6 +110,42 @@ export async function sendGameDayEmail(message: GameDaySend): Promise<boolean> {
   if (error) {
     // Resend's error name only: never the address, the subject or the link.
     console.error(`[StatCast] ${message.kind} email refused by Resend (${error.name}).`);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Sends a booth-partner invite (SPEC, Booth Partner Invite; Jed, Dec 6): the
+ * email the host saw on the Invite page, to the address they typed. The
+ * address is used for this send only: never stored, never logged. True when
+ * Resend took it (or, off Railway without a key, when it was written to the outbox).
+ */
+export async function sendPartnerInvite(to: string, email: { subject: string; html: string; text: string }, joinUrl: string): Promise<boolean> {
+  const production = process.env.NODE_ENV === "production";
+  const outbox = process.env.EMAIL_OUTBOX?.trim();
+  if (outbox && !production) {
+    mkdirSync(dirname(outbox), { recursive: true });
+    appendFileSync(outbox, `${JSON.stringify({ kind: "invite", to, url: joinUrl, subject: email.subject })}\n`);
+  }
+  const resendClient = client();
+  if (!resendClient) {
+    if (production) return false;
+    console.info("[StatCast] invite email not sent (no RESEND_API_KEY).");
+    return true;
+  }
+  const replyTo = process.env.EMAIL_REPLY_TO?.trim();
+  const { error } = await resendClient.emails.send({
+    from: process.env.EMAIL_FROM ?? "",
+    to,
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+    ...(replyTo ? { replyTo } : {}),
+  });
+  if (error) {
+    // Resend's error name only: never the address, the subject or the link.
+    console.error(`[StatCast] invite email refused by Resend (${error.name}).`);
     return false;
   }
   return true;

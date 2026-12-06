@@ -1,0 +1,51 @@
+// =============================================================================
+// What the booth relay carries between the laptops in one game (SPEC, Booth
+// Partner Invite; Jed, Dec 6). Player ids and the names of the people in the
+// booth, never anything stored: the relay keeps nothing (TECH_RULES, Also
+// binding). Shared by the server (lib/server/booth/bus.ts) and the live screen.
+// =============================================================================
+
+export type BoothMessage =
+  /** On connecting: who else in the booth is here now. */
+  | { type: "hello"; here: string[] }
+  /** A tile another laptop opened, by tap or by voice; `by` is that person's name. */
+  | { type: "open"; playerId: string; by: string }
+  | { type: "joined"; name: string }
+  | { type: "left"; name: string }
+  /** The host ended the game (or deleted it). */
+  | { type: "ended"; by: string }
+  /** The host removed this partner. */
+  | { type: "removed"; by: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const text = (value: unknown) => typeof value === "string" && value.length > 0 && value.length <= 200;
+
+/** One message off the wire, or null when it isn't one of ours. */
+export function readBoothMessage(data: string): BoothMessage | null {
+  let value: Record<string, unknown>;
+  try {
+    value = JSON.parse(data) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== "object") return null;
+  switch (value.type) {
+    case "hello":
+      return Array.isArray(value.here) && value.here.every(text) ? { type: "hello", here: value.here as string[] } : null;
+    case "open":
+      return typeof value.playerId === "string" && UUID.test(value.playerId) && text(value.by)
+        ? { type: "open", playerId: value.playerId, by: value.by as string }
+        : null;
+    case "joined":
+    case "left":
+      return text(value.name) ? { type: value.type, name: value.name as string } : null;
+    case "ended":
+    case "removed":
+      return text(value.by) ? { type: value.type, by: value.by as string } : null;
+    default:
+      return null;
+  }
+}
+
+/** How a person in the booth is named when they gave no name. */
+export const nameOr = (name: string | null | undefined, fallback: string) => name?.trim() || fallback;

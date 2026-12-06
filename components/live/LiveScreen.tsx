@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ds/Button";
 import { afterPaint } from "@/lib/afterPaint";
+import { markName, openBoothLink, type BoothLink } from "@/lib/booth/client";
+import type { BoothMessage } from "@/lib/booth/wire";
 import { useMicrophone } from "@/lib/audio/useMicrophone";
 import { useWakeLock } from "@/lib/audio/useWakeLock";
 import type { DeepgramResults } from "@/lib/deepgram/config";
@@ -17,7 +19,8 @@ import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, type Wai
 import { SPORTS } from "@/lib/onboarding";
 import type { LiveGame } from "@/lib/server/repo/live";
 import { cn } from "@/lib/utils";
-import { createBoardWriter, type BoardWriter, type CloseHow } from "./boardWriter";
+import { BoothNotice, type BoothNoticeKind } from "./BoothNotice";
+import { createBoardWriter, type BoardWriter, type CloseHow, type OpenHow } from "./boardWriter";
 import { bordered, LeftColumn, MoreMenu, TopBar, TranscriptBar } from "./Frame";
 import { lightStories } from "./lightStories";
 import { createNotice } from "./notice";
@@ -41,16 +44,28 @@ const noSubscribe = () => () => undefined;
 
 type EndResult = { ok: true; goTo: string } | { ok: false; message: string };
 
+/**
+ * The booth (SPEC, Booth Partner Invite; Jed, Dec 6): the host's board
+ * listens for partners; a partner's board reads the host's game, says
+ * "Leave game" where the host's says End game, and hears when the host ends.
+ */
+export type BoothSide = { role: "host" } | { role: "partner"; host: string; leave: (gameId: string) => Promise<EndResult> };
+
+/** Where a partner goes when their board closes. */
+const PARTNER_EXIT = "/games";
+
 export function LiveScreen({
   game,
   endGame,
   rememberLayout,
   pickName,
+  booth,
 }: {
   game: LiveGame;
   endGame: (gameId: string, tally: TallySnapshot) => Promise<EndResult>;
   rememberLayout: (sport: string, key: string) => Promise<boolean>;
   pickName: (gameId: string, keep: string[], group: string[]) => Promise<boolean>;
+  booth?: BoothSide;
 }) {
   const router = useRouter();
   const layouts = layoutsFor(game.sport);
@@ -83,6 +98,7 @@ export function LiveScreen({
       onLayout={pick}
       endGame={endGame}
       pickName={pickName}
+      booth={booth}
       refresh={router.refresh}
       maySleep={inBrowser && (wake === "unsupported" || wake === "denied")}
     />
@@ -95,6 +111,7 @@ function Live({
   onLayout,
   endGame,
   pickName,
+  booth,
   refresh,
   maySleep,
 }: {
@@ -103,9 +120,11 @@ function Live({
   onLayout: (key: LayoutKey) => void;
   endGame: (gameId: string, tally: TallySnapshot) => Promise<EndResult>;
   pickName: (gameId: string, keep: string[], group: string[]) => Promise<boolean>;
+  booth?: BoothSide;
   refresh: () => void;
   maySleep: boolean;
 }) {
+  const partner = booth?.role === "partner" ? booth : null;
   const mic = useMicrophone();
   const { Board, arrange } = BOARDS[layoutId(game.sport, layout)];
 
@@ -157,9 +176,81 @@ function Live({
     };
   }, [game.id]);
 
+  // ---------------------------------------------------------------------------
+  // The booth (Jed, Dec 6): a name either of you says opens on both boards.
+  // This laptop's own opens are queued on the voice path and sent after
+  // paint; the other laptops' opens arrive on the link and open here with
+  // the partner mark. Closes stay on each board.
+  // ---------------------------------------------------------------------------
+  // The board's DOM writer (made below, once per board drawn): the booth opens the other laptops' tiles through it.
+  const writer = useRef<BoardWriter | null>(null);
+  const link = useRef<BoothLink | null>(null);
+  const outgoing = useRef<string[]>([]);
+  const shareOpen = useRef<(id: string, how: OpenHow) => void>(() => undefined);
+  const sendOpens = () => {
+    const ids = outgoing.current;
+    outgoing.current = [];
+    link.current?.send(ids);
+  };
+  useEffect(() => {
+    shareOpen.current = (id, how) => {
+      if (how === "partner" || !link.current) return;
+      outgoing.current.push(id);
+      if (outgoing.current.length === 1) afterPaint(() => sendOpens());
+    };
+  });
+  const [boothLine, setBoothLine] = useState<{ line: string; on: boolean } | null>(null);
+  const [boothNotice, setBoothNotice] = useState<BoothNoticeKind | null>(null);
+  const onBooth = useEffectEvent((message: BoothMessage) => {
+    switch (message.type) {
+      case "open":
+        writer.current?.openPlayer(message.playerId, { from: markName(message.by) });
+        return;
+      case "hello":
+        if (partner) setBoothLine(message.here.includes(partner.host) ? { line: `With ${partner.host}: both mics on`, on: true } : null);
+        else if (message.here.length) setBoothLine({ line: `${message.here.join(" and ")} joined: both mics on`, on: true });
+        return;
+      case "joined":
+        setBoothLine({ line: partner && message.name === partner.host ? `With ${partner.host}: both mics on` : `${message.name} joined: both mics on`, on: true });
+        return;
+      case "left":
+        setBoothLine({ line: `${message.name} left`, on: false });
+        return;
+      case "ended":
+      case "removed":
+        if (!partner) return;
+        link.current = null;
+        setBoothLine(null);
+        setBoothNotice(message.type);
+        return;
+    }
+  });
+  const boothRole = booth?.role;
+  useEffect(() => {
+    if (!boothRole) return;
+    const made = openBoothLink(game.id, (message) => onBooth(message));
+    link.current = made;
+    return () => {
+      made.close();
+      if (link.current === made) link.current = null;
+    };
+  }, [boothRole, game.id]);
+  /** The partner closes their board: the mic goes off and they go to Games. */
+  const exitBoard = () => {
+    link.current?.close();
+    if (mic.status === "on" || mic.status === "starting") mic.toggle();
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    window.location.replace(PARTNER_EXIT);
+  };
+  /** Continue (Jed, Dec 6): the partner keeps their board, alone, with no shared tiles. */
+  const goAlone = () => {
+    link.current?.close();
+    link.current = null;
+    setBoothNotice(null);
+  };
+
   // The board's DOM writer: made once per board drawn, kept for the voice step.
   const boardRoot = useRef<HTMLElement | null>(null);
-  const writer = useRef<BoardWriter | null>(null);
   const onClose = useRef<(playerId: string, how: CloseHow) => void>(() => undefined);
   useEffect(() => {
     if (!boardRoot.current) return;
@@ -167,6 +258,7 @@ function Live({
       arrange,
       onClose: (id, how) => onClose.current(id, how),
       onOpen: (id, how) => tally.current.opened(id, how, performance.now()),
+      onShare: (id, how) => shareOpen.current(id, how),
       // A player's storylines in the left column stay lit while their tile is open (Jed, Dec 4). Attribute flips only.
       onOpenChange: (open) => lightStories(document.querySelector("[data-live-board]"), open),
     });
@@ -326,7 +418,7 @@ function Live({
     setEndingNow(true);
     setEndError(null);
     try {
-      const result = await endGame(game.id, tally.current.snapshot());
+      const result = partner ? await partner.leave(game.id) : await endGame(game.id, tally.current.snapshot());
       if (result.ok) {
         sent.current = true;
         clearCheckpoint(game.id);
@@ -357,8 +449,11 @@ function Live({
         onMenu={() => setMenu((open) => !open)}
         onEnd={() => {
           setEndError(null);
-          ending.current?.showModal();
+          // A partner whose game is over (they pressed Continue) just closes their board.
+          if (partner && !link.current) exitBoard();
+          else ending.current?.showModal();
         }}
+        endLabel={partner ? "Leave game" : "End game"}
         menuButton={menuButton}
       />
       <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2 min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]">
@@ -377,6 +472,7 @@ function Live({
         error={mic.status === "error" ? mic.error : mic.status === "on" && connection.status === "failed" ? connection.reason : null}
         micOn={mic.status === "on"}
         maySleep={maySleep}
+        partner={boothLine}
       />
       {menu ? (
         <MoreMenu
@@ -400,9 +496,13 @@ function Live({
         onClose={() => setEndingNow(false)}
       >
         <h2 id="end-title" className="text-heading font-light">
-          End this game?
+          {partner ? "Leave this game?" : "End this game?"}
         </h2>
-        <p className="mt-2 text-body text-slate">The mic turns off and the board closes. You&apos;ll see the post-game page next.</p>
+        <p className="mt-2 text-body text-slate">
+          {partner
+            ? `The mic turns off and your board closes. ${partner.host} keeps calling.`
+            : "The mic turns off and the board closes. You\u2019ll see the post-game page next."}
+        </p>
         {endError ? (
           <p role="alert" className="mt-3 text-body text-danger">
             {endError}
@@ -413,10 +513,13 @@ function Live({
             Keep calling
           </Button>
           <Button className="min-h-10 px-5" working={endingNow} onClick={() => void confirmEnd()}>
-            End game
+            {partner ? "Leave game" : "End game"}
           </Button>
         </div>
       </dialog>
+      {partner && boothNotice ? (
+        <BoothNotice kind={boothNotice} host={partner.host} onClose={exitBoard} onContinue={boothNotice === "ended" ? goAlone : undefined} />
+      ) : null}
     </div>
   );
 }

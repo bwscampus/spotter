@@ -25,6 +25,8 @@ export interface GameRow {
   reminders: boolean;
   /** "52-48", or null until the recap asks for it. */
   finalScore: string | null;
+  /** Called as someone else's booth partner: no recap of its own (Jed, Dec 6). */
+  guest?: true;
 }
 
 /** "Linden Grove Lions at Harbor Point Mariners", or "A vs. B" at a neutral site (Jed, Dec 2). */
@@ -45,6 +47,16 @@ export function whenLabel(game: Pick<GameRow, "startsAt" | "gameDate">, timeZone
 /** A scheduled game whose start time has gone by without it being started (shown dimmed, Jed, Dec 2). */
 export function hasPassed(game: Pick<GameRow, "kind" | "startsAt">, now: number): boolean {
   return game.kind === "scheduled" && game.startsAt !== null && Date.parse(game.startsAt) < now;
+}
+
+/** The soonest scheduled game still to come, or null: where the recap's "Invite a partner for next game" goes (Jed, Dec 6). */
+export function nextScheduled(games: readonly GameRow[], now: number = Date.now()): GameRow | null {
+  let next: GameRow | null = null;
+  for (const game of games) {
+    if (game.kind !== "scheduled" || game.startsAt === null || Date.parse(game.startsAt) < now) continue;
+    if (!next || Date.parse(game.startsAt) < Date.parse(next.startsAt!)) next = game;
+  }
+  return next;
 }
 
 export type GameSortKey = "when" | "teams" | "partner" | "score";

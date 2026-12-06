@@ -170,6 +170,46 @@ export function dueGameEmails(games: readonly ScheduledGame[], owners: ReadonlyM
   return due;
 }
 
+/**
+ * A host's game a booth partner joined (SPEC, Booth Partner Invite; Jed,
+ * Dec 6): the partner gets the 90-minute email only, under their own
+ * reminder switch, when they joined at least 90 minutes before it starts.
+ */
+export interface PartnerGame {
+  /** The host's game. */
+  id: string;
+  partnerId: string;
+  startsAt: Date;
+  timeZone: string;
+  joinedAt: Date;
+}
+
+export interface DuePartnerEmail {
+  partnerId: string;
+  /** "partner-2026-12-11": apart from the partner's own games' email that day. */
+  key: string;
+  games: PartnerGame[];
+}
+
+/** The partners' 90-minute emails due now: before the day's first game they joined in time for, as for a host. */
+export function duePartnerEmails(games: readonly PartnerGame[], now: Date): DuePartnerEmail[] {
+  const days = new Map<string, PartnerGame[]>();
+  for (const game of games) {
+    if (game.joinedAt.getTime() > game.startsAt.getTime() - PRE_GAME_MINUTES * MINUTE) continue;
+    const key = `${game.partnerId}|${localDate(game.startsAt, game.timeZone)}`;
+    days.set(key, [...(days.get(key) ?? []), game]);
+  }
+  const due: DuePartnerEmail[] = [];
+  const t = now.getTime();
+  for (const [groupKey, dayGames] of days) {
+    const [partnerId, date] = groupKey.split("|");
+    const sorted = [...dayGames].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+    const start = sorted[0].startsAt.getTime();
+    if (t >= start - PRE_GAME_MINUTES * MINUTE && t < start) due.push({ partnerId, key: `partner-${date}`, games: sorted });
+  }
+  return due;
+}
+
 /** An account as the off-season emails see it. */
 export interface TipsAccount {
   id: string;

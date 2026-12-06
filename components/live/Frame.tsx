@@ -39,6 +39,7 @@ export function TopBar({
   onFullScreen,
   onMenu,
   onEnd,
+  endLabel = "End game",
   menuButton,
 }: {
   away: LiveTeam;
@@ -53,6 +54,8 @@ export function TopBar({
   onFullScreen: () => void;
   onMenu: () => void;
   onEnd: () => void;
+  /** A booth partner leaves the host's game rather than ending it (Dec 6). */
+  endLabel?: string;
   menuButton: React.Ref<HTMLButtonElement>;
 }) {
   const on = mic.status === "on" || mic.status === "starting";
@@ -92,7 +95,7 @@ export function TopBar({
         …
       </button>
       <button type="button" onClick={onEnd} className={buttonClass("quiet", cn(bordered, "whitespace-nowrap"))}>
-        End game
+        {endLabel}
       </button>
     </header>
   );
@@ -252,7 +255,18 @@ export function LeftColumn({
  * seconds of nothing shows [data-not-hearing] in their place, hiding it again
  * the moment words come back.
  */
-export function TranscriptBar({ error, micOn = false, maySleep = false }: { error: string | null; micOn?: boolean; maySleep?: boolean }) {
+export function TranscriptBar({
+  error,
+  micOn = false,
+  maySleep = false,
+  partner = null,
+}: {
+  error: string | null;
+  micOn?: boolean;
+  maySleep?: boolean;
+  /** "Sam Ortiz joined: both mics on" or "Sam Ortiz left" (Jed, Dec 6): still, at the right end. */
+  partner?: { line: string; on: boolean } | null;
+}) {
   return (
     <footer className="flex h-11 items-center gap-3 border-t border-rule bg-surface px-3" aria-label="What the mic hears">
       {error ? (
@@ -274,6 +288,12 @@ export function TranscriptBar({ error, micOn = false, maySleep = false }: { erro
         <p className="min-w-0 truncate text-body text-slate">{TRANSCRIPT_OFF}</p>
       )}
       {maySleep ? <p className="ml-auto min-w-0 shrink truncate text-body text-ink">{SCREEN_MAY_SLEEP}</p> : null}
+      {partner ? (
+        <p role="status" className="ml-auto flex shrink-0 items-center gap-2 border-l border-rule pl-3 text-body font-medium whitespace-nowrap">
+          <span className={cn("size-3 rounded-full border-2", partner.on ? "border-signal bg-signal" : "border-edge bg-surface")} aria-hidden />
+          {partner.line}
+        </p>
+      ) : null}
     </footer>
   );
 }

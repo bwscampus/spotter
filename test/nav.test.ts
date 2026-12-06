@@ -79,7 +79,7 @@ describe("the pages that need sign-in", () => {
   });
 
   it("the browser check covers sign-in and every signed-in page, never a public one", () => {
-    for (const path of ["/sign-in", "/home", "/teams/x", CONTINUE_ON_LAPTOP_PATH]) expect(needsSupportedBrowser(path)).toBe(true);
+    for (const path of ["/sign-in", "/home", "/teams/x", CONTINUE_ON_LAPTOP_PATH, `/join/${"a".repeat(32)}`]) expect(needsSupportedBrowser(path)).toBe(true);
     for (const path of ["/", "/privacy", "/terms", "/contact", "/about", "/use-chrome"]) expect(needsSupportedBrowser(path)).toBe(false);
   });
 
