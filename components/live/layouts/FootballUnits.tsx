@@ -65,7 +65,8 @@ export function usePossession() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Tab" || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
-      if (keyIsForSomethingElse(event.target) || !first.current?.isConnected) return;
+      // A printed copy of the board (components/print) never takes Tab: the print screen's own keys keep working.
+      if (keyIsForSomethingElse(event.target) || !first.current?.isConnected || first.current.closest("[data-paper]")) return;
       event.preventDefault();
       if (!event.repeat) flip();
     };

@@ -153,3 +153,15 @@ test("the longest rosters still fit their pages", async ({ page }) => {
     expect(overflowing, query).toBe(0);
   }
 });
+
+// Tab on the print screen moves focus as anywhere else: the printed football board never takes it
+// for Switch (code review, Dec 6).
+test("Tab moves focus on a football My board, and the sheets keep their possession", async ({ page }) => {
+  await page.goto("/dev/styleguide/print?sport=football&kind=mine&layout=a");
+  const shown = () => page.locator("[data-paper] [data-possession]:not([hidden])").evaluateAll((els) => els.map((e) => e.getAttribute("data-possession")));
+  await expect.poll(shown).toEqual(["away", "home"]);
+  await page.getByRole("button", { name: "Classic board" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Partner sheet" })).toBeFocused();
+  expect(await shown()).toEqual(["away", "home"]);
+});

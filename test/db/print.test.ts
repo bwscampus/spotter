@@ -4,7 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { endGame, scheduleGame, startNewGame } from "@/lib/server/repo/games";
 import { saveBoardLayout } from "@/lib/server/repo/live";
-import { getPrintGame } from "@/lib/server/repo/print";
+import { canPrint, getPrintGame } from "@/lib/server/repo/print";
 
 // The Print page's read against a real Postgres (Jed, Dec 6): the owner's own
 // game, scheduled or over, with its teams, the board they picked and the date
@@ -118,7 +118,11 @@ describe("getPrintGame", () => {
     expect(await getPrintGame(owner, made!.id, db)).toBeNull();
     await db.query("update called_games set booth_guest = false where id = $1", [made!.id]);
     expect(await getPrintGame(owner, made!.id, db)).not.toBeNull();
+    expect(await canPrint(owner, made!.id, db)).toBe(true);
+    expect(await canPrint(await newUser("print-other-2"), made!.id, db)).toBe(false);
     await db.query("delete from rosters where id = $1", [away.team]);
     expect(await getPrintGame(owner, made!.id, db)).toBeNull();
+    // The recap then shows no Print board.
+    expect(await canPrint(owner, made!.id, db)).toBe(false);
   });
 });

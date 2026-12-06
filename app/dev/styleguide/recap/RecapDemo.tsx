@@ -36,7 +36,7 @@ export function RecapDemo() {
         key={state}
         view={fakeRecap(state)}
         heard={state === "fix-typed" ? {} : fakeHeard}
-        links={{ next: "/dev/styleguide/create-game", print: "/dev/styleguide/recap", invite: "/dev/styleguide/recap" }}
+        links={{ next: "/dev/styleguide/create-game", print: "/dev/styleguide/print", invite: "/dev/styleguide/recap" }}
         onSaveScore={saves}
         onTeach={saves}
         onPronounce={saves}

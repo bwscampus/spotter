@@ -16,7 +16,8 @@ import { ScoreLines } from "./ScoreLines";
 
 export interface RecapLinks {
   next: string;
-  print: string;
+  /** Null when the game can't print: its teams are gone. */
+  print: string | null;
   invite: string;
 }
 
@@ -103,9 +104,11 @@ export function Recap({
           Set up your next game
         </ButtonLink>
         <div className="mt-2 -ml-3 flex flex-wrap gap-x-4">
-          <ButtonLink variant="quiet" href={links.print}>
-            Print board
-          </ButtonLink>
+          {links.print ? (
+            <ButtonLink variant="quiet" href={links.print}>
+              Print board
+            </ButtonLink>
+          ) : null}
           <ButtonLink variant="quiet" href={links.invite}>
             Invite a partner for next game
           </ButtonLink>

@@ -30,7 +30,10 @@ import {
 // time, down to MIN_PT (and starts big, so a short roster fills the page); the player boxes reflow into more columns as it does.
 // =============================================================================
 
-/** Paper colors, fixed: a printout never follows the screen's theme. */
+/**
+ * Paper colors, fixed: a printout never follows the screen's theme (Night booth), so these
+ * stay hex rather than the --sc-* tokens (docs/DECISIONS.md, Dec 6).
+ */
 const INK = "#15191f";
 const SLATE = "#5a6370";
 const RULE = "#cfd4db";
@@ -133,8 +136,8 @@ function Stats({ stats }: { stats: readonly LiveStat[] }) {
   if (stats.length === 0) return null;
   return (
     <dl className="mt-[0.45em] grid grid-cols-4 gap-x-[0.5em] gap-y-[0.25em] tabular-nums">
-      {stats.map((stat) => (
-        <div key={stat.label} className="min-w-0">
+      {stats.map((stat, i) => (
+        <div key={`${i}-${stat.label}`} className="min-w-0">
           <dt className="truncate text-[0.72em]" style={{ color: SLATE }}>
             {stat.label}
           </dt>
@@ -167,8 +170,8 @@ function PlayerBox({ player, team, stories }: { player: LivePlayer; team: LiveTe
         </div>
       </div>
       <Stats stats={[...player.lead, ...player.more].slice(0, 8)} />
-      {stories.map((story) => (
-        <p key={story} className="mt-[0.45em] border-l-[0.2em] pl-[0.45em] text-[0.92em] leading-[1.25]" style={{ borderColor: team.color }}>
+      {stories.map((story, i) => (
+        <p key={i} className="mt-[0.45em] border-l-[0.2em] pl-[0.45em] text-[0.92em] leading-[1.25]" style={{ borderColor: team.color }}>
           {story}
         </p>
       ))}
@@ -183,13 +186,13 @@ function TeamBlock({ block }: { block: BoardBlock }) {
       <TeamBand team={team} unit={unitLabel(block.unit)} />
       {team.numbers.length > 0 || block.teamStories.length > 0 ? (
         <div className="mt-[0.5em] flex flex-wrap items-baseline gap-x-[1.4em] gap-y-[0.3em] px-[0.2em]">
-          {team.numbers.map((stat) => (
-            <span key={stat.label} className="tabular-nums">
+          {team.numbers.map((stat, i) => (
+            <span key={`number-${i}`} className="tabular-nums">
               <span style={{ color: SLATE }}>{stat.label}</span> <span className="font-semibold">{stat.value}</span>
             </span>
           ))}
-          {block.teamStories.map((story) => (
-            <span key={story} className="border-l-[0.2em] pl-[0.45em]" style={{ borderColor: team.color }}>
+          {block.teamStories.map((story, i) => (
+            <span key={`story-${i}`} className="border-l-[0.2em] pl-[0.45em]" style={{ borderColor: team.color }}>
               {story}
             </span>
           ))}
@@ -268,8 +271,8 @@ function PartnerPage({ game }: { game: PrintGame }) {
               <>
                 <h3 className="mt-[1em] text-[1.1em] font-semibold">Storylines</h3>
                 <ul className="mt-[0.3em] space-y-[0.4em]">
-                  {stories.map((story) => (
-                    <li key={story} className="border-l-[0.2em] pl-[0.5em] leading-[1.3]" style={{ borderColor: team.color }}>
+                  {stories.map((story, i) => (
+                    <li key={i} className="border-l-[0.2em] pl-[0.5em] leading-[1.3]" style={{ borderColor: team.color }}>
                       {story}
                     </li>
                   ))}

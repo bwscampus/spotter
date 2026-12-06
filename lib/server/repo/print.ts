@@ -35,3 +35,17 @@ export async function getPrintGame(ownerId: string, gameId: string, client?: Que
     layout: board.layout,
   };
 }
+
+/** True when one of the owner's own games still has both its teams, so its Print page has something to print. */
+export async function canPrint(ownerId: string, gameId: string, client?: Queryable): Promise<boolean> {
+  if (!isTeamId(gameId)) return false;
+  const row = await queryOne<{ ok: boolean }>(
+    `select true as ok from called_games g
+      where g.owner_id = $1 and g.id = $2 and not g.booth_guest
+        and exists (select 1 from rosters r where r.owner_id = g.owner_id and r.id = g.home_roster_id)
+        and exists (select 1 from rosters r where r.owner_id = g.owner_id and r.id = g.away_roster_id)`,
+    [ownerId, gameId],
+    client,
+  );
+  return row !== null;
+}
