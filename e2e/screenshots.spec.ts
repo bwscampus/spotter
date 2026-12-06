@@ -82,6 +82,26 @@ const SHOTS: Shot[] = [
   { file: "recap-old", path: "/dev/styleguide/recap?state=old" },
   { file: "recap-roster-changed", path: "/dev/styleguide/recap?state=roster-changed" },
   { file: "team-info", path: "/dev/styleguide/team?state=team-info" },
+  // Game-day emails (SPEC, Emails; Jed, Dec 6): each email as an email app draws it, the page that lists them, the unsubscribe page and Notifications.
+  { file: "email-day-before", path: "/dev/styleguide/emails/day-before" },
+  { file: "email-day-before-two", path: "/dev/styleguide/emails/day-before-two" },
+  { file: "email-pre-game", path: "/dev/styleguide/emails/pre-game" },
+  { file: "email-pre-game-two", path: "/dev/styleguide/emails/pre-game-two" },
+  { file: "email-recap", path: "/dev/styleguide/emails/recap" },
+  { file: "email-recap-two", path: "/dev/styleguide/emails/recap-two" },
+  { file: "email-tip-1", path: "/dev/styleguide/emails/tip-1" },
+  { file: "email-tip-2", path: "/dev/styleguide/emails/tip-2" },
+  { file: "email-tip-3", path: "/dev/styleguide/emails/tip-3" },
+  { file: "email-tip-4", path: "/dev/styleguide/emails/tip-4" },
+  { file: "email-tip-5", path: "/dev/styleguide/emails/tip-5" },
+  { file: "email-tip-6", path: "/dev/styleguide/emails/tip-6" },
+  { file: "email-season-start", path: "/dev/styleguide/emails/season-start" },
+  { file: "emails", path: "/dev/styleguide/emails" },
+  { file: "unsubscribe-reminders", path: "/dev/styleguide/unsubscribe?kind=reminders" },
+  { file: "unsubscribe-recaps", path: "/dev/styleguide/unsubscribe?kind=recaps" },
+  { file: "unsubscribe-tips", path: "/dev/styleguide/unsubscribe?kind=tips" },
+  { file: "unsubscribe-bad", path: "/dev/styleguide/unsubscribe?kind=bad" },
+  { file: "profile-notifications", path: "/dev/styleguide/profile?section=Notifications" },
 ];
 
 test.skip(!name, "Set SCREENSHOTS=<folder name> to take screenshots.");

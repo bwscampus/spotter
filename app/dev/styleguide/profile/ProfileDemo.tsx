@@ -26,6 +26,7 @@ function sample(now: number): ProfileData {
     mode: "light",
     reminderEmails: true,
     recapEmails: true,
+    tipsEmails: true,
     now,
     activity: {
       gamesCreated: [ago(80), ago(52), ago(40), ago(26), ago(19), ago(12), ago(6), ago(2)],

@@ -131,7 +131,7 @@ export const FAKE_NOTE: Storyline = {
   kind: "yours",
   side: "away",
   playerId: "comets-23",
-    who: "comets-23",
+  who: "comets-23",
   about: "Darius Carter, Comets",
   headline: "Carter's father coached here for 20 years",
   support: "Won the 1998 state title with the Falcons",
