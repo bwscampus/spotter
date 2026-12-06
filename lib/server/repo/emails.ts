@@ -97,9 +97,6 @@ type TipsRow = {
   seasons_sent: string[];
 };
 
-/** TUNING: the most accounts one run looks at for tips. */
-const TIPS_ACCOUNTS_PER_RUN = 1000;
-
 /** Accounts that could get a tip or a season email: tips on, a game called, an address proved. */
 export async function tipsAccounts(now: Date, client?: Queryable): Promise<(TipsAccount & { email: string })[]> {
   const rows = await query<TipsRow>(
@@ -111,15 +108,17 @@ export async function tipsAccounts(now: Date, client?: Queryable): Promise<(Tips
               where g.owner_id = u.id and not g.booth_guest and coalesce(g.starts_at, g.started_at) <= $1) as last_game_at,
             (select min(g.starts_at) from called_games g
               where g.owner_id = u.id and not g.booth_guest and g.status = 'draft' and g.starts_at > $1) as next_game_at,
-            (select count(*)::int from email_sends s where s.owner_id = u.id and s.kind = 'tip') as tips_sent,
-            (select max(s.created_at) from email_sends s where s.owner_id = u.id and s.kind in ('tip', 'season')) as last_tip_at,
+            -- Done: sent, or out of tries. A tip still being tried keeps its number, so it's claimed again.
+            (select count(*)::int from email_sends s where s.owner_id = u.id and s.kind = 'tip'
+              and (s.status = 'sent' or s.attempts >= $2)) as tips_sent,
+            (select max(s.created_at) from email_sends s where s.owner_id = u.id and s.kind in ('tip', 'season')
+              and (s.status = 'sent' or s.attempts >= $2)) as last_tip_at,
             array(select s.key from email_sends s where s.owner_id = u.id and s.kind = 'season') as seasons_sent
        from users u
       where u.tips_emails and u.email_verified and u.approved
         and exists (select 1 from called_games g where g.owner_id = u.id and g.status = 'ended' and not g.booth_guest)
-      order by u.id
-      limit $2`,
-    [now, TIPS_ACCOUNTS_PER_RUN],
+      order by u.id`,
+    [now, MAX_ATTEMPTS],
     client,
   );
   return rows.map((row) => ({

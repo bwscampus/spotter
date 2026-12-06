@@ -86,8 +86,10 @@ test.describe("game-day emails", () => {
     expect(mine).toHaveLength(1);
     expect(mine[0].subject).toMatch(/^(Tonight|Today), Linden Grove at Harbor Point$/);
 
-    // A link scanner's GET of the endpoint changes nothing.
-    expect((await request.get(link.replace("/unsubscribe?", "/api/unsubscribe?"))).status()).toBe(405);
+    // A GET of the mail app's address (a link scanner, or a mail app that opens it in a browser) changes nothing and goes to the page.
+    const opened = await request.get(link.replace("/unsubscribe?", "/api/unsubscribe?"), { maxRedirects: 0 });
+    expect(opened.status()).toBe(303);
+    expect(opened.headers().location).toBe(link);
     expect((await switches(email)).reminder_emails).toBe(true);
 
     await page.goto(link);

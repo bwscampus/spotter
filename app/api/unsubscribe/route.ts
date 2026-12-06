@@ -14,13 +14,23 @@ import { readJsonBody } from "@/lib/usage/body";
 // - The /unsubscribe page posts JSON { t, on }: off when it opens, and on
 //   again from "Turn back on".
 //
-// GET does nothing: link scanners open every link in an email, and that must
-// never turn anything off. Logs carry codes only.
+// GET changes nothing: link scanners open every link in an email, and that
+// must never turn anything off. A mail app that opens the List-Unsubscribe
+// address in a browser instead of posting to it is sent on to the page, which
+// does the turning off. Logs carry codes only.
 // =============================================================================
 
 const MAX_BODY_BYTES = 2 * 1024;
 
 const answer = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: NO_STORE });
+
+export async function GET(request: Request) {
+  // The site's own address: behind Railway's proxy, request.url may not be it.
+  const page = new URL("/unsubscribe", process.env.APP_URL?.trim() || request.url);
+  const token = new URL(request.url).searchParams.get("t");
+  if (token) page.searchParams.set("t", token);
+  return Response.redirect(page, 303);
+}
 
 export async function POST(request: Request) {
   await connection();

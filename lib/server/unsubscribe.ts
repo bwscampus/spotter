@@ -48,7 +48,9 @@ export function readUnsubscribeToken(token: unknown, secret = process.env.BETTER
   const [ownerId, code, signature] = parts;
   const kind = KINDS.get(code);
   if (!kind || !UUID.test(ownerId) || signature.length !== SIGNATURE_LENGTH) return null;
-  const expected = Buffer.from(sign(`${ownerId}.${code}`, secretOrThrow(secret)));
+  // No secret to check against: no link can be read.
+  if (!secret?.trim()) return null;
+  const expected = Buffer.from(sign(`${ownerId}.${code}`, secret.trim()));
   const given = Buffer.from(signature);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   return { ownerId, kind };

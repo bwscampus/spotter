@@ -208,6 +208,18 @@ describe("tips", () => {
     expect(mine?.lastGameAt).toBeInstanceOf(Date);
     expect(accounts.map((account) => account.id)).not.toContain(never);
 
+    // A refused tip keeps its number until its tries run out, then counts.
+    const read = async () => (await tipsAccounts(new Date(), db)).find((account) => account.id === owner)!;
+    await claimSend(owner, "tip", "1", db);
+    await finishSend(owner, "tip", "1", false, db);
+    expect(await read()).toMatchObject({ tipsSent: 0, lastTipAt: null });
+    for (let attempt = 2; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      expect(await claimSend(owner, "tip", "1", db)).toBe(true);
+      await finishSend(owner, "tip", "1", false, db);
+    }
+    expect((await read()).tipsSent).toBe(1);
+    expect((await read()).lastTipAt).toBeInstanceOf(Date);
+
     await setEmailSwitch(owner, "tips", false, db);
     expect((await tipsAccounts(new Date(), db)).map((account) => account.id)).not.toContain(owner);
   });

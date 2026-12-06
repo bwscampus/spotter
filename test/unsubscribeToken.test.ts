@@ -28,8 +28,9 @@ describe("unsubscribe tokens", () => {
     }
   });
 
-  it("doesn't make tokens without a secret", () => {
+  it("doesn't make or read tokens without a secret", () => {
     expect(() => unsubscribeToken(OWNER, "tips", "")).toThrow();
+    expect(readUnsubscribeToken(unsubscribeToken(OWNER, "tips", SECRET), "")).toBeNull();
   });
 
   it("links to the page, and to the one-click endpoint mail apps post to", () => {
