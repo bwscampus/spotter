@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getPool } from "@/lib/server/db";
 import { runEmailJob } from "@/lib/server/emailJob";
 import { claimSend, finishSend, gamesAround, MAX_ATTEMPTS, setEmailSwitch, tipsAccounts } from "@/lib/server/repo/emails";
-import { endGame, startNewGame } from "@/lib/server/repo/games";
+import { endGame, startNewGame, startScheduledGame } from "@/lib/server/repo/games";
 
 // The game-day email job against a real Postgres (0053; Jed, Dec 6): which
 // games and accounts it finds, that each email is claimed and sent once, that
@@ -100,7 +100,10 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  if (process.env.DATABASE_URL) await getPool().end().catch(() => undefined);
+  if (process.env.DATABASE_URL)
+    await getPool()
+      .end()
+      .catch(() => undefined);
   await db?.end();
   await admin?.query(`drop database if exists ${name} with (force)`);
   await admin?.end();
@@ -131,14 +134,38 @@ describe("the games the job reads", () => {
     expect(owners.get(owner)).toMatchObject({ reminderEmails: true, recapEmails: true });
   });
 
-  it("leaves out a game started on the spot, never scheduled (Jed, Dec 6)", async () => {
+  it("reads a game started on the spot once it ends, by when it started, in the zone of the latest scheduled game or Central (Jed, Dec 6)", async () => {
     const owner = await newUser("spot");
     const home = await newTeam(owner, "Harbor Point", "Mariners");
     const away = await newTeam(owner, "Linden Grove", "Lions");
     const made = await startNewGame(owner, { homeId: home, awayId: away, neutral: false, timeZone: "UTC" }, db);
+    const spot = () => gamesAround(new Date(), db).then(({ games }) => games.find((game) => game.id === made!.id));
+
+    // Still live: nothing to send yet.
+    expect(await spot()).toBeUndefined();
     expect(await endGame(owner, made!.id, { tiles: 3, players: [] }, db)).toBe(true);
-    const { games } = await gamesAround(new Date(), db);
-    expect(games.map((game) => game.id)).not.toContain(made!.id);
+    const { rows } = await db.query("select started_at from called_games where id = $1", [made!.id]);
+    expect(await spot()).toMatchObject({
+      spot: true,
+      status: "ended",
+      startsAt: rows[0].started_at,
+      timeZone: "America/Chicago",
+      home: "Harbor Point",
+      away: "Linden Grove",
+      recapSaved: true,
+    });
+
+    // Once the account schedules a game, its zone is the one the recap uses.
+    await scheduled(owner, "2030-01-11T03:00:00Z");
+    expect(await spot()).toMatchObject({ timeZone: LA });
+  });
+
+  it("reads a scheduled game that's live, so the day's first game is known", async () => {
+    const owner = await newUser("live-first");
+    const id = await scheduled(owner, "2030-01-11T03:00:00Z");
+    expect(await startScheduledGame(owner, id, new Date("2030-01-11T03:00:00Z"), db)).toEqual({ outcome: "live", id });
+    const { games } = await gamesAround(new Date("2030-01-11T03:30:00Z"), db);
+    expect(games.find((game) => game.id === id)).toMatchObject({ status: "live", spot: false });
   });
 });
 

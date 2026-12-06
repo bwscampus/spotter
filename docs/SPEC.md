@@ -55,7 +55,7 @@ Sign-In Screen
 
 * Centered and simple.  
 * Uses either Google or an email sign-in link (a one-time link we email them, so there is no password to forget).  
-* Browser check: Chrome and Edge work. Safari users can sign up but must pass the mic check first. Firefox and other browsers see a friendly "Use Chrome or Edge" screen with download links, before sign-up.  
+* Browser check: Chrome, Edge and Safari work (Jed, Dec 6: Safari is let in as it is, with no extra step). Firefox and other browsers see a friendly "Use Chrome or Edge" screen with download links, before sign-up.  
 * Not much to say other than that. Use the go-to background.
 
 ———————————————————————————————————————  
@@ -83,14 +83,14 @@ Home Screen
 Your current home screen is too robotic and very unclear. We want users to perfectly understand what is happening.
 
 * Header: \[Product Name\] in the top-left. Then, three tabs: Home, Teams, and Games. Also a create game to the right of that. Whichever tab is selected has an underline under it. In the top-right corner, one of those drop-down account menus (more to come on that).  
-* Home: A rotating message (Welcome Back, \[User First Name\] etc.) center aligned. Under that, buttons to create a new team, create a new game, or view games in a row. Below that, some analytics: Games created, games called, tiles shown, teams created; all available over the time periods 1w, 1m, 6m, 1y, YTD, or all time, with one month being the default. Use fun, simple graphs (like just a linear piecewise function) that is very clean and NOT OVER THE TOP. Don’t make the analytics overwhelming or robotic. If there are scheduled games, they go at the very top (with the mic check, test board, invite, and start game buttons).  
-* First-game checklist (only until the first game is called): Account created (already checked), Roster uploaded (checked once it is), Create your first game, Do a mic check, Invite a booth partner. Only mark items done that the user really did.  
+* Home: A rotating message (Welcome Back, \[User First Name\] etc.) center aligned. Under that, buttons to create a new team, create a new game, or view games in a row. Below that, some analytics: Games created, games called, tiles shown, teams created; all available over the time periods 1w, 1m, 6m, 1y, YTD, or all time, with one month being the default. Use fun, simple graphs (like just a linear piecewise function) that is very clean and NOT OVER THE TOP. Don’t make the analytics overwhelming or robotic. If there are scheduled games, they go at the very top (with the test board, invite, and start game buttons).  
+* First-game checklist (only until the first game is called): Account created (already checked), Roster uploaded (checked once it is), Create your first game, Invite a booth partner. Only mark items done that the user really did.  
 * Teams: Very simple. Each team gets a row. Rows are separated by an underline. Include team name (mascot – very important that we get that), color (the team’s color should appear when the user hovers over the team’s row–the team name should turn that color. Other than that, don’t show color), players three yes/nos (roster, stats, schedule), games called, and last updated. I know that’s a lot, so you need to make it look clean. Sort by last updated, and for any info (roster, stats, schedule) that is more than eight days old, include a little warning (this should just be an orange warning sign, and when the user hovers over it, it should say the number of days and just “may not be up-to-date”) When a user clicks on a team, it should go to that team’s individual screen. Allow sorting by any of those and a search bar at the top (not on the header, but above the rows, and it is a line, not a box. In general, I am on a mission to avoid boxes \[except tiles\] on this site). Delete button.  
 * Games: Similar to teams in row structure and search/sort. Include these columns: date, teams, partner? (Y/N), and final score. Scheduled games should be above (like in a separate tableish thing) from completed games. Delete button. Most importantly, there is the obvious create game button at the top of this screen that is fairly large and obvious.
 
 ———————————————————————————————————————  
 Scheduled Games  
-This is going to be a focus of this version. It will have all of the same columns in the games section besides final score, with these additional buttons in the rows section: mic check, test board, invite, and start game. All are self-explanatory except the test board, which just allows the user to see the board and talk into the mic without starting the game. Each scheduled game shows its tip-off time and a toggle for reminder emails. Invite gives a link the user can text or email (see Booth Partner Invite).  
+This is going to be a focus of this version. It will have all of the same columns in the games section besides final score, with these additional buttons in the rows section: test board, invite, and start game. All are self-explanatory except the test board, which just allows the user to see the board and talk into the mic without starting the game. Start game before the game's day opens its test board instead (Jed, Dec 6). Each scheduled game shows its tip-off time and a toggle for reminder emails. Invite gives a link the user can text or email (see Booth Partner Invite).  
 ———————————————————————————————————————  
 Individual Team Section  
 This was another flaw of the current version. It is mind-numbingly confusing. Here is what we will do.
@@ -104,7 +104,7 @@ Create Game
 This is also a landfill of text at the moment.
 
 * There is a home team and away team dropdown, similar to now. However, we are making it a search bar (bar-not box) that auto-populates with that user’s created team. In between the home and away bars, there is a small button with a stadium icon that is neutral site, which the user can see when they hover over.  
-* Once they do that, three buttons appear: mic check, schedule game, and start game. That is it. We are done with the jersey color thing. Scheduling a game also asks for the tip-off time (one question). That time powers the reminder emails.  
+* Once they do that, two buttons appear: schedule game and start game. That is it. We are done with the jersey color thing. Scheduling a game also asks for the tip-off time (one question). That time powers the reminder emails.  
 * Below that, if players have the exact same name, list it, but not overwhelmingly. Why don’t we just have a “same/similar names” section where we do that? It will give priority based on team, unit, and if those don’t help instantly, better stats.
 
 —————————————————————————————————————  
@@ -116,29 +116,29 @@ Live Screen
 The most important thing, and it’s not really close. This is the product. Quick note: whatever the “no words are coming through” time amount is, triple it. It happens a lot to me during games when I take short breaks. 
 
 * Top bar, From left to right: Turn on mic, Sound levels, …, end game  
+* Turning on the mic (moved here from the old Mic Check screen, Jed, Dec 6): before the browser asks for the mic, show our own short screen: "\[Product Name\] listens for player names so it can open the right tile. Audio is processed live and never stored." One button: "Turn on my mic." Only after that tap does Chrome or Edge show its own mic prompt. If the mic is blocked, show step-by-step pictures for Chrome, Edge and Safari. The test board does the same.  
   * …: This should include audio and “refresh info.”  
 * Bottom bar: Literally just a transcript of what is being said.  
 * Screen Itself: This needs to be just like the board. One of the tabs on this doc has every example of a board i can find, and the screen literally needs to be a replica of these. The MVP has some weird spaced out boxes, but we’re getting rid of that. The only change is storylines and schedule on the left bar. Also, we can make the names and numbers bigger and the stats a bit smaller. But it literally just has to be the prep boards with team colors. It will be tough, but it will be great. Rules for this screen: no animation (tiles appear and expand instantly; animations and liquid glass are for every other screen). Keep a visible "Listening" light, let every tile also open with a tap, prefer missing a name over opening the wrong player, and keep a one-key way to close the newest tile. The "no words coming through" timeout is 75 seconds (triple today's 25).
 
 —————————————————————————————————————  
-**Mic Check**  
-Before the browser asks for the mic, show our own short screen: "\[Product Name\] listens for player names so it can open the right tile. Audio is processed live and never stored." One button: "Turn on my mic." Only after that tap does Chrome or Edge show its own mic prompt. Then show a large level meter, a plain status ("Listening" or "Not listening"), and three names from the user's own roster to say out loud, each getting a check when it matches. If a name misses, a "Teach it this name" field appears right there. The Full Screen button lives here too. If the mic is blocked, show step-by-step pictures for Chrome, Edge and Safari. Safari users must pass this check to continue. If it fails, they see "Use Chrome or Edge" with download links. Firefox and other browsers see that screen before sign-up.
+*The Mic Check screen was removed on Dec 6 (Jed: "I don't know how valuable the mic check is. Can we just get rid of that? Completely?"). Its screen before the mic prompt and its blocked-mic help moved to Live Screen; the test board is where to try the board and mic before a game.*
 
 **Post-Game Screen**  
 When the user ends a game they see a short recap (names said most, tiles shown, and names it missed with a one-tap "Fix pronunciation") and one big button: "Set up your next game." Under it, two small links: Print board and Invite a partner for next game. No rating or feedback box in version 1\. The same recap goes out by email the next morning.
 
 **Booth Partner Invite**  
-The Invite button on a scheduled game gives a link the user can text or email (they choose; we never send from their contacts). The partner lands on a page that says who invited them and for which game, signs in with Google or an email link, enters only their name (everything else in onboarding is skipped, as above) and opens straight into that game with their own mic. The partner seat is always free. The "partner?" column in Games turns to Y once the partner joins. Ask for the partner at two moments: right after a passing mic check ("Calling with a partner? Give them their own mic, free") and on the post-game screen.
+The Invite button on a scheduled game gives a link the user can text or email (they choose; we never send from their contacts). The partner lands on a page that says who invited them and for which game, signs in with Google or an email link, enters only their name (everything else in onboarding is skipped, as above) and opens straight into that game with their own mic. The partner seat is always free. The "partner?" column in Games turns to Y once the partner joins. Ask for the partner on the post-game screen.
 
 **Emails**  
-Sent only for scheduled games with a tip-off time. The day before: "Your board for Friday vs. Central is ready." About 90 minutes before tip-off: "Tonight vs. Central. Do a 30-second mic check when you get to the press box." The morning after: the recap with a Set up your next game button. Each email names the real opponent and time, and has one button. All are on by default, with an unsubscribe link and a toggle in Profile under Notifications. Off-season: at most one email a month, plus one when the season is about to start. Sign-in links and partner invites are separate, always sent when asked for.
+The two reminders are sent only for scheduled games with a tip-off time; the recap also goes for a game started on the spot (Jed, Dec 6). The day before: "Your board for Friday vs. Central is ready." About 90 minutes before the day's first game: "Tonight vs. Central. When you get to the press box, open StatCast on your laptop and turn on your mic.", with an "Open your board" button. The morning after: the recap with a Set up your next game button. Each email names the real opponent and time, and has one button. All are on by default, with an unsubscribe link and a toggle in Profile under Notifications. Off-season: at most one email a month, plus one when the season is about to start. Sign-in links and partner invites are separate, always sent when asked for.
 
 **Print and Sharing**  
 Print a clean board (8.5 x 11 or 11 x 17\) and a one-page partner sheet (roster plus pinned storylines) from the browser's print window. Printouts carry a small footer line, "Made with \[Product Name\]," which Pro can remove.
 
 **Free vs. Pay-Per-Game vs. Pro (my recommendation; nothing is charged in version 1\)**  
 Rule: never lock or interrupt anything in the middle of a game. Limits apply when a game is started, and prep power features are what Pro adds.  
-Always free: the demo, an account, teams, uploads and the automatic board build, preset templates, practice, test board, mic check, printing (with the footer line), and the booth partner seat.  
+Always free: the demo, an account, teams, uploads and the automatic board build, preset templates, practice, test board, printing (with the footer line), and the booth partner seat.  
 Free trial: the first 2 full games, no card, with everything in Pay-Per-Game.  
 Free forever for the first 12 users: everything, including Pro.  
 Pay-Per-Game, \$5 a game: starting a live game uses one game pass. Includes the live board, storylines, partner seat, recap and game log download.  
@@ -154,7 +154,7 @@ Everything else stays as it is: Next.js on Railway, Postgres, Deepgram for live 
 Not verified: I did not confirm Resend, Postmark or Plausible's current terms and privacy defaults. Check them before the Privacy page promises anything.
 
 **Usage Analytics (so we can write job stories for new features)**  
-Rule: codes and counts only. Never player names, rosters, audio, transcripts or file contents. Cookie-free page analytics (Plausible) for the public site, plus our own events table in Postgres for the app. Events, in funnel order: home\_viewed (phone or laptop, source), demo\_tried, send\_to\_laptop\_clicked, signup\_started, signup\_completed, onboarding\_screen\_completed, how\_heard\_answered, roster\_uploaded, board\_built (seconds it took), board\_edited, game\_created, game\_scheduled, reminder\_email\_sent and opened, mic\_prompt\_result (granted, dismissed, blocked), mic\_check\_passed, test\_board\_opened, game\_started, tile\_opened (voice or tap), tile\_closed\_fast (closed within 2 seconds, a likely wrong match), game\_ended, recap\_viewed, pronunciation\_fixed, board\_printed, partner\_invited, partner\_joined, second\_game\_started, partner\_created\_own\_game. Two one-tap questions help job stories: after a game, "What were you trying to do that was hard?" (optional, skippable), and on any failed upload, "What were you trying to upload?"  
+Rule: codes and counts only. Never player names, rosters, audio, transcripts or file contents. Cookie-free page analytics (Plausible) for the public site, plus our own events table in Postgres for the app. Events, in funnel order: home\_viewed (phone or laptop, source), demo\_tried, send\_to\_laptop\_clicked, signup\_started, signup\_completed, onboarding\_screen\_completed, how\_heard\_answered, roster\_uploaded, board\_built (seconds it took), board\_edited, game\_created, game\_scheduled, reminder\_email\_sent and opened, mic\_prompt\_result (granted, dismissed, blocked), test\_board\_opened, game\_started, tile\_opened (voice or tap), tile\_closed\_fast (closed within 2 seconds, a likely wrong match), game\_ended, recap\_viewed, pronunciation\_fixed, board\_printed, partner\_invited, partner\_joined, second\_game\_started, partner\_created\_own\_game. Two one-tap questions help job stories: after a game, "What were you trying to do that was hard?" (optional, skippable), and on any failed upload, "What were you trying to upload?"  
 Your north-star number: announcers who call a second full game.
 
 **Avoid:** fake counts or testimonials, countdown timers, "only X left" messages, asking for the mic before they click, pre-checked marketing boxes, auto-emailing people from a user's contacts, a dead-end "desktop only" wall, streaks and badges, and any privacy promise we cannot technically keep.  
@@ -172,7 +172,7 @@ The change most likely to raise "called a second game" is to get each new announ
 
 ## **TL;DR**
 
-* **Biggest lever: a concierge first game.** Build or fix each new user's first real board for them, run a 2-minute mic check with them, and send a game-day reminder that names the specific game. Research on reminders and on "head start" progress backs this. So does a 2013 Nielsen Norman Group study that found users 65+ were 43% slower on websites than users 21-55, and the finding that older users are often unsure of tech terms.  
+* **Biggest lever: a concierge first game.** Build or fix each new user's first real board for them, try the board and mic with them, and send a game-day reminder that names the specific game. Research on reminders and on "head start" progress backs this. So does a 2013 Nielsen Norman Group study that found users 65+ were 43% slower on websites than users 21-55, and the finding that older users are often unsure of tech terms.  
 * **Trust in the live board decides game two.** One embarrassing false pop-up on air can end it. Make "listening" visible, let a tap always work as a backup, and tune the board to miss a name before it ever opens a wrong player. Put specific privacy promises right next to the mic and upload steps, not in a banner.  
 * **Spread through the booth, not a referral program.** The partner seat is your built-in loop. Peer-reviewed referral research says rewards help most for weak ties and unknown brands but can make the person receiving the referral more suspicious. So keep the free partner seat as the "reward," add a printable board and recap with a quiet "made with StatCast" line, and skip cash or points.
 
@@ -195,12 +195,12 @@ Ranked by expected effect on "called a second game" and "invited a partner," adj
 | ----- | ----- | ----- | ----- |
 | 1 | Concierge first game ("send me your board, I'll build it") inside the product | Onboarding, home checklist, emails | Real game set up, first full game |
 | 2 | Game-day reminder that names the game, plus a day-before prep nudge | Emails | First and second game called |
-| 3 | Mic check that builds calibrated trust (visible listening, tap fallback, no false pops) | Mic check, live board | Full game completed, second game |
+| 3 | A mic and live board that build calibrated trust (visible listening, tap fallback, no false pops) | Live board | Full game completed, second game |
 | 4 | Post-game recap with a "next game" button | Recap, emails | Second game set up |
 | 5 | Booth-partner invite placed at the moment of value, with a printable partner sheet | Booth partner invite, recap | Partner invited |
 | 6 | Phone-to-laptop handoff that saves progress | Home (mobile), sign-up | Sign-up to laptop session |
 | 7 | Minimal sign-up, questions moved after the first win | Sign-up, onboarding | Onboarding completion |
-| 8 | Specific privacy promises placed at the mic and upload steps | Demo, upload, mic check | Uploads and mic grants |
+| 8 | Specific privacy promises placed at the mic and upload steps | Demo, upload, mic prompt | Uploads and mic grants |
 | 9 | Readability pass for older eyes and dim booths | Live board, all screens | Full game completed |
 | 10 | Home page that shows a real board from a real kind of game, with founder story | Home, demo | Demo to sign-up |
 
@@ -223,7 +223,7 @@ The home checklist should start partly done ("Account created ✓, Practice done
 **What to do.** When someone sets up a game, ask one question: "When is tip-off?" Then send three emails, each opt-in, each with one button.
 
 * The day before: "Your board for Friday vs. Central is ready. 2 things to check: pronunciations for 3 new names."  
-* About 90 minutes before tip-off: "Tonight vs. Central. Open your board on your laptop: \[link\]. Do a 30-second mic check when you get to the press box."  
+* About 90 minutes before tip-off: "Tonight vs. Central. Open your board on your laptop: \[link\]. Turn on your mic when you get to the press box."  
 * The morning after: the recap (see \#4).
 
 Between seasons, send at most one email a month, with something useful (a pronunciation tip, the next sport's template), and one "season starts in 2 weeks, want me to build your first board?" email.
@@ -234,15 +234,9 @@ Between seasons, send at most one email a month, with something useful (a pronun
 
 **How to measure.** For each game set up, did the user open the board within 3 hours of tip-off? Compare games with and without the reminder (see Experiment 2).
 
-### **3\. A mic check that builds calibrated trust**
+### **3\. A mic that builds calibrated trust**
 
 **What to do.** Before the browser's mic prompt, show your own short screen: "StatCast listens for player names so it can open the right box. Audio is processed live and never saved. You can mute any time with the big button." Then a button that says "Turn on my mic." Only after that tap should Chrome's prompt appear.
-
-On the mic check itself:
-
-* Show a large, clear level meter and a plain status: "Listening" or "Not listening."  
-* Have them say three names from their own roster and show each match.  
-* If a name misses, offer "Teach it this name" right there.
 
 On the live board:
 
@@ -286,7 +280,7 @@ Offer a clean printable version of the board in the Scorebook style. Announcers 
 
 ### **5\. Booth-partner invite at the moment of value**
 
-**What to do.** Ask for the partner at two moments: right after a successful mic check ("Calling with a partner Friday? Give them their own mic for free") and in the recap ("Your partner can have their own board next game"). The invite should be a link they can text, not just an email field, since many announcers coordinate by text. The partner's landing page should say who invited them and what game, open straight to that game's board, and let them join with Google or email in one step. Also offer a one-page printed "partner sheet" (roster and storylines) the main announcer can hand over in the booth.
+**What to do.** Ask for the partner in the recap ("Your partner can have their own board next game"). (A second moment, right after a mic check, went with the mic check on Dec 6.) The invite should be a link they can text, not just an email field, since many announcers coordinate by text. The partner's landing page should say who invited them and what game, open straight to that game's board, and let them join with Google or email in one step. Also offer a one-page printed "partner sheet" (roster and storylines) the main announcer can hand over in the booth.
 
 **Why.** Your users rotate partners, so each booth is a new introduction to someone who already does the job. That makes the partner seat a stronger loop than any referral scheme. In four experiments, Ryu and Feick (Journal of Marketing, 2007\) found:
 
@@ -389,7 +383,7 @@ That looks big, but with 10 people a swing of two users is normal noise. So trea
 | 2 | Game-day reminder for every other game a user sets up | Higher board-opened-on-game-day rate | Opened within 3 hours of tip-off, with vs. without | Low |
 | 3 | Mic pre-prompt screen vs. none (switch after 2 weeks) | Fewer dismissals and blocks | Granted / dismissed / blocked on first try | Low |
 | 4 | Recap email with "Set up next game" vs. recap without it | More second games set up | Second game set up within 10 days | Low |
-| 5 | Partner invite after mic check vs. only in settings | More invites sent | Invites per game, invites accepted | Low |
+| 5 | Partner invite on the post-game screen vs. only on the Invite button | More invites sent | Invites per game, invites accepted | Low |
 | 6 | Mobile "Send to my laptop" with sign-up vs. email-only capture | More laptop sessions from phone visitors | Share of mobile visitors opening on a laptop in 7 days | Medium |
 | 7 | Move "About you" after practice | Higher onboarding completion | Step completion counts and 5 recordings | Low |
 | 8 | Printable board with quiet footer | Some inbound sign-ups from printouts | "How did you hear about us?" answers mentioning a printout | Low |
@@ -415,7 +409,7 @@ Name these the same everywhere and attach a user ID once they sign up.
 11. game\_created (sport, tip-off time)  
 12. reminder\_sent and reminder\_clicked  
 13. mic\_preprompt\_shown, then mic\_permission\_result (granted, dismissed, blocked)  
-14. mic\_check\_completed (names tested, names matched)  
+14. ~~mic\_check\_completed~~ (removed with the mic check, Dec 6)  
 15. game\_started  
 16. box\_opened (voice or tap) and box\_closed\_fast (closed within 2 seconds, a likely false open)  
 17. game\_completed (a full game counts as at least about 80% of expected length with the board active, adjust after watching real games)  

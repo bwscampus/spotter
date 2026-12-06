@@ -95,13 +95,15 @@ test.describe("Home", () => {
     const upcoming = page.getByRole("region", { name: "Your next games" });
     // The three soonest upcoming, not the fourth, and not the one that passed.
     await expect(upcoming.getByRole("link", { name: "Start game" })).toHaveCount(3);
-    await expect(upcoming.getByRole("link", { name: "Mic check" }).first()).toHaveAttribute("href", `/games/${ids[0]}/mic-check`);
+    await expect(upcoming.getByRole("link", { name: "Test board" }).first()).toHaveAttribute("href", `/games/${ids[0]}/test-board`);
+    await expect(upcoming.getByRole("link", { name: "Mic check" })).toHaveCount(0);
     await expect(upcoming.getByRole("link", { name: "View all games" })).toHaveAttribute("href", "/games");
 
     const checklist = page.getByRole("region", { name: "Your first game" });
     await expect(checklist.getByText("Roster uploaded (done)")).toBeVisible();
     await expect(checklist.getByText("Create your first game (done)")).toBeVisible();
-    await expect(checklist.getByRole("link", { name: "Do a mic check" })).toHaveAttribute("href", `/games/${ids[0]}/mic-check`);
+    await expect(checklist.getByText(/mic check/i)).toHaveCount(0);
+    await expect(checklist.getByRole("link", { name: "Invite a booth partner" })).toHaveAttribute("href", `/games/${ids[0]}/invite`);
 
     // 1m: the two games made 3 days ago. All: all five, and both teams.
     const activity = page.getByRole("region", { name: "Your activity" });

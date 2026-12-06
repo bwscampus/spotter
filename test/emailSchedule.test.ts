@@ -101,6 +101,28 @@ describe("the 90-minute email", () => {
     const early = game({ id: "g2", startsAt: at("2026-12-12T01:00:00Z") });
     expect(due([game(), early], "2026-12-11T23:30:00Z")).toEqual(["pre_game 2026-12-11 g2,g1"]);
   });
+
+  it("skips the day when its first game was scheduled inside 90 minutes, even for a later game (Jed, Dec 6)", () => {
+    // The 5 PM game was scheduled at 4 PM; the 7 PM game long before.
+    const lateFirst = game({ id: "g2", startsAt: at("2026-12-12T01:00:00Z"), scheduledAt: at("2026-12-12T00:00:00Z") });
+    for (const now of ["2026-12-11T23:30:00Z", "2026-12-12T00:30:00Z", "2026-12-12T01:30:00Z", "2026-12-12T02:30:00Z"]) {
+      expect(due([game(), lateFirst], now).filter((line) => line.startsWith("pre_game"))).toEqual([]);
+      // Once the first game has started, the later one still gets nothing.
+      expect(due([game(), { ...lateFirst, status: "live" }], now).filter((line) => line.startsWith("pre_game"))).toEqual([]);
+    }
+  });
+
+  it("goes only before the day's first game, never again before a later one", () => {
+    const firstEnded = game({ id: "g2", startsAt: at("2026-12-12T00:00:00Z"), status: "ended" });
+    expect(due([game(), firstEnded], "2026-12-12T01:30:00Z")).toEqual([]);
+  });
+
+  it("leaves out a game whose reminder switch is off, and a game started on the spot, when finding the first", () => {
+    const offFirst = game({ id: "g2", startsAt: at("2026-12-12T00:00:00Z"), reminders: false });
+    expect(due([game(), offFirst], "2026-12-12T01:30:00Z")).toEqual(["pre_game 2026-12-11 g1"]);
+    const spotFirst = game({ id: "g3", startsAt: at("2026-12-12T00:00:00Z"), status: "ended", spot: true });
+    expect(due([game(), spotFirst], "2026-12-12T01:30:00Z")).toEqual(["pre_game 2026-12-11 g1"]);
+  });
 });
 
 describe("the recap email", () => {
@@ -122,6 +144,12 @@ describe("the recap email", () => {
   it("answers to the account's recap switch, not the game's reminder switch", () => {
     expect(due([{ ...called, reminders: false }], "2026-12-12T16:00:00Z")).toEqual(["recap 2026-12-11 g1"]);
     expect(due([called], "2026-12-12T16:00:00Z", { reminderEmails: true, recapEmails: false })).toEqual([]);
+  });
+
+  it("goes for a game started on the spot, counted from when it started (Jed, Dec 6)", () => {
+    const spot = game({ status: "ended", recapSaved: true, spot: true, scheduledAt: new Date(0) });
+    expect(due([spot], "2026-12-12T16:00:00Z")).toEqual(["recap 2026-12-11 g1"]);
+    expect(due([spot], "2026-12-10T17:00:00Z")).toEqual([]);
   });
 
   it("leaves out an account it has no switches for", () => {

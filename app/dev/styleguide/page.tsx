@@ -162,7 +162,7 @@ export default function StyleguidePage() {
         <Section id="buttons" title="Buttons" note="One filled button per area, for the action that matters. Glass for the others, text for the least.">
           <div className="flex flex-wrap items-center gap-4">
             <Button>Start game</Button>
-            <Button variant="glass">Mic check</Button>
+            <Button variant="glass">Test board</Button>
             <Button variant="quiet">Not now</Button>
             <Button disabled>Unavailable</Button>
             <Button>

@@ -187,9 +187,9 @@ describe("signing in with an emailed link", () => {
 });
 
 describe("the browser check (Dec 2)", () => {
-  it("flags an account made in Safari on a laptop for the mic check, and not one made in Chrome or on a phone", async () => {
+  it("lets an account made in Safari on a laptop in with no extra step, like Chrome and a phone (Jed, Dec 6)", async () => {
     for (const [email, ua, flagged] of [
-      ["safari.user@example.com", SAFARI, true],
+      ["safari.user@example.com", SAFARI, false],
       ["chrome.user@example.com", CHROME, false],
       ["iphone.user@example.com", IPHONE, false],
     ] as const) {
@@ -275,9 +275,9 @@ describe("phone to laptop (Dec 2)", () => {
     expect(response.headers.get("location")).toBe(`${ORIGIN}/home`);
   });
 
-  it("flags the account for the mic check when the laptop link opens in Safari", async () => {
+  it("adds no extra step when the laptop link opens in Safari (Jed, Dec 6)", async () => {
     for (const [email, ua, flagged] of [
-      ["handoff.safari@example.com", SAFARI, true],
+      ["handoff.safari@example.com", SAFARI, false],
       ["handoff.chrome@example.com", CHROME, false],
     ] as const) {
       await sendLaptopLink(await phoneSession(email));

@@ -5,12 +5,12 @@ import { signInHref } from "@/lib/nav";
 import { readSession } from "@/lib/server/auth";
 import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
 import { saveStartChoices, startNewGame, startScheduledGame } from "@/lib/server/repo/games";
-import { cleanStartRequest, liveHref, micCheckHref, recapHref, START_ERRORS, type StartResult } from "@/lib/startGame";
+import { cleanStartRequest, liveHref, recapHref, START_ERRORS, testBoardHref, type StartResult } from "@/lib/startGame";
 
 /**
  * Start game (Phase 5, Jed, Dec 3): makes the game live and says where to go,
- * the live screen. A scheduled game before its day opens the mic check
- * instead (answer 13); one already live reopens; one already over shows its
+ * the live screen. A scheduled game before its day opens its test board
+ * instead (Jed, Dec 6); one already live reopens; one already over shows its
  * post-game page. Logs carry codes only (TECH_RULES 4).
  */
 export async function startGame(input: unknown, back: string): Promise<StartResult> {
@@ -26,7 +26,7 @@ export async function startGame(input: unknown, back: string): Promise<StartResu
       const started = await startScheduledGame(user.id, request.game);
       if (!started) return { ok: false, message: START_ERRORS.not_found };
       if (started.outcome === "team_gone") return { ok: false, message: START_ERRORS.team_gone };
-      const goTo = started.outcome === "live" ? liveHref : started.outcome === "mic_check" ? micCheckHref : recapHref;
+      const goTo = started.outcome === "live" ? liveHref : started.outcome === "before_day" ? testBoardHref : recapHref;
       return { ok: true, goTo: goTo(started.id) };
     }
     const made = await startNewGame(user.id, request);

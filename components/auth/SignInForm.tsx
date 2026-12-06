@@ -23,11 +23,8 @@ export type SignInActions = {
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 /** The Sign-In screen (SPEC, Sign-In Screen): Google, or a link by email, then "Check your email". */
-/**
- * Which Sign-In screen: a laptop's, Safari's (one more line: the mic check it
- * must pass), or a phone's, which sends StatCast on to the laptop (Jed, Dec 2).
- */
-export type SignInVariant = "laptop" | "safari" | "phone";
+/** Which Sign-In screen: a laptop's, or a phone's, which sends StatCast on to the laptop (Jed, Dec 2). */
+export type SignInVariant = "laptop" | "phone";
 
 export function SignInForm({ actions, notice, variant = "laptop" }: { actions: SignInActions; notice?: string; variant?: SignInVariant }) {
   const [email, setEmail] = useState("");
@@ -152,7 +149,6 @@ export function SignInForm({ actions, notice, variant = "laptop" }: { actions: S
                   Send me a sign-in link
                 </Button>
               </form>
-              {variant === "safari" ? <p className="mt-8 text-slate">Safari works with one extra step: a quick mic check before your first game.</p> : null}
             </motion.div>
           )}
         </AnimatePresence>

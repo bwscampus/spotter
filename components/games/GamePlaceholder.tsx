@@ -4,7 +4,7 @@ import { getViewer } from "@/lib/server/auth";
 import { listGames } from "@/lib/server/repo/games";
 
 /**
- * A game's Mic check, Test board, Invite or Print board until its phase builds
+ * A game's Test board, Invite or Print board until its phase builds
  * it (Jed, Dec 2 and 5): what it is, for which game, and "Coming soon." Another
  * account's game, or one that's gone, names no game.
  */

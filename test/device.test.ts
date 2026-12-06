@@ -32,8 +32,8 @@ describe("laptops", () => {
     expect(classify(ua)).toEqual({ device: "laptop", browser, verdict: "ok" });
   });
 
-  it("Safari gets in, flagged for the mic check", () => {
-    expect(classify(UA.safariMac)).toEqual({ device: "laptop", browser: "safari", verdict: "safari" });
+  it("Safari gets in as it is (Jed, Dec 6)", () => {
+    expect(classify(UA.safariMac)).toEqual({ device: "laptop", browser: "safari", verdict: "ok" });
   });
 
   it.each([
@@ -70,7 +70,7 @@ describe("phones and tablets are never blocked", () => {
 
 describe("visitorFromHeaders", () => {
   it("reads the User-Agent and the touch cookie", () => {
-    expect(visitorFromHeaders(new Headers({ "user-agent": UA.safariMac })).verdict).toBe("safari");
+    expect(visitorFromHeaders(new Headers({ "user-agent": UA.firefoxMac })).verdict).toBe("blocked");
     expect(visitorFromHeaders(new Headers({ "user-agent": UA.safariMac, cookie: `a=b; ${TOUCH_COOKIE}=1` })).device).toBe("phone");
     expect(visitorFromHeaders(new Headers({ "user-agent": UA.safariMac, cookie: `${TOUCH_COOKIE}=10` })).device).toBe("laptop");
   });

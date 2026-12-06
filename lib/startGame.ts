@@ -61,4 +61,4 @@ export function cleanStartRequest(input: unknown): StartRequest | null {
 
 export const liveHref = (id: string) => `/games/${encodeURIComponent(id)}/live`;
 export const recapHref = (id: string) => `/games/${encodeURIComponent(id)}/recap`;
-export const micCheckHref = (id: string) => `/games/${encodeURIComponent(id)}/mic-check`;
+export const testBoardHref = (id: string) => `/games/${encodeURIComponent(id)}/test-board`;

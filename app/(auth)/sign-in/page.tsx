@@ -20,7 +20,7 @@ async function WithAddress({ searchParams }: { searchParams: PageProps<"/sign-in
   const [params, requestHeaders] = await Promise.all([searchParams, headers()]);
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const visitor = visitorFromHeaders(requestHeaders);
-  const variant: SignInVariant = visitor.device === "phone" ? "phone" : visitor.verdict === "safari" ? "safari" : "laptop";
+  const variant: SignInVariant = visitor.device === "phone" ? "phone" : "laptop";
   return <SignIn next={safeNext(one(params.next))} notice={NOTICES[one(params.failed) ?? ""]} variant={variant} />;
 }
 

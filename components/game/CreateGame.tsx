@@ -17,11 +17,10 @@ import { TeamLine } from "./TeamLine";
 // =============================================================================
 // Create Game (SPEC, Create Game; Jed, Dec 2). Two team lines with the neutral
 // site button between them; once both have a team, Schedule game and Start
-// game (Mic check waits for its own screen). Schedule opens a date line and a
-// Start time line in the announcer's time zone. Under the buttons, the calm
-// "Same or similar names" list, or nothing, then the game's storylines (Jed,
-// Dec 4): pinned, hidden, edited, added and ordered here, saved with Schedule
-// game or Start game.
+// game. Schedule opens a date line and a Start time line in the announcer's
+// time zone. Under the buttons, the calm "Same or similar names" list, or
+// nothing, then the game's storylines (Jed, Dec 4): pinned, hidden, edited,
+// added and ordered here, saved with Schedule game or Start game.
 // =============================================================================
 
 export type { TeamPlayer };

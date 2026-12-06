@@ -13,7 +13,6 @@ import { listGames } from "./games";
 export interface HomeChecklist {
   roster: boolean;
   game: boolean;
-  micCheck: boolean;
   invite: boolean;
 }
 
@@ -58,8 +57,7 @@ export async function homeData(ownerId: string, now: number, client?: Queryable)
   return {
     name: flags?.name ?? null,
     upcoming,
-    // The mic check isn't built yet, so nothing can tick it (Jed, Dec 2: only tick what the user really did).
-    checklist: flags && !flags.called ? { roster: flags.roster, game: flags.game, micCheck: false, invite: flags.invite } : null,
+    checklist: flags && !flags.called ? { roster: flags.roster, game: flags.game, invite: flags.invite } : null,
     activity: {
       gamesCreated: entries(created),
       gamesCalled: entries(called),
