@@ -11,6 +11,8 @@ import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
 import { appendLogRows, type LogRow } from "@/lib/matching/matchLog";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { layoutId, layoutsFor, type LayoutKey } from "@/lib/live/layouts";
+import { clearCheckpoint, readCheckpoint, writeCheckpoint } from "@/lib/recap/checkpoint";
+import { createTally, type TallySnapshot } from "@/lib/recap/tally";
 import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, type Waiting, withPick } from "@/lib/live/voice";
 import { SPORTS } from "@/lib/onboarding";
 import type { LiveGame } from "@/lib/server/repo/live";
@@ -46,7 +48,7 @@ export function LiveScreen({
   pickName,
 }: {
   game: LiveGame;
-  endGame: (gameId: string) => Promise<EndResult>;
+  endGame: (gameId: string, tally: TallySnapshot) => Promise<EndResult>;
   rememberLayout: (sport: string, key: string) => Promise<boolean>;
   pickName: (gameId: string, keep: string[], group: string[]) => Promise<boolean>;
 }) {
@@ -99,7 +101,7 @@ function Live({
   game: LiveGame;
   layout: LayoutKey;
   onLayout: (key: LayoutKey) => void;
-  endGame: (gameId: string) => Promise<EndResult>;
+  endGame: (gameId: string, tally: TallySnapshot) => Promise<EndResult>;
   pickName: (gameId: string, keep: string[], group: string[]) => Promise<boolean>;
   refresh: () => void;
   maySleep: boolean;
@@ -128,6 +130,33 @@ function Live({
     namesakes.current.clear();
   }, [game, voice]);
 
+  // ---------------------------------------------------------------------------
+  // The game's counts for the Post-Game Screen (lib/recap/tally.ts; Jed,
+  // Dec 5): ids and whole numbers in memory. The board and the log feed it;
+  // End game sends it. One per game, so Refresh info and a board switch keep it.
+  // ---------------------------------------------------------------------------
+  const tally = useRef(createTally());
+  /** The game has ended and its counts were sent: nothing more is saved in this browser. */
+  const sent = useRef(false);
+  useEffect(() => {
+    // A reload mid-game starts from what this browser last saved for the game.
+    tally.current = createTally(readCheckpoint(game.id));
+    let saved = tally.current.version();
+    const save = () => {
+      if (sent.current || tally.current.version() === saved) return;
+      saved = tally.current.version();
+      writeCheckpoint(game.id, tally.current.snapshot());
+    };
+    // TUNING: how much of the game a crash can lose. Off the voice path: a timer, and when the page is left.
+    const timer = window.setInterval(save, 2000);
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("pagehide", save);
+      save();
+    };
+  }, [game.id]);
+
   // The board's DOM writer: made once per board drawn, kept for the voice step.
   const boardRoot = useRef<HTMLElement | null>(null);
   const writer = useRef<BoardWriter | null>(null);
@@ -137,6 +166,7 @@ function Live({
     const made = createBoardWriter(boardRoot.current, {
       arrange,
       onClose: (id, how) => onClose.current(id, how),
+      onOpen: (id, how) => tally.current.opened(id, how, performance.now()),
       // A player's storylines in the left column stay lit while their tile is open (Jed, Dec 4). Attribute flips only.
       onOpenChange: (open) => lightStories(document.querySelector("[data-live-board]"), open),
     });
@@ -151,6 +181,7 @@ function Live({
   // Two × presses on one of two players who opened together mean "not this one" (Jed, Dec 3).
   useEffect(() => {
     onClose.current = (id, how) => {
+      tally.current.closed(id, how, performance.now());
       const others = namesakes.current.get(id) ?? [];
       namesakes.current.delete(id);
       if (how !== "x") return;
@@ -188,7 +219,11 @@ function Live({
     if (heard) heard.textContent = line;
   };
 
-  const logRows = (rows: LogRow[]) => appendLogRows(rows.map((row) => ({ ...row, gameId: game.id })));
+  // Only ever run after paint: the browser's log, and the game's count of names said and held back.
+  const logRows = (rows: LogRow[]) => {
+    tally.current.heard(rows, voice.idOfSlot, picks.current);
+    appendLogRows(rows.map((row) => ({ ...row, gameId: game.id })));
+  };
 
   // HOT PATH (TECH_RULES rule 1). Called synchronously from the socket's
   // message handler. The matcher and the board's attribute flips run here;
@@ -291,8 +326,10 @@ function Live({
     setEndingNow(true);
     setEndError(null);
     try {
-      const result = await endGame(game.id);
+      const result = await endGame(game.id, tally.current.snapshot());
       if (result.ok) {
+        sent.current = true;
+        clearCheckpoint(game.id);
         if (mic.status === "on" || mic.status === "starting") mic.toggle();
         if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
         window.location.replace(result.goTo);

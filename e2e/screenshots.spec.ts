@@ -72,7 +72,15 @@ const SHOTS: Shot[] = [
   { file: "live-board-pick-basketball", path: "/dev/styleguide/live-board/pick?sport=basketball" },
   { file: "live-board-pick-football", path: "/dev/styleguide/live-board/pick?sport=football" },
   { file: "live-board-pick-hockey", path: "/dev/styleguide/live-board/pick?sport=hockey" },
+  // The Post-Game Screen (SPEC; Jed, Dec 5) and each of its other looks.
   { file: "recap", path: "/dev/styleguide/recap" },
+  { file: "recap-night", path: "/dev/styleguide/recap", night: true },
+  { file: "recap-fix", path: "/dev/styleguide/recap?state=fix" },
+  { file: "recap-fix-typed", path: "/dev/styleguide/recap?state=fix-typed" },
+  { file: "recap-new", path: "/dev/styleguide/recap?state=new" },
+  { file: "recap-empty", path: "/dev/styleguide/recap?state=empty" },
+  { file: "recap-old", path: "/dev/styleguide/recap?state=old" },
+  { file: "recap-roster-changed", path: "/dev/styleguide/recap?state=roster-changed" },
   { file: "team-info", path: "/dev/styleguide/team?state=team-info" },
 ];
 

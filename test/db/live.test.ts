@@ -140,9 +140,9 @@ describe("endGame", () => {
     const made = await startNewGame(owner, { homeId: home.team, awayId: away.team, neutral: false, timeZone: "UTC" }, db);
     // Live, it's listed as live (Games' "Live now", with Resume); ended, as completed.
     expect((await listGames(owner, db)).find((g) => g.id === made!.id)?.kind).toBe("live");
-    expect(await endGame(await newUser("end-other"), made!.id, db)).toBe(false);
-    expect(await endGame(owner, made!.id, db)).toBe(true);
-    expect(await endGame(owner, made!.id, db)).toBe(true);
+    expect(await endGame(await newUser("end-other"), made!.id, null, db)).toBe(false);
+    expect(await endGame(owner, made!.id, null, db)).toBe(true);
+    expect(await endGame(owner, made!.id, null, db)).toBe(true);
     expect((await listGames(owner, db)).find((g) => g.id === made!.id)?.kind).toBe("completed");
     expect(await getLiveGame(owner, made!.id, db)).toBe("ended");
     expect(await getGameMatchup(owner, made!.id, db)).toEqual({
@@ -158,7 +158,7 @@ describe("endGame", () => {
     const home = await newTeam(owner, "Harbor Point", "Smith");
     const away = await newTeam(owner, "Linden Grove", "Okafor");
     const id = await scheduled(owner, home.team, away.team, new Date(Date.now() + 3 * DAY));
-    expect(await endGame(owner, id, db)).toBe(false);
+    expect(await endGame(owner, id, null, db)).toBe(false);
   });
 });
 
@@ -252,7 +252,7 @@ describe("getLiveGame", () => {
     expect(await picks()).toEqual([home.player]);
 
     // Once the game is over, picks don't change.
-    await endGame(owner, made!.id, db);
+    await endGame(owner, made!.id, null, db);
     expect(await saveNamePick(owner, made!.id, [away.player], group, db)).toBe(false);
   });
 

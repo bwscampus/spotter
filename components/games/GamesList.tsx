@@ -45,6 +45,8 @@ export interface GameLinks {
   start: (game: GameRow) => string;
   /** A live game's Resume: its live screen. */
   resume: (game: GameRow) => string;
+  /** A click on a completed row: its recap, where the score can be added or changed (Jed, Dec 5). */
+  recap: (game: GameRow) => string;
 }
 
 const subscribeNever = () => () => {};
@@ -309,15 +311,23 @@ export function GamesList({
             pending.includes(game.id) ? (
               <UndoRow key={game.id} game={game} span={5} onUndo={() => undo(game)} />
             ) : (
-              <tr key={game.id} className="border-b border-rule">
+              <tr key={game.id} className="group relative border-b border-rule">
                 <td className="py-2 pr-6 align-middle">
                   <When label={timeZone ? whenLabel(game, timeZone) : null} />
                 </td>
-                <td className="py-2 pr-6 align-middle text-lead">{matchup(game)}</td>
+                <td className="py-2 pr-6 align-middle">
+                  {/* The link covers the row, so a click anywhere opens the game's recap (Jed, Dec 5); Delete sits above it. */}
+                  <Link
+                    href={links.recap(game)}
+                    className="block min-h-12 content-center text-lead after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-has-[:focus-visible]:underline"
+                  >
+                    {matchup(game)}
+                  </Link>
+                </td>
                 <td className="py-2 align-middle">{game.partner ? "Y" : "N"}</td>
                 <td className="py-2 align-middle tabular-nums">{game.finalScore ?? "—"}</td>
                 <td className="py-2 text-right align-middle">
-                  <IconButton icon={Trash2} label={`Delete ${matchup(game)}`} tone="danger" onClick={() => startDelete(game)} />
+                  <IconButton icon={Trash2} label={`Delete ${matchup(game)}`} tone="danger" onClick={() => startDelete(game)} className="relative z-10" />
                 </td>
               </tr>
             )

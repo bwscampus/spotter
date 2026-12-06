@@ -2,37 +2,42 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ButtonLink } from "@/components/ds/Button";
-import { matchup } from "@/lib/games";
+import { RecapScreen } from "@/components/recap/RecapScreen";
+import { GAME_LINKS } from "@/lib/gameLinks";
 import { CREATE_GAME_PATH } from "@/lib/nav";
 import { getViewer } from "@/lib/server/auth";
-import { getGameMatchup } from "@/lib/server/repo/live";
+import { getRecap } from "@/lib/server/repo/recap";
+import { pronounce, saveScore, teach } from "./actions";
 
 export const metadata: Metadata = { title: "Game over" };
 
-async function Recap({ params }: { params: PageProps<"/games/[id]/recap">["params"] }) {
+async function GameRecap({ params }: { params: PageProps<"/games/[id]/recap">["params"] }) {
   await connection();
   const [{ id }, viewer] = await Promise.all([params, getViewer()]);
-  const game = viewer.user ? await getGameMatchup(viewer.user.id, id) : null;
-  if (!game || game.status !== "ended") notFound();
-  const names = { home: { id: null, name: game.home }, away: { id: null, name: game.away }, neutral: game.neutral };
+  // Another account's game, a game that's still live, or one that's gone: not found.
+  const recap = viewer.user ? await getRecap(viewer.user.id, id) : null;
+  if (!recap) notFound();
+  const game = { id: recap.view.gameId };
   return (
-    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
-      <h1 className="text-hero font-light text-balance">Game over</h1>
-      <p className="mt-2 text-lead">{matchup(names)}</p>
-      <p className="mt-4 text-lead text-slate">Your recap is coming soon.</p>
-      <ButtonLink href={CREATE_GAME_PATH} className="mt-block min-h-16 px-10 text-lead">
-        Set up your next game
-      </ButtonLink>
-    </main>
+    <RecapScreen
+      view={recap.view}
+      teams={recap.teach}
+      links={{ next: CREATE_GAME_PATH, print: GAME_LINKS.print(game), invite: GAME_LINKS.invite(game) }}
+      actions={{ saveScore, teach, pronounce }}
+    />
   );
 }
 
-/** Where End game goes until the recap is built (Jed, Dec 3): the matchup, the recap to come, and one big button to set up the next game (SPEC, Post-Game Screen). */
+/**
+ * The Post-Game Screen (SPEC; Jed, Dec 5): where End game goes, and where a
+ * completed game's row in Games opens. The final score if the announcer types
+ * it, tiles shown, the names said most, the names missed with Fix
+ * pronunciation, and one big button to set up the next game.
+ */
 export default function RecapPage({ params }: PageProps<"/games/[id]/recap">) {
   return (
     <Suspense fallback={null}>
-      <Recap params={params} />
+      <GameRecap params={params} />
     </Suspense>
   );
 }

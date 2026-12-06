@@ -15,4 +15,8 @@ export const GAME_LINKS = {
   start: (row: Pick<GameRow, "id">) => `/games/start?game=${encodeURIComponent(row.id)}`,
   /** A live game's Resume (Jed, Dec 3): straight back to its live screen. */
   resume: (row: Pick<GameRow, "id">) => game(row, "live"),
+  /** A completed game's row (Jed, Dec 5): its recap. */
+  recap: (row: Pick<GameRow, "id">) => game(row, "recap"),
+  /** The post-game page's Print board (Jed, Dec 5). */
+  print: (row: Pick<GameRow, "id">) => game(row, "print"),
 };

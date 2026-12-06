@@ -138,7 +138,10 @@ test.describe("Voice", () => {
 
     // Only the two lists: the window itself can't be sent back from the page.
     const { voiceEvents, notice } = await page.evaluate(() => {
-      const w = window as unknown as { voiceEvents?: Array<{ kind: "open" | "close"; player: string; t: number }>; notice?: Array<{ shown: boolean; t: number }> };
+      const w = window as unknown as {
+        voiceEvents?: Array<{ kind: "open" | "close"; player: string; t: number }>;
+        notice?: Array<{ shown: boolean; t: number }>;
+      };
       return { voiceEvents: w.voiceEvents, notice: w.notice };
     });
     // Missing lists mean the page reloaded and the observers went with it.
@@ -198,5 +201,16 @@ test.describe("Voice", () => {
       // The other calls never go 75 seconds without words.
       expect(notice.filter((n) => n.shown)).toEqual([]);
     }
+
+    // End game: the recap shows what the board counted (Jed, Dec 5). Every tile the call opened is in "tiles shown",
+    // and the five names said most are listed.
+    await page.getByRole("button", { name: "End game" }).click();
+    await page.getByRole("dialog", { name: "End this game?" }).getByRole("button", { name: "End game" }).click();
+    await expect(page).toHaveURL(/\/recap$/);
+    await expect(page.getByRole("region", { name: "Names said most" }).getByRole("listitem")).toHaveCount(5);
+    const shown = Number((await page.getByText(/tiles? shown/).innerText()).replace(/\D/g, ""));
+    // The observer can miss a tile that opened and closed in one breath; the board's own count can't.
+    expect(shown, "tiles shown on the recap").toBeGreaterThanOrEqual(voiceEvents.filter((e) => e.kind === "open").length);
+    expect(shown).toBeGreaterThan(0);
   });
 });

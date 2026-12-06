@@ -26,10 +26,13 @@ export const MAX_OPEN = 3;
 /** How a tile was closed: its ×, a key (Esc, X, 2, 3), the board (a fourth opening, voice taking it down, Tab) or a tap. */
 export type CloseHow = "x" | "key" | "board";
 
+/** How a tile was opened: a tap or click on it, or a call from the screen (the voice step). */
+export type OpenHow = "tap" | "call";
+
 export type OpenOptions = { scoring?: boolean };
 
 export interface BoardWriter {
-  /** Opens one tile by its data-tile key (a click). */
+  /** Opens one tile by its data-tile key. */
   open(tileKey: string, options?: OpenOptions): void;
   /** Opens a player by id, wherever the board draws them (the voice step). False when they're not on this board. */
   openPlayer(playerId: string, options?: OpenOptions): boolean;
@@ -84,6 +87,11 @@ export function createBoardWriter(
     /** Told after a tile closes, with its player and how, so the screen can count × presses. */
     onClose?: (playerId: string, how: CloseHow) => void;
     /**
+     * Told when a closed tile opens, with its player and how: the game's count of tiles shown (lib/recap/tally.ts).
+     * Never for a tile that was already open. Called synchronously on the voice path, so it must only count.
+     */
+    onOpen?: (playerId: string, how: OpenHow) => void;
+    /**
      * Told after any open or close, however it came (voice, a tap, a key, ×),
      * with the open tiles' players, newest first: the left column lights their
      * storylines (Phase 5). Called synchronously, so it must only flip attributes.
@@ -105,7 +113,7 @@ export function createBoardWriter(
     if (tile.dataset.player) options.onClose?.(tile.dataset.player, how);
   };
 
-  const openTile = (tile: HTMLElement, opts: OpenOptions = {}) => {
+  const openTile = (tile: HTMLElement, opts: OpenOptions = {}, how: OpenHow = "call") => {
     order = order.filter((t) => t.isConnected && t.hasAttribute("data-open"));
     if (order.includes(tile)) return;
     // A player drawn in two places opens in one.
@@ -120,6 +128,7 @@ export function createBoardWriter(
     tile.toggleAttribute("data-scoring", Boolean(opts.scoring));
     show(tile, true);
     settle();
+    if (tile.dataset.player) options.onOpen?.(tile.dataset.player, how);
   };
 
   const closeTile = (tile: HTMLElement, how: CloseHow) => {
@@ -144,7 +153,7 @@ export function createBoardWriter(
     const tile = target?.closest<HTMLElement>("[data-tile]");
     if (!tile || !root.contains(tile)) return;
     if (target?.closest("[data-close]")) closeTile(tile, "x");
-    else if (target?.closest("[data-face='rest']")) openTile(tile);
+    else if (target?.closest("[data-face='rest']")) openTile(tile, {}, "tap");
   };
   root.addEventListener("click", onClick);
   // A board that swaps what it shows by itself (the formation's Tab) asks for every tile to close first.

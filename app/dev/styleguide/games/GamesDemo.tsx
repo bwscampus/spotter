@@ -39,8 +39,8 @@ function sampleGames(now: number): GameRow[] {
     game("g2", "scheduled", 98, "St. Brendan Friars", "Harbor Point Mariners", { neutral: true, partner: true }),
     game("g3", "scheduled", 170, "Harbor Point Mariners", "Northgate Ravens", { reminders: false }),
     game("g4", "scheduled", -20, "Coastline Prep Mariners", "Harbor Point Mariners"),
-    game("g5", "completed", -150, "Harbor Point Mariners", "Mesa Grande Coyotes", { finalScore: "58-51", partner: true }),
-    game("g6", "completed", -320, "Linden Grove Lions", "Harbor Point Mariners", { finalScore: "44-47" }),
+    game("g5", "completed", -150, "Harbor Point Mariners", "Mesa Grande Coyotes", { finalScore: "51-58", partner: true }),
+    game("g6", "completed", -320, "Linden Grove Lions", "Harbor Point Mariners", { finalScore: "47-44" }),
   ];
 }
 
@@ -73,6 +73,7 @@ export function GamesDemo({ now }: { now: number }) {
             invite: () => "/dev/styleguide/games",
             start: () => "/dev/styleguide/live-board",
             resume: () => "/dev/styleguide/live-board",
+            recap: () => "/dev/styleguide/recap",
           }}
           onDelete={() => {}}
           onReminders={async () => true}

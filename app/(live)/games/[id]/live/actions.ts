@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { cleanTally } from "@/lib/recap/clean";
 import { readSession } from "@/lib/server/auth";
 import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
 import { endGame } from "@/lib/server/repo/games";
@@ -9,13 +10,14 @@ import { recapHref } from "@/lib/startGame";
 
 export type EndResult = { ok: true; goTo: string } | { ok: false; message: string };
 
-/** End game, after its one check (Phase 5, Jed, Dec 3): the game is over and moves to Completed; the post-game page is next. */
-export async function endLiveGame(gameId: string): Promise<EndResult> {
+/** End game, after its one check (Phase 5, Jed, Dec 3): the game is over and moves to Completed, its counts are saved for the recap, and the post-game page is next. */
+export async function endLiveGame(gameId: string, tally?: unknown): Promise<EndResult> {
   try {
     const user = await readSession(await headers());
     if (!user) return { ok: false, message: "You're signed out. Sign in again, then end the game." };
     if (!user.approved) return { ok: false, message: SWITCHED_OFF_NOTE };
-    if (!(await endGame(user.id, String(gameId)))) return { ok: false, message: "That game isn't in your account anymore." };
+    // The laptop's counts for the recap (Jed, Dec 5): ids and whole numbers, checked here. Counts that can't be read still end the game.
+    if (!(await endGame(user.id, String(gameId), cleanTally(tally)))) return { ok: false, message: "That game isn't in your account anymore." };
     return { ok: true, goTo: recapHref(String(gameId)) };
   } catch {
     console.error("end_game_failed");

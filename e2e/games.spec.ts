@@ -74,7 +74,7 @@ test.describe("the Games tab", () => {
     await expect(scheduled).toContainText("Linden Grove Lions at Harbor Point Mariners");
     await expect(scheduled).toContainText("7:00 PM");
     await expect(completed).toContainText("Harbor Point Mariners at Mesa Grande Coyotes");
-    await expect(completed).toContainText("58-51");
+    await expect(completed).toContainText("51-58");
 
     // Reminder emails: on by default, and the switch saves.
     const reminders = scheduled.getByRole("switch", { name: /Reminder emails/ });
