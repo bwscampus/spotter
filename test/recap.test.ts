@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LogRow } from "@/lib/matching/matchLog";
-import { heardSpellings, nameKey } from "@/lib/recap/heard";
+import { heardSpellings, nameKey, teachOffers } from "@/lib/recap/heard";
 import { cleanScore, scoreLabel, toHomeAway } from "@/lib/recap/score";
 import { missedRows, topSaid, type Counted } from "@/lib/recap/summary";
 import { canTeach, heardForm, MAX_HEARD_AS, type TeachPlayer } from "@/lib/recap/teach";
@@ -120,8 +120,8 @@ describe("heardSpellings", () => {
       near("Okafor", "ochre for"),
       near("Okafor", "oak afore"),
     ]);
-    expect(heard.get(nameKey("Przybylski"))).toBe("shabilsky");
-    expect(heard.get(nameKey("Okafor"))).toBe("oak afore");
+    expect(heard.get(nameKey("Przybylski"))).toEqual(["shabilsky", "prisbilski"]);
+    expect(heard.get(nameKey("Okafor"))).toEqual(["oak afore", "ochre for"]);
   });
 
   it("reads only what the held-back count reads: no numbers, no dropped hearings, no game words, nothing far off", () => {
@@ -137,7 +137,7 @@ describe("heardSpellings", () => {
 
   it("keys a name the way the matcher groups it", () => {
     expect(nameKey("Roberts Jr.")).toBe(nameKey("roberts"));
-    expect(heardSpellings([near("Roberts Jr.", "robarts")]).get(nameKey("Roberts"))).toBe("robarts");
+    expect(heardSpellings([near("Roberts Jr.", "robarts")]).get(nameKey("Roberts"))).toEqual(["robarts"]);
   });
 });
 
@@ -172,6 +172,22 @@ describe("canTeach", () => {
 
   it("lets brothers be taught together: their shared name isn't another player", () => {
     expect(canTeach("oak afore", "a2", home, away)).toBeNull();
+  });
+
+  it("the offer is the most-written spelling that's safe to teach, not just the most written", () => {
+    const missed = [{ player: { ...player("Przybylski"), id: "h1" }, heldBack: 5, closedFast: 0, tapped: 0 }];
+    // "shabinski" was written most, and sounds like the other team's Shabinsky: the next spelling is offered instead.
+    const rows = [
+      near("Przybylski", "shabinski"),
+      near("Przybylski", "shabinski"),
+      near("Przybylski", "shabinski"),
+      near("Przybylski", "prisbilski"),
+      near("Przybylski", "prisbilski"),
+    ];
+    expect(teachOffers(rows, missed, { home, away })).toEqual({ h1: "prisbilski" });
+    // Nothing safe, or nothing held back: no offer.
+    expect(teachOffers(rows.slice(0, 3), missed, { home, away })).toEqual({});
+    expect(teachOffers(rows, [{ ...missed[0], heldBack: 0, tapped: 2 }], { home, away })).toEqual({});
   });
 
   it("refuses a player who's gone, switched off, or already taught eight spellings", () => {

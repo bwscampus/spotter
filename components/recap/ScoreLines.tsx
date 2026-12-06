@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { LineInput } from "@/components/ds/LineInput";
 import type { RecapTeam } from "@/lib/recap/view";
 
@@ -25,6 +25,8 @@ export function ScoreLines({
   const [values, setValues] = useState<[string, string]>([shown(teams[0].score), shown(teams[1].score)]);
   const [saved, setSaved] = useState<[string, string]>(values);
   const [note, setNote] = useState<string | null>(null);
+  /** The score being saved right now, so the same one isn't sent twice. */
+  const inFlight = useRef<string | null>(null);
 
   async function save() {
     const [first, second] = values;
@@ -33,7 +35,12 @@ export function ScoreLines({
       setNote("Add both scores to save.");
       return;
     }
+    // Enter and then leaving the lines is one save, not two.
+    const sending = `${first}-${second}`;
+    if (inFlight.current === sending) return;
+    inFlight.current = sending;
     const ok = await onSave(first === "" ? null : Number(first), second === "" ? null : Number(second));
+    if (inFlight.current === sending) inFlight.current = null;
     if (ok) setSaved([first, second]);
     setNote(ok ? (first === "" ? "Score removed." : "Saved.") : "That didn't save. Try again.");
   }

@@ -20,11 +20,11 @@ export function nameKey(lastName: string): string {
 }
 
 /**
- * For each name that was held back, the spelling the mic wrote most often
- * (the latest on a tie), by nameKey. The same rows the game's "held back"
- * count is made of (lib/recap/tally.ts).
+ * For each name that was held back, the spellings the mic wrote for it, by
+ * nameKey: the one written most first (the latest on a tie). The same rows
+ * the game's "held back" count is made of (lib/recap/tally.ts).
  */
-export function heardSpellings(rows: readonly LogRow[]): Map<string, string> {
+export function heardSpellings(rows: readonly LogRow[]): Map<string, string[]> {
   const counts = new Map<string, Map<string, number>>();
   for (const row of rows) {
     if (row.type !== "near_miss" || row.reason || row.cue) continue;
@@ -39,25 +39,22 @@ export function heardSpellings(rows: readonly LogRow[]): Map<string, string> {
     words.set(word, seen);
     counts.set(key, words);
   }
-  const best = new Map<string, string>();
+  const best = new Map<string, string[]>();
   for (const [key, words] of counts) {
-    let top = "";
-    let most = 0;
-    for (const [word, seen] of words) {
-      if (seen >= most) {
-        top = word;
-        most = seen;
-      }
-    }
-    best.set(key, top);
+    const latestFirst = [...words].reverse();
+    // A stable sort: among spellings written equally often, the latest stays first.
+    best.set(
+      key,
+      latestFirst.sort(([, a], [, b]) => b - a).map(([word]) => word),
+    );
   }
   return best;
 }
 
 /**
  * The Teach offers for the missed list, by player id: for each player a
- * hearing was held back on, the spelling this laptop's log has for the name,
- * when it's safe to teach (lib/recap/teach.ts). `rows` are the game's rows
+ * hearing was held back on, the spelling this laptop's log has most for the
+ * name that's safe to teach (lib/recap/teach.ts). `rows` are the game's rows
  * from the browser's log; with none (another laptop), there are no offers.
  */
 export function teachOffers(
@@ -70,8 +67,9 @@ export function teachOffers(
   if (spellings.size === 0) return offers;
   for (const { player, heldBack } of missed) {
     if (heldBack === 0) continue;
-    const spelling = spellings.get(nameKey(player.last));
-    if (spelling && canTeach(spelling, player.id, teams.home, teams.away) === null) offers[player.id] = spelling;
+    // The most-written spelling that's safe to teach: one that sounds like another player is passed over for the next.
+    const spelling = (spellings.get(nameKey(player.last)) ?? []).find((word) => canTeach(word, player.id, teams.home, teams.away) === null);
+    if (spelling) offers[player.id] = spelling;
   }
   return offers;
 }
