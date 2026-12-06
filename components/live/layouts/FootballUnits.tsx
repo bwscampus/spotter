@@ -90,7 +90,12 @@ export function HasTheBall({ team }: { team: LiveTeam }) {
 /** The one press that flips who has the ball. */
 export function SwitchButton({ flip }: { flip: () => void }) {
   return (
-    <button type="button" onClick={flip} className="min-h-8 shrink-0 border border-edge bg-surface px-3 text-body whitespace-nowrap hover:bg-page">
+    <button
+      type="button"
+      data-paper-hide
+      onClick={flip}
+      className="min-h-8 shrink-0 border border-edge bg-surface px-3 text-body whitespace-nowrap hover:bg-page"
+    >
       Switch (Tab)
     </button>
   );

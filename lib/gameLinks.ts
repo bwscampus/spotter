@@ -16,6 +16,6 @@ export const GAME_LINKS = {
   resume: (row: Pick<GameRow, "id">) => game(row, "live"),
   /** A completed game's row (Jed, Dec 5): its recap. */
   recap: (row: Pick<GameRow, "id">) => game(row, "recap"),
-  /** The post-game page's Print board (Jed, Dec 5). */
+  /** Print (Jed, Dec 5 and 6): a scheduled game's row in Games, and the post-game page's Print board. */
   print: (row: Pick<GameRow, "id">) => game(row, "print"),
 };

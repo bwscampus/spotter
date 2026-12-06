@@ -70,6 +70,7 @@ export function GamesDemo({ now }: { now: number }) {
             edit: () => "/dev/styleguide/create-game?state=schedule",
             testBoard: () => "/dev/styleguide/games",
             invite: () => "/dev/styleguide/games",
+            print: () => "/dev/styleguide/print",
             start: () => "/dev/styleguide/live-board",
             resume: () => "/dev/styleguide/live-board",
             recap: () => "/dev/styleguide/recap",

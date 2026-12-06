@@ -277,3 +277,48 @@
 [data-stories]:not([data-measuring]) > [data-cut][data-lit] {
   order: var(--swap-order);
 }
+
+/* Printing (components/print, Jed Dec 6). On screen the pages sit on the booth like paper. In the print
+   window only the pages print, at full size: every box around them that holds something else is hidden,
+   and the boxes that hold them lose their padding, background and scale. */
+/* The announcer's own board on paper: always the light colors (paper never follows Night booth), and
+   none of the board's buttons that only work on screen. */
+[data-paper] {
+  --sc-page: #f5f7fa;
+  --sc-surface: #ffffff;
+  --sc-ink: #0e1116;
+  --sc-slate: #323a46;
+  --sc-rule: #c4cbd6;
+  --sc-edge: #7d8797;
+}
+[data-paper] [data-paper-hide] {
+  display: none !important;
+}
+@media screen {
+  [data-print-pages] [data-sheet] {
+    box-shadow:
+      0 1px 2px rgb(16 24 40 / 0.08),
+      0 12px 32px rgb(16 24 40 / 0.12);
+  }
+}
+@media print {
+  :has(> [data-print-pages]) > :not([data-print-pages]),
+  :has([data-print-pages]) > :not(:has([data-print-pages])):not([data-print-pages]) {
+    display: none !important;
+  }
+  :has([data-print-pages]) {
+    display: block !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+  }
+  [data-print-pages] {
+    display: block !important;
+    zoom: 1 !important;
+  }
+  [data-print-pages] [data-sheet] {
+    break-after: page;
+  }
+}

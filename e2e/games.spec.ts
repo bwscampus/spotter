@@ -83,11 +83,12 @@ test.describe("the Games tab", () => {
     await expect(reminders).toHaveAttribute("aria-checked", "false");
     await expect.poll(async () => (await gameRow(ids.scheduled))?.reminders).toBe(false);
 
-    // The three buttons, and no Mic check (Jed, Dec 6).
+    // The four buttons, Print among them, and no Mic check (Jed, Dec 6).
     await expect(scheduled.getByRole("link", { name: "Mic check" })).toHaveCount(0);
     for (const [name, path] of [
       ["Test board", `/games/${ids.scheduled}/test-board`],
       ["Invite", `/games/${ids.scheduled}/invite`],
+      ["Print", `/games/${ids.scheduled}/print`],
     ] as const) {
       await expect(scheduled.getByRole("link", { name, exact: true })).toHaveAttribute("href", path);
     }
