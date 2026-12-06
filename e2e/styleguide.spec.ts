@@ -83,7 +83,7 @@ test("the sample Home uses the system: the next games first, then the welcome, t
   // One filled button per game: Start game.
   const first = games.getByRole("listitem").first();
   await expect(first.getByRole("link", { name: "Start game" })).toHaveClass(/bg-azure/);
-  for (const name of ["Mic check", "Test board", "Invite"]) await expect(first.getByRole("link", { name })).not.toHaveClass(/bg-azure/);
+  for (const name of ["Test board", "Invite"]) await expect(first.getByRole("link", { name })).not.toHaveClass(/bg-azure/);
 
   await page.getByRole("button", { name: "6m" }).click();
   await expect(page.getByRole("button", { name: "6m" })).toHaveAttribute("aria-pressed", "true");

@@ -27,6 +27,7 @@ const SHOTS: Shot[] = [
   { file: "styleguide-night", path: "/dev/styleguide", night: true },
   { file: "home-sample", path: "/dev/styleguide/home" },
   { file: "home-sample-night", path: "/dev/styleguide/home", night: true },
+  { file: "home-sample-new", path: "/dev/styleguide/home?state=new" },
   { file: "games-sample", path: "/dev/styleguide/games" },
   { file: "team-sample", path: "/dev/styleguide/team" },
   { file: "home", path: "/home", signedIn: true },

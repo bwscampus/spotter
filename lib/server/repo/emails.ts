@@ -1,5 +1,5 @@
 import type { EmailGame } from "@/lib/email/gameEmails";
-import type { EmailOwner, ScheduledGame, TipsAccount } from "@/lib/email/schedule";
+import { FALLBACK_ZONE, type EmailOwner, type ScheduledGame, type TipsAccount } from "@/lib/email/schedule";
 import { query, queryOne, type Queryable } from "../db";
 
 // =============================================================================
@@ -10,8 +10,11 @@ import { query, queryOne, type Queryable } from "../db";
 // email goes to. Everything else (the recap) is read owner-first, through the
 // owner-scoped repos, once an email is known to be due. DECISIONS, Dec 6.
 //
-// Only scheduled games (Jed, Dec 6: "only scheduled games that were called and
-// ended"); a game started on the spot, never scheduled, gets no email.
+// Scheduled games get all three emails. A game started on the spot, never
+// scheduled, gets the recap only (Jed, Dec 6), counted from when it started,
+// in the time zone of the game the account last scheduled before it ended,
+// or Central. Games that are live are read too: a day's first game decides
+// its 90-minute email.
 //
 // Partner copies (booth_guest) get no email until the booth-partner invite
 // (item 3). Only accounts that proved their address (email_verified) and
@@ -36,6 +39,7 @@ type GameRow = {
   starts_at: Date;
   time_zone: string;
   scheduled_at: Date | null;
+  spot: boolean;
   reminders: boolean;
   recap_at: Date | null;
   neutral_site: boolean;
@@ -46,21 +50,38 @@ type GameRow = {
   recap_emails: boolean;
 };
 
-/** Scheduled and called games around now, with their owners' switches and addresses. */
+/** Scheduled, live and called games around now, with their owners' switches and addresses. */
 export async function gamesAround(now: Date, client?: Queryable): Promise<{ games: JobGame[]; owners: Map<string, JobOwner> }> {
   const rows = await query<GameRow>(
-    `select g.id, g.owner_id, g.status, g.starts_at, g.time_zone, g.scheduled_at, g.reminders, g.recap_at, g.neutral_site,
+    // Two reads, so each uses its own index: scheduled games by start time
+    // (0053), and games started on the spot by when they started (0003).
+    // A spot game's zone is the one of the game the account last scheduled
+    // before the spot game ended, so it can't move between runs and send the
+    // recap again under another day.
+    `with picked as (
+       select g.*, false as spot, g.starts_at as at, g.time_zone as zone
+         from called_games g
+        where not g.booth_guest and g.starts_at is not null
+          and g.starts_at between $1::timestamptz - make_interval(hours => $2) and $1::timestamptz + make_interval(hours => $3)
+       union all
+       select g.*, true as spot, g.started_at as at,
+              coalesce((select z.time_zone from called_games z
+                         where z.owner_id = g.owner_id and not z.booth_guest and z.starts_at is not null
+                           and coalesce(z.scheduled_at, z.created_at) <= g.ended_at
+                         order by coalesce(z.scheduled_at, z.created_at) desc limit 1), $4::text) as zone
+         from called_games g
+        where not g.booth_guest and g.starts_at is null and g.status = 'ended'
+          and g.started_at between $1::timestamptz - make_interval(hours => $2) and $1::timestamptz
+     )
+     select g.id, g.owner_id, g.status, g.at as starts_at, g.zone as time_zone, g.scheduled_at, g.spot, g.reminders, g.recap_at, g.neutral_site,
             coalesce((select r.school from rosters r where r.id = g.home_roster_id and r.owner_id = g.owner_id), g.home_school) as home,
             coalesce((select r.school from rosters r where r.id = g.away_roster_id and r.owner_id = g.owner_id), g.away_school) as away,
             u.email, u.reminder_emails, u.recap_emails
-       from called_games g
+       from picked g
        join users u on u.id = g.owner_id
-      where g.starts_at is not null and not g.booth_guest
-        and g.starts_at between $1::timestamptz - make_interval(hours => $2) and $1::timestamptz + make_interval(hours => $3)
-        and g.status in ('draft', 'ended')
-        and u.email_verified and u.approved
+      where u.email_verified and u.approved
         and (u.reminder_emails or u.recap_emails)`,
-    [now, LOOK_BACK_HOURS, LOOK_AHEAD_HOURS],
+    [now, LOOK_BACK_HOURS, LOOK_AHEAD_HOURS, FALLBACK_ZONE],
     client,
   );
 
@@ -75,6 +96,7 @@ export async function gamesAround(now: Date, client?: Queryable): Promise<{ game
       timeZone: row.time_zone,
       // Every scheduled game has one since 0053; a missing one counts as scheduled long ago.
       scheduledAt: row.scheduled_at ?? new Date(0),
+      spot: row.spot,
       reminders: row.reminders,
       recapSaved: row.recap_at !== null,
       neutral: row.neutral_site,
@@ -103,7 +125,7 @@ export async function tipsAccounts(now: Date, client?: Queryable): Promise<(Tips
     `select u.id, u.email,
             array(select unnest(u.sports) union select r.sport from rosters r where r.owner_id = u.id) as sports,
             (select g.time_zone from called_games g where g.owner_id = u.id and g.time_zone is not null and not g.booth_guest
-              order by g.starts_at desc limit 1) as time_zone,
+              order by g.starts_at desc nulls last limit 1) as time_zone,
             (select max(coalesce(g.starts_at, g.started_at)) from called_games g
               where g.owner_id = u.id and not g.booth_guest and coalesce(g.starts_at, g.started_at) <= $1) as last_game_at,
             (select min(g.starts_at) from called_games g

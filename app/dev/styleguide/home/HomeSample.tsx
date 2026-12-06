@@ -69,7 +69,7 @@ export function HomeSample({ now }: { now: number }) {
         <HomePage
           name="Dana Reyes"
           upcoming={isNew || state === "none" ? [] : sampleGames(now)}
-          checklist={isNew ? { roster: true, game: false, micCheck: false, invite: false } : null}
+          checklist={isNew ? { roster: true, game: false, invite: false } : null}
           activity={isNew ? EMPTY : sampleActivity(now)}
           links={{ createTeam: "/dev/styleguide/teams?state=create", createGame: "/dev/styleguide/create-game", games: "/dev/styleguide/games" }}
           now={now}

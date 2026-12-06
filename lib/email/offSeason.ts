@@ -29,10 +29,10 @@ export const TIPS: readonly Tip[] = [
     button: { text: "Open your teams", path: "/teams" },
   },
   {
-    subject: "Tip: a 30-second mic check before every game",
+    subject: "Tip: try your board before the game",
     lines: [
-      "Before a game, open Games and press Mic check. Read three names aloud, and StatCast tells you whether it hears you clearly.",
-      "It catches a muted or wrong mic before the game starts, not during it.",
+      "Before a game, open Games and press Test board. It shows that game's board and listens to your mic, without starting the game.",
+      "Say a few names and watch their tiles open, so a muted or wrong mic turns up before tip-off, not during the game.",
     ],
     button: { text: "Open Games", path: "/games" },
   },

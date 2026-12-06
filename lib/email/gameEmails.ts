@@ -1,7 +1,7 @@
 import { APP_NAME } from "@/lib/brand";
 import { CREATE_GAME_PATH } from "@/lib/nav";
 import { MISSED_SHOWN, playerName, reasonLine, SAID_SHOWN, type RecapView } from "@/lib/recap/view";
-import { micCheckHref, recapHref } from "@/lib/startGame";
+import { recapHref, testBoardHref } from "@/lib/startGame";
 import { gameDayEmail, type EmailBlock, type FooterLine } from "./layout";
 
 // =============================================================================
@@ -108,7 +108,7 @@ export function dayBeforeEmail(games: readonly EmailGame[], links: EmailLinks) {
   });
 }
 
-/** About 90 minutes before the day's first game (SPEC: "Tonight vs. Central. Do a 30-second mic check…"). */
+/** About 90 minutes before the day's first game (SPEC, Emails; Jed, Dec 6: the mic check is gone, the button opens the board). */
 export function preGameEmail(games: readonly EmailGame[], links: EmailLinks) {
   const sorted = [...games].sort(byStart);
   const [first] = sorted;
@@ -120,15 +120,12 @@ export function preGameEmail(games: readonly EmailGame[], links: EmailLinks) {
           { kind: "text", text: `${sorted.length} games ${when.toLowerCase()}. The first starts at ${timeOf(first)}.` },
           { kind: "rows", rows: sorted.map((game) => ({ main: gameName(game), end: timeOf(game) })) },
         ];
-  blocks.push(
-    { kind: "text", text: "When you get to the press box, do a 30-second mic check." },
-    { kind: "text", text: `Open ${APP_NAME} on your laptop, in Chrome or Edge.`, quiet: true },
-  );
+  blocks.push({ kind: "text", text: `When you get to the press box, open ${APP_NAME} on your laptop and turn on your mic.` });
   return gameDayEmail({
     subject: sorted.length === 1 ? `${when}, ${gameName(first)}` : `${when}, ${sorted.length} games: the first at ${timeOf(first)}`,
-    preview: "Do a 30-second mic check when you get to the press box.",
+    preview: `When you get to the press box, open ${APP_NAME} on your laptop and turn on your mic.`,
     blocks,
-    button: { text: "Do a mic check", url: at(links.appUrl, micCheckHref(first.id)) },
+    button: { text: "Open your board", url: at(links.appUrl, testBoardHref(first.id)) },
     footer: footerFor("reminders", links),
   });
 }

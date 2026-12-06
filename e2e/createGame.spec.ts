@@ -112,7 +112,7 @@ test.describe("Create Game", () => {
     ]);
     await page.getByRole("option", { name: /Linden Grove Lions/ }).click();
 
-    // Both picked: the two buttons (Mic check waits for its own screen).
+    // Both picked: the two buttons, and no Mic check (Jed, Dec 6).
     await expect(page.getByRole("button", { name: "Schedule game" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Mic check" })).toHaveCount(0);

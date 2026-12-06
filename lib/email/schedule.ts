@@ -80,14 +80,22 @@ export function zonedTime(date: string, hour: number, minute: number, timeZone: 
   return new Date(at);
 }
 
-/** A game the job reads: a scheduled or called game with a start time, not a partner's copy. */
+/**
+ * A game the job reads, not a partner's copy: a scheduled game with a start
+ * time, or a game started on the spot and ended, which gets the recap only
+ * (Jed, Dec 6).
+ */
 export interface ScheduledGame {
   id: string;
   ownerId: string;
-  /** "draft" is scheduled and not started; "ended" was called. */
+  /** "draft" is scheduled and not started; "live" has started; "ended" was called. */
   status: "draft" | "live" | "ended";
+  /** Its start time; for a game started on the spot, when it started. */
   startsAt: Date;
+  /** Its own time zone; for a game started on the spot, that of the game the account last scheduled before it ended, or Central. */
   timeZone: string;
+  /** Started on the spot, never scheduled: recap only. */
+  spot?: boolean;
   /** When the start time was last set (0053). */
   scheduledAt: Date;
   /** The game's own reminder switch (0047). */
@@ -140,11 +148,16 @@ export function dueGameEmails(games: readonly ScheduledGame[], owners: ReadonlyM
         due.push({ ownerId, kind: "day_before", key: date, games: forDayBefore });
       }
 
-      // 90 minutes before the first game, for the games scheduled at least that long before they start.
-      const forPreGame = scheduled.filter((game) => game.scheduledAt.getTime() <= game.startsAt.getTime() - PRE_GAME_MINUTES * MINUTE);
-      if (forPreGame.length > 0) {
-        const first = forPreGame[0].startsAt.getTime();
-        if (t >= first - PRE_GAME_MINUTES * MINUTE && t < first) due.push({ ownerId, kind: "pre_game", key: date, games: forPreGame });
+      // 90 minutes before the day's first game, and only then (Jed, Dec 6): when
+      // that game was scheduled inside its 90 minutes, the day gets none. The
+      // first game is the first with its reminder switch on, started or not; a
+      // game started on the spot was never scheduled and doesn't count.
+      const early = (game: ScheduledGame) => game.scheduledAt.getTime() <= game.startsAt.getTime() - PRE_GAME_MINUTES * MINUTE;
+      const first = sorted.find((game) => !game.spot && game.reminders);
+      if (first && first.status === "draft" && early(first)) {
+        const start = first.startsAt.getTime();
+        const forPreGame = scheduled.filter(early);
+        if (t >= start - PRE_GAME_MINUTES * MINUTE && t < start) due.push({ ownerId, kind: "pre_game", key: date, games: forPreGame });
       }
     }
 

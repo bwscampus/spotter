@@ -17,7 +17,7 @@ import { nextWelcomeIndex, welcomeLine } from "@/lib/welcome";
 
 // =============================================================================
 // Home (SPEC, Home Screen "Home" and the first-game checklist; Jed, Dec 2),
-// top to bottom: the next three scheduled games with their four buttons, a
+// top to bottom: the next three scheduled games with their three buttons, a
 // welcome line that changes each visit, Create a team / Create a game / View
 // games, the first-game checklist until a game has been called, and quiet
 // activity charts with a period picker, or one friendly line with no data.
@@ -26,7 +26,6 @@ import { nextWelcomeIndex, welcomeLine } from "@/lib/welcome";
 export interface Checklist {
   roster: boolean;
   game: boolean;
-  micCheck: boolean;
   invite: boolean;
 }
 
@@ -113,9 +112,6 @@ export function HomePage({
                     {matchup(game)}
                   </Link>
                   <div className="relative z-10 mt-2 flex flex-wrap gap-2">
-                    <Link href={GAME_LINKS.micCheck(game)} className={buttonClass("glass", "min-h-11 px-5")}>
-                      Mic check
-                    </Link>
                     <Link href={GAME_LINKS.testBoard(game)} className={buttonClass("glass", "min-h-11 px-5")}>
                       Test board
                     </Link>
@@ -167,7 +163,6 @@ export function HomePage({
             <Step done label="Account created" />
             <Step done={checklist.roster} label="Roster uploaded" href={links.createTeam} />
             <Step done={checklist.game} label="Create your first game" href={links.createGame} />
-            <Step done={checklist.micCheck} label="Do a mic check" href={next ? GAME_LINKS.micCheck(next) : links.games} />
             <Step done={checklist.invite} label="Invite a booth partner" href={next ? GAME_LINKS.invite(next) : links.games} />
           </ul>
         </section>

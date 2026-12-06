@@ -1,6 +1,6 @@
 # Practice script: Kettle Creek at Ashford Glen
 
-A 3-minute play-by-play call of the made-up practice game, for reading aloud in a mic check, a test board or a demo. Every school and player is invented; the teams are in `lib/practice/basketball.json` (load them with `npm run db:seed-practice -- --email <you>`). Read it at a real announcer’s pace, about 200 words a minute, and it runs about 3 minutes.
+A 3-minute play-by-play call of the made-up practice game, for reading aloud on a test board or in a demo. Every school and player is invented; the teams are in `lib/practice/basketball.json` (load them with `npm run db:seed-practice -- --email <you>`). Read it at a real announcer’s pace, about 200 words a minute, and it runs about 3 minutes.
 
 The same lines, with pauses, are `e2e/fixtures/basketball-call.txt`, and the Mac voice reads them into `basketball-call.wav` for the fake-microphone test. If you change a line here, change it there too: `test/practiceData.test.ts` checks that they match and that every name is on a roster.
 
