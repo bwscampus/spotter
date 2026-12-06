@@ -488,6 +488,14 @@ try {
     const {
       rows: [recapPlayer],
     } = await app.query("select id from roster_players where roster_id = $1 and owner_id = $2 limit 1", [rosterId, userId]);
+    // Before the game has a row for this player: with one there, the primary key would refuse it first (23505).
+    await expectRefused(
+      app,
+      "a recap row that crosses accounts",
+      "insert into game_recap_players (owner_id, game_id, player_id) values ($1, $2, $3)",
+      [otherId, gameId, recapPlayer.id],
+      ["23503"],
+    );
     const {
       rows: [recapRow],
     } = await app.query("insert into game_recap_players (owner_id, game_id, player_id, said, opened) values ($1, $2, $3, 4, 3) returning said", [
@@ -501,13 +509,6 @@ try {
       [gameId, userId],
     );
     expect(true, "date a game's recap and count its tiles");
-    await expectRefused(
-      app,
-      "a recap row that crosses accounts",
-      "insert into game_recap_players (owner_id, game_id, player_id) values ($1, $2, $3)",
-      [otherId, gameId, recapPlayer.id],
-      ["23503"],
-    );
     await expectRefused(
       app,
       "a count past 9999",
