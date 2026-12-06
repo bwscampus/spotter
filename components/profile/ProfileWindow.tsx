@@ -34,6 +34,8 @@ export interface ProfileData {
   mode: DisplayMode;
   reminderEmails: boolean;
   recapEmails: boolean;
+  /** "Tips and season news" (Jed, Dec 6). */
+  tipsEmails: boolean;
   activity: Activity;
   /** When the data was read, for the charts' periods. */
   now: number;
@@ -45,7 +47,7 @@ export interface ProfileActions {
   /** Saves part of Profile. False: it didn't save. */
   saveAboutYou: (patch: AboutYouPatch) => Promise<boolean>;
   setMode: (mode: DisplayMode) => Promise<boolean>;
-  setEmails: (patch: { reminderEmails?: boolean; recapEmails?: boolean }) => Promise<boolean>;
+  setEmails: (patch: { reminderEmails?: boolean; recapEmails?: boolean; tipsEmails?: boolean }) => Promise<boolean>;
   signOut: () => void;
 }
 
@@ -310,6 +312,7 @@ function PersonalizationSection({ mode, setMode }: { mode: DisplayMode; setMode:
 function NotificationsSection({ data, setEmails }: { data: ProfileData; setEmails: ProfileActions["setEmails"] }) {
   const [reminders, setReminders] = useState(data.reminderEmails);
   const [recaps, setRecaps] = useState(data.recapEmails);
+  const [tips, setTips] = useState(data.tipsEmails);
   const { track, line } = useSaveNote();
   return (
     <Panel title="Notifications">
@@ -332,9 +335,19 @@ function NotificationsSection({ data, setEmails }: { data: ProfileData; setEmail
           }}
           className="justify-between text-ink"
         />
+        <Switch
+          label="Tips and season news"
+          checked={tips}
+          onChange={(on) => {
+            setTips(on);
+            void track(setEmails({ tipsEmails: on }));
+          }}
+          className="justify-between text-ink"
+        />
       </div>
       <p className="mt-4 max-w-[34rem] text-slate">
-        The day before and about 90 minutes before a scheduled game, and the morning after. Emails start in a later update.
+        Reminders come at 9 AM the day before a scheduled game and about 90 minutes before it starts; the recap comes at 8 AM the next morning. Tips come
+        between seasons, one a month at most.
       </p>
       {line}
     </Panel>

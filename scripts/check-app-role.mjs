@@ -518,6 +518,31 @@ try {
     );
     await app.query("delete from game_recap_players where game_id = $1 and owner_id = $2", [gameId, userId]);
     expect(true, "delete a game's recap rows");
+
+    console.log("• game-day emails (0053)");
+    await app.query("update users set tips_emails = false where id = $1", [userId]);
+    expect(true, "turn tips off");
+    const {
+      rows: [startSet],
+    } = await app.query(
+      "update called_games set starts_at = now() + interval '2 days', time_zone = 'America/Chicago' where id = $1 and owner_id = $2 returning scheduled_at",
+      [gameId, userId],
+    );
+    expect(startSet?.scheduled_at instanceof Date, "setting a start time dates it (scheduled_at)", "scheduled_at was not set");
+    const {
+      rows: [claimed],
+    } = await app.query("insert into email_sends (owner_id, kind, key) values ($1, 'day_before', '2026-12-11') on conflict do nothing returning status", [
+      userId,
+    ]);
+    expect(claimed?.status === "sending", "claim an email before sending it", "email_sends insert failed");
+    const { rowCount: claimedAgain } = await app.query(
+      "insert into email_sends (owner_id, kind, key) values ($1, 'day_before', '2026-12-11') on conflict do nothing",
+      [userId],
+    );
+    expect(claimedAgain === 0, "the same email can't be claimed twice", "a second claim went in");
+    await expectRefused(app, "an email kind that doesn't exist", "insert into email_sends (owner_id, kind, key) values ($1, 'spam', 'x')", [userId], ["23514"]);
+    await app.query("delete from email_sends where owner_id = $1", [userId]);
+    expect(true, "delete an account's sent emails");
     const {
       rows: [{ stats }],
     } = await app.query(`select public.clean_season_stats('{"int_td": 1, "fr_td": 2, "x": 3}'::jsonb) as stats`);

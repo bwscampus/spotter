@@ -21,12 +21,13 @@ async function withDb<T>(fn: (db: pg.Client) => Promise<T>): Promise<T> {
 const settings = (email: string) =>
   withDb(
     async (db) =>
-      (await db.query("select name, sports, display_mode, reminder_emails, recap_emails from users where email = $1", [email])).rows[0] as {
+      (await db.query("select name, sports, display_mode, reminder_emails, recap_emails, tips_emails from users where email = $1", [email])).rows[0] as {
         name: string | null;
         sports: string[];
         display_mode: string;
         reminder_emails: boolean;
         recap_emails: boolean;
+        tips_emails: boolean;
       },
   );
 
@@ -98,6 +99,8 @@ test.describe("the profile window", () => {
     await expect.poll(async () => (await settings(email)).reminder_emails).toBe(false);
     await dialog.getByRole("switch", { name: "Recap emails" }).click();
     await expect.poll(async () => (await settings(email)).recap_emails).toBe(false);
+    await dialog.getByRole("switch", { name: "Tips and season news" }).click();
+    await expect.poll(async () => (await settings(email)).tips_emails).toBe(false);
 
     await dialog.getByRole("button", { name: "Subscription" }).click();
     await expect(dialog.getByText("Free while we launch.")).toBeVisible();

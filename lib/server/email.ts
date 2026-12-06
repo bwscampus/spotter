@@ -11,6 +11,12 @@ import { signInEmail } from "@/lib/email/signInEmail";
 // RESEND_API_KEY (a laptop, the browser tests) nothing is sent: in development
 // the link is printed so you can follow it, and when EMAIL_OUTBOX names a file
 // (the browser tests) the link is written there for the test to open.
+//
+// Game-day emails (sendGameDayEmail, 0053) also carry a Reply-To when
+// EMAIL_REPLY_TO is set (Jed, Dec 6: replies reach a real inbox, never his own
+// address in the code), the one-click unsubscribe headers mail apps show as
+// their own Unsubscribe button (RFC 8058), and an idempotency key, so Resend
+// drops a second copy of the same email.
 
 /** Which email: the sign-in link, or "Continue on your laptop" (after a phone sign-in). */
 export type EmailKind = "sign-in" | "continue";
@@ -56,4 +62,54 @@ export function sendSignInLink(to: string, url: string): Promise<void> {
 /** Sends "Continue on your laptop" with its one-time link (lib/server/laptopHandoff.ts). */
 export function sendContinueLink(to: string, url: string): Promise<void> {
   return send("continue", to, url);
+}
+
+/** Which game-day email (the email job's own kinds, email_sends.kind). */
+export type GameDayKind = "day_before" | "pre_game" | "recap" | "tip" | "season";
+
+export interface GameDaySend {
+  kind: GameDayKind;
+  to: string;
+  email: { subject: string; html: string; text: string };
+  /** The "Turn off …" page, and the address mail apps post to for one click. */
+  unsubscribe: { page: string; oneClick: string };
+  /** The same for every try of the same email: "recap/<owner>/2026-12-11". */
+  idempotencyKey: string;
+}
+
+/** Sends one game-day email. True when Resend took it (or, off Railway without a key, when it was written to the outbox). */
+export async function sendGameDayEmail(message: GameDaySend): Promise<boolean> {
+  const production = process.env.NODE_ENV === "production";
+  const outbox = process.env.EMAIL_OUTBOX?.trim();
+  if (outbox && !production) {
+    mkdirSync(dirname(outbox), { recursive: true });
+    appendFileSync(outbox, `${JSON.stringify({ kind: message.kind, to: message.to, url: message.unsubscribe.page, subject: message.email.subject })}\n`);
+  }
+
+  const resendClient = client();
+  if (!resendClient) {
+    if (production) return false;
+    console.info(`[StatCast] ${message.kind} email not sent (no RESEND_API_KEY).`);
+    return true;
+  }
+
+  const replyTo = process.env.EMAIL_REPLY_TO?.trim();
+  const { error } = await resendClient.emails.send(
+    {
+      from: process.env.EMAIL_FROM ?? "",
+      to: message.to,
+      subject: message.email.subject,
+      html: message.email.html,
+      text: message.email.text,
+      ...(replyTo ? { replyTo } : {}),
+      headers: { "List-Unsubscribe": `<${message.unsubscribe.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    },
+    { idempotencyKey: message.idempotencyKey },
+  );
+  if (error) {
+    // Resend's error name only: never the address, the subject or the link.
+    console.error(`[StatCast] ${message.kind} email refused by Resend (${error.name}).`);
+    return false;
+  }
+  return true;
 }

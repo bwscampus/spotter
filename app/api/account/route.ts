@@ -9,7 +9,7 @@ import { readJsonBody } from "@/lib/usage/body";
 // =============================================================================
 // The profile window's data (SPEC, Top-Right Corner Profile; Jed, Dec 2). GET
 // reads the signed-in account; PATCH saves any of { aboutYou, mode,
-// reminderEmails, recapEmails }. Only ever the session's own account.
+// reminderEmails, recapEmails, tipsEmails }. Only ever the session's own account.
 // =============================================================================
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -39,7 +39,7 @@ export async function PATCH(request: Request) {
   const body = await readJsonBody(request, MAX_BODY_BYTES);
   if (body.kind !== "ok" || typeof body.value !== "object" || body.value === null) return fail(400, "unreadable", NOT_SAVED);
   const value = body.value as Record<string, unknown>;
-  const allowed = new Set(["aboutYou", "mode", "reminderEmails", "recapEmails"]);
+  const allowed = new Set(["aboutYou", "mode", "reminderEmails", "recapEmails", "tipsEmails"]);
   if (Object.keys(value).length === 0 || Object.keys(value).some((key) => !allowed.has(key))) return fail(400, "unreadable", NOT_SAVED);
 
   const patch: AccountPatch = {};
@@ -52,7 +52,7 @@ export async function PATCH(request: Request) {
     if (!isDisplayMode(value.mode)) return fail(400, "unreadable", NOT_SAVED);
     patch.mode = value.mode;
   }
-  for (const key of ["reminderEmails", "recapEmails"] as const) {
+  for (const key of ["reminderEmails", "recapEmails", "tipsEmails"] as const) {
     if (!(key in value)) continue;
     if (typeof value[key] !== "boolean") return fail(400, "unreadable", NOT_SAVED);
     patch[key] = value[key] as boolean;
