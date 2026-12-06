@@ -1,3 +1,5 @@
+import { MIN_CRON_SECRET } from "./cronAuth";
+
 // Production configuration is checked when the server starts (Production
 // Standard API-10). A deploy with a missing or unsafe setting fails its health
 // check and never goes live, instead of failing later in front of a user.
@@ -15,6 +17,8 @@ export const REQUIRED_ON_RAILWAY = [
   "APP_URL",
   // The upload engine (lib/ai/openrouter.ts, app/api/uploads/read). Jed confirmed it's set on testrun2 (Dec 1).
   "OPENROUTER_API_KEY",
+  // The game-day email job's door (app/api/cron/emails, Dec 6).
+  "CRON_SECRET",
 ] as const;
 
 /** Problems with this environment's configuration; empty when it is safe to serve. */
@@ -29,6 +33,9 @@ export function configProblems(env: Record<string, string | undefined>): string[
 
   // Signs every session cookie and encrypts Google's tokens: long and random.
   if (env.BETTER_AUTH_SECRET && env.BETTER_AUTH_SECRET.trim().length < 32) problems.push("BETTER_AUTH_SECRET must be at least 32 characters");
+
+  // Only Railway's scheduled service knows it: long and random (lib/server/cronAuth.ts).
+  if (env.CRON_SECRET && env.CRON_SECRET.trim().length < MIN_CRON_SECRET) problems.push(`CRON_SECRET must be at least ${MIN_CRON_SECRET} characters`);
 
   // Jed, Dec 1: sign-in emails come from an address on updates.thestatcast.com.
   if (env.EMAIL_FROM && !/@updates\.thestatcast\.com>?\s*$/i.test(env.EMAIL_FROM)) problems.push("EMAIL_FROM must be an address on updates.thestatcast.com");

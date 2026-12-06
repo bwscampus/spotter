@@ -49,11 +49,11 @@ afterAll(async () => {
 });
 
 describe("the account", () => {
-  it("starts in Light with both email switches on", async () => {
+  it("starts in Light with every email switch on", async () => {
     const id = await newUser("defaults");
     expect(await accountSettings(id, db)).toEqual({ mode: "light", reminderEmails: true });
     const account = await getAccount(id, Date.now(), db);
-    expect(account).toMatchObject({ name: "", sports: [], roles: [], mode: "light", reminderEmails: true, recapEmails: true });
+    expect(account).toMatchObject({ name: "", sports: [], roles: [], mode: "light", reminderEmails: true, recapEmails: true, tipsEmails: true });
     expect(account?.activity.gamesCreated).toEqual([]);
   });
 
@@ -62,6 +62,7 @@ describe("the account", () => {
     const other = await newUser("theirs");
     expect(await updateAccount(id, { mode: "night" }, db)).toBe(true);
     expect(await updateAccount(id, { reminderEmails: false }, db)).toBe(true);
+    expect(await updateAccount(id, { tipsEmails: false }, db)).toBe(true);
     expect(
       await updateAccount(id, { aboutYou: { name: "Dana Reyes", sports: ["basketball", "other"], otherSports: ["Wrestling"], roles: ["play_by_play"] } }, db),
     ).toBe(true);
@@ -74,6 +75,7 @@ describe("the account", () => {
       mode: "night",
       reminderEmails: false,
       recapEmails: true,
+      tipsEmails: false,
     });
     expect(await accountSettings(other, db)).toEqual({ mode: "light", reminderEmails: true });
   });

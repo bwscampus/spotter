@@ -34,7 +34,7 @@ export function testEmail(label: string): string {
 }
 
 /** The newest sign-in link the test server wrote for this address (playwright.config.ts, EMAIL_OUTBOX). */
-export async function linkFor(email: string, kind: "sign-in" | "continue" = "sign-in"): Promise<string> {
+export async function linkFor(email: string, kind: "sign-in" | "continue" | "day_before" | "pre_game" | "recap" | "tip" | "season" = "sign-in"): Promise<string> {
   const { existsSync, readFileSync } = await import("node:fs");
   const EMAIL_OUTBOX = (await import("node:path")).resolve("test-results/email-outbox.jsonl");
   for (let i = 0; i < 50; i++) {

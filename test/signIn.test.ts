@@ -48,6 +48,7 @@ describe("the startup config check on Railway", () => {
     EMAIL_FROM: "StatCast <team@updates.thestatcast.com>",
     APP_URL: "https://spotter-testrun2.up.railway.app",
     OPENROUTER_API_KEY: "sk-or-test",
+    CRON_SECRET: "c".repeat(48),
   };
 
   it("passes with every sign-in variable set", () => {
@@ -59,6 +60,11 @@ describe("the startup config check on Railway", () => {
     expect(configProblems({ ...good, GOOGLE_CLIENT_SECRET: "" })).toContain("GOOGLE_CLIENT_SECRET is not set");
     expect(configProblems({ ...good, OPENROUTER_API_KEY: "" })).toContain("OPENROUTER_API_KEY is not set");
     expect(configProblems({ ...good, BETTER_AUTH_SECRET: "short" })).toContain("BETTER_AUTH_SECRET must be at least 32 characters");
+  });
+
+  it("refuses to start without a long CRON_SECRET for the email job", () => {
+    expect(configProblems({ ...good, CRON_SECRET: "" })).toContain("CRON_SECRET is not set");
+    expect(configProblems({ ...good, CRON_SECRET: "short" })).toContain("CRON_SECRET must be at least 32 characters");
   });
 
   it("refuses a From address off updates.thestatcast.com", () => {

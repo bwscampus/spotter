@@ -39,6 +39,8 @@ const fakeMic = (file: string) => ({
 });
 /** Where the test server writes each sign-in link instead of emailing it (lib/server/email.ts). */
 export const EMAIL_OUTBOX = resolve("test-results/email-outbox.jsonl");
+/** The email job's door for the test server (app/api/cron/emails). Made up; never a real one. */
+export const E2E_CRON_SECRET = "e2e-only-cron-secret-not-used-anywhere-else-0123456789";
 const PORT = Number(process.env.E2E_PORT ?? 3123);
 const BASE_URL = `http://localhost:${PORT}`;
 
@@ -84,6 +86,7 @@ export default defineConfig({
     // .env.local, so the server has no email provider; sign-in links go to
     // EMAIL_OUTBOX for the tests to open (e2e/helpers.ts, signIn).
     // APP_URL is the test server itself, so Better Auth trusts its origin.
-    env: { RESEND_API_KEY: "", EMAIL_OUTBOX, APP_URL: BASE_URL },
+    // CRON_SECRET lets e2e/emails.spec.ts run the email job.
+    env: { RESEND_API_KEY: "", EMAIL_OUTBOX, APP_URL: BASE_URL, CRON_SECRET: E2E_CRON_SECRET },
   },
 });

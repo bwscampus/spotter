@@ -19,6 +19,8 @@ export interface Account {
   mode: DisplayMode;
   reminderEmails: boolean;
   recapEmails: boolean;
+  /** "Tips and season news" (0053). */
+  tipsEmails: boolean;
   activity: Activity;
 }
 
@@ -31,11 +33,12 @@ type Row = {
   display_mode: DisplayMode;
   reminder_emails: boolean;
   recap_emails: boolean;
+  tips_emails: boolean;
 };
 
 export async function getAccount(userId: string, now: number, client?: Queryable): Promise<Account | null> {
   const row = await queryOne<Row>(
-    "select name, email, sports, other_sports, announcer_roles, display_mode, reminder_emails, recap_emails from users where id = $1",
+    "select name, email, sports, other_sports, announcer_roles, display_mode, reminder_emails, recap_emails, tips_emails from users where id = $1",
     [userId],
     client,
   );
@@ -50,6 +53,7 @@ export async function getAccount(userId: string, now: number, client?: Queryable
     mode: row.display_mode,
     reminderEmails: row.reminder_emails,
     recapEmails: row.recap_emails,
+    tipsEmails: row.tips_emails,
     activity,
   };
 }
@@ -69,6 +73,7 @@ export interface AccountPatch {
   mode?: DisplayMode;
   reminderEmails?: boolean;
   recapEmails?: boolean;
+  tipsEmails?: boolean;
 }
 
 /** Saves what changed. A null name in aboutYou keeps the name. False when the account is gone. */
@@ -83,6 +88,7 @@ export async function updateAccount(userId: string, patch: AccountPatch, client?
         display_mode = coalesce($7, display_mode),
         reminder_emails = coalesce($8, reminder_emails),
         recap_emails = coalesce($9, recap_emails),
+        tips_emails = coalesce($10, tips_emails),
         updated_at = now()
       where id = $1
       returning id`,
@@ -96,6 +102,7 @@ export async function updateAccount(userId: string, patch: AccountPatch, client?
       patch.mode ?? null,
       patch.reminderEmails ?? null,
       patch.recapEmails ?? null,
+      patch.tipsEmails ?? null,
     ],
     client,
   );

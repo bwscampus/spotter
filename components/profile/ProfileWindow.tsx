@@ -35,7 +35,7 @@ export interface ProfileData {
   reminderEmails: boolean;
   recapEmails: boolean;
   /** "Tips and season news" (Jed, Dec 6). */
-  tipsEmails?: boolean;
+  tipsEmails: boolean;
   activity: Activity;
   /** When the data was read, for the charts' periods. */
   now: number;
@@ -335,17 +335,15 @@ function NotificationsSection({ data, setEmails }: { data: ProfileData; setEmail
           }}
           className="justify-between text-ink"
         />
-        {tips === undefined ? null : (
-          <Switch
-            label="Tips and season news"
-            checked={tips}
-            onChange={(on) => {
-              setTips(on);
-              void track(setEmails({ tipsEmails: on }));
-            }}
-            className="justify-between text-ink"
-          />
-        )}
+        <Switch
+          label="Tips and season news"
+          checked={tips}
+          onChange={(on) => {
+            setTips(on);
+            void track(setEmails({ tipsEmails: on }));
+          }}
+          className="justify-between text-ink"
+        />
       </div>
       <p className="mt-4 max-w-[34rem] text-slate">
         Reminders come at 9 AM the day before a scheduled game and about 90 minutes before it starts; the recap comes at 8 AM the next morning. Tips come
