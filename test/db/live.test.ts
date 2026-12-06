@@ -7,7 +7,7 @@ import { getGameMatchup, getLiveGame, saveBoardLayout, saveNamePick } from "@/li
 import { schedulesFor } from "@/lib/server/repo/schedule";
 
 // Start game and End game against a real Postgres (Phase 5): a scheduled
-// game turns live on its day and opens the mic check before it, a game
+// game turns live on its day and opens its test board before it, a game
 // started without scheduling gets its own live row (and reopens), End game
 // marks it ended, and the live screen reads only the owner's game. A
 // throwaway database is made from every migration and dropped afterwards.
@@ -77,12 +77,12 @@ async function scheduled(owner: string, home: string, away: string, startsAt: Da
 }
 
 describe("startScheduledGame", () => {
-  it("opens the mic check before game day and changes nothing", async () => {
+  it("opens the test board before game day and changes nothing", async () => {
     const owner = await newUser("early");
     const home = await newTeam(owner, "Harbor Point", "Smith");
     const away = await newTeam(owner, "Linden Grove", "Okafor");
     const id = await scheduled(owner, home.team, away.team, new Date(Date.now() + 3 * DAY));
-    expect(await startScheduledGame(owner, id, new Date(), db)).toEqual({ outcome: "mic_check", id });
+    expect(await startScheduledGame(owner, id, new Date(), db)).toEqual({ outcome: "before_day", id });
     const { rows } = await db.query("select status, started_at from called_games where id = $1", [id]);
     expect(rows[0]).toEqual({ status: "draft", started_at: null });
   });

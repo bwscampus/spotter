@@ -29,6 +29,14 @@ describe("game-day emails", () => {
     expect(preGameEmail([game], links).subject).toBe("Tonight, Kettle Creek at Ashford Glen");
   });
 
+  it("the 90-minute email says to turn on the mic, and its button opens the board (Jed, Dec 6)", () => {
+    const email = preGameEmail([game], links);
+    expect(email.text).toContain("When you get to the press box, open StatCast on your laptop and turn on your mic.");
+    expect(email.text).not.toMatch(/mic check/i);
+    expect(email.html).toContain("Open your board");
+    expect(email.html).toContain("/games/g1/test-board");
+  });
+
   it("put the day's games in one email", () => {
     expect(sample("day-before-two").subject).toMatch(/^Your boards for Friday are ready: 2 games$/);
     expect(sample("recap-two").subject).toMatch(/: 2 games$/);

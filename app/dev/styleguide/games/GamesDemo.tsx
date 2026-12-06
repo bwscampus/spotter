@@ -68,7 +68,6 @@ export function GamesDemo({ now }: { now: number }) {
           createHref="/dev/styleguide/create-game"
           links={{
             edit: () => "/dev/styleguide/create-game?state=schedule",
-            micCheck: () => "/dev/styleguide/games",
             testBoard: () => "/dev/styleguide/games",
             invite: () => "/dev/styleguide/games",
             start: () => "/dev/styleguide/live-board",

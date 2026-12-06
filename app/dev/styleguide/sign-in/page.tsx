@@ -11,13 +11,13 @@ async function WithNotice({ searchParams }: { searchParams: PageProps<"/dev/styl
   return (
     <SignInDemo
       notice={notice === "expired" ? "That link has expired or was already used. Send a new one." : undefined}
-      variant={variant === "phone" || variant === "safari" ? variant : "laptop"}
+      variant={variant === "phone" ? variant : "laptop"}
     />
   );
 }
 
 // The Sign-In screen with fake actions. ?notice=expired shows the expired-link line;
-// ?variant=phone or ?variant=safari shows those versions.
+// ?variant=phone shows the phone's version.
 export default function SampleSignInPage({ searchParams }: PageProps<"/dev/styleguide/sign-in">) {
   return (
     <PageFrame>

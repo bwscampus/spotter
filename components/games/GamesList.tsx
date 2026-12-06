@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 // closed tab never loses the game. Rows have a thin line between them
 // and no boxes. Every column sorts. Delete turns a row into an undo line for
 // UNDO_MS, as on Teams. A scheduled row also has its start time, a reminder
-// email switch, and Mic check, Test board, Invite and Start game.
+// email switch, and Test board, Invite and Start game.
 // =============================================================================
 
 /** How long a deleted game's undo line stays: the same as Teams. */
@@ -39,7 +39,6 @@ export const UNDO_MS = 8000;
 export interface GameLinks {
   /** A click on a scheduled row: Create Game, filled in, to change it. */
   edit: (game: GameRow) => string;
-  micCheck: (game: GameRow) => string;
   testBoard: (game: GameRow) => string;
   invite: (game: GameRow) => string;
   start: (game: GameRow) => string;
@@ -261,7 +260,6 @@ export function GamesList({
                     {matchup(game)}
                   </Link>
                   <div className="relative z-10 mt-2 flex flex-wrap gap-2">
-                    <RowLink href={links.micCheck(game)}>Mic check</RowLink>
                     <RowLink href={links.testBoard(game)}>Test board</RowLink>
                     <RowLink href={links.invite(game)}>Invite</RowLink>
                     <RowLink href={links.start(game)} primary>

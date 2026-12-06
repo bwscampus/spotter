@@ -73,7 +73,7 @@ describe("homeData", () => {
   it("a new account: only Account created, nothing upcoming, no activity", async () => {
     const owner = await newUser("new");
     const data = await homeData(owner, Date.now(), db);
-    expect(data.checklist).toEqual({ roster: false, game: false, micCheck: false, invite: false });
+    expect(data.checklist).toEqual({ roster: false, game: false, invite: false });
     expect(data.upcoming).toEqual([]);
     expect(data.activity).toEqual({ gamesCreated: [], gamesCalled: [], tilesShown: [], teamsCreated: [] });
   });
@@ -92,7 +92,7 @@ describe("homeData", () => {
     const data = await homeData(owner, now, db);
     expect(data.name).toBe("Dana Reyes");
     expect(data.upcoming.map((g) => g.id)).toEqual([sooner, later]);
-    expect(data.checklist).toEqual({ roster: true, game: true, micCheck: false, invite: true });
+    expect(data.checklist).toEqual({ roster: true, game: true, invite: true });
     expect(data.activity.gamesCreated).toHaveLength(3);
     expect(data.activity.teamsCreated).toHaveLength(2);
   });
@@ -121,7 +121,7 @@ describe("homeData", () => {
     );
     const data = await homeData(owner, Date.now(), db);
     expect(data.upcoming).toEqual([]);
-    expect(data.checklist).toEqual({ roster: false, game: false, micCheck: false, invite: false });
+    expect(data.checklist).toEqual({ roster: false, game: false, invite: false });
     expect(data.activity.gamesCreated).toEqual([]);
     expect(data.activity.gamesCalled).toEqual([]);
   });

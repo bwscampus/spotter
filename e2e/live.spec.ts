@@ -69,9 +69,9 @@ test.describe("Live screen", () => {
     const email = await signIn(page, testEmail("live"));
     const { teams, gameId } = await seed(email);
 
-    // The scheduled Dec 11 game, started before its day, opens the mic check (answer 13).
+    // The scheduled Dec 11 game, started before its day, opens its test board (Jed, Dec 6).
     await page.goto(`/games/start?game=${gameId}`);
-    await expect(page).toHaveURL(new RegExp(`/games/${gameId}/mic-check$`));
+    await expect(page).toHaveURL(new RegExp(`/games/${gameId}/test-board$`));
 
     // The same two teams started from Create Game: a new live game, and the picker first.
     await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);

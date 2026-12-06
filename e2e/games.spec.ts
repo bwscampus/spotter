@@ -83,9 +83,9 @@ test.describe("the Games tab", () => {
     await expect(reminders).toHaveAttribute("aria-checked", "false");
     await expect.poll(async () => (await gameRow(ids.scheduled))?.reminders).toBe(false);
 
-    // The four buttons.
+    // The three buttons, and no Mic check (Jed, Dec 6).
+    await expect(scheduled.getByRole("link", { name: "Mic check" })).toHaveCount(0);
     for (const [name, path] of [
-      ["Mic check", `/games/${ids.scheduled}/mic-check`],
       ["Test board", `/games/${ids.scheduled}/test-board`],
       ["Invite", `/games/${ids.scheduled}/invite`],
     ] as const) {
@@ -100,8 +100,12 @@ test.describe("the Games tab", () => {
       .getByRole("table", { name: /scheduled games/ })
       .getByRole("link", { name: "Start game" })
       .click();
-    // Before its day, Start game opens the mic check (answer 13).
-    await expect(page.getByRole("heading", { level: 1, name: "Mic check" })).toBeVisible();
+    // Before its day, Start game opens its test board (Jed, Dec 6).
+    await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
+    await expect(page.getByRole("heading", { level: 1, name: "Test board" })).toBeVisible();
+    // An old Mic check link or bookmark lands on the test board too.
+    await page.goto(`/games/${ids.scheduled}/mic-check`);
+    await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
 
     await page.goto("/games");
     await page.getByRole("searchbox", { name: "Search games" }).fill("coyotes");

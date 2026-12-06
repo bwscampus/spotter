@@ -4,7 +4,6 @@ import { setSessionCookie } from "better-auth/cookies";
 import { generateRandomString } from "better-auth/crypto";
 import { createHash } from "node:crypto";
 import * as z from "zod";
-import { visitorFromHeaders } from "@/lib/device";
 import { CONTINUE_LINK_HOURS } from "@/lib/email/continueEmail";
 import { HOME_PATH, SIGN_IN_PATH, safeNext } from "@/lib/nav";
 import { sendContinueLink } from "./email";
@@ -74,14 +73,8 @@ export const laptopHandoff = () =>
         } catch {
           return fail();
         }
-        let user = await ctx.context.internalAdapter.findUserById(record.userId);
+        const user = await ctx.context.internalAdapter.findUserById(record.userId);
         if (!user) return fail();
-        // The account was made on a phone; if its laptop is Safari, the mic check
-        // must pass before the first game, as for a Safari sign-up (SPEC, Sign-In Screen; 0040).
-        const requestHeaders = ctx.headers ?? ctx.request?.headers;
-        if (requestHeaders && visitorFromHeaders(new Headers(requestHeaders)).verdict === "safari") {
-          user = (await ctx.context.internalAdapter.updateUser(user.id, { micCheckRequired: true })) ?? user;
-        }
         // The laptop's own session: signing out on the phone leaves the laptop signed in.
         const session = await ctx.context.internalAdapter.createSession(user.id);
         if (!session) return fail();

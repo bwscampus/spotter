@@ -5,9 +5,9 @@ import { NO_DATABASE, hasDatabase, linkFor, passWelcome, requestLink, sideScroll
 
 // The browser check and phones (SPEC, Sign-In Screen; Jed, Dec 2), with
 // Chromium dressed up as each browser: its User-Agent, and for phones and
-// tablets a phone's screen and touch. Chrome and Edge get in; Safari gets in,
-// flagged for the mic check; Firefox and anything else see "Use Chrome or
-// Edge"; phones and tablets are never blocked and are sent on to the laptop.
+// tablets a phone's screen and touch. Chrome, Edge and Safari get in (Jed, Dec
+// 6: Safari as it is); Firefox and anything else see "Use Chrome or Edge";
+// phones and tablets are never blocked and are sent on to the laptop.
 
 const UA = {
   chrome: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
@@ -43,11 +43,11 @@ test.describe("laptops that get in", () => {
     });
   }
 
-  test("Safari sees one more line, and its new account is flagged for the mic check", async ({ browser }) => {
+  test("Safari signs up with no extra line and no extra step (Jed, Dec 6)", async ({ browser }) => {
     test.skip(!hasDatabase(), NO_DATABASE);
     const { context, page } = await open(browser, laptop(UA.safari), "/sign-in");
     await expect(page.getByRole("heading", { level: 1, name: "Welcome to StatCast" })).toBeVisible();
-    await expect(page.getByText("Safari works with one extra step: a quick mic check before your first game.")).toBeVisible();
+    await expect(page.getByText(/mic check/i)).toHaveCount(0);
     const email = testEmail("safari");
     await page.goto(await requestLink(page, email));
     await expect(page).toHaveURL(/\/welcome$/);
@@ -55,7 +55,7 @@ test.describe("laptops that get in", () => {
     await db.connect();
     const { rows } = await db.query("select mic_check_required from users where email = $1", [email]);
     await db.end();
-    expect(rows[0].mic_check_required).toBe(true);
+    expect(rows[0].mic_check_required).toBe(false);
     await context.close();
   });
 });

@@ -1,7 +1,6 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
-import { visitorFromHeaders } from "@/lib/device";
 import { SIGN_IN_LINK_MINUTES } from "@/lib/email/signInEmail";
 import { getPool } from "./db";
 import { sendSignInLink } from "./email";
@@ -31,22 +30,6 @@ function createAuth() {
     user: {
       modelName: "users",
       fields: { emailVerified: "email_verified", createdAt: "created_at", updatedAt: "updated_at" },
-      additionalFields: {
-        // Made in Safari on a laptop: a mic check must pass before the first game (SPEC, Sign-In Screen; 0040).
-        micCheckRequired: { type: "boolean", fieldName: "mic_check_required", required: false, defaultValue: false, input: false },
-      },
-    },
-    databaseHooks: {
-      user: {
-        create: {
-          // The account is made in the browser that finishes signing up: the one that opens the emailed link, or comes back from Google.
-          before: async (user, ctx) => {
-            const headers = ctx?.headers ?? ctx?.request?.headers;
-            if (!headers || visitorFromHeaders(new Headers(headers)).verdict !== "safari") return;
-            return { data: { ...user, micCheckRequired: true } };
-          },
-        },
-      },
     },
     session: {
       modelName: "auth_sessions",

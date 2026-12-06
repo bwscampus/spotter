@@ -3,7 +3,7 @@
 // (SPEC, Sign-In Screen; Jed, Dec 2):
 // - Chrome, Edge and other browsers on Chrome's engine (Brave, Arc, Opera,
 //   Vivaldi) on a laptop: in.
-// - Safari on a laptop: in, but the account needs a mic check before its first game.
+// - Safari on a laptop: in, as it is (Jed, Dec 6: the mic check is gone).
 // - Firefox and anything else on a laptop: "Use Chrome or Edge".
 // - Phones and tablets, any browser: never blocked. They sign up and are sent on to the laptop.
 //
@@ -14,7 +14,7 @@
 
 export type Device = "laptop" | "phone";
 export type Browser = "chrome" | "edge" | "chromium" | "safari" | "firefox" | "other";
-export type Verdict = "ok" | "safari" | "blocked";
+export type Verdict = "ok" | "blocked";
 export type Visitor = { device: Device; browser: Browser; verdict: Verdict };
 
 /** Set by the browser on a Mac User-Agent with a touch screen: an iPad (components/shell/TouchHint.tsx). */
@@ -38,7 +38,7 @@ export function classify(userAgent: string | null | undefined, { touchMac = fals
   const device: Device = PHONE.test(ua) || (touchMac && /\bMacintosh\b/.test(ua)) ? "phone" : "laptop";
   if (device === "phone") return { device, browser, verdict: "ok" };
   if (browser === "firefox" || browser === "other") return { device, browser, verdict: "blocked" };
-  return { device, browser, verdict: browser === "safari" ? "safari" : "ok" };
+  return { device, browser, verdict: "ok" };
 }
 
 /** The visitor, from a request's headers (User-Agent and TOUCH_COOKIE). */
