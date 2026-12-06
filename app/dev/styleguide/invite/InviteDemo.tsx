@@ -65,6 +65,7 @@ export function InviteDemo({ state: asked }: { state: string | null }) {
           email: inviteEmail({ host: "Dana Reyes", game }, link, true),
           send: () => wait({ ok: true }),
           remove: () => wait(true),
+          copied: () => {},
           newLink: () => {
             const next = "https://test.thestatcast.com/join/Rm4tZp8sLw2nQe6YbK3vXa9sQd2fHn7c";
             const email = inviteEmail({ host: "Dana Reyes", game }, next, true);

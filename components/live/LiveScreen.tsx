@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ds/Button";
 import { afterPaint } from "@/lib/afterPaint";
-import { markName, openBoothLink, type BoothLink } from "@/lib/booth/client";
+import { hereLine, markName, openBoothLink, type BoothLink } from "@/lib/booth/client";
 import type { BoothMessage } from "@/lib/booth/wire";
 import { useMicrophone } from "@/lib/audio/useMicrophone";
 import { useWakeLock } from "@/lib/audio/useWakeLock";
@@ -187,6 +187,8 @@ function Live({
   const link = useRef<BoothLink | null>(null);
   const outgoing = useRef<string[]>([]);
   const shareOpen = useRef<(id: string, how: OpenHow) => void>(() => undefined);
+  // Who else has their board open, by name (two people can share one): opens are sent only while someone's here.
+  const here = useRef(new Map<string, number>());
   const sendOpens = () => {
     const ids = outgoing.current;
     outgoing.current = [];
@@ -194,7 +196,7 @@ function Live({
   };
   useEffect(() => {
     shareOpen.current = (id, how) => {
-      if (how === "partner" || !link.current) return;
+      if (how === "partner" || !link.current || here.current.size === 0) return;
       outgoing.current.push(id);
       if (outgoing.current.length === 1) afterPaint(() => sendOpens());
     };
@@ -207,19 +209,27 @@ function Live({
         writer.current?.openPlayer(message.playerId, { from: markName(message.by) });
         return;
       case "hello":
-        if (partner) setBoothLine(message.here.includes(partner.host) ? { line: `With ${partner.host}: both mics on`, on: true } : null);
-        else if (message.here.length) setBoothLine({ line: `${message.here.join(" and ")} joined: both mics on`, on: true });
+        here.current = new Map();
+        for (const name of message.here) here.current.set(name, (here.current.get(name) ?? 0) + 1);
+        setBoothLine(hereLine(here.current, partner?.host) ?? null);
         return;
       case "joined":
-        setBoothLine({ line: partner && message.name === partner.host ? `With ${partner.host}: both mics on` : `${message.name} joined: both mics on`, on: true });
+        here.current.set(message.name, (here.current.get(message.name) ?? 0) + 1);
+        setBoothLine(hereLine(here.current, partner?.host) ?? null);
         return;
-      case "left":
-        setBoothLine({ line: `${message.name} left`, on: false });
+      case "left": {
+        const count = (here.current.get(message.name) ?? 1) - 1;
+        if (count > 0) here.current.set(message.name, count);
+        else here.current.delete(message.name);
+        // Someone still here keeps the line on; the last one out says who left.
+        setBoothLine(hereLine(here.current, partner?.host) ?? { line: `${message.name} left`, on: false });
         return;
+      }
       case "ended":
       case "removed":
         if (!partner) return;
         link.current = null;
+        here.current = new Map();
         setBoothLine(null);
         setBoothNotice(message.type);
         return;

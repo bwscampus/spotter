@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { markName, openBoothLink, RECONNECT_MS, type EventSourceLike, type LinkDeps } from "@/lib/booth/client";
+import { hereLine, markName, openBoothLink, RECONNECT_MS, type EventSourceLike, type LinkDeps } from "@/lib/booth/client";
 import { emailFor, joinedLine, matchupOf, schoolsOf, whenOf, type InviteGame } from "@/lib/booth/invite";
 import { nameOr, readBoothMessage, type BoothMessage } from "@/lib/booth/wire";
 import { preGameEmail } from "@/lib/email/gameEmails";
@@ -215,6 +215,16 @@ describe("the laptop's link to its booth", () => {
     expect(markName("  Dana  ")).toBe("Dana");
     expect(markName("Your booth partner")).toBe("your booth partner");
     expect(markName("")).toBe("your partner");
+  });
+
+  it("says who's here in the bottom bar, and stays on while anyone is", () => {
+    const here = (...names: string[]) => new Map(names.map((name) => [name, 1]));
+    expect(hereLine(here())).toBeUndefined();
+    expect(hereLine(here("Sam Ortiz"))).toEqual({ line: "Sam Ortiz joined: both mics on", on: true });
+    expect(hereLine(here("Sam Ortiz", "Lee Park"))).toEqual({ line: "Sam Ortiz and Lee Park joined: both mics on", on: true });
+    // On a partner's board, once the host is here.
+    expect(hereLine(here("Lee Park", "Dana Reyes"), "Dana Reyes")).toEqual({ line: "With Dana Reyes: both mics on", on: true });
+    expect(hereLine(here("Lee Park"), "Dana Reyes")).toEqual({ line: "Lee Park joined: both mics on", on: true });
   });
 });
 

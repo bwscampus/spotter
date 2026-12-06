@@ -64,7 +64,10 @@ type GameRow = {
   host: string | null;
 };
 
-const GAME_COLUMNS = `g.id, g.status, ${teamSql("home")} as home, ${teamSql("away")} as away,
+/** The game's status as the booth sees it: a scheduled game nobody started is over 12 hours after its start (0054, booth_passed). */
+const STATUS_SQL = "case when public.booth_passed(g.status, g.starts_at) then 'ended' else g.status end";
+
+const GAME_COLUMNS = `g.id, ${STATUS_SQL} as status, ${teamSql("home")} as home, ${teamSql("away")} as away,
   ${schoolSql("home")} as home_school, ${schoolSql("away")} as away_school,
   g.neutral_site, g.starts_at, g.time_zone, g.game_date::text as game_date,
   (select u.name from users u where u.id = g.owner_id) as host`;
@@ -150,7 +153,7 @@ export async function newLink(ownerId: string, gameId: string, client?: Queryabl
   if (!isTeamId(gameId)) return null;
   const current = await queryOne<{ link_version: number }>(
     `select i.link_version from booth_invites i join called_games g on g.id = i.game_id and g.owner_id = i.owner_id
-      where i.owner_id = $1 and i.game_id = $2 and g.status in ('draft', 'live')`,
+      where i.owner_id = $1 and i.game_id = $2 and g.status in ('draft', 'live') and not public.booth_passed(g.status, g.starts_at)`,
     [ownerId, gameId],
     client,
   );
@@ -168,6 +171,12 @@ export async function newLink(ownerId: string, gameId: string, client?: Queryabl
     (await queryOne<{ link_version: number }>("select link_version from booth_invites where owner_id = $1 and game_id = $2", [ownerId, gameId], client))
       ?.link_version;
   return version ? linkToken(gameId, version) : null;
+}
+
+/** The host copied or emailed the link: Home's "Invite a booth partner" is done. The first time only. */
+export async function markShared(ownerId: string, gameId: string, client?: Queryable): Promise<void> {
+  if (!isTeamId(gameId)) return;
+  await query("update booth_invites set shared_at = now() where owner_id = $1 and game_id = $2 and shared_at is null", [ownerId, gameId], client);
 }
 
 /** The host's Remove. The partner's name when they were in the game, else null. */
@@ -189,7 +198,7 @@ export async function removePartner(ownerId: string, gameId: string, guestId: st
 export async function countInviteEmail(ownerId: string, gameId: string, client?: Queryable): Promise<"sent" | "limit" | null> {
   if (!isTeamId(gameId)) return null;
   const game = await queryOne(
-    "select 1 from called_games where owner_id = $1 and id = $2 and not booth_guest and status in ('draft', 'live')",
+    "select 1 from called_games g where g.owner_id = $1 and g.id = $2 and not g.booth_guest and g.status in ('draft', 'live') and not public.booth_passed(g.status, g.starts_at)",
     [ownerId, gameId],
     client,
   );
@@ -261,7 +270,7 @@ export interface PartnerBoard {
 export async function getPartnerBoard(guestId: string, hostGameId: string, client?: Queryable): Promise<PartnerBoard | "ended" | null> {
   if (!isTeamId(hostGameId)) return null;
   const member = await queryOne<{ state: string; host_id: string; status: string; host: string | null }>(
-    `select m.state, m.host_id, g.status, (select u.name from users u where u.id = m.host_id) as host
+    `select m.state, m.host_id, ${STATUS_SQL} as status, (select u.name from users u where u.id = m.host_id) as host
        from booth_members m join called_games g on g.id = m.host_game_id and g.owner_id = m.host_id
       where m.host_game_id = $1 and m.guest_id = $2`,
     [hostGameId, guestId],
@@ -309,7 +318,7 @@ export type BoothRole =
 export async function boothRole(userId: string, gameId: string, client?: Queryable): Promise<BoothRole | null> {
   if (!isTeamId(gameId)) return null;
   const row = await queryOne<{ owner_id: string; status: string; host: string | null; me: string | null; state: string | null }>(
-    `select g.owner_id, g.status,
+    `select g.owner_id, ${STATUS_SQL} as status,
             (select u.name from users u where u.id = g.owner_id) as host,
             (select u.name from users u where u.id = $2) as me,
             (select m.state from booth_members m where m.host_game_id = g.id and m.guest_id = $2) as state

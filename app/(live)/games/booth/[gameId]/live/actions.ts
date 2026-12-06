@@ -14,8 +14,9 @@ export async function leaveBooth(gameId: string): Promise<EndResult> {
     if (!user) return { ok: false, message: "You're signed out. Sign in again, then leave the game." };
     const id = String(gameId);
     const role = await boothRole(user.id, id);
-    await leaveGame(user.id, id);
-    if (role?.role === "partner") publish(id, { type: "left", name: role.name }, { except: user.id });
+    // Only someone who was still in the game is news: a removed partner's old tab says nothing.
+    const left = await leaveGame(user.id, id);
+    if (left && role?.role === "partner") publish(id, { type: "left", name: role.name }, { except: user.id });
     return { ok: true, goTo: "/games" };
   } catch {
     console.error("booth_leave_failed");

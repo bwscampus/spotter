@@ -13,11 +13,13 @@ import {
   INVITE_EMAILS_PER_HOUR,
   joinByLink,
   leaveGame,
+  markShared,
   newLink,
   removePartner,
 } from "@/lib/server/repo/booth";
 import { partnersAround } from "@/lib/server/repo/emails";
 import { deleteGame, listGames } from "@/lib/server/repo/games";
+import { homeData } from "@/lib/server/repo/home";
 
 // The booth-partner invite against a real Postgres (0054; SPEC, Booth Partner
 // Invite; Jed, Dec 6): the game's link, two seats, Remove, Leave game, the
@@ -87,7 +89,8 @@ async function invited(host: string, startsAt?: Date): Promise<{ game: string; t
 }
 
 /** The host starts the game (live screen) and, for endGame, ends it. */
-const START_SQL = "started_at = coalesce(started_at, now()), home_school = coalesce(home_school, 'Ashford Glen'), away_school = coalesce(away_school, 'Kettle Creek')";
+const START_SQL =
+  "started_at = coalesce(started_at, now()), home_school = coalesce(home_school, 'Ashford Glen'), away_school = coalesce(away_school, 'Kettle Creek')";
 const startGame = (game: string) => db.query(`update called_games set status = 'live', ${START_SQL} where id = $1`, [game]);
 const endGame = (game: string) => db.query(`update called_games set status = 'ended', ended_at = now(), ${START_SQL} where id = $1`, [game]);
 const statusOf = async (game: string) => (await db.query("select status from called_games where id = $1", [game])).rows[0]?.status ?? null;
@@ -233,6 +236,79 @@ describe("Remove and Leave game", () => {
     expect(await leaveGame(sam, game, db)).toBe(false);
     expect((await findInvite(sam, token, db)).state).toBe("open");
     expect((await joinByLink(sam, token, db)).status).toBe("ok");
+  });
+
+  it("Leave game after opening the board, then back by the link: the same board again, not a second game", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    await joinByLink(sam, token, db);
+    await getPartnerBoard(sam, game, db);
+    const row = await guestRowOf(game, sam);
+    expect(await leaveGame(sam, game, db)).toBe(true);
+    expect(await statusOf(row)).toBe("ended");
+    expect((await joinByLink(sam, token, db)).status).toBe("ok");
+    expect(await guestRowOf(game, sam)).toBe(row);
+    expect(await statusOf(row)).toBe("live");
+    const { rows } = await db.query("select count(*)::int as n from called_games where owner_id = $1", [sam]);
+    expect(rows[0].n).toBe(1);
+  });
+});
+
+describe("a scheduled game nobody started", () => {
+  const passStart = (game: string) => db.query("update called_games set starts_at = now() - interval '13 hours' where id = $1", [game]);
+
+  it("a board opened days early stays open until game day, through the daily stop", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    await joinByLink(sam, token, db);
+    await getPartnerBoard(sam, game, db);
+    // Opened long ago: the old rule ended any partner board 12 hours after it opened.
+    await db.query("update called_games set started_at = now() - interval '2 days' where id = $1", [await guestRowOf(game, sam)]);
+    await db.query("select public.end_stale_booth_games()");
+    expect(await statusOf(await guestRowOf(game, sam))).toBe("live");
+    expect((await listGames(sam, db)).length).toBe(0);
+  });
+
+  it("is over for the booth 12 hours after its start: the link, the board and the partner's copy", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    await joinByLink(sam, token, db);
+    await getPartnerBoard(sam, game, db);
+    const row = await guestRowOf(game, sam);
+    await passStart(game);
+    expect((await findInvite(null, token, db)).state).toBe("ended");
+    expect(await joinByLink(await newUser("Lee Park"), token, db)).toEqual({ status: "over" });
+    expect(await getPartnerBoard(sam, game, db)).toBe("ended");
+    expect(await boothRole(sam, game, db)).toMatchObject({ role: "partner", state: "ended" });
+    expect((await getInvite(host, game, db))?.token).toBeNull();
+    expect(await newLink(host, game, db)).toBeNull();
+    expect(await countInviteEmail(host, game, db)).toBeNull();
+    // The daily stop: the partner's copy goes (the game was never called); the host's stays a scheduled game.
+    await db.query("select public.end_stale_booth_games()");
+    expect(await statusOf(row)).toBeNull();
+    expect(await statusOf(game)).toBe("draft");
+  });
+});
+
+describe("Home's checklist", () => {
+  it("ticks Invite a booth partner when the link is copied or emailed, or someone joins, never for opening the page", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game } = await invited(host);
+    expect((await homeData(host, Date.now(), db)).checklist?.invite).toBe(false);
+    await markShared(host, game, db);
+    expect((await homeData(host, Date.now(), db)).checklist?.invite).toBe(true);
+    // Another account's game changes nothing.
+    const other = await newUser("Lee Park");
+    await markShared(other, game, db);
+    expect((await homeData(other, Date.now(), db)).checklist?.invite).toBe(false);
+
+    const joined = await newUser("Kim Lowe");
+    const second = await invited(joined);
+    await joinByLink(await newUser("Sam Ortiz"), second.token, db);
+    expect((await homeData(joined, Date.now(), db)).checklist?.invite).toBe(true);
   });
 });
 

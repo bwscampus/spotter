@@ -13,7 +13,10 @@
 --   completed game (ended here), and one who never did loses their draft, as
 --   before. A host deleting the game does the same.
 -- - booth_remove (the host's Remove) and booth_leave (the partner's Leave
---   game), owner first like every function here.
+--   game), owner first like every function here. booth_join is replaced so a
+--   partner back after Leave game reopens the board they called.
+-- - A scheduled game nobody started is over for the booth 12 hours after its
+--   start time (booth_passed), as a started one is after 12 hours.
 -- - booth_invite_emails: one row per "Email it" sent, for the limit of 10 an
 --   hour per account. A time and an account, never the address.
 --
@@ -21,6 +24,9 @@
 
 alter table booth_invites alter column code drop not null;
 alter table booth_invites add column link_version int not null default 1 check (link_version >= 1);
+-- When the host first copied or emailed the link: Home's "Invite a booth
+-- partner" is done then (or once someone joins), not when the page was opened.
+alter table booth_invites add column shared_at timestamptz;
 
 create table booth_invite_emails (
   owner_id uuid not null references users (id) on delete cascade,
@@ -30,6 +36,111 @@ create index booth_invite_emails_owner_idx on booth_invite_emails (owner_id, sen
 
 -- The partner's 90-minute email reads memberships by host game (the primary
 -- key covers it) and the host's start (called_games_starts_at_idx, 0053).
+
+-- ---------------------------------------------------------------------------
+-- A scheduled game nobody started is over for the booth 12 hours after its
+-- start time, as a started one is 12 hours after it started (the daily stop):
+-- the link stops working and partners lose the host's teams.
+-- ---------------------------------------------------------------------------
+
+create function public.booth_passed(p_status text, p_starts_at timestamptz)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select p_status = 'draft' and p_starts_at is not null and p_starts_at < now() - interval '12 hours';
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Joining (0031, 0034), with two changes: a game past booth_passed is over,
+-- and a partner back after Leave game gets the board they called before
+-- again, not a second copy of the same game.
+-- ---------------------------------------------------------------------------
+
+create or replace function public.booth_join(p_guest uuid, p_game uuid, p_method text)
+returns table (status text, guest_game_id uuid)
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_host public.called_games%rowtype;
+  v_member public.booth_members%rowtype;
+  v_slot smallint;
+  v_row uuid;
+begin
+  if p_guest is null or p_game is null then
+    return query select 'missing'::text, null::uuid;
+    return;
+  end if;
+  -- One join at a time per game, so two partners can never take the last seat together.
+  perform pg_advisory_xact_lock(hashtextextended('booth:' || p_game::text, 0));
+
+  select * into v_host from public.called_games g where g.id = p_game and not g.booth_guest;
+  if not found then
+    return query select 'missing'::text, null::uuid;
+    return;
+  end if;
+  if v_host.owner_id = p_guest then
+    return query select 'own_game'::text, null::uuid;
+    return;
+  end if;
+  if v_host.status = 'ended' or public.booth_passed(v_host.status, v_host.starts_at) then
+    return query select 'over'::text, null::uuid;
+    return;
+  end if;
+
+  select * into v_member from public.booth_members m where m.host_game_id = p_game and m.guest_id = p_guest;
+  if found then
+    if v_member.state = 'removed' then
+      return query select 'removed'::text, null::uuid;
+      return;
+    end if;
+    if v_member.state = 'active' and v_member.guest_game_id is not null then
+      return query select 'ok'::text, v_member.guest_game_id;
+      return;
+    end if;
+  end if;
+
+  select s.slot into v_slot
+    from (values (1::smallint), (2::smallint)) as s (slot)
+   where not exists (
+     select 1 from public.booth_members m where m.host_game_id = p_game and m.state = 'active' and m.slot = s.slot
+   )
+   order by s.slot
+   limit 1;
+  if v_slot is null then
+    return query select 'full'::text, null::uuid;
+    return;
+  end if;
+
+  -- Back after Leave game: the board they opened before (ended by the leave) is live again.
+  if v_member.guest_game_id is not null then
+    update public.called_games g set status = 'live', ended_at = null
+     where g.id = v_member.guest_game_id and g.owner_id = p_guest and g.booth_guest and g.status = 'ended'
+    returning g.id into v_row;
+  end if;
+  -- Otherwise the partner's own row: a draft dated as the host's game, theirs
+  -- to open, end and delete. It never points at the host's rosters.
+  if v_row is null then
+    insert into public.called_games (owner_id, status, started_at, game_date, sport, booth_guest, share_log)
+    values (
+      p_guest, 'draft', null,
+      coalesce(v_host.game_date, (v_host.started_at at time zone 'UTC')::date, current_date),
+      v_host.sport, true, false
+    )
+    returning id into v_row;
+  end if;
+
+  insert into public.booth_members (host_game_id, host_id, guest_id, guest_game_id, slot, method, state, joined_at, ended_at)
+  values (p_game, v_host.owner_id, p_guest, v_row, v_slot, p_method, 'active', now(), null)
+  on conflict (host_game_id, guest_id) do update
+    set guest_game_id = excluded.guest_game_id, slot = excluded.slot, method = excluded.method,
+        state = 'active', joined_at = now(), ended_at = null;
+
+  return query select 'ok'::text, v_row;
+end;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- A partner opens their board: their own row turns live with the host's
@@ -58,7 +169,7 @@ begin
     return;
   end if;
   select * into v_host from public.called_games g where g.id = p_game and not g.booth_guest;
-  if not found or v_host.status not in ('draft', 'live') then
+  if not found or v_host.status not in ('draft', 'live') or public.booth_passed(v_host.status, v_host.starts_at) then
     return query select 'missing'::text, null::uuid;
     return;
   end if;
@@ -188,8 +299,10 @@ end;
 $$;
 
 -- The daily stop (lib/server/housekeeping.ts): a host's booth game nobody
--- ended ends 12 hours after it started, as before, and so does a partner's
--- board left open on a host's game that never started.
+-- ended ends 12 hours after it started, as before (the trigger above closes
+-- partners' rows). A partner's copy of a scheduled game that never started
+-- goes once booth_passed says the booth is over: that game was never called.
+-- A partner who opened their board days early keeps it open until then.
 create or replace function public.end_stale_booth_games()
 returns void
 language sql
@@ -200,9 +313,11 @@ as $$
    where g.status = 'live' and not g.booth_guest
      and g.started_at < now() - interval '12 hours'
      and exists (select 1 from public.booth_members m where m.host_game_id = g.id);
-  update public.called_games g
-     set status = 'ended', ended_at = now()
-   where g.status = 'live' and g.booth_guest
-     and g.started_at < now() - interval '12 hours';
+  delete from public.called_games g
+   where g.booth_guest and g.status in ('draft', 'live')
+     and exists (
+       select 1 from public.booth_members m join public.called_games h on h.id = m.host_game_id
+        where m.guest_game_id = g.id and public.booth_passed(h.status, h.starts_at)
+     );
   delete from public.booth_invite_emails where sent_at < now() - interval '1 day';
 $$;

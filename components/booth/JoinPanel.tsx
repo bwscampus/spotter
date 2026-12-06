@@ -29,7 +29,8 @@ export type JoinClosed = "full" | "ended" | "removed" | "bad";
 export type JoinAs =
   /** The sign-in beside the invite (SignIn, or the styleguide's SignInForm), with joinIntro's heading. */
   | { signedIn: false; form: ReactNode }
-  | { signedIn: true; name: string; join: () => Promise<{ ok: boolean }>; signOut: () => void };
+  /** phone: the board needs a laptop, so a phone gets no Join, only where to open the link. */
+  | { signedIn: true; name: string; phone?: boolean; join: () => Promise<{ ok: boolean }>; signOut: () => void };
 
 const closedWords = (host: string): Record<JoinClosed, { heading: string; lead: string }> => ({
   full: { heading: "This game is full", lead: `Two partners have already joined. If you should be one of them, ask ${host} to make room.` },
@@ -89,26 +90,35 @@ function JoinButton({ as }: { as: Extract<JoinAs, { signedIn: true }> }) {
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <div className="w-full max-w-[440px]">
-      <h2 className="text-heading font-light">Ready when you are</h2>
-      <p className="mt-3 text-lead text-slate">Your board opens with both teams. You can open it any time before the game.</p>
-      <Button
-        className="mt-10 w-full"
-        working={busy}
-        onClick={async () => {
-          setBusy(true);
-          setProblem(null);
-          const result = await as.join();
-          if (!result.ok) {
-            setBusy(false);
-            setProblem("That didn't work. Try again in a moment.");
-          }
-        }}
-      >
-        Join the game
-      </Button>
-      <p className="mt-3 min-h-[1.6em] text-danger" role="alert">
-        {problem ?? ""}
-      </p>
+      {as.phone ? (
+        <>
+          <h2 className="text-heading font-light">Join on your laptop</h2>
+          <p className="mt-3 text-lead text-slate">Your board needs a laptop. Open this link there, in Chrome or Edge, and join from it.</p>
+        </>
+      ) : (
+        <>
+          <h2 className="text-heading font-light">Ready when you are</h2>
+          <p className="mt-3 text-lead text-slate">Your board opens with both teams. You can open it any time before the game.</p>
+          <Button
+            className="mt-10 w-full"
+            working={busy}
+            onClick={async () => {
+              setBusy(true);
+              setProblem(null);
+              const result = await as.join();
+              if (!result.ok) {
+                setBusy(false);
+                setProblem("That didn't work. Try again in a moment.");
+              }
+            }}
+          >
+            Join the game
+          </Button>
+          <p className="mt-3 min-h-[1.6em] text-danger" role="alert">
+            {problem ?? ""}
+          </p>
+        </>
+      )}
       <p className="mt-6 text-slate">
         Signed in as {as.name}.{" "}
         <button type="button" onClick={as.signOut} className="text-ink underline underline-offset-4 hover:text-azure">

@@ -39,6 +39,7 @@ export function JoinScreen({
           ? {
               signedIn: true,
               name: signedInAs,
+              phone: variant === "phone",
               join: async () => {
                 const result = await join();
                 if (result.ok) window.location.assign(result.goTo);

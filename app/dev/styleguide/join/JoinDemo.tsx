@@ -9,11 +9,11 @@ import { PageFrame } from "@/components/shell/PageFrame";
 import { sampleTabs } from "../sample";
 
 // The Join page with a made-up game: nothing is read, joined or saved.
-// ?state= signed-out (default), signed-in, phone (signed out on a phone),
+// ?state= signed-out (default), signed-in, phone (signed out on a phone), phone-in (signed in on a phone),
 // no-name (the host gave no name), full, ended, removed, bad (an old or
 // mistyped link).
 
-const STATES = ["signed-out", "signed-in", "phone", "no-name", "full", "ended", "removed", "bad"] as const;
+const STATES = ["signed-out", "signed-in", "phone", "phone-in", "no-name", "full", "ended", "removed", "bad"] as const;
 type JoinState = (typeof STATES)[number];
 const CLOSED: readonly string[] = ["full", "ended", "removed", "bad"];
 
@@ -23,7 +23,7 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 export function JoinDemo({ state: asked }: { state: string | null }) {
   const picked = asked as JoinState | null;
   const state = picked && STATES.includes(picked) ? picked : "signed-out";
-  const signedIn = state === "signed-in";
+  const signedIn = state === "signed-in" || state === "phone-in";
   return (
     <PageFrame
       header={
@@ -42,6 +42,7 @@ export function JoinDemo({ state: asked }: { state: string | null }) {
             ? {
                 signedIn: true,
                 name: "Sam Ortiz",
+                phone: state === "phone-in",
                 join: async () => {
                   await wait(600);
                   return { ok: true };

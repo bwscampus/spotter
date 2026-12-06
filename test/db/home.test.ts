@@ -87,7 +87,8 @@ describe("homeData", () => {
     const later = await draft(owner, home, away, new Date(now + 72 * HOUR));
     const sooner = await draft(owner, away, home, new Date(now + 24 * HOUR));
     await draft(owner, home, away, new Date(now - 24 * HOUR)); // passed: not upcoming
-    await db.query("insert into booth_invites (game_id, owner_id, code) values ($1, $2, 'ABCD')", [sooner, owner]);
+    // The link copied or emailed (0054's shared_at), not just the Invite page opened.
+    await db.query("insert into booth_invites (game_id, owner_id, code, shared_at) values ($1, $2, 'ABCD', now())", [sooner, owner]);
 
     const data = await homeData(owner, now, db);
     expect(data.name).toBe("Dana Reyes");

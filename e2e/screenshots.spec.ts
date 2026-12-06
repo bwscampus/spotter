@@ -116,6 +116,7 @@ const SHOTS: Shot[] = [
   })),
   { file: "join-night", path: "/dev/styleguide/join", night: true },
   { file: "join-phone", path: "/dev/styleguide/join?state=phone", phone: true },
+  { file: "join-phone-signed-in", path: "/dev/styleguide/join?state=phone-in", phone: true },
   { file: "email-invite", path: "/dev/styleguide/emails/invite" },
   { file: "email-invite-no-name", path: "/dev/styleguide/emails/invite-no-name" },
   ...["joined", "left", "partner", "ended", "removed"].map((state) => ({ file: `live-partner-${state}`, path: `/dev/styleguide/live-partner?state=${state}` })),

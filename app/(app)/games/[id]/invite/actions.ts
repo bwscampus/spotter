@@ -6,7 +6,7 @@ import { publish } from "@/lib/server/booth/bus";
 import { joinUrl, siteOrigin } from "@/lib/server/booth/link";
 import { readSession } from "@/lib/server/auth";
 import { sendPartnerInvite } from "@/lib/server/email";
-import { countInviteEmail, getInvite, newLink, removePartner } from "@/lib/server/repo/booth";
+import { countInviteEmail, getInvite, markShared, newLink, removePartner } from "@/lib/server/repo/booth";
 
 // =============================================================================
 // The Invite page's actions (SPEC, Booth Partner Invite; Jed, Dec 6), each for
@@ -30,10 +30,22 @@ export async function sendInvite(gameId: string, address: string): Promise<{ ok:
     const invite = await getInvite(user.id, String(gameId));
     if (!invite?.token) return { ok: false };
     const url = joinUrl(siteOrigin(requestHeaders), invite.token);
-    return { ok: await sendPartnerInvite(to, emailFor(invite.game, url, replies()), url) };
+    const sent = await sendPartnerInvite(to, emailFor(invite.game, url, replies()), url);
+    if (sent) await markShared(user.id, invite.game.id);
+    return { ok: sent };
   } catch {
     console.error("booth_invite_not_sent");
     return { ok: false };
+  }
+}
+
+/** Copy link worked: Home's "Invite a booth partner" is done. Nothing comes back. */
+export async function linkCopied(gameId: string): Promise<void> {
+  try {
+    const user = await readSession(await headers());
+    if (user?.approved) await markShared(user.id, String(gameId));
+  } catch {
+    console.error("booth_link_copied_not_saved");
   }
 }
 

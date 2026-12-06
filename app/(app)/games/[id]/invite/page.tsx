@@ -8,7 +8,7 @@ import { emailFor, joinedLine, matchupOf, whenOf } from "@/lib/booth/invite";
 import { getViewer } from "@/lib/server/auth";
 import { joinUrl, siteOrigin } from "@/lib/server/booth/link";
 import { getInvite, SEATS } from "@/lib/server/repo/booth";
-import { makeNewLink, removeFromGame, sendInvite } from "./actions";
+import { linkCopied, makeNewLink, removeFromGame, sendInvite } from "./actions";
 
 export const metadata: Metadata = { title: "Invite a partner" };
 
@@ -34,6 +34,7 @@ async function Invite({ params }: { params: PageProps<"/games/[id]/invite">["par
         email: { subject: email.subject, html: email.html },
         send: sendInvite.bind(null, id),
         remove: removeFromGame.bind(null, id),
+        copied: linkCopied.bind(null, id),
         newLink: makeNewLink.bind(null, id),
       }}
     />

@@ -109,6 +109,18 @@ export function openBoothLink(gameId: string, onMessage: (message: BoothMessage)
   };
 }
 
+/**
+ * The bottom bar's booth line from who else has a board open (Jed, Dec 6):
+ * "Sam Ortiz joined: both mics on", "With Dana Reyes: both mics on" on a
+ * partner's board once the host is here, or undefined when nobody is.
+ */
+export function hereLine(here: ReadonlyMap<string, number>, host?: string): { line: string; on: true } | undefined {
+  const names = [...here.keys()];
+  if (names.length === 0) return undefined;
+  if (host && here.has(host)) return { line: `With ${host}: both mics on`, on: true };
+  return { line: `${names.join(" and ")} joined: both mics on`, on: true };
+}
+
 /** How a tile's mark names who opened it: "Sam", or "your partner" when they gave no name. */
 export function markName(name: string): string {
   const clean = name.trim();

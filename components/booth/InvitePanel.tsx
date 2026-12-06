@@ -42,6 +42,8 @@ export interface InviteActions {
   email: { subject: string; html: string };
   send: (address: string) => Promise<{ ok: boolean; tooMany?: boolean }>;
   remove: (partnerId: string) => Promise<boolean>;
+  /** Copy link worked (Home's checklist counts it as inviting). Fire and forget. */
+  copied: () => unknown;
   /** The new link and the email that now carries it, or null when it couldn't be made. */
   newLink: () => Promise<{ link: string; email: { subject: string; html: string } } | null>;
 }
@@ -71,6 +73,7 @@ export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteV
     try {
       await navigator.clipboard.writeText(link);
       setCopied("yes");
+      void Promise.resolve(actions.copied()).catch(() => undefined);
     } catch {
       setCopied("failed");
     }
