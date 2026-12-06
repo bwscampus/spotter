@@ -90,7 +90,7 @@ Your current home screen is too robotic and very unclear. We want users to perfe
 
 ———————————————————————————————————————  
 Scheduled Games  
-This is going to be a focus of this version. It will have all of the same columns in the games section besides final score, with these additional buttons in the rows section: test board, invite, and start game. All are self-explanatory except the test board, which just allows the user to see the board and talk into the mic without starting the game. Start game before the game's day opens its test board instead (Jed, Dec 6). Each scheduled game shows its tip-off time and a toggle for reminder emails. Invite gives a link the user can text or email (see Booth Partner Invite).  
+This is going to be a focus of this version. It will have all of the same columns in the games section besides final score, with these additional buttons in the rows section: test board, invite, print, and start game. All are self-explanatory except the test board, which just allows the user to see the board and talk into the mic without starting the game. Start game before the game's day opens its test board instead (Jed, Dec 6). Each scheduled game shows its tip-off time and a toggle for reminder emails. Invite gives a link the user can text or email (see Booth Partner Invite). Print opens that game's print page (see Print and Sharing; Jed, Dec 6).  
 ———————————————————————————————————————  
 Individual Team Section  
 This was another flaw of the current version. It is mind-numbingly confusing. Here is what we will do.
@@ -134,7 +134,13 @@ The Invite button on a scheduled game gives a link the user can text or email (t
 The two reminders are sent only for scheduled games with a tip-off time; the recap also goes for a game started on the spot (Jed, Dec 6). The day before: "Your board for Friday vs. Central is ready." About 90 minutes before the day's first game: "Tonight vs. Central. When you get to the press box, open StatCast on your laptop and turn on your mic.", with an "Open your board" button. The morning after: the recap with a Set up your next game button. Each email names the real opponent and time, and has one button. All are on by default, with an unsubscribe link and a toggle in Profile under Notifications. Off-season: at most one email a month, plus one when the season is about to start. Sign-in links and partner invites are separate, always sent when asked for.
 
 **Print and Sharing**  
-Print a clean board (8.5 x 11 or 11 x 17\) and a one-page partner sheet (roster plus pinned storylines) from the browser's print window. Printouts carry a small footer line, "Made with \[Product Name\]," which Pro can remove.
+Print from the browser's print window (Jed, Dec 6). The print page opens from Print on a scheduled game in Games and from Print board after a game, and offers three choices:
+
+* My board: the board the announcer picked for the sport, printed as it looks before the game (these boards hold only a few open tiles, so every tile can't print open). Basketball prints one sheet; football prints one sheet for each team with the ball. Shown only once they've picked a board. An uploaded board of their own (Pro, later phase) prints here as its own design.
+* Classic board: a classic spotting board in team colors. Each player's box has number, name and position; year and height; season stats lines; and pinned storylines. 11 x 17 has both teams side by side; 8.5 x 11 has one team per page. Football splits offense and defense.
+* Partner sheet: one 8.5 x 11 page with both rosters (number, name, position) and the pinned storylines, to hand a booth partner.
+
+The announcer picks 11 x 17 or 8.5 x 11 for the board on the print page. Printouts carry a small footer line, "Made with \[Product Name\] · thestatcast.com," which Pro can remove.
 
 **Free vs. Pay-Per-Game vs. Pro (my recommendation; nothing is charged in version 1\)**  
 Rule: never lock or interrupt anything in the middle of a game. Limits apply when a game is started, and prep power features are what Pro adds.  
@@ -270,7 +276,7 @@ A CHI 2025 study by Elbitar and colleagues (CISPA and Google) found sites that e
 * Names that missed or were hard to hear, with a one-click "fix pronunciation."  
 * A big "Set up your next game" button.
 
-Offer a clean printable version of the board in the Scorebook style. Announcers already print boards, and a good-looking printout gets seen by partners, sports information directors and other announcers. Put a small, quiet "Board made with StatCast" line in the footer of printouts only, with an option to remove it.
+Offer a clean printable version of the board: the announcer's own board, or a classic spotting board in team colors (Jed, Dec 6; see Print and Sharing). Announcers already print boards, and a good-looking printout gets seen by partners, sports information directors and other announcers. Put a small, quiet "Made with StatCast · thestatcast.com" line in the footer of printouts only, with an option to remove it.
 
 **Why.** Your north star is the second game, so the moment right after game one is when to ask for it. Fixing missed names also makes game two better, which builds trust (see \#3). Printed output is the "made with" moment that fits this audience, because spotting boards are already shared, physical objects in the booth.
 

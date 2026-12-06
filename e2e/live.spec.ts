@@ -198,10 +198,11 @@ test.describe("Live screen", () => {
     await expect(page.getByRole("region", { name: "Final score" }).getByLabel("Ashford Glen Falcons")).toHaveValue("58");
     await expect(page.getByText("2 tiles shown")).toBeVisible();
 
-    // Print board is a page of its own for now.
+    // Print board opens the game's print page, with the board picked above as My board (Jed, Dec 6).
     await page.getByRole("link", { name: "Print board" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Print board" })).toBeVisible();
-    await expect(page.getByText("Coming soon.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Print" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^My board/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-print-pages] [data-sheet]")).toHaveCount(1);
   });
 
   test("says so when the browser won't keep the screen awake", async ({ page }) => {

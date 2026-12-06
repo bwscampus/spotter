@@ -8,6 +8,7 @@ import { nextScheduled } from "@/lib/games";
 import { CREATE_GAME_PATH } from "@/lib/nav";
 import { getViewer } from "@/lib/server/auth";
 import { listGames } from "@/lib/server/repo/games";
+import { canPrint } from "@/lib/server/repo/print";
 import { getRecap } from "@/lib/server/repo/recap";
 import { pronounce, saveScore, teach } from "./actions";
 
@@ -17,16 +18,19 @@ async function GameRecap({ params }: { params: PageProps<"/games/[id]/recap">["p
   await connection();
   const [{ id }, viewer] = await Promise.all([params, getViewer()]);
   // Another account's game, a game that's still live, or one that's gone: not found.
-  const [recap, games] = viewer.user ? await Promise.all([getRecap(viewer.user.id, id), listGames(viewer.user.id)]) : [null, []];
+  const [recap, games, printable] = viewer.user
+    ? await Promise.all([getRecap(viewer.user.id, id), listGames(viewer.user.id), canPrint(viewer.user.id, id)])
+    : [null, [], false];
   if (!recap) notFound();
   const game = { id: recap.view.gameId };
   // "Invite a partner for next game": the next scheduled game's Invite, or Create Game when none is scheduled (Jed, Dec 6).
   const next = nextScheduled(games);
+  // Print board only when there are teams to print: a game whose team was deleted has none.
   return (
     <RecapScreen
       view={recap.view}
       teams={recap.teach}
-      links={{ next: CREATE_GAME_PATH, print: GAME_LINKS.print(game), invite: next ? GAME_LINKS.invite(next) : CREATE_GAME_PATH }}
+      links={{ next: CREATE_GAME_PATH, print: printable ? GAME_LINKS.print(game) : null, invite: next ? GAME_LINKS.invite(next) : CREATE_GAME_PATH }}
       actions={{ saveScore, teach, pronounce }}
     />
   );
