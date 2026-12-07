@@ -188,7 +188,7 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
           {name.respelled ? (
             <span
               className={cn(
-                "block pb-[3px] text-body leading-[17px] font-bold",
+                "block pb-px text-body leading-[17px] font-bold",
                 !open && "line-clamp-2 [@container_(max-height:33px)]:block [@container_(max-height:33px)]:truncate",
               )}
             >
@@ -199,7 +199,7 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
             <span
               key={i}
               className={cn(
-                "block pb-[3px] text-body leading-[17px]",
+                "block pb-px text-body leading-[17px]",
                 !open && "line-clamp-2 [@container_(max-height:33px)]:block [@container_(max-height:33px)]:truncate",
               )}
             >

@@ -84,6 +84,13 @@ describe("the sheet's rows and names", () => {
   });
 });
 
+describe("a one-word pronunciation", () => {
+  it("of the first name leaves the last name as it is", () => {
+    expect(sheetName({ first: "Rashad", last: "Bellamy", respelling: "rah-SHAHD" }, true)).toEqual({ first: "Rah-Shahd", last: "Bellamy", respelled: true });
+    expect(sheetName({ first: "Owen", last: "Szczepanski", respelling: "sheh-PAN-skee" }, true).last).toBe("Sheh-Pan-Skee");
+  });
+});
+
 describe("the drawn sheet", () => {
   const html = (template: BoardTemplate, paper = false) =>
     renderToStaticMarkup(createElement(TemplateBoard, { away: PRACTICE_BOARD.away, home: PRACTICE_BOARD.home, template, paper }));

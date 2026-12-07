@@ -105,7 +105,7 @@ export function rowsFor(sheet: Sheet, players: number): { columns: number; cells
 /**
  * The name as the sheet prints it: first on top, last big. A saved respelling
  * ("koh-VAHL-chik") is written as a name ("Koh-Vahl-Chik"); two or more words
- * are the first name then the last, one word is the last name.
+ * are the first name then the last, one word is the last name, unless it starts like the first.
  */
 export function sheetName(
   player: { first: string; last: string; respelling: string | null },
@@ -116,6 +116,9 @@ export function sheetName(
   const title = said.replace(/[\p{L}]+/gu, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase());
   const [head, ...rest] = title.split(/\s+/);
   // A two-word last name with a one-name respelling per word ("VAN DYKE") is still the last name.
+  // One word that starts like the first name and not the last ("rah-SHAHD" for Rashad Bellamy) is how the first is said.
+  const starts = (name: string) => title[0] === name.trim()[0]?.toUpperCase();
+  if (rest.length === 0 && starts(player.first) && !starts(player.last)) return { first: title, last: player.last, respelled: true };
   const lastWords = player.last.trim().split(/\s+/).length;
   if (rest.length === 0 || (lastWords > 1 && rest.length + 1 === lastWords)) return { first: player.first, last: title, respelled: true };
   return { first: head, last: rest.join(" "), respelled: true };
