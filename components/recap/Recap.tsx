@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ds/Button";
+import { downloadFrom } from "@/lib/saveFile";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { useTimeZone } from "@/components/games/GamesList";
 import { whenLabel } from "@/lib/games";
@@ -35,7 +37,8 @@ export interface RecapDownloads {
   heard: (() => void) | null;
 }
 
-export const HEARD_ELSEWHERE = "What the mic heard is only on the laptop that called the game.";
+/** True on any laptop: the one that called the game when the mic heard nothing, and every other one. */
+export const HEARD_ELSEWHERE = "No record of what the mic heard is on this laptop. It's kept only on the laptop that called the game.";
 
 export function Recap({
   view,
@@ -135,26 +138,53 @@ export function Recap({
             Invite a partner for next game
           </ButtonLink>
         </div>
-        {downloads ? (
-          <div className="mt-6 border-t border-rule pt-4">
-            <h2 className="text-title font-light">Game log</h2>
-            <div className="mt-1 -ml-3 flex flex-wrap items-baseline gap-x-4">
-              <a className="px-3 text-azure underline-offset-4 hover:underline" href={downloads.players} download>
-                Download players (spreadsheet)
-              </a>
-              {downloads.heard ? (
-                <Button variant="quiet" onClick={downloads.heard}>
-                  Download what the mic heard (spreadsheet)
-                </Button>
-              ) : (
-                <span className="px-3 text-slate">{HEARD_ELSEWHERE}</span>
-              )}
-            </div>
-          </div>
-        ) : null}
+        {downloads ? <GameLog downloads={downloads} /> : null}
       </div>
 
       {onHard ? <OneQuestion className="mt-block" question="What were you trying to do that was hard?" onSend={onHard} /> : null}
     </main>
+  );
+}
+
+/** The game log's two spreadsheets. The players file is fetched first, so an error page is never saved as the file. */
+function GameLog({ downloads }: { downloads: RecapDownloads }) {
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="mt-6 border-t border-rule pt-4">
+      <h2 className="text-title font-light">Game log</h2>
+      <div className="mt-1 -ml-3 flex flex-wrap items-baseline gap-x-4">
+        <a
+          className="px-3 text-azure underline-offset-4 hover:underline"
+          href={downloads.players}
+          download
+          aria-disabled={busy || undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            if (busy) return;
+            setBusy(true);
+            setFailed(false);
+            void downloadFrom(downloads.players, "statcast-players.csv").then((ok) => {
+              setBusy(false);
+              setFailed(!ok);
+            });
+          }}
+        >
+          Download players (spreadsheet)
+        </a>
+        {downloads.heard ? (
+          <Button variant="quiet" onClick={downloads.heard}>
+            Download what the mic heard (spreadsheet)
+          </Button>
+        ) : (
+          <span className="px-3 text-slate">{HEARD_ELSEWHERE}</span>
+        )}
+      </div>
+      {failed ? (
+        <p role="alert" className="mt-2 text-danger">
+          The spreadsheet didn&apos;t download. Check your connection, or sign in again, and try again.
+        </p>
+      ) : null}
+    </div>
   );
 }

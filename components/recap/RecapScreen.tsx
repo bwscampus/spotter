@@ -4,6 +4,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { recordMicAnswer } from "@/lib/analytics/track";
 import { logRowsForGame } from "@/lib/matching/matchLog";
 import { csvFileName, heardCsv } from "@/lib/recap/csv";
+import { saveFile } from "@/lib/saveFile";
 import { teachOffers } from "@/lib/recap/heard";
 import type { TeachPlayer } from "@/lib/recap/teach";
 import type { RecapView } from "@/lib/recap/view";
@@ -15,18 +16,6 @@ import { Recap, type RecapDownloads, type RecapLinks } from "./Recap";
 // lib/matching/matchLog.ts). They stay here unless the announcer taps Teach.
 
 const noSubscribe = () => () => undefined;
-
-/** Saves text as a file from the browser: nothing is sent anywhere. */
-function saveFile(text: string, name: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export interface RecapActions {
   saveScore: (gameId: string, first: number | null, second: number | null) => Promise<boolean>;

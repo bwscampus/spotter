@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ds/Button";
 import { TranscriptBar } from "@/components/live/Frame";
 import { MicGatePanel, useMicGate } from "@/components/live/MicGate";
@@ -11,7 +11,8 @@ import { useMicrophone } from "@/lib/audio/useMicrophone";
 import type { DeepgramResults } from "@/lib/deepgram/config";
 import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
 import { layoutId } from "@/lib/live/layouts";
-import { buildVoice, hear, SETTLED, step, type Waiting } from "@/lib/live/voice";
+import { buildVoice, hear, keyClose, SETTLED, step, type Waiting } from "@/lib/live/voice";
+import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { PRACTICE_BOARD, PRACTICE_VOICE } from "@/lib/practice/liveTeams";
 import { cn } from "@/lib/utils";
 
@@ -43,11 +44,14 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
   const [said, setSaid] = useState(0);
   const writer = useRef<BoardWriter | null>(null);
   const boardRoot = useRef<HTMLElement | null>(null);
+  /** Tiles the voice opened, with the other players the same words could have meant: Esc on one opened alone is a wrong match. */
+  const namesakes = useRef(new Map<string, string[]>());
   useEffect(() => {
     if (!boardRoot.current) return;
     const seen = new Set<string>();
     const made = createBoardWriter(boardRoot.current, {
       arrange,
+      onClose: (id) => namesakes.current.delete(id),
       onOpen: (id) => {
         if (seen.has(id)) return;
         seen.add(id);
@@ -64,17 +68,18 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
 
   // The voice path, as on the live board (components/live/LiveScreen.tsx): synchronous attribute flips only.
   const heardFinal = useRef("");
-  const onResults = (results: DeepgramResults, connectionId: number) => {
-    const words = results.channel.alternatives[0]?.words ?? [];
-    const outcome = hear(voice, results, connectionId);
-    const decided = step(voice, shown.current, outcome, words, picks.current, { ...waiting.current, final: results.is_final });
+  const apply = (outcome: SpotOutcome, words: DeepgramResults["channel"]["alternatives"][number]["words"], final: boolean) => {
+    const decided = step(voice, shown.current, outcome, words, picks.current, { ...waiting.current, final });
     shown.current = decided.shown;
     waiting.current = { held: decided.held, deferred: decided.deferred };
     const board = writer.current;
-    if (board) {
-      for (const id of decided.close) board.closePlayer(id, "board");
-      for (const opening of decided.open) board.openPlayer(opening.id, { scoring: opening.scoring });
-    }
+    if (!board) return;
+    for (const id of decided.close) board.closePlayer(id, "board");
+    for (const opening of decided.open) if (board.openPlayer(opening.id, { scoring: opening.scoring })) namesakes.current.set(opening.id, opening.namesakes);
+  };
+  const onResults = (results: DeepgramResults, connectionId: number) => {
+    const words = results.channel.alternatives[0]?.words ?? [];
+    apply(hear(voice, results, connectionId), words, results.is_final);
     afterPaint(() => {
       const text = (results.channel.alternatives[0]?.transcript ?? "").trim();
       const line = `${heardFinal.current} ${text}`.trim().slice(-HEARD_CHARS);
@@ -90,6 +95,26 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
     boost: mic.source === "room",
     onResults: (results, _receivedAt, connectionId) => onResults(results, connectionId),
   });
+
+  // The live board's keys (components/live/LiveScreen.tsx): Esc and X close the newest tile, 2 and 3 the second and third newest.
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+    const slot = event.key === "Escape" || event.key === "x" || event.key === "X" ? 0 : event.key === "2" ? 1 : event.key === "3" ? 2 : null;
+    const board = writer.current;
+    if (slot === null || !board) return;
+    if (event.key !== "Escape") event.preventDefault();
+    const decided = keyClose(board.openPlayers(), slot, shown.current, namesakes.current);
+    if (!decided) return;
+    board.closeAt(slot, "key");
+    if (decided.wrong !== null) apply(voice.engine.markSlotWrong(decided.wrong), [], false);
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => onKeyDown(event);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState(false);

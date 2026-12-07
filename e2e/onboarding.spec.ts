@@ -246,6 +246,11 @@ test.describe("a new account", () => {
     await expect(status).toHaveAccessibleName("2 of 3 names");
     await page.getByRole("button", { name: "Open Tyson Hargrove" }).click();
     await expect(status).toHaveAccessibleName("3 of 3 names");
+    // Esc closes the newest tile, as the tile says and as on the live board.
+    await expect(page.getByRole("button", { name: "Close Tyson Hargrove" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Close Tyson Hargrove" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Close Jaylen Pruitt" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "That's how it works" })).toBeVisible();
     await page.getByRole("button", { name: "On to your roster" }).click();
     await expect(page).toHaveURL(/\/welcome\/roster$/, { timeout: 30_000 });

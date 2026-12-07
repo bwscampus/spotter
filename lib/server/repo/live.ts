@@ -83,15 +83,16 @@ export async function getLiveGame(ownerId: string, gameId: string, client?: Quer
  * A scheduled game's test board (Jed, Dec 6): the board it will have, with
  * nothing started. `gameDay` is true on its day where it was scheduled (the
  * same check Start game makes), when the test board offers Start game.
- * "live" and "ended" send the page on to the live board or the recap; null
- * when the owner has no such game, or a team was deleted.
+ * "live" and "ended" send the page on to the live board or the recap;
+ * "team_gone" when one of its teams was deleted; null when the owner has no
+ * such game.
  */
 export async function getTestBoard(
   ownerId: string,
   gameId: string,
   now = new Date(),
   client?: Queryable,
-): Promise<{ game: LiveGame; gameDay: boolean } | "live" | "ended" | null> {
+): Promise<{ game: LiveGame; gameDay: boolean } | "live" | "ended" | "team_gone" | null> {
   if (!isTeamId(gameId)) return null;
   const game = await queryOne<LiveGameRow>(
     `select ${LIVE_GAME_COLUMNS}
@@ -104,7 +105,8 @@ export async function getTestBoard(
   if (game.status === "ended") return "ended";
   if (game.status === "live") return "live";
   const board = await liveBoard(ownerId, game, client);
-  if (!board) return null;
+  // A team was deleted: Games still lists the game, so the page says why (Start game's own words).
+  if (!board) return "team_gone";
   const today = localDate(now, game.time_zone && isTimeZone(game.time_zone) ? game.time_zone : "UTC");
   return { game: board, gameDay: !game.game_date || game.game_date <= today };
 }

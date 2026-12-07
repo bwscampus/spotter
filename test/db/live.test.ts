@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { endGame, listGames, scheduleGame, startNewGame, startScheduledGame } from "@/lib/server/repo/games";
-import { getGameMatchup, getLiveGame, saveBoardLayout, saveNamePick } from "@/lib/server/repo/live";
+import { getGameMatchup, getLiveGame, getTestBoard, saveBoardLayout, saveNamePick } from "@/lib/server/repo/live";
 import { schedulesFor } from "@/lib/server/repo/schedule";
 
 // Start game and End game against a real Postgres (Phase 5): a scheduled
@@ -107,6 +107,31 @@ describe("startScheduledGame", () => {
     expect(await startScheduledGame(owner, "not-an-id", new Date(), db)).toBeNull();
     await db.query("delete from rosters where id = $1", [away.team]);
     expect(await startScheduledGame(owner, id, new Date(), db)).toEqual({ outcome: "team_gone", id });
+  });
+});
+
+describe("getTestBoard", () => {
+  it("draws a scheduled game's board, offers Start game only from its day, and says why when it can't", async () => {
+    const owner = await newUser("test-board");
+    const home = await newTeam(owner, "Harbor Point", "Smith");
+    const away = await newTeam(owner, "Linden Grove", "Okafor");
+    const later = await scheduled(owner, home.team, away.team, new Date(Date.now() + 3 * DAY));
+    const early = await getTestBoard(owner, later, new Date(), db);
+    expect(early).toMatchObject({ gameDay: false, game: { id: later } });
+    const today = await scheduled(owner, home.team, away.team, new Date(Date.now() + 60_000));
+    expect(await getTestBoard(owner, today, new Date(), db)).toMatchObject({ gameDay: true });
+
+    expect(await getTestBoard(await newUser("test-board-other"), later, new Date(), db)).toBeNull();
+    expect(await getTestBoard(owner, "not-an-id", new Date(), db)).toBeNull();
+
+    await startScheduledGame(owner, today, new Date(), db);
+    expect(await getTestBoard(owner, today, new Date(), db)).toBe("live");
+    expect(await endGame(owner, today, null, db)).toBe(true);
+    expect(await getTestBoard(owner, today, new Date(), db)).toBe("ended");
+
+    // A deleted team: the page says so, not a 404.
+    await db.query("delete from rosters where id = $1", [away.team]);
+    expect(await getTestBoard(owner, later, new Date(), db)).toBe("team_gone");
   });
 });
 

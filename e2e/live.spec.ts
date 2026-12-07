@@ -169,7 +169,10 @@ test.describe("Live screen", () => {
     const csv = await (await page.request.get((await players.getAttribute("href")) ?? "")).text();
     expect(csv.split("\r\n")[0]).toBe("\uFEFFteam,number,first_name,last_name,times_said,opened_by_voice,opened_by_tap");
     expect(csv).toContain("\r\nFalcons,0,Jaylen,Pruitt,0,0,2\r\n");
-    await expect(page.getByText("What the mic heard is only on the laptop that called the game.")).toBeVisible();
+    await expect(page.getByText("No record of what the mic heard is on this laptop. It's kept only on the laptop that called the game.")).toBeVisible();
+    // The link saves the file itself (fetched first, so an error page is never saved).
+    const [download] = await Promise.all([page.waitForEvent("download"), players.click()]);
+    expect(download.suggestedFilename()).toMatch(/^statcast-\d{4}-\d{2}-\d{2}-players\.csv$/);
     await expect(page.getByRole("link", { name: "Print board" })).toHaveAttribute("href", /\/games\/[0-9a-f-]+\/print$/);
     await expect(page.getByRole("link", { name: "Invite a partner for next game" })).toHaveAttribute("href", /\/games\/[0-9a-f-]+\/invite$/);
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);

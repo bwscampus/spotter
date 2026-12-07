@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { ButtonLink } from "@/components/ds/Button";
 import { LiveScreen } from "@/components/live/LiveScreen";
-import { signInHref } from "@/lib/nav";
+import { GAMES_PATH, signInHref } from "@/lib/nav";
 import { getViewer } from "@/lib/server/auth";
 import { recordLater } from "@/lib/server/events";
 import { getTestBoard } from "@/lib/server/repo/live";
-import { liveHref, recapHref, testBoardHref } from "@/lib/startGame";
+import { liveHref, recapHref, START_ERRORS, testBoardHref } from "@/lib/startGame";
 import { endLiveGame, pickName, rememberLayout } from "../live/actions";
 
 export const metadata: Metadata = { title: "Test board" };
@@ -21,6 +22,18 @@ async function TestBoard({ params }: { params: PageProps<"/games/[id]/test-board
   if (found === "ended") redirect(recapHref(id));
   if (found === "live") redirect(liveHref(id));
   if (!found) notFound();
+  if (found === "team_gone")
+    return (
+      <main className="mx-auto w-full max-w-[44rem] px-gutter py-block">
+        <h1 className="text-hero font-light">Test board</h1>
+        <p role="alert" className="mt-4 text-lead">
+          {START_ERRORS.team_gone}
+        </p>
+        <ButtonLink className="mt-6" href={GAMES_PATH}>
+          Go to Games
+        </ButtonLink>
+      </main>
+    );
   recordLater(viewer.user.id, "test_board_opened", {}, id);
   // End game and the name-pick save are never called in test mode (LiveScreen's `test`); they're passed because the screen takes them.
   return <LiveScreen game={found.game} endGame={endLiveGame} rememberLayout={rememberLayout} pickName={pickName} test={{ gameDay: found.gameDay }} />;
