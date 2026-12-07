@@ -42,6 +42,8 @@ export interface ProfileData {
   now: number;
   /** One of the first 12 accounts (0055). */
   freeForever: boolean;
+  /** A Founding Announcer: used a card code (0058). */
+  founding: boolean;
   /** What Delete my account takes with it. */
   teams: number;
   games: number;
@@ -144,8 +146,17 @@ export function ProfileWindow({
               <NotificationsSection data={data} setEmails={actions.setEmails} />
             ) : section === "Subscription" ? (
               <Panel title="Subscription">
-                <p className="text-lead">Free while we launch.</p>
-                {data.freeForever ? <p className="mt-2 text-slate">Free forever: you&rsquo;re one of our first 12 announcers.</p> : null}
+                {data.founding ? (
+                  <>
+                    <p className="text-lead">Founding Announcer</p>
+                    <p className="mt-2 text-slate">StatCast is free for you, for good.</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-lead">Free while we launch.</p>
+                    {data.freeForever ? <p className="mt-2 text-slate">Free forever: you&rsquo;re one of our first 12 announcers.</p> : null}
+                  </>
+                )}
               </Panel>
             ) : (
               <AccountSection data={data} onDelete={actions.deleteAccount} />

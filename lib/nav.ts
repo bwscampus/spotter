@@ -91,6 +91,9 @@ export function isWelcomePath(pathname: string): boolean {
  */
 export const INVITE_PATH_PREFIX = "/join/";
 
+/** The card-code tracker (Jed, Dec 7): a 404 for everyone but the admins in ADMIN_EMAILS (proxy.ts). */
+export const ADMIN_CODES_PATH = "/admin/codes";
+
 /** "Use Chrome or Edge", which Firefox and other laptop browsers see instead of sign-in and the app. */
 export const USE_CHROME_PATH = "/use-chrome";
 
@@ -100,7 +103,7 @@ export function needsSignIn(pathname: string): boolean {
 
 /** Pages a laptop browser we don't support can't open: sign-in, everything signed in (Jed, Dec 2), and a partner's invite, which signs in too. */
 export function needsSupportedBrowser(pathname: string): boolean {
-  return pathname === SIGN_IN_PATH || pathname.startsWith(INVITE_PATH_PREFIX) || needsSignIn(pathname);
+  return pathname === SIGN_IN_PATH || pathname === "/join" || pathname.startsWith(INVITE_PATH_PREFIX) || needsSignIn(pathname);
 }
 
 /**

@@ -7,6 +7,7 @@ import { SIGN_IN_LINK_MINUTES } from "@/lib/email/signInEmail";
 import { getPool } from "./db";
 import { sendSignInLink } from "./email";
 import { laptopHandoff } from "./laptopHandoff";
+import { redeemSavedCode } from "./redeemOnSignIn";
 
 // =============================================================================
 // Sign-in (Dec 1): Better Auth, with Google and a one-time link by email.
@@ -87,6 +88,14 @@ function createAuth() {
         create: {
           after: async (user, context) => {
             await record(user.id, "signup_completed", { method: context?.path?.includes("magic-link") ? "email" : "google" });
+          },
+        },
+      },
+      // A card code saved on /join is used by the first session that starts (lib/server/redeemOnSignIn.ts).
+      session: {
+        create: {
+          after: async (session, context) => {
+            await redeemSavedCode(session.userId, context);
           },
         },
       },

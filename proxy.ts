@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { devPagesAllowed } from "@/lib/devPages";
 import { visitorFromHeaders } from "@/lib/device";
 import {
+  ADMIN_CODES_PATH,
   CONTINUE_ON_LAPTOP_PATH,
   SIGN_IN_PATH,
   USE_CHROME_PATH,
@@ -15,6 +16,7 @@ import {
   type WelcomeStep,
 } from "@/lib/nav";
 import { readSession } from "@/lib/server/auth";
+import { isCodesAdmin } from "@/lib/server/adminEmails";
 import type { SessionUser } from "@/lib/server/session";
 
 // Runs before a route renders (Next 16's proxy, Node runtime). Pages are gated
@@ -86,6 +88,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return redirect(request, safeNext(request.nextUrl.searchParams.get("next")));
   }
 
+  // /admin/codes: a real 404 for everyone but the admins in ADMIN_EMAILS, signed in or not (Jed, Dec 7).
+  // Gated here, not in the page: under Cache Components a page can't make a 404 status after its shell is sent.
+  if (pathname === ADMIN_CODES_PATH) {
+    if (isCodesAdmin(await sessionOf(request))) return NextResponse.next({ headers: NO_STORE });
+    const response = NextResponse.rewrite(new URL("/not-found-admin-codes", request.url));
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
+
   if (needsSignIn(pathname)) {
     // An onboarding screen's own save (a server action posting to its page)
     // answers for itself: signed out or already done, it says where to go. A
@@ -134,6 +145,8 @@ export const config = {
     "/welcome/how-heard",
     "/welcome/practice",
     "/welcome/roster",
+    "/join",
     "/join/:path*",
+    "/admin/codes",
   ],
 };

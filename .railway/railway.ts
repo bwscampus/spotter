@@ -52,6 +52,8 @@ export default defineRailway(() => {
       CRON_SECRET: preserve(),
       EMAIL_REPLY_TO: preserve(),
       MAILING_ADDRESS: preserve(),
+      // Who may open /admin/codes (Dec 7): comma-separated verified emails. Set in Railway, never in the repo.
+      ADMIN_EMAILS: preserve(),
     },
   });
 

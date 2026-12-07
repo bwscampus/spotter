@@ -15,6 +15,8 @@ export const LIMITS = {
   contact: { max: 5, windowMs: 60 * 60 * 1000 },
   /** Event batches from a visitor who isn't signed in (8 events each at most): a page sends one every few seconds at most. */
   visitorEvents: { max: 20, windowMs: 60 * 1000 },
+  /** Card codes typed on /join: 10 tries an hour from one network (Jed, Dec 7). */
+  joinCodes: { max: 10, windowMs: 60 * 60 * 1000 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;
