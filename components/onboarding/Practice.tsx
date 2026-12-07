@@ -11,7 +11,7 @@ import { useMicrophone } from "@/lib/audio/useMicrophone";
 import type { DeepgramResults } from "@/lib/deepgram/config";
 import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
 import { layoutId } from "@/lib/live/layouts";
-import { buildVoice, hear, keyClose, SETTLED, step, type Waiting } from "@/lib/live/voice";
+import { buildVoice, hear, keyClose, SETTLED, step, type Opening, type Waiting } from "@/lib/live/voice";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { PRACTICE_BOARD, PRACTICE_VOICE } from "@/lib/practice/liveTeams";
 import { cn } from "@/lib/utils";
@@ -40,25 +40,16 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
   const waiting = useRef<Omit<Waiting, "final">>(SETTLED);
   const picks = useRef<ReadonlySet<string>>(new Set());
 
-  // The names that opened a tile: each counts once.
+  // The names said out loud that opened a tile: each counts once, and a tap never does (Jed, Dec 7: "Voice only").
   const [said, setSaid] = useState(0);
+  const names = useRef(new Set<string>());
   const writer = useRef<BoardWriter | null>(null);
   const boardRoot = useRef<HTMLElement | null>(null);
   /** Tiles the voice opened, with the other players the same words could have meant: Esc on one opened alone is a wrong match. */
   const namesakes = useRef(new Map<string, string[]>());
   useEffect(() => {
     if (!boardRoot.current) return;
-    const seen = new Set<string>();
-    const made = createBoardWriter(boardRoot.current, {
-      arrange,
-      onClose: (id) => namesakes.current.delete(id),
-      onOpen: (id) => {
-        if (seen.has(id)) return;
-        seen.add(id);
-        // Off the voice path: React draws the dots after paint.
-        afterPaint(() => setSaid(seen.size));
-      },
-    });
+    const made = createBoardWriter(boardRoot.current, { arrange, onClose: (id) => namesakes.current.delete(id) });
     writer.current = made;
     return () => {
       made.destroy();
@@ -68,19 +59,27 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
 
   // The voice path, as on the live board (components/live/LiveScreen.tsx): synchronous attribute flips only.
   const heardFinal = useRef("");
-  const apply = (outcome: SpotOutcome, words: DeepgramResults["channel"]["alternatives"][number]["words"], final: boolean) => {
+  /** Writes what the matcher decided to the board, and answers the tiles it opened (or that a tap already had). */
+  const apply = (outcome: SpotOutcome, words: DeepgramResults["channel"]["alternatives"][number]["words"], final: boolean): Opening[] => {
     const decided = step(voice, shown.current, outcome, words, picks.current, { ...waiting.current, final });
     shown.current = decided.shown;
     waiting.current = { held: decided.held, deferred: decided.deferred };
     const board = writer.current;
-    if (!board) return;
+    if (!board) return [];
     for (const id of decided.close) board.closePlayer(id, "board");
-    for (const opening of decided.open) if (board.openPlayer(opening.id, { scoring: opening.scoring })) namesakes.current.set(opening.id, opening.namesakes);
+    const opened = decided.open.filter((opening) => board.openPlayer(opening.id, { scoring: opening.scoring }));
+    for (const opening of opened) namesakes.current.set(opening.id, opening.namesakes);
+    return opened;
   };
   const onResults = (results: DeepgramResults, connectionId: number) => {
     const words = results.channel.alternatives[0]?.words ?? [];
-    apply(hear(voice, results, connectionId), words, results.is_final);
+    // Two players with the same last name open together: one name said.
+    for (const { id, namesakes: others } of apply(hear(voice, results, connectionId), words, results.is_final)) {
+      names.current.add([id, ...others].sort().join(" "));
+    }
+    // Off the voice path: React draws the dots after paint.
     afterPaint(() => {
+      setSaid(names.current.size);
       const text = (results.channel.alternatives[0]?.transcript ?? "").trim();
       const line = `${heardFinal.current} ${text}`.trim().slice(-HEARD_CHARS);
       if (results.is_final && text) heardFinal.current = line;

@@ -1,6 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
-import { NO_DATABASE, hasDatabase, passPractice, passRoster, passWelcome, requestLink, sideScroll, signIn, smallText, testEmail } from "./helpers";
+import {
+  NO_DATABASE,
+  fakeDeepgram,
+  hasDatabase,
+  passPractice,
+  passRoster,
+  passWelcome,
+  requestLink,
+  sideScroll,
+  signIn,
+  smallText,
+  testEmail,
+} from "./helpers";
 
 // Onboarding screens 1 and 2 (SPEC, User Onboarding; Jed, Dec 2): a new
 // account's first signed-in page on a laptop is Welcome (name, sports, kind of
@@ -220,6 +232,7 @@ test.describe("a new account", () => {
       const prompt = Object.assign(new EventTarget(), { state: "prompt", name: "microphone", onchange: null });
       Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: async () => prompt } });
     });
+    const deepgram = await fakeDeepgram(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     const email = await signIn(page, testEmail("practice-step"), { stayOnWelcome: true });
     await passWelcome(page, "Not now", { stayOnPractice: true });
@@ -235,22 +248,30 @@ test.describe("a new account", () => {
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
     expect(await smallText(page)).toEqual([]);
 
-    // Three different names open three tiles (a tap counts here; the voice step is the live board's own).
     const status = page.getByRole("status", { name: /of 3 names/ });
     await expect(status).toHaveAccessibleName("0 of 3 names");
-    for (const name of ["Jaylen Pruitt", "Obinna Nwachukwu"]) await page.getByRole("button", { name: `Open ${name}` }).click();
-    await expect(status).toHaveAccessibleName("2 of 3 names");
-    // The same name again counts once.
-    await page.getByRole("button", { name: "Close Jaylen Pruitt" }).click();
+    await expect.poll(() => deepgram.open()).toBe(true);
+    // A tap opens a tile and counts for nothing (Jed, Dec 7: "Voice only").
     await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
+    await page.getByRole("button", { name: "Open Obinna Nwachukwu" }).click();
+    await expect(page.getByRole("button", { name: "Close Obinna Nwachukwu" })).toBeVisible();
+    await expect(status).toHaveAccessibleName("0 of 3 names");
+    // Said out loud it counts, even with its tile already open; said again, still once.
+    deepgram.say("pruitt brings it up");
+    await expect(status).toHaveAccessibleName("1 of 3 names");
+    deepgram.say("back to pruitt");
+    // Two Carters open together: one name said.
+    deepgram.say("carter with the rebound");
+    await expect(page.getByRole("button", { name: "Close Isaiah Carter" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close Darius Carter" })).toBeVisible();
     await expect(status).toHaveAccessibleName("2 of 3 names");
-    await page.getByRole("button", { name: "Open Tyson Hargrove" }).click();
+    deepgram.say("hargrove for three");
     await expect(status).toHaveAccessibleName("3 of 3 names");
     // Esc closes the newest tile, as the tile says and as on the live board.
     await expect(page.getByRole("button", { name: "Close Tyson Hargrove" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Close Tyson Hargrove" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Close Jaylen Pruitt" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close Isaiah Carter" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "That's how it works" })).toBeVisible();
     await page.getByRole("button", { name: "On to your roster" }).click();
     await expect(page).toHaveURL(/\/welcome\/roster$/, { timeout: 30_000 });

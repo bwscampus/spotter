@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type WebSocketRoute } from "@playwright/test";
 
 // Checks shared by the browser tests.
 
@@ -136,4 +136,30 @@ export async function signIn(page: Page, email = testEmail("user"), { stayOnWelc
   await page.goto(await requestLink(page, email));
   if (!stayOnWelcome && new URL(page.url()).pathname === "/welcome") await passWelcome(page);
   return email;
+}
+
+/**
+ * Stands in for Deepgram, so a test can say words without a key or a real call:
+ * the token and the socket are both answered here. `say` sends settled words
+ * to the page as Deepgram would. Call it before the mic turns on.
+ */
+export async function fakeDeepgram(page: Page) {
+  let socket: WebSocketRoute | null = null;
+  let at = 0;
+  await page.route("**/api/deepgram/token", (route) => route.fulfill({ json: { accessToken: "e2e" } }));
+  await page.routeWebSocket(/^wss:\/\/api\.deepgram\.com\//, (ws) => {
+    socket = ws;
+    at = 0;
+  });
+  return {
+    open: () => socket !== null,
+    say: (transcript: string) => {
+      if (!socket) throw new Error("The page hasn't opened its Deepgram socket.");
+      const start = at;
+      const words = transcript.split(" ").map((word, i) => ({ word, start: start + i * 0.3, end: start + i * 0.3 + 0.25, confidence: 0.99 }));
+      at = start + words.length * 0.3 + 1;
+      const results = { type: "Results", is_final: true, speech_final: true, start, duration: at - start };
+      socket.send(JSON.stringify({ ...results, channel: { alternatives: [{ transcript, confidence: 0.99, words }] } }));
+    },
+  };
 }

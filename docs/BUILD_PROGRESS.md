@@ -340,6 +340,7 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Everything works before launch (Dec 6) | "EVERYTHING SHOULD WORK BEFORE LAUNCH (EXCEPT I DONT HAVE A VIDEO)" |
 | + | Upload your own template (Dec 6) | One each, free; "StatCast should use team colors no matter what". Uploading again replaces it |
 | + | Practice step (Dec 6) | Yes, before the first roster upload; Skip always there |
+| + | What counts toward the practice step's three names (Dec 7) | Voice only: a tap doesn't count |
 | + | Game log download (Dec 6) | A spreadsheet (CSV) |
 | + | Test board buttons (Dec 6) | "Done testing", and on the game's own day "Start game" |
 | + | Social links (Dec 6) | Hidden until Jed sends them |
