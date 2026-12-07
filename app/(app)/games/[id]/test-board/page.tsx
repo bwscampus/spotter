@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Test board" };
 export default function TestBoardPage({ params }: PageProps<"/games/[id]/test-board">) {
   return (
     <Suspense fallback={null}>
-      <GamePlaceholder title="Test board" params={params} />
+      <GamePlaceholder title="Test board" params={params} event="test_board_opened" />
     </Suspense>
   );
 }

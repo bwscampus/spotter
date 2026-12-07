@@ -153,17 +153,41 @@ let fallbackVisitId: string | undefined;
  * against the game. Nothing runs on the live page (TECH_RULES 1; Dec 6: a
  * permission watcher beside the live board upset the voice test). A prompt
  * closed without an answer, or never shown, reads as "ask" and isn't recorded.
+ * Once per game in this browser: reopening or reloading a recap records nothing more.
  */
 export function recordMicAnswer(gameId: string): void {
   try {
+    if (!isUuid(gameId) || micAnswered().includes(gameId)) return;
     void navigator.permissions
       ?.query({ name: "microphone" as PermissionName })
       .then((status) => {
         if (status.state === "prompt") return;
+        rememberMicAnswered(gameId);
         track("mic_prompt_result", { result: status.state === "granted" ? "granted" : "blocked" }, gameId);
       })
       .catch(() => undefined);
   } catch {
     // A browser without the Permissions API: nothing to read.
+  }
+}
+
+/** The games whose mic answer this browser already sent (newest last). Delete my account clears it with the other statcast.* keys. */
+const MIC_KEY = "statcast.micAnswered";
+const MIC_KEEP = 50;
+
+export function micAnswered(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(MIC_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter(isUuid) : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberMicAnswered(gameId: string): void {
+  try {
+    localStorage.setItem(MIC_KEY, JSON.stringify([...micAnswered().filter((id) => id !== gameId), gameId].slice(-MIC_KEEP)));
+  } catch {
+    // Storage blocked: it may be sent again on a later visit, which the funnel's distinct counts absorb.
   }
 }

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { contactEmail, readContact } from "@/lib/contact";
-import { contactAddress } from "@/lib/site";
+import { inboxAddress } from "@/lib/site";
 import { sendContactMessage } from "@/lib/server/email";
 import { takeToken, tooManyRequests } from "@/lib/server/rateLimit";
 import { NO_STORE, clientIp, forbidden, isSameOrigin } from "@/lib/server/request";
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
 
   const read = readContact(body.value);
   if (!read.ok) return fail(400, "bad_fields", "Some of the form needs fixing.", { fields: read.fields });
-  const inbox = contactAddress();
+  const inbox = inboxAddress();
   if (!inbox) {
     console.error("[StatCast] Contact refused: EMAIL_REPLY_TO is not set.");
     return fail(503, "not_set_up", "Messages can't be sent right now. Try again later.");

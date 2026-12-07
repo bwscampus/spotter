@@ -1,7 +1,17 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BROWSER_EVENTS, EVENT_NAMES, MAX_EVENTS_PER_REQUEST, VISITOR_EVENTS, isLocalHost, parseBatch, sanitizeProps, visitSource } from "@/lib/analytics/events";
+import {
+  BROWSER_EVENTS,
+  EVENT_NAMES,
+  MAX_VISITOR_EVENTS_PER_REQUEST,
+  MAX_EVENTS_PER_REQUEST,
+  VISITOR_EVENTS,
+  isLocalHost,
+  parseBatch,
+  sanitizeProps,
+  visitSource,
+} from "@/lib/analytics/events";
 import { secondsSince } from "@/components/onboarding/uploadTeam";
 import { BATCH_DELAY_MS, MAX_BATCH_SIZE, createEventQueue, type QueueDeps } from "@/lib/analytics/track";
 import { appVersion, eventEnv } from "@/lib/server/repo/events";
@@ -132,6 +142,11 @@ describe("parseBatch", () => {
     const events = Array.from({ length: MAX_EVENTS_PER_REQUEST + 10 }, () => event());
     expect(parseBatch({ session_id: SESSION, events }, NOW, true)?.events).toHaveLength(MAX_EVENTS_PER_REQUEST);
   });
+
+  it("takes far fewer from a visitor who isn't signed in, so one script can't fill the day's visitor cap", () => {
+    const events = Array.from({ length: MAX_EVENTS_PER_REQUEST }, () => event({ name: "home_viewed" }));
+    expect(parseBatch({ session_id: SESSION, events }, NOW, false)?.events).toHaveLength(MAX_VISITOR_EVENTS_PER_REQUEST);
+  });
 });
 
 describe("isLocalHost", () => {
@@ -222,6 +237,8 @@ describe("visitSource (home_viewed's source)", () => {
     expect(visitSource("https://t.co/abc", "", OWN)).toBe("social");
     expect(visitSource("https://chatgpt.com/", "", OWN)).toBe("ai");
     expect(visitSource("https://claude.ai/", "", OWN)).toBe("ai");
+    expect(visitSource("https://gemini.google.com/app", "", OWN)).toBe("ai");
+    expect(visitSource("https://copilot.microsoft.com/", "", OWN)).toBe("ai");
     expect(visitSource("https://www.maxpreps.com/team", "", OWN)).toBe("link");
     expect(visitSource("https://www.google.com/", "?utm_source=newsletter", OWN)).toBe("campaign");
     expect(visitSource("not a url", "", OWN)).toBe("direct");

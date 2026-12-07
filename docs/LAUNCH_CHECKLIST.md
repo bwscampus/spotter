@@ -56,7 +56,7 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 | Sign-In Screen | Done (Phase 2) |
 | User Onboarding | Done (screens 1 to 3); events this PR |
 | Home | Done (Phase 4) |
-| Scheduled Games | Done (Phase 4, items 3 and 4) |
+| Scheduled Games | Done (Phase 4, items 3 and 4), except the **Test board: Open, Jed decides.** It's still a "Coming soon." page (`components/games/GamePlaceholder.tsx`), and Home, Games, Start before game day and the day-before email's "See your board" all lead to it. The spec: "allows the user to see the board and talk into the mic without starting the game." Build it before launch, or launch with the placeholder |
 | Teams and the team page | Done (Phase 3) |
 | Create Game | Done (Phase 4, storylines) |
 | Top-right profile | Done (Phase 4); Account and Delete my account this PR |
@@ -65,7 +65,7 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 | Booth Partner Invite | Done (item 3) |
 | Emails | Done (item 2); production needs `RESEND_API_KEY`, `EMAIL_REPLY_TO`, `MAILING_ADDRESS` |
 | Print and Sharing | Done (item 4); the footer switch for Pro and free-forever this PR |
-| Pricing and payments | This PR: plan fields, the first 12 free forever, the check at Start game with charging off. Stripe: later, when Jed sets prices (SPEC: "confirm these numbers") |
+| Pricing and payments | This PR: plan fields, the first 12 free forever, the check at Start game with charging off. Stripe: later, when Jed sets prices (SPEC: "confirm these numbers"). Before `CHARGING` goes on, the check must run only when a draft goes live: as written it would also refuse reopening a live game and a test board (`app/(app)/games/start/actions.ts`) |
 | Open decision: upload your own template | **Open: Jed** (Pro or everyone). The upload itself is a later phase |
 | Usage Analytics | This PR (26 events, `/admin`, the one-tap questions) |
 | Avoid list | Held: no fake counts, timers or scarcity; the mic is asked for only on Turn on mic; no contacts; phones get a handoff, not a wall; Privacy promises only what the code does |
@@ -76,4 +76,5 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 1. Have a lawyer read Privacy and Terms (PRIV-1).
 2. Set the production keys by name: `RESEND_API_KEY` (new), `OPENROUTER_API_KEY`, `DEEPGRAM_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_REPLY_TO`, `MAILING_ADDRESS`, and the Google redirect URI.
 3. Get a bwscampus admin to switch `main`'s required check to `ci`.
-4. Type YES for the production wipe, then merge the launch PR.
+4. Decide whether the Test board must work before launch (it's a "Coming soon." page today).
+5. Type YES for the production wipe, then merge the launch PR.

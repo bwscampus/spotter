@@ -13,8 +13,8 @@ type Bucket = { count: number; resetAt: number };
 export const LIMITS = {
   /** Contact messages: 5 an hour (SPEC, Contact). */
   contact: { max: 5, windowMs: 60 * 60 * 1000 },
-  /** Event batches from a visitor who isn't signed in: a batch every few seconds is plenty. */
-  visitorEvents: { max: 60, windowMs: 60 * 1000 },
+  /** Event batches from a visitor who isn't signed in (8 events each at most): a page sends one every few seconds at most. */
+  visitorEvents: { max: 20, windowMs: 60 * 1000 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

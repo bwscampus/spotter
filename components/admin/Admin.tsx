@@ -89,7 +89,7 @@ export function Admin({ data }: { data: AdminData }) {
           ).map(([label, value]) => (
             <div key={label}>
               <dt className="text-slate">{label}</dt>
-              <dd className="text-[3.5rem] leading-none font-light tabular-nums">{value}</dd>
+              <dd className="text-display leading-none font-light tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>
@@ -142,7 +142,7 @@ export function Admin({ data }: { data: AdminData }) {
             <Heading id="admin-spend" note="Since midnight UTC">
               Today&apos;s spend
             </Heading>
-            <p className="mt-3 text-[2.5rem] leading-none font-light tabular-nums">{money(spent)}</p>
+            <p className="mt-3 text-heading leading-none font-light tabular-nums">{money(spent)}</p>
             {data.spend.length === 0 ? (
               <p className="mt-3 text-slate">No uploads or mic sessions yet today.</p>
             ) : (

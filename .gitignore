@@ -79,3 +79,6 @@ upload-eval-*
 # folder's README is tracked.
 /docs/reference/boards/*
 !/docs/reference/boards/README.md
+
+# Vitest's own report cache (written by test runs)
+/.vitest/

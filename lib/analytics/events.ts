@@ -87,6 +87,8 @@ const MAX_STRING_LENGTH = 40;
 const KEY_PATTERN = /^[a-z][a-z0-9_]{0,39}$/;
 /** Events accepted in one request. */
 export const MAX_EVENTS_PER_REQUEST = 50;
+/** Events kept from one request by a visitor who isn't signed in: a page sends a few at most, so a script can't fill the day's visitor cap (0055) in minutes. */
+export const MAX_VISITOR_EVENTS_PER_REQUEST = 8;
 /** A browser's clock further off than this is replaced with the server's. */
 const MAX_PAST_MS = 24 * 60 * 60 * 1000;
 const MAX_FUTURE_MS = 5 * 60 * 1000;
@@ -101,7 +103,8 @@ export type EventProps = Record<string, PropValue | null | undefined>;
 const SEARCH_HOSTS = /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|brave|startpage|yandex|baidu)\./;
 const SOCIAL_HOSTS =
   /(^|\.)(facebook|fb|instagram|tiktok|twitter|x|t|threads|linkedin|lnkd|reddit|youtube|youtu|pinterest|snapchat|nextdoor)\.(com|co|net|be|in|it)$/;
-const AI_HOSTS = /(^|\.)(chatgpt|openai|claude|perplexity|gemini|copilot|you|phind)\.(com|ai)$/;
+// Checked before search and social: Gemini and Copilot live on Google's and Microsoft's own domains.
+const AI_HOSTS = /(^|\.)((chatgpt|openai|claude|perplexity|gemini|copilot|you|phind)\.(com|ai)|gemini\.google\.com|copilot\.microsoft\.com)$/;
 
 /**
  * Where a visit came from, as one code (home_viewed's source): a campaign link (utm_source on
@@ -171,7 +174,7 @@ export function parseBatch(body: unknown, now: Date, signedIn: boolean): { sessi
   const raw = body as Record<string, unknown>;
   if (!isUuid(raw.session_id) || !Array.isArray(raw.events)) return null;
   const events: WireEvent[] = [];
-  for (const entry of raw.events.slice(0, MAX_EVENTS_PER_REQUEST)) {
+  for (const entry of raw.events.slice(0, signedIn ? MAX_EVENTS_PER_REQUEST : MAX_VISITOR_EVENTS_PER_REQUEST)) {
     if (!entry || typeof entry !== "object") continue;
     const event = entry as Record<string, unknown>;
     if (!isBrowserEvent(event.name)) continue;

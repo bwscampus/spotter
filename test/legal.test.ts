@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { PRIVACY_SHORT, privacySections } from "@/components/site/legal/privacyText";
 import { contactEmail, readContact } from "@/lib/contact";
 import { EVENTS_KEEP_DAYS, SESSION_DAYS, STALE_DRAFT_DAYS } from "@/lib/legal/keep";
-import { contactAddress } from "@/lib/site";
+import { contactAddress, inboxAddress } from "@/lib/site";
 import { LIMITS, resetRateLimits, takeToken } from "@/lib/server/rateLimit";
 
 // The Privacy page, Contact and the open routes' limiter (Dec 6). The page's
@@ -63,6 +63,14 @@ describe("contactAddress", () => {
     expect(contactAddress({ EMAIL_REPLY_TO: " hello@thestatcast.com " })).toBe("hello@thestatcast.com");
     expect(contactAddress({ EMAIL_REPLY_TO: "StatCast <hello@thestatcast.com>" })).toBeNull();
     expect(contactAddress({})).toBeNull();
+  });
+
+  it("never shows a personal inbox on the pages, though Contact still sends to it", () => {
+    for (const address of ["someone@gmail.com", "someone@yahoo.com", "someone@outlook.com", "someone@icloud.com", "someone@proton.me"]) {
+      expect(contactAddress({ EMAIL_REPLY_TO: address })).toBeNull();
+      expect(inboxAddress({ EMAIL_REPLY_TO: address })).toBe(address);
+    }
+    expect(contactAddress({ EMAIL_REPLY_TO: "inbox@example.com" })).toBe("inbox@example.com");
   });
 });
 
