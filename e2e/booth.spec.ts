@@ -52,8 +52,13 @@ async function joinAs(browser: Browser, link: string, name: string): Promise<{ p
   // A new partner gives only their name, then comes back to the invite.
   await expect(page).toHaveURL(/\/welcome(\?|$)/);
   await expect(page.getByText("Your name is all we need.")).toBeVisible();
-  await page.getByLabel("Your name").fill(name);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  // Typed again until it holds: on CI's dev server the page can hydrate after the first fill and clear it.
+  const continueButton = page.getByRole("button", { name: "Continue", exact: true });
+  await expect(async () => {
+    await page.getByLabel("Your name").fill(name);
+    await expect(continueButton).toBeEnabled({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await continueButton.click();
   await expect(page).toHaveURL(/\/join\//, { timeout: 30_000 });
   await expect(page.getByText(`Signed in as ${name}.`)).toBeVisible();
   await page.getByRole("button", { name: "Join the game" }).click();
