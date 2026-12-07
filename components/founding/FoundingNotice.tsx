@@ -24,6 +24,16 @@ const subscribe = (fn: () => void) => {
   return () => listeners.delete(fn);
 };
 
+/** Puts the Home notice away for good in this browser (also the /join confirmation's Continue: they've seen it). */
+export function markFoundingSeen(): void {
+  try {
+    window.localStorage.setItem(KEY, "1");
+  } catch {
+    // A private window: it shows again next time, which is harmless.
+  }
+  listeners.forEach((fn) => fn());
+}
+
 export function FoundingNotice({ always = false }: { always?: boolean }) {
   // Server snapshot true: nothing is drawn until the browser has answered.
   const hidden = useSyncExternalStore(subscribe, seen, () => true);
@@ -32,17 +42,7 @@ export function FoundingNotice({ always = false }: { always?: boolean }) {
     <GlassPanel className="mb-section px-8 py-8 sm:px-10" role="status">
       <h2 className="text-title font-light">Founding Announcer</h2>
       <p className="mt-2 text-lead text-slate">{FOUNDING_LINE}</p>
-      <Button
-        className="mt-6"
-        onClick={() => {
-          try {
-            window.localStorage.setItem(KEY, "1");
-          } catch {
-            // A private window: it shows again next time, which is harmless.
-          }
-          listeners.forEach((fn) => fn());
-        }}
-      >
+      <Button className="mt-6" onClick={markFoundingSeen}>
         Continue
       </Button>
     </GlassPanel>

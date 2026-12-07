@@ -16,12 +16,14 @@ export async function redeemSavedCode(userId: string, context: GenericEndpointCo
     const header = context?.headers?.get("cookie") ?? context?.request?.headers.get("cookie") ?? null;
     const code = codeFromCookieHeader(header);
     if (!code) return;
+    // The cookie goes only once the answer is known, so a database blip leaves it for the next sign-in.
+    const result = await redeemCode(userId, code);
     try {
       context?.setCookie(CODE_COOKIE, "", { maxAge: 0, path: "/" });
     } catch {
       // The code is single-use anyway: a leftover cookie can only ever say "already used".
     }
-    if ((await redeemCode(userId, code)) === "ok") await record(userId, "code_redeemed");
+    if (result === "ok") await record(userId, "code_redeemed");
   } catch {
     console.error("card_code_redeem_failed");
   }

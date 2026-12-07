@@ -47,6 +47,11 @@ begin
     raise exception 'a promo code cannot be renamed';
   end if;
   if new.redeemed_by is distinct from old.redeemed_by or new.redeemed_at is distinct from old.redeemed_at then
+    -- An account deleting itself (delete_my_account runs as the app's role): the foreign key lets go of the
+    -- card, which stays used because redeemed_at stays.
+    if old.redeemed_by is not null and new.redeemed_by is null and new.redeemed_at is not distinct from old.redeemed_at then
+      return new;
+    end if;
     if old.redeemed_at is not null then
       raise exception 'that promo code has already been used';
     end if;

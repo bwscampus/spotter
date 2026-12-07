@@ -510,6 +510,18 @@ try {
     await expectRefused(app, "using a card twice", "update promo_codes set redeemed_by = $1, redeemed_at = now() where code = 'SC-0000'", [userId], ["P0001"]);
     await expectRefused(app, "the app taking the benefit off", "update users set founding_announcer = false where id = $1", [otherId], ["P0001"]);
     await expectRefused(app, "the app giving a card holder Pro", "update users set plan = 'pro' where id = $1", [otherId], ["P0001"]);
+    // An account deleting itself lets go of its card, which stays used.
+    await app.query("savepoint del_card");
+    try {
+      await app.query("delete from users where id = $1", [otherId]);
+      const {
+        rows: [kept],
+      } = await app.query("select redeemed_by, redeemed_at is not null as used from promo_codes where code = 'SC-0000'");
+      expect(kept.redeemed_by === null && kept.used === true, "deleting an account leaves its card used", `card after delete: ${JSON.stringify(kept)}`);
+    } catch (err) {
+      expect(false, "", `deleting an account holding a card failed: ${err.code} ${err.message}`);
+    }
+    await app.query("rollback to savepoint del_card");
 
     for (const view of ["usage_by_user", "pending_approvals", "recent_client_errors"]) {
       await expectRefused(app, `reading admin.${view}`, `select * from admin.${view}`, [], ["42501"]);

@@ -5,6 +5,7 @@ import { Button } from "@/components/ds/Button";
 import { LineInput } from "@/components/ds/LineInput";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { GlassPanel } from "@/components/ds/Glass";
+import { markFoundingSeen } from "@/components/founding/FoundingNotice";
 import { CODE_WORDS, type CodeProblem } from "@/lib/founding";
 import { useHydrated } from "@/lib/useHydrated";
 
@@ -77,7 +78,13 @@ export function CodePanel({
             <div role="status" aria-live="polite">
               <h1 className="text-heading font-light">Founding Announcer</h1>
               <p className="mt-4 text-lead text-slate">{FOUNDING_LINE}</p>
-              <Button className="mt-10 w-full" onClick={() => go(done)}>
+              <Button
+                className="mt-10 w-full"
+                onClick={() => {
+                  markFoundingSeen();
+                  go(done);
+                }}
+              >
                 Continue
               </Button>
             </div>
