@@ -447,7 +447,13 @@ try {
       ["P0001"],
     );
     await expectRefused(app, "the app giving itself Pro (0055)", "update users set plan = 'pro' where id = $1", [userId], ["P0001"]);
-    await expectRefused(app, "the app making itself free forever (0055)", "update users set free_forever = true where id = $1", [userId], ["P0001"]);
+    // The probe finished sign-up's first screen above, so the database already made it one of the first 12 (0055):
+    // flipping the flag either way is the app changing it.
+    const {
+      rows: [{ free_forever: grantedFree }],
+    } = await app.query("select free_forever from users where id = $1", [userId]);
+    expect(grantedFree === true, "the first accounts to finish sign-up are free forever (0055)", "free_forever not granted on onboarding");
+    await expectRefused(app, "the app changing free forever (0055)", "update users set free_forever = not free_forever where id = $1", [userId], ["P0001"]);
     await expectRefused(app, "the app adding game passes (0055)", "update users set game_passes = 5 where id = $1", [userId], ["P0001"]);
     await expectRefused(
       app,
