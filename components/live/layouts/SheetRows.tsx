@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { fullName, leadColumns, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import { rowsFor, sheetName, type Sheet, type SheetCell, type SheetFont } from "@/lib/live/sheet";
-import { templateStats, type BoardTemplate } from "@/lib/live/template";
+import { sameStat, templateStats, type BoardTemplate } from "@/lib/live/template";
 import type { LiveStory } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
 import { CloseTile, NewestTag, NoPlayers, OpenFaceShell, RestFace, StatCells, Tile } from "../parts";
@@ -45,11 +45,14 @@ export function SheetRows({
   const { columns, cells } = rowsFor(sheet, players.length);
   const hasStats = cells.some((c) => c.kind === "stats");
   const blank = paper && sheet.blanks.length > 0;
-  const labels = blank ? sheet.blanks : template.stats.length ? template.stats.slice(0, MAX_STAT_COLUMNS) : leadColumns(players, sheet.blanks.length || 3);
+  const own = template.stats.slice(0, MAX_STAT_COLUMNS);
+  // On paper, the sheet's own stats and then its blank columns.
+  const filled = blank || own.length ? own : leadColumns(players, sheet.blanks.length || 3);
+  const labels = blank ? [...filled, ...sheet.blanks.filter((label) => !filled.includes(label))] : filled;
   const grid: CSSProperties = { gridTemplateColumns: cells.map((c) => `minmax(0,${c.width}fr)`).join(" ") };
   const perColumn = Math.ceil(players.length / columns);
   const statsAt = cells.findIndex((c) => c.kind === "stats");
-  const look: Look = { template, sheet, cells, labels, blank, heavy: template.lines === "heavy" };
+  const look: Look = { template, sheet, cells, labels, filled, blank, heavy: template.lines === "heavy" };
   return (
     <section className="flex min-h-0 flex-col text-ink" aria-label={fullName(team)}>
       <div className="relative shrink-0">
@@ -114,14 +117,14 @@ export function SheetRows({
   );
 }
 
-type Look = { template: BoardTemplate; sheet: Sheet; cells: SheetCell[]; labels: string[]; blank: boolean; heavy: boolean };
+type Look = { template: BoardTemplate; sheet: Sheet; cells: SheetCell[]; labels: string[]; filled: string[]; blank: boolean; heavy: boolean };
 
 const total = (cells: readonly SheetCell[]) => cells.reduce((n, c) => n + c.width, 0);
 
 /** An open row's bottom line: the rest of the player's stats, the newest tag and the ×. */
 function OpenStrip({ team, player, look }: { team: LiveTeam; player: LivePlayer; look: Look }) {
-  const shown = new Set(look.cells.some((c) => c.kind === "stats") ? look.labels : []);
-  const rest = [...player.lead, ...player.more].filter((s) => !shown.has(s.label));
+  const shown = look.cells.some((c) => c.kind === "stats") ? look.filled : [];
+  const rest = [...player.lead, ...player.more].filter((s) => !shown.some((label) => sameStat(label, s.label)));
   return (
     <div
       className="flex h-9 min-w-0 items-center gap-2 border-b border-ink pl-2"
@@ -206,7 +209,7 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
         </span>
       );
     case "stats": {
-      const stats = look.blank ? [] : templateStats(player, look.labels);
+      const stats = templateStats(player, look.filled);
       return (
         <span className="grid min-h-0 min-w-0 border-b border-ink" style={{ gridTemplateColumns: `repeat(${look.labels.length || 1},minmax(0,1fr))` }}>
           {look.labels.map((label, i) => (

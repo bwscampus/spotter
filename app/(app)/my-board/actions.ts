@@ -32,7 +32,7 @@ export async function keepBoard(name: unknown, template: unknown): Promise<Board
   return change(async (owner) => {
     const saved = await saveBoard(owner, name, template);
     if (saved === "full") return `You have ${MAX_BOARDS} boards, the most an account can keep. Delete one first.`;
-    return saved === "bad" ? "Give the board a name, then save it." : null;
+    return saved === "bad" ? "That board didn't save. Check its name, or upload the file again." : null;
   });
 }
 

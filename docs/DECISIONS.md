@@ -271,3 +271,4 @@ Technical decisions, newest last, one line each with the reason. Add a line for 
 - 2026-12-07: `next/font/google` is a stub in Vitest (`test/stubs/googleFonts.ts`). Why: the real one only works inside Next's build.
 - 2026-12-07: Yes and Not now after the first roster load Home as a fresh page (`goFresh`). Why: the client navigation left the page as it was, so the button seemed to do nothing.
 - 2026-12-07: A schedule date with no year takes it from the file's season, then the team's, then the current one, and a game with no time or place is kept. Why: MaxPreps prints month and day only, and 9 real games were dropped.
+- 2026-12-07: The recap hides "Invite a partner for next game" when no next game is scheduled, in place of sending it to Create Game (the Dec 6 line above). Why: Jed, "every button should lead to what it says".

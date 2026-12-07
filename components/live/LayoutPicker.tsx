@@ -38,32 +38,31 @@ export function LayoutPicker({
           {layouts.map((l) => {
             const mine = mineFor(l.key, game.boards);
             return (
-              <li key={l.key}>
+              <li key={l.key} className="group relative flex flex-col border border-rule bg-surface hover:border-azure">
+                {/* The button covers the whole option: a drawn board has buttons of its own, which can't sit inside one. */}
                 <button
                   type="button"
                   onClick={() => onPick(l.key)}
-                  className="group flex h-full w-full flex-col border border-rule bg-surface text-left hover:border-azure"
+                  className="order-last flex flex-1 flex-col gap-1 p-4 text-left after:absolute after:inset-0"
                 >
-                  {l.preview ? (
-                    <Image
-                      src={`/board-previews/${l.preview}.png`}
-                      alt={`A picture of the ${l.name.toLowerCase()} layout`}
-                      width={640}
-                      height={400}
-                      className="block h-auto w-full border-b border-rule"
-                    />
-                  ) : mine ? (
-                    <BoardCanvas label={`A picture of ${l.name}`} className="aspect-[640/400] w-full border-b border-rule">
-                      <div inert className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
-                        <TemplateBoard away={game.away} home={game.home} template={mine.template} />
-                      </div>
-                    </BoardCanvas>
-                  ) : null}
-                  <span className="flex flex-1 flex-col gap-1 p-4">
-                    <span className="text-title font-medium group-hover:text-azure">{l.name}</span>
-                    <span className="text-body text-slate">{l.from}</span>
-                  </span>
+                  <span className="text-title font-medium group-hover:text-azure">{l.name}</span>
+                  <span className="text-body text-slate">{l.from}</span>
                 </button>
+                {l.preview ? (
+                  <Image
+                    src={`/board-previews/${l.preview}.png`}
+                    alt={`A picture of the ${l.name.toLowerCase()} layout`}
+                    width={640}
+                    height={400}
+                    className="block h-auto w-full border-b border-rule"
+                  />
+                ) : mine ? (
+                  <BoardCanvas label={`A picture of ${l.name}`} className="aspect-[640/400] w-full border-b border-rule">
+                    <div inert className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
+                      <TemplateBoard away={game.away} home={game.home} template={mine.template} />
+                    </div>
+                  </BoardCanvas>
+                ) : null}
               </li>
             );
           })}

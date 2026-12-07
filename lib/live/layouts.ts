@@ -12,7 +12,7 @@ export type LayoutKey = "a" | "b" | "c" | Mine;
 
 /** One of your own boards (Jed, Dec 7: several, each with a name), for its sport only (components/live/layouts/TemplateBoard.tsx): "mine:" and its id. */
 export const mineKey = (id: string): Mine => `mine:${id}`;
-export const isMine = (key: string): key is Mine => /^mine:[0-9a-f-]{36}$/i.test(key);
+export const isMine = (key: string): key is Mine => /^mine:[0-9a-f-]{36}$/.test(key);
 
 /** The board of yours a key means, or null: another key, or a board you deleted. */
 export function mineFor<T extends { id: string }>(key: LayoutKey | null, boards: readonly T[]): T | null {

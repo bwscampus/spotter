@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ds/Button";
 import { ChoicePill } from "@/components/ds/ChoicePill";
 import { LineInput } from "@/components/ds/LineInput";
@@ -294,6 +294,13 @@ function ProfileSection({ data, actions }: { data: ProfileData; actions: Profile
 
 /** `onLeave`: a link to a page closes the window, which would otherwise stay open over it (Jed, Dec 7: "every button should lead to what it says"). */
 function PersonalizationSection({ mode, setMode, onLeave }: { mode: DisplayMode; setMode: (mode: DisplayMode) => Promise<boolean>; onLeave: () => void }) {
+  // Already on Your boards, a link to the same address would change nothing: load it fresh.
+  const leaveTo = (href: string) => (event: MouseEvent) => {
+    onLeave();
+    if (window.location.pathname !== MY_BOARD_PATH || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    window.location.assign(href);
+  };
   const [current, setCurrent] = useState(mode);
   const { track, line } = useSaveNote();
   const pick = (next: DisplayMode) => {
@@ -317,10 +324,10 @@ function PersonalizationSection({ mode, setMode, onLeave }: { mode: DisplayMode;
 
       <p className="mt-6 text-slate">Your boards</p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
-        <ButtonLink variant="glass" href={UPLOAD_BOARD_PATH} onClick={onLeave}>
+        <ButtonLink variant="glass" href={UPLOAD_BOARD_PATH} onClick={leaveTo(UPLOAD_BOARD_PATH)}>
           Upload your own board
         </ButtonLink>
-        <ButtonLink variant="quiet" href={MY_BOARD_PATH} onClick={onLeave}>
+        <ButtonLink variant="quiet" href={MY_BOARD_PATH} onClick={leaveTo(MY_BOARD_PATH)}>
           See your boards
         </ButtonLink>
         <span className="text-slate">A photo or PDF of a board you used before, in your teams&apos; colors.</span>

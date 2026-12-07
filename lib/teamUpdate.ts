@@ -239,7 +239,7 @@ export function planTeamUpdate(
   const scheduleFile = usable.find((file) => file.answer.schedule.length > 0);
   const games = scheduleFile?.answer.schedule ?? [];
   // Dates with no year take it from the file's own season, else the team's.
-  const season = scheduleFile?.answer.team.season ?? team.season ?? currentSeason();
+  const season = [scheduleFile?.answer.team.season, team.season].find((s) => s && /^\d{4}-\d{2}$/.test(s)) ?? currentSeason();
   const schedule = games.flatMap((game) => scheduleRow(game, season)).slice(0, MAX_SCHEDULE_GAMES);
   const gamesLeftOut = Math.min(games.length, MAX_SCHEDULE_GAMES) - schedule.length;
   if (gamesLeftOut > 0)

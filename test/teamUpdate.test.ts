@@ -166,6 +166,14 @@ describe("stats and schedules", () => {
     ]);
     expect(planned.plan.notes).toContain("One game wasn't saved to the schedule: the file didn't give a date.");
   });
+
+  it("dates with no year use the team's season when the file's is written oddly", () => {
+    const [read] = cleanReadFiles([file(0, ["schedule"], { schedule: [{ date: "3/5", opponent: "Mesa Grande", score: null, site: "home", league: false }] })]);
+    const odd = { ...read, answer: { ...read.answer, team: { ...read.answer.team, season: "2027" } } };
+    const planned = planTeamUpdate({ ...team, season: "2026-27" }, [okafor], [odd], "replace");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.schedule?.map((game) => game.game_date)).toEqual(["2027-03-05"]);
+  });
 });
 
 describe("files that don't fit", () => {

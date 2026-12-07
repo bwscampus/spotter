@@ -232,8 +232,8 @@ export async function saveBoardLayout(userId: string, sport: string, key: string
   // One of your own is checked in the statement: only a board you have for this sport.
   if (!isMine(key) && !isLayoutKey(sport, key)) return false;
   const rows = await query(
-    `update users set board_layouts = board_layouts || jsonb_build_object($2::text, lower($3::text))
-      where id = $1 and ($3 not like 'mine:%' or exists (select 1 from board_templates t where t.owner_id = $1 and t.sport = $2 and 'mine:' || t.id = lower($3)))
+    `update users set board_layouts = board_layouts || jsonb_build_object($2::text, $3::text)
+      where id = $1 and ($3 not like 'mine:%' or exists (select 1 from board_templates t where t.owner_id = $1 and t.sport = $2 and 'mine:' || t.id = $3))
       returning id`,
     [userId, sport, key],
     client,

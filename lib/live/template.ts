@@ -49,7 +49,8 @@ const ALIASES: Record<string, string[]> = {
   "FT%": ["FT PCT", "FTP"],
 };
 
-function same(a: string, b: string): boolean {
+/** Whether two labels mean the same stat (PPG and PTS). */
+export function sameStat(a: string, b: string): boolean {
   const x = a.trim().toUpperCase();
   const y = b.trim().toUpperCase();
   if (x === y) return true;
@@ -60,7 +61,7 @@ function same(a: string, b: string): boolean {
 export function templateStats(player: Pick<LivePlayer, "lead" | "more">, labels: readonly string[]): LiveStat[] {
   const all = [...player.lead, ...player.more];
   return labels.slice(0, TEMPLATE_STATS_MAX).map((label) => {
-    const found = all.find((s) => same(s.label, label));
+    const found = all.find((s) => sameStat(s.label, label));
     return { label, value: found?.value ?? "–", scoring: found?.scoring };
   });
 }

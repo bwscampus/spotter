@@ -1,3 +1,5 @@
+import { LayoutPicker } from "@/components/live/LayoutPicker";
+import { layoutsFor } from "@/lib/live/layouts";
 // @vitest-environment jsdom
 import { deflateSync } from "node:zlib";
 import { createElement } from "react";
@@ -100,6 +102,27 @@ describe("the drawn sheet", () => {
     expect(html(BOARD)).toContain('truncate">PPG<');
     expect(html(BOARD, true)).toContain(">Fouls<");
     expect(html(BOARD, true)).not.toContain('truncate">PPG<');
+  });
+
+  it("prints the sheet's own stats beside its blank columns", () => {
+    const out = html({ ...BOARD, stats: ["PPG"] }, true);
+    expect(out).toContain('truncate">PPG<');
+    expect(out).toContain(">Fouls<");
+  });
+
+  it("never puts the drawn board's buttons inside the picker's button", () => {
+    const boards = [{ id: "00000000-0000-4000-8000-000000000001", name: "Girls hoops", template: BOARD }];
+    const out = renderToStaticMarkup(
+      createElement(LayoutPicker, {
+        sportLabel: "Basketball",
+        layouts: layoutsFor("basketball", boards),
+        game: { boards, away: PRACTICE_BOARD.away, home: PRACTICE_BOARD.home },
+        onPick: () => undefined,
+        myBoard: "/my-board",
+      }),
+    );
+    expect(out).toContain("Girls hoops");
+    expect(out).not.toMatch(/<button(?:(?!<\/button>)[^])*<button/);
   });
 
   it("has storylines along the bottom only when the sheet does", () => {
