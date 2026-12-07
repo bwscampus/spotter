@@ -1,4 +1,6 @@
 import { liveTeam, type LiveTeam, type PlayerSource, type ScheduleSource, type TeamSource } from "@/lib/live/board";
+import type { VoiceGame, VoicePlayer } from "@/lib/live/voice";
+import { spokenForms } from "@/lib/rosters/spokenForms";
 import type { LiveStory } from "@/lib/storylines/types";
 import practice from "./basketball.json";
 
@@ -108,3 +110,28 @@ export const PRACTICE_CALLS: readonly PracticeCall[] = [
   { playerId: "comets-34", heard: "And in the middle, six foot eight, number thirty-four, Luka Radovanovic.", name: "Radovanovic" },
   { playerId: "falcons-12", heard: "Kowalczyk to Thao in the corner. Three, Thao! Vang Thao off the bench", name: "Thao" },
 ];
+
+/**
+ * What the voice step listens for on the practice board (onboarding's practice
+ * step; Jed, Dec 6): the same spoken forms a real roster gets
+ * (lib/rosters/spokenForms.ts), keyed by the board's own player ids.
+ */
+export const PRACTICE_VOICE: VoiceGame = (() => {
+  const players = (team: PracticeTeam): VoicePlayer[] =>
+    team.players.map((p) => ({
+      rosterId: practicePlayerId(team.key, p.jersey),
+      jersey: p.jersey,
+      first_name: p.first_name,
+      last_name: p.last_name,
+      spoken_forms: spokenForms(p.last_name, p.pronunciations),
+      spot_mode: "normal",
+    }));
+  const home = teamByKey(practice.matchup.home);
+  const away = teamByKey(practice.matchup.away);
+  return {
+    sport: "basketball",
+    home: { school: home.roster.school, mascot: home.roster.mascot },
+    away: { school: away.roster.school, mascot: away.roster.mascot },
+    voice: { home: players(home), away: players(away) },
+  };
+})();

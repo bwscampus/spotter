@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cleanReadFiles, planFirstTeam } from "@/lib/firstTeam";
 import { cleanAboutYou, cleanHowHeard } from "@/lib/onboarding";
 import { saveFirstTeam } from "@/lib/server/firstTeam";
-import { saveAboutYou, saveHowHeard, skipFirstRoster, welcomeStepOf } from "@/lib/server/onboarding";
+import { finishPractice, saveAboutYou, saveHowHeard, skipFirstRoster, welcomeStepOf } from "@/lib/server/onboarding";
 
 // Onboarding screen 3 (Dec 1) against a real Postgres: migration 0044's
 // first_roster_at and who it marks done, the step each account is due, and the
@@ -88,20 +88,25 @@ describe("migration 0044", () => {
 });
 
 describe("the step each account is due", () => {
-  it("goes 1, 2, 3 with Continue, and screen 1's Not now still leaves screen 3", async () => {
+  it("goes 1, 2, practice, 3 with Continue, and screen 1's Not now still leaves practice and screen 3", async () => {
     const id = await newUser("steps");
     expect(await stepOf(id)).toBe("about");
     await saveAboutYou(id, about, CONTINUE, db);
     expect(await stepOf(id)).toBe("how-heard");
     await saveHowHeard(id, cleanHowHeard({ heard: "announcer", which: "" })!, db);
+    // The practice step (Jed, Dec 6), then the roster.
+    expect(await stepOf(id)).toBe("practice");
+    expect(await finishPractice(id, db)).toBe(true);
     expect(await stepOf(id)).toBe("roster");
 
     const skipper = await newUser("skipper");
     await saveAboutYou(skipper, about, NOT_NOW, db);
+    expect(await stepOf(skipper)).toBe("practice");
+    await finishPractice(skipper, db);
     expect(await stepOf(skipper)).toBe("roster");
   });
 
-  it("a booth partner skips screens 2 and 3", async () => {
+  it("a booth partner skips screens 2 and 3, and the practice step", async () => {
     const id = await newUser("partner");
     await saveAboutYou(id, about, { nameOnly: true, skipRest: false }, db);
     expect(await stepOf(id)).toBeNull();

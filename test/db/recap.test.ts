@@ -121,6 +121,13 @@ describe("End game saves the counts", () => {
       ["Whitcombe", 0, 1, 0],
     ]);
     expect(recap.view.missed[0].player).toMatchObject({ id: home.players.Przybylski, teamId: home.team, first: "Sam", pronunciation: null });
+    // The players spreadsheet (Jed, Dec 6): every player with saved counts, away team first.
+    expect(recap.counted.map((row) => [row.player.team, row.player.last, row.said, row.opened, row.tapped])).toEqual([
+      ["Lions", "Okafor", 9, 7, 0],
+      ["Lions", "Shabinsky", 0, 0, 2],
+      ["Mariners", "Whitcombe", 6, 5, 0],
+      ["Mariners", "Przybylski", 0, 0, 2],
+    ]);
     // Both teams' names for the page's Teach check, whether or not they were named.
     expect(recap.teach.home.map((p) => p.last)).toEqual(["Whitcombe", "Przybylski", "Abara"]);
     expect(recap.teach.away.map((p) => p.last)).toEqual(["Okafor", "Shabinsky"]);

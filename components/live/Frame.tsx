@@ -41,6 +41,7 @@ export function TopBar({
   onEnd,
   endLabel = "End game",
   menuButton,
+  before,
 }: {
   away: LiveTeam;
   home: LiveTeam;
@@ -57,11 +58,17 @@ export function TopBar({
   /** A booth partner leaves the host's game rather than ending it (Dec 6). */
   endLabel?: string;
   menuButton: React.Ref<HTMLButtonElement>;
+  /** A button just before End game: the test board's Start game on game day (Jed, Dec 6). */
+  before?: React.ReactNode;
 }) {
   const on = mic.status === "on" || mic.status === "starting";
   return (
     <header className="flex h-14 items-center gap-3 border-b border-rule bg-surface px-3">
-      <button type="button" onClick={onMic} className={on ? buttonClass("quiet", bordered) : buttonClass("primary", "min-h-10 px-4")}>
+      <button
+        type="button"
+        onClick={onMic}
+        className={on ? buttonClass("quiet", cn(bordered, "whitespace-nowrap")) : buttonClass("primary", "min-h-10 px-4 whitespace-nowrap")}
+      >
         {on ? "Turn off mic" : "Turn on mic"}
       </button>
       <LevelMeter graph={mic.graph} />
@@ -94,6 +101,7 @@ export function TopBar({
       >
         …
       </button>
+      {before}
       <button type="button" onClick={onEnd} className={buttonClass("quiet", cn(bordered, "whitespace-nowrap"))}>
         {endLabel}
       </button>
@@ -260,12 +268,15 @@ export function TranscriptBar({
   micOn = false,
   maySleep = false,
   partner = null,
+  note = null,
 }: {
   error: string | null;
   micOn?: boolean;
   maySleep?: boolean;
   /** "Sam Ortiz joined: both mics on" or "Sam Ortiz left" (Jed, Dec 6): still, at the right end. */
   partner?: { line: string; on: boolean } | null;
+  /** A still line at the right end: the test board's "Test board: nothing is counted" (Jed, Dec 6). */
+  note?: string | null;
 }) {
   return (
     <footer className="flex h-11 items-center gap-3 border-t border-rule bg-surface px-3" aria-label="What the mic hears">
@@ -294,6 +305,7 @@ export function TranscriptBar({
           {partner.line}
         </p>
       ) : null}
+      {note ? <p className="ml-auto shrink-0 border border-ink px-2 text-body font-medium whitespace-nowrap">{note}</p> : null}
     </footer>
   );
 }

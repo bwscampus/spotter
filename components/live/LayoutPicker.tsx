@@ -1,14 +1,26 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { LayoutKey, LayoutOption } from "@/lib/live/layouts";
 
 // The one-time picker (Jed, Dec 3; mockup: app/dev/styleguide/live-board/
 // board/LayoutPicker.tsx): the first time someone starts a game of a sport,
 // they choose how its board looks. After that every game of that sport opens
 // with the board they used last, and the "…" menu can switch it. No default
-// is picked for them ("C should not be a default"). Uploading your own board
-// comes later.
+// is picked for them ("C should not be a default"). The last tile uploads
+// your own old board (Jed, Dec 6: one each, free): `myBoard` is where.
 
-export function LayoutPicker({ sportLabel, layouts, onPick }: { sportLabel: string; layouts: LayoutOption[]; onPick: (key: LayoutKey) => void }) {
+export function LayoutPicker({
+  sportLabel,
+  layouts,
+  onPick,
+  myBoard,
+}: {
+  sportLabel: string;
+  layouts: LayoutOption[];
+  onPick: (key: LayoutKey) => void;
+  /** The upload page for your own board. */
+  myBoard: string;
+}) {
   const sport = sportLabel.toLowerCase();
   return (
     <div data-live-board className="min-h-dvh bg-page px-gutter py-block text-ink">
@@ -23,13 +35,15 @@ export function LayoutPicker({ sportLabel, layouts, onPick }: { sportLabel: stri
                 onClick={() => onPick(l.key)}
                 className="group flex h-full w-full flex-col border border-rule bg-surface text-left hover:border-azure"
               >
-                <Image
-                  src={`/board-previews/${l.preview}.png`}
-                  alt={`A picture of the ${l.name.toLowerCase()} layout`}
-                  width={640}
-                  height={400}
-                  className="block h-auto w-full border-b border-rule"
-                />
+                {l.preview ? (
+                  <Image
+                    src={`/board-previews/${l.preview}.png`}
+                    alt={`A picture of the ${l.name.toLowerCase()} layout`}
+                    width={640}
+                    height={400}
+                    className="block h-auto w-full border-b border-rule"
+                  />
+                ) : null}
                 <span className="flex flex-1 flex-col gap-1 p-4">
                   <span className="text-title font-medium group-hover:text-azure">{l.name}</span>
                   <span className="text-body text-slate">{l.from}</span>
@@ -38,10 +52,15 @@ export function LayoutPicker({ sportLabel, layouts, onPick }: { sportLabel: stri
             </li>
           ))}
           <li>
-            <div className="flex h-full flex-col justify-center border border-dashed border-edge p-6">
-              <span className="text-title font-medium">Upload your own board</span>
-              <span className="mt-1 text-body text-slate">Coming soon.</span>
-            </div>
+            <Link
+              href={myBoard}
+              className="group flex h-full flex-col justify-center border border-dashed border-edge p-6 hover:border-azure hover:no-underline"
+            >
+              <span className="text-title font-medium text-ink group-hover:text-azure">Upload your own board</span>
+              <span className="mt-1 text-body text-slate">
+                A photo or PDF of a board you used before. StatCast copies its layout, in your teams&apos; colors.
+              </span>
+            </Link>
           </li>
         </ul>
       </div>

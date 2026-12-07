@@ -1,5 +1,6 @@
 import { liveTeam, type LiveTeam, type PlayerSource, type TeamSource } from "@/lib/live/board";
-import { isLayoutKey, savedLayout, type LayoutKey } from "@/lib/live/layouts";
+import { isLayoutKey, MINE, savedLayout, type LayoutKey } from "@/lib/live/layouts";
+import { cleanTemplate, type BoardTemplate } from "@/lib/live/template";
 import type { VoicePlayer } from "@/lib/live/voice";
 import { spokenForms } from "@/lib/rosters/spokenForms";
 import { isSpotMode } from "@/lib/rosters/types";
@@ -8,7 +9,7 @@ import { schedulesFor } from "./schedule";
 import { cleanSetup } from "@/lib/storylines/clean";
 import { computeStorylines } from "@/lib/storylines/compute";
 import type { LiveStory } from "@/lib/storylines/types";
-import { localDate } from "@/lib/scheduleGame";
+import { isTimeZone, localDate } from "@/lib/scheduleGame";
 import { liveStories, STORY_PLAYER_COLUMNS, STORY_TEAM_COLUMNS, storyTeam, withPlayers, type StoryPlayerRow, type StoryTeamRow } from "./storylines";
 import { isTeamId } from "./teams";
 
@@ -27,6 +28,8 @@ export interface LiveGame {
   home: LiveTeam;
   /** The board this sport opens with, or null: the picker asks first. */
   layout: LayoutKey | null;
+  /** The reader's own board (Jed, Dec 6) when they have one for this sport: the "mine" layout draws it. */
+  template: BoardTemplate | null;
   /**
    * What the voice step listens for, all here before the mic turns on (TECH_RULES
    * rule 1): each team's names as the matcher reads them, and the game's name
@@ -46,6 +49,8 @@ export type LiveGameRow = {
   home_roster_id: string | null;
   away_roster_id: string | null;
   board_layouts: unknown;
+  /** The reader's own board, as saved (0056). */
+  template: unknown;
   name_picks: string[];
   storyline_setup: unknown;
   time_zone: string | null;
@@ -74,8 +79,39 @@ export async function getLiveGame(ownerId: string, gameId: string, client?: Quer
   return liveBoard(ownerId, game, client);
 }
 
+/**
+ * A scheduled game's test board (Jed, Dec 6): the board it will have, with
+ * nothing started. `gameDay` is true on its day where it was scheduled (the
+ * same check Start game makes), when the test board offers Start game.
+ * "live" and "ended" send the page on to the live board or the recap; null
+ * when the owner has no such game, or a team was deleted.
+ */
+export async function getTestBoard(
+  ownerId: string,
+  gameId: string,
+  now = new Date(),
+  client?: Queryable,
+): Promise<{ game: LiveGame; gameDay: boolean } | "live" | "ended" | null> {
+  if (!isTeamId(gameId)) return null;
+  const game = await queryOne<LiveGameRow>(
+    `select ${LIVE_GAME_COLUMNS}
+       from called_games g join users u on u.id = g.owner_id
+      where g.owner_id = $1 and g.id = $2 and not g.booth_guest`,
+    [ownerId, gameId],
+    client,
+  );
+  if (!game) return null;
+  if (game.status === "ended") return "ended";
+  if (game.status === "live") return "live";
+  const board = await liveBoard(ownerId, game, client);
+  if (!board) return null;
+  const today = localDate(now, game.time_zone && isTimeZone(game.time_zone) ? game.time_zone : "UTC");
+  return { game: board, gameDay: !game.game_date || game.game_date <= today };
+}
+
 /** The columns liveBoard reads from called_games (g) and the reader's own users row (u). */
 export const LIVE_GAME_COLUMNS = `g.id, g.status, g.sport, g.neutral_site, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id, u.board_layouts, g.name_picks,
+            (select t.spec from board_templates t where t.owner_id = u.id) as template,
             g.storyline_setup, g.time_zone`;
 
 /**
@@ -109,6 +145,9 @@ export async function liveBoard(rosterOwner: string, game: LiveGameRow, client?:
   const away = teams.find((t) => t.id === game.away_roster_id);
   if (!home || !away) return null;
   const sport = game.sport ?? home.sport;
+  // Your own board counts only for the sport it was learned from.
+  const saved = cleanTemplate(game.template);
+  const template = saved && saved.sport === sport ? saved : null;
   const build = (side: "home" | "away", team: TeamSource) =>
     liveTeam(
       side,
@@ -149,7 +188,8 @@ export async function liveBoard(rosterOwner: string, game: LiveGameRow, client?:
     date: game.game_date,
     away: build("away", away),
     home: build("home", home),
-    layout: savedLayout(game.board_layouts, sport),
+    layout: savedLayout(game.board_layouts, sport, Boolean(template)),
+    template,
     voice: { home: voiceOf(home), away: voiceOf(away), picks: game.name_picks },
     stories: liveStories(rows, setup),
   };
@@ -188,9 +228,12 @@ export async function saveNamePick(ownerId: string, gameId: string, keep: readon
 
 /** Remembers the board a sport opens with (the one used last). False when the key isn't one of the sport's boards. */
 export async function saveBoardLayout(userId: string, sport: string, key: string, client?: Queryable): Promise<boolean> {
-  if (!isLayoutKey(sport, key)) return false;
+  // "mine" (your own board) is checked in the statement: only with your board for this sport.
+  if (!isLayoutKey(sport, key, key === MINE)) return false;
   const rows = await query(
-    "update users set board_layouts = board_layouts || jsonb_build_object($2::text, $3::text) where id = $1 returning id",
+    `update users set board_layouts = board_layouts || jsonb_build_object($2::text, $3::text)
+      where id = $1 and ($3 <> 'mine' or exists (select 1 from board_templates t where t.owner_id = $1 and t.sport = $2))
+      returning id`,
     [userId, sport, key],
     client,
   );

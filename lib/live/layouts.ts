@@ -7,7 +7,11 @@
 // softball uses baseball's lineup card (DECISIONS, Dec 3).
 // =============================================================================
 
-export type LayoutKey = "a" | "b" | "c";
+export type LayoutKey = "a" | "b" | "c" | "mine";
+
+/** Your own board (Jed, Dec 6): the one learned from an old board you uploaded, for its sport only (components/live/layouts/TemplateBoard.tsx). */
+export const MINE: LayoutKey = "mine";
+const MINE_OPTION: LayoutOption = { key: "mine", name: "Your board", from: "Learned from your old board", preview: "" };
 export type LayoutOption = { key: LayoutKey; name: string; from: string; preview: string };
 
 /** The board a layout draws, by component (components/live/layouts). */
@@ -45,14 +49,15 @@ const CATALOG: Record<string, { options: LayoutOption[]; ids: Partial<Record<Lay
 };
 const OTHER = { options: ROWS, ids: { a: "rows-a" } as Partial<Record<LayoutKey, LayoutId>> };
 
-/** The boards a sport offers, in the picker's order. */
-export function layoutsFor(sport: string): LayoutOption[] {
-  return (CATALOG[sport] ?? OTHER).options;
+/** The boards a sport offers, in the picker's order; your own board last when you have one for this sport. */
+export function layoutsFor(sport: string, mine = false): LayoutOption[] {
+  const options = (CATALOG[sport] ?? OTHER).options;
+  return mine ? [...options, MINE_OPTION] : options;
 }
 
-/** True when the sport offers this board. */
-export function isLayoutKey(sport: string, key: unknown): key is LayoutKey {
-  return typeof key === "string" && layoutsFor(sport).some((o) => o.key === key);
+/** True when the sport offers this board ("mine" only when you have your own board for it). */
+export function isLayoutKey(sport: string, key: unknown, mine = false): key is LayoutKey {
+  return typeof key === "string" && layoutsFor(sport, mine).some((o) => o.key === key);
 }
 
 /** The component a sport's board key draws. */
@@ -61,9 +66,9 @@ export function layoutId(sport: string, key: LayoutKey): LayoutId {
   return entry.ids[key] ?? entry.ids.a!;
 }
 
-/** The board this sport opens with: the one used last, or null (the picker asks first). */
-export function savedLayout(saved: unknown, sport: string): LayoutKey | null {
+/** The board this sport opens with: the one used last, or null (the picker asks first). Your own board only while you have it. */
+export function savedLayout(saved: unknown, sport: string, mine = false): LayoutKey | null {
   if (typeof saved !== "object" || saved === null || Array.isArray(saved)) return null;
   const key = (saved as Record<string, unknown>)[sport];
-  return isLayoutKey(sport, key) ? key : null;
+  return isLayoutKey(sport, key, mine) ? key : null;
 }

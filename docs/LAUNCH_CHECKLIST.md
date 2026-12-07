@@ -52,21 +52,21 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 | Section | Status |
 |---|---|
 | Landing page | Done (PR "Landing page"); visitor events this PR |
-| Bottom bar | Pages: this PR. Social media links: **Open: Jed** gives them. The year line waits for incorporation |
+| Bottom bar | Pages: done. Social media links: hidden until Jed sends them (Jed, Dec 6; `test/micGate.test.ts` checks nothing is drawn). The year line waits for incorporation |
 | Sign-In Screen | Done (Phase 2) |
-| User Onboarding | Done (screens 1 to 3); events this PR |
+| User Onboarding | Done (screens 1 to 3, and the practice step before screen 3: `feat/everything-works`, Dec 6) |
 | Home | Done (Phase 4) |
-| Scheduled Games | Done (Phase 4, items 3 and 4), except the **Test board: Open, Jed decides.** It's still a "Coming soon." page (`components/games/GamePlaceholder.tsx`), and Home, Games, Start before game day and the day-before email's "See your board" all lead to it. The spec: "allows the user to see the board and talk into the mic without starting the game." Build it before launch, or launch with the placeholder |
+| Scheduled Games | Done (Phase 4, items 3 and 4). The Test board is the real board with the mic, nothing counted, Done testing and (on game day) Start game (`feat/everything-works`, Dec 6) |
 | Teams and the team page | Done (Phase 3) |
 | Create Game | Done (Phase 4, storylines) |
 | Top-right profile | Done (Phase 4); Account and Delete my account this PR |
-| Live Screen | Done (Phase 5) |
-| Post-Game Screen | Done (item 1); the optional "hard" question this PR |
+| Live Screen | Done (Phase 5); the screen before the mic prompt and the blocked-mic help (`feat/everything-works`, Dec 6) |
+| Post-Game Screen | Done (item 1); the optional "hard" question; the game log CSVs (`feat/everything-works`, Dec 6) |
 | Booth Partner Invite | Done (item 3) |
 | Emails | Done (item 2); production needs `RESEND_API_KEY`, `EMAIL_REPLY_TO`, `MAILING_ADDRESS` |
 | Print and Sharing | Done (item 4); the footer switch for Pro and free-forever this PR |
 | Pricing and payments | This PR: plan fields, the first 12 free forever, the check at Start game with charging off. Stripe: later, when Jed sets prices (SPEC: "confirm these numbers"). Before `CHARGING` goes on, the check must run only when a draft goes live: as written it would also refuse reopening a live game and a test board (`app/(app)/games/start/actions.ts`) |
-| Open decision: upload your own template | **Open: Jed** (Pro or everyone). The upload itself is a later phase |
+| Upload your own template | Done: one each, free, team colors always (Jed, Dec 6; `feat/everything-works`) |
 | Usage Analytics | This PR (26 events, `/admin`, the one-tap questions) |
 | Avoid list | Held: no fake counts, timers or scarcity; the mic is asked for only on Turn on mic; no contacts; phones get a handoff, not a wall; Privacy promises only what the code does |
 | General fixes from MVP | Tiles don't overlap: done (Phase 5 layout tests). Short, clear text: held screen by screen. No "HS" or "High School" in a team name: done (`cleanTeamName`, `lib/firstBoard.ts`, used by the upload reader and onboarding) |
@@ -76,5 +76,5 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 1. Have a lawyer read Privacy and Terms (PRIV-1).
 2. Set the production keys by name: `RESEND_API_KEY` (new), `OPENROUTER_API_KEY`, `DEEPGRAM_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_REPLY_TO`, `MAILING_ADDRESS`, and the Google redirect URI.
 3. Get a bwscampus admin to switch `main`'s required check to `ci`.
-4. Decide whether the Test board must work before launch (it's a "Coming soon." page today).
+4. Call a practice game in Safari on a Mac (nothing here can drive Safari), and try the blocked-mic help there.
 5. Type YES for the production wipe, then merge the launch PR.

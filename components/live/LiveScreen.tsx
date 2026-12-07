@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ds/Button";
+import { Button, buttonClass } from "@/components/ds/Button";
 import { afterPaint } from "@/lib/afterPaint";
 import { hereLine, markName, openBoothLink, type BoothLink } from "@/lib/booth/client";
 import type { BoothMessage } from "@/lib/booth/wire";
@@ -12,7 +12,9 @@ import type { DeepgramResults } from "@/lib/deepgram/config";
 import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
 import { appendLogRows, type LogRow } from "@/lib/matching/matchLog";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
-import { layoutId, layoutsFor, type LayoutKey } from "@/lib/live/layouts";
+import { layoutsFor, type LayoutKey } from "@/lib/live/layouts";
+import { GAME_LINKS } from "@/lib/gameLinks";
+import { MY_BOARD_PATH } from "@/lib/nav";
 import { clearCheckpoint, readCheckpoint, writeCheckpoint } from "@/lib/recap/checkpoint";
 import { createTally, type TallySnapshot } from "@/lib/recap/tally";
 import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, type Waiting, withPick } from "@/lib/live/voice";
@@ -25,7 +27,8 @@ import { bordered, LeftColumn, MoreMenu, TopBar, TranscriptBar } from "./Frame";
 import { lightStories } from "./lightStories";
 import { createNotice } from "./notice";
 import { LayoutPicker } from "./LayoutPicker";
-import { BOARDS } from "./layouts";
+import { MicGatePanel, useMicGate } from "./MicGate";
+import { boardFor } from "./layouts";
 
 // =============================================================================
 // The live screen (Phase 5, Jed, Dec 3). Everything is here when it first
@@ -51,8 +54,19 @@ type EndResult = { ok: true; goTo: string } | { ok: false; message: string };
  */
 export type BoothSide = { role: "host" } | { role: "partner"; host: string; leave: (gameId: string) => Promise<EndResult> };
 
-/** Where a partner goes when their board closes. */
+/** Where a partner goes when their board closes, and where Done testing goes. */
 const PARTNER_EXIT = "/games";
+
+/**
+ * A scheduled game's test board (Jed, Dec 6): the real board and mic, and
+ * nothing counted. No tally or checkpoint, no game-log rows, no booth link,
+ * name picks for this visit only. "Done testing" goes back to Games, and on
+ * the game's own day Start game makes it the live game.
+ */
+export type TestSide = { gameDay: boolean };
+
+/** The test board's note along the bottom. */
+export const TEST_NOTE = "Test board: nothing is counted";
 
 export function LiveScreen({
   game,
@@ -60,15 +74,17 @@ export function LiveScreen({
   rememberLayout,
   pickName,
   booth,
+  test,
 }: {
   game: LiveGame;
   endGame: (gameId: string, tally: TallySnapshot) => Promise<EndResult>;
   rememberLayout: (sport: string, key: string) => Promise<boolean>;
   pickName: (gameId: string, keep: string[], group: string[]) => Promise<boolean>;
   booth?: BoothSide;
+  test?: TestSide;
 }) {
   const router = useRouter();
-  const layouts = layoutsFor(game.sport);
+  const layouts = layoutsFor(game.sport, Boolean(game.template));
   const [layout, setLayout] = useState<LayoutKey | null>(game.layout);
   const pick = useCallback(
     (key: LayoutKey) => {
@@ -89,7 +105,14 @@ export function LiveScreen({
 
   if (!layout) {
     const label = SPORTS.find((s) => s.code === game.sport)?.label ?? "Game";
-    return <LayoutPicker sportLabel={label} layouts={layouts} onPick={pick} />;
+    return (
+      <LayoutPicker
+        sportLabel={label}
+        layouts={layouts}
+        onPick={pick}
+        myBoard={`${MY_BOARD_PATH}?back=${encodeURIComponent(`/games/${game.id}/${test ? "test-board" : "live"}`)}`}
+      />
+    );
   }
   return (
     <Live
@@ -98,7 +121,8 @@ export function LiveScreen({
       onLayout={pick}
       endGame={endGame}
       pickName={pickName}
-      booth={booth}
+      booth={test ? undefined : booth}
+      test={test}
       refresh={router.refresh}
       maySleep={inBrowser && (wake === "unsupported" || wake === "denied")}
     />
@@ -112,6 +136,7 @@ function Live({
   endGame,
   pickName,
   booth,
+  test,
   refresh,
   maySleep,
 }: {
@@ -121,12 +146,15 @@ function Live({
   endGame: (gameId: string, tally: TallySnapshot) => Promise<EndResult>;
   pickName: (gameId: string, keep: string[], group: string[]) => Promise<boolean>;
   booth?: BoothSide;
+  test?: TestSide;
   refresh: () => void;
   maySleep: boolean;
 }) {
   const partner = booth?.role === "partner" ? booth : null;
   const mic = useMicrophone();
-  const { Board, arrange } = BOARDS[layoutId(game.sport, layout)];
+  // Our own screen before the browser's mic prompt, and the blocked-mic help (SPEC, Live Screen).
+  const micGate = useMicGate(mic);
+  const { Board, arrange } = boardFor(game.sport, layout, game.template);
 
   // ---------------------------------------------------------------------------
   // Voice. Everything the path needs is made here, before the mic turns on:
@@ -157,7 +185,10 @@ function Live({
   const tally = useRef(createTally());
   /** The game has ended and its counts were sent: nothing more is saved in this browser. */
   const sent = useRef(false);
+  const testing = Boolean(test);
   useEffect(() => {
+    // A test board counts nothing: no checkpoint, so nothing reaches the game's recap.
+    if (testing) return;
     // A reload mid-game starts from what this browser last saved for the game.
     tally.current = createTally(readCheckpoint(game.id));
     let saved = tally.current.version();
@@ -174,7 +205,7 @@ function Live({
       window.removeEventListener("pagehide", save);
       save();
     };
-  }, [game.id]);
+  }, [game.id, testing]);
 
   // ---------------------------------------------------------------------------
   // The booth (Jed, Dec 6): a name either of you says opens on both boards.
@@ -252,6 +283,12 @@ function Live({
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     window.location.replace(PARTNER_EXIT);
   };
+  /** Leaves the board for another page (the test board's Done testing and Start game): the mic and full screen go off first. */
+  const leaveTo = (href: string) => {
+    if (mic.status === "on" || mic.status === "starting") mic.toggle();
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    window.location.assign(href);
+  };
   /** Continue (Jed, Dec 6): the partner keeps their board, alone, with no shared tiles. */
   const goAlone = () => {
     link.current?.close();
@@ -291,9 +328,10 @@ function Live({
       if (!keep) return;
       const group = [id, ...others];
       picks.current = withPick(picks.current, keep, group);
-      void pickName(game.id, keep, group).catch(() => false);
+      // A test board's picks last for this visit only (a draft has nothing live to save them to).
+      if (!testing) void pickName(game.id, keep, group).catch(() => false);
     };
-  }, [game.id, pickName]);
+  }, [game.id, pickName, testing]);
 
   /** Writes what the matcher decided to the board. Synchronous: attribute flips only. */
   const apply = (outcome: SpotOutcome, words: DeepgramResults["channel"]["alternatives"][number]["words"], final: boolean) => {
@@ -323,6 +361,8 @@ function Live({
 
   // Only ever run after paint: the browser's log, and the game's count of names said and held back.
   const logRows = (rows: LogRow[]) => {
+    // A test board keeps no game log and no counts.
+    if (testing) return;
     tally.current.heard(rows, voice.idOfSlot, picks.current);
     appendLogRows(rows.map((row) => ({ ...row, gameId: game.id })));
   };
@@ -454,17 +494,26 @@ function Live({
         listening={listening}
         fullScreen={fullScreen}
         menuOpen={menu}
-        onMic={mic.toggle}
+        onMic={micGate.onMic}
         onFullScreen={toggleFullScreen}
         onMenu={() => setMenu((open) => !open)}
         onEnd={() => {
           setEndError(null);
+          // Done testing: nothing to end, so no question.
+          if (test) leaveTo(PARTNER_EXIT);
           // A partner whose game is over (they pressed Continue) just closes their board.
-          if (partner && !link.current) exitBoard();
+          else if (partner && !link.current) exitBoard();
           else ending.current?.showModal();
         }}
-        endLabel={partner ? "Leave game" : "End game"}
+        endLabel={test ? "Done testing" : partner ? "Leave game" : "End game"}
         menuButton={menuButton}
+        before={
+          test?.gameDay ? (
+            <button type="button" onClick={() => leaveTo(GAME_LINKS.start(game))} className={buttonClass("primary", "min-h-10 px-4 whitespace-nowrap")}>
+              Start game
+            </button>
+          ) : null
+        }
       />
       <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2 min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]">
         <LeftColumn teams={[game.away, game.home]} stories={game.stories} />
@@ -479,10 +528,11 @@ function Live({
         </main>
       </div>
       <TranscriptBar
-        error={mic.status === "error" ? mic.error : mic.status === "on" && connection.status === "failed" ? connection.reason : null}
+        error={mic.status === "error" ? micGate.error : mic.status === "on" && connection.status === "failed" ? connection.reason : null}
         micOn={mic.status === "on"}
         maySleep={maySleep}
         partner={boothLine}
+        note={test ? TEST_NOTE : null}
       />
       {menu ? (
         <MoreMenu
@@ -491,7 +541,7 @@ function Live({
           deviceId={mic.deviceId}
           onDevice={mic.selectDevice}
           onRefresh={refreshInfo}
-          layouts={layoutsFor(game.sport)}
+          layouts={layoutsFor(game.sport, Boolean(game.template))}
           layout={layout}
           onLayout={onLayout}
           onClose={closeMenu}
@@ -527,6 +577,7 @@ function Live({
           </Button>
         </div>
       </dialog>
+      {micGate.panel ? <MicGatePanel {...micGate.panel} /> : null}
       {partner && boothNotice ? (
         <BoothNotice kind={boothNotice} host={partner.host} onClose={exitBoard} onContinue={boothNotice === "ended" ? goAlone : undefined} />
       ) : null}

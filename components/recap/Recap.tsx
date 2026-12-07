@@ -1,6 +1,6 @@
 "use client";
 
-import { ButtonLink } from "@/components/ds/Button";
+import { Button, ButtonLink } from "@/components/ds/Button";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { useTimeZone } from "@/components/games/GamesList";
 import { whenLabel } from "@/lib/games";
@@ -24,6 +24,19 @@ export interface RecapLinks {
   invite: string;
 }
 
+/**
+ * The game log (Jed, Dec 6: a spreadsheet): `players`, one row per player
+ * from the counts End game saved, from any laptop; `heard`, what the mic heard
+ * line by line, built from this browser's own log, or null on a laptop that
+ * didn't call the game.
+ */
+export interface RecapDownloads {
+  players: string;
+  heard: (() => void) | null;
+}
+
+export const HEARD_ELSEWHERE = "What the mic heard is only on the laptop that called the game.";
+
 export function Recap({
   view,
   heard,
@@ -33,6 +46,7 @@ export function Recap({
   onPronounce,
   onHard,
   openAtStart,
+  downloads,
 }: {
   view: RecapView;
   heard: Readonly<Record<string, string>>;
@@ -43,6 +57,8 @@ export function Recap({
   /** "What were you trying to do that was hard?" (SPEC, Usage Analytics). */
   onHard?: (answer: string) => Promise<boolean>;
   openAtStart?: string;
+  /** Null for a game from before recaps were saved: there's nothing to download. */
+  downloads?: RecapDownloads | null;
 }) {
   const timeZone = useTimeZone();
   return (
@@ -119,6 +135,23 @@ export function Recap({
             Invite a partner for next game
           </ButtonLink>
         </div>
+        {downloads ? (
+          <div className="mt-6 border-t border-rule pt-4">
+            <h2 className="text-title font-light">Game log</h2>
+            <div className="mt-1 -ml-3 flex flex-wrap items-baseline gap-x-4">
+              <a className="px-3 text-azure underline-offset-4 hover:underline" href={downloads.players} download>
+                Download players (spreadsheet)
+              </a>
+              {downloads.heard ? (
+                <Button variant="quiet" onClick={downloads.heard}>
+                  Download what the mic heard (spreadsheet)
+                </Button>
+              ) : (
+                <span className="px-3 text-slate">{HEARD_ELSEWHERE}</span>
+              )}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {onHard ? <OneQuestion className="mt-block" question="What were you trying to do that was hard?" onSend={onHard} /> : null}

@@ -92,10 +92,10 @@ test.describe("the Games tab", () => {
     ] as const) {
       await expect(scheduled.getByRole("link", { name, exact: true })).toHaveAttribute("href", path);
     }
+    // The test board is the game's real board (Jed, Dec 6): its sport's board picker comes first.
     await scheduled.getByRole("link", { name: "Test board", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Test board" })).toBeVisible();
-    // Next keeps the Games page hidden in the document, so only the shown copy counts.
-    await expect(page.getByText("Linden Grove Lions at Harbor Point Mariners").filter({ visible: true })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
+    await expect(page.getByRole("heading", { level: 1, name: /^Pick your .+ board$/ })).toBeVisible();
     await page.goBack();
     await page
       .getByRole("table", { name: /scheduled games/ })
@@ -103,7 +103,7 @@ test.describe("the Games tab", () => {
       .click();
     // Before its day, Start game opens its test board (Jed, Dec 6).
     await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
-    await expect(page.getByRole("heading", { level: 1, name: "Test board" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Pick your .+ board$/ })).toBeVisible();
     // An old Mic check link or bookmark lands on the test board too.
     await page.goto(`/games/${ids.scheduled}/mic-check`);
     await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));

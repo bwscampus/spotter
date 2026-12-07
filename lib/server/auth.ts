@@ -23,8 +23,12 @@ function refuse(status: number, code: GateCode | "not_found", error: string): Re
   return { ok: false, response: Response.json({ code, error }, { status, headers: NO_STORE }) };
 }
 
-/** The onboarding screen an account still has to see, in SQL over `users`: null once it's past all three. */
-export const WELCOME_STEP_SQL = `case when onboarded_at is null then 'about' when how_heard_at is null then 'how-heard' when first_roster_at is null then 'roster' end`;
+/**
+ * The onboarding screen an account still has to see, in SQL over `users`: null
+ * once it's past them all. The practice step (0056) only comes before a first
+ * roster: an account with a team, or a booth partner, never sees it.
+ */
+export const WELCOME_STEP_SQL = `case when onboarded_at is null then 'about' when how_heard_at is null then 'how-heard' when first_roster_at is null and practice_at is null then 'practice' when first_roster_at is null then 'roster' end`;
 
 type AccountRow = { approved: boolean; is_admin: boolean; welcome_step: WelcomeStep | null };
 
