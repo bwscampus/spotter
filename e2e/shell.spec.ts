@@ -53,9 +53,9 @@ test.describe("signed in", () => {
       expect(response?.status()).toBe(200);
       await expectHeader(page, current);
       const title = path.slice(1, 2).toUpperCase() + path.slice(2);
-      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-      // Home, Teams and Games are built (Dec 1 and 2); the rest are still empty pages.
-      if (!["/home", "/teams", "/games"].includes(path)) await expect(page.getByText("Coming soon.")).toBeVisible();
+      // About's heading names the product (Dec 6); its tab title is "About".
+      await expect(page.getByRole("heading", { level: 1, name: path === "/about" ? "About StatCast" : title })).toBeVisible();
+      await expect(page.getByText("Coming soon.")).toHaveCount(0);
       await expect(page).toHaveTitle(`${title} · StatCast`);
       await expectBottomBar(page);
     });

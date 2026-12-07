@@ -38,6 +38,7 @@ export function DemoButton({ up = false, variant = "primary" }: { up?: boolean; 
   return (
     <a
       href="#demo"
+      data-track="demo_tried"
       className={buttonClass(variant)}
       onClick={(event) => {
         event.preventDefault();
@@ -63,6 +64,7 @@ export function CopyLink({ className }: { className?: string }) {
   return (
     <button
       type="button"
+      data-track="send_to_laptop_clicked"
       className={buttonClass("quiet", className)}
       onClick={async () => {
         const url = `${window.location.origin}/`;

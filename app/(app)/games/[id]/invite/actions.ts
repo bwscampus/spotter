@@ -6,6 +6,7 @@ import { publish } from "@/lib/server/booth/bus";
 import { joinUrl, siteOrigin } from "@/lib/server/booth/link";
 import { readSession } from "@/lib/server/auth";
 import { sendPartnerInvite } from "@/lib/server/email";
+import { recordLater } from "@/lib/server/events";
 import { countInviteEmail, getInvite, markShared, newLink, removePartner } from "@/lib/server/repo/booth";
 
 // =============================================================================
@@ -31,7 +32,10 @@ export async function sendInvite(gameId: string, address: string): Promise<{ ok:
     if (!invite?.token) return { ok: false };
     const url = joinUrl(siteOrigin(requestHeaders), invite.token);
     const sent = await sendPartnerInvite(to, emailFor(invite.game, url, replies()), url);
-    if (sent) await markShared(user.id, invite.game.id);
+    if (sent) {
+      await markShared(user.id, invite.game.id);
+      recordLater(user.id, "partner_invited", { how: "email" }, invite.game.id);
+    }
     return { ok: sent };
   } catch {
     console.error("booth_invite_not_sent");
@@ -43,7 +47,9 @@ export async function sendInvite(gameId: string, address: string): Promise<{ ok:
 export async function linkCopied(gameId: string): Promise<void> {
   try {
     const user = await readSession(await headers());
-    if (user?.approved) await markShared(user.id, String(gameId));
+    if (!user?.approved) return;
+    await markShared(user.id, String(gameId));
+    recordLater(user.id, "partner_invited", { how: "copy" }, String(gameId));
   } catch {
     console.error("booth_link_copied_not_saved");
   }

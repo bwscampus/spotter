@@ -2,6 +2,7 @@ import { cleanNewPlayer } from "@/lib/players";
 import { requireApprovedUser } from "@/lib/server/auth";
 import { addPlayer } from "@/lib/server/repo/players";
 import { isTeamId } from "@/lib/server/repo/teams";
+import { recordLater } from "@/lib/server/events";
 import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
 import { readJsonBody } from "@/lib/usage/body";
 
@@ -32,6 +33,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teams/[id]/
   try {
     const added = await addPlayer(gate.user.id, teamId, clean.player, id);
     if (!added) return fail(404, "not_found", "That team is gone.");
+    recordLater(gate.user.id, "board_edited", { how: "add" });
     return Response.json({ ok: true, player: added }, { status: 201, headers: NO_STORE });
   } catch (error) {
     const code = (error as { code?: string })?.code;

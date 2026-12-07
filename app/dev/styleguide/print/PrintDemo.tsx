@@ -86,12 +86,15 @@ export function PrintDemo({
   size,
   layout,
   pad = 0,
+  footerOptional = false,
 }: {
   sport: string | null;
   kind: string | null;
   size: string | null;
   layout: string | null;
   pad?: number;
+  /** ?pro=1: the "Leave off the footer line" switch a Pro or free-forever account sees. */
+  footerOptional?: boolean;
 }) {
   const chosen = sport === "football" ? FOOTBALL_GAME : BASKETBALL;
   const sample = pad > 0 ? { ...chosen, away: padded(chosen.away, pad), home: padded(chosen.home, pad) } : chosen;
@@ -112,6 +115,7 @@ export function PrintDemo({
         key={`${game.sport}-${kind}-${size}-${game.layout}-${pad}`}
         game={game}
         start={{ kind: KINDS.find((k) => k === kind), size: size === "letter" ? "letter" : ("tabloid" satisfies PaperSize) }}
+        footerOptional={footerOptional}
       />
       <BottomBar />
     </div>

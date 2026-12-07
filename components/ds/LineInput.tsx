@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { useId, type InputHTMLAttributes, type SelectHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 // Inputs and search are lines, not boxes (SPEC). The line turns deep azure and
@@ -83,6 +83,43 @@ export function LineSelect({
           </option>
         ))}
       </select>
+    </div>
+  );
+}
+
+/** A few lines of writing (Contact's message): the same line, taller, growing with what's typed. */
+export function LineArea({
+  label,
+  hint,
+  error,
+  className,
+  id,
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string; error?: string }) {
+  const autoId = useId();
+  const areaId = id ?? autoId;
+  const noteId = `${areaId}-note`;
+  return (
+    <div className={cn("flex flex-col gap-1", className)}>
+      <label htmlFor={areaId} className="text-slate">
+        {label}
+      </label>
+      <textarea
+        id={areaId}
+        className={cn(field, "field-sizing-content min-h-28 resize-none leading-normal")}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={hint || error ? noteId : undefined}
+        {...props}
+      />
+      {error ? (
+        <p id={noteId} className="text-danger">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={noteId} className="text-slate">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }

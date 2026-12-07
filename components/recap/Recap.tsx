@@ -5,14 +5,17 @@ import { MotionRoot } from "@/components/ds/MotionRoot";
 import { useTimeZone } from "@/components/games/GamesList";
 import { whenLabel } from "@/lib/games";
 import { droppedLine, playerName, type RecapPlayer, type RecapView } from "@/lib/recap/view";
+import { OneQuestion } from "@/components/feedback/OneQuestion";
 import { MissedList } from "./MissedList";
 import { ScoreLines } from "./ScoreLines";
 
 // The Post-Game Screen (SPEC; Jed, Dec 5): the final score if the announcer
 // types it, tiles shown, the names said most, the names missed with Fix
 // pronunciation, then one big button and two small links. No rating and no
-// feedback box. The page hands it data and what each action does, so the
-// styleguide draws the same screen with made-up names.
+// feedback box: the spec's one optional question ("What were you trying to do
+// that was hard?") is a single line under the links (Claude's call, Dec 6). The
+// page hands it data and what each action does, so the styleguide draws the
+// same screen with made-up names.
 
 export interface RecapLinks {
   next: string;
@@ -28,6 +31,7 @@ export function Recap({
   onSaveScore,
   onTeach,
   onPronounce,
+  onHard,
   openAtStart,
 }: {
   view: RecapView;
@@ -36,6 +40,8 @@ export function Recap({
   onSaveScore: (first: number | null, second: number | null) => Promise<boolean>;
   onTeach: (player: RecapPlayer, heard: string) => Promise<boolean>;
   onPronounce: (player: RecapPlayer, pronunciation: string) => Promise<boolean>;
+  /** "What were you trying to do that was hard?" (SPEC, Usage Analytics). */
+  onHard?: (answer: string) => Promise<boolean>;
   openAtStart?: string;
 }) {
   const timeZone = useTimeZone();
@@ -114,6 +120,8 @@ export function Recap({
           </ButtonLink>
         </div>
       </div>
+
+      {onHard ? <OneQuestion className="mt-block" question="What were you trying to do that was hard?" onSend={onHard} /> : null}
     </main>
   );
 }

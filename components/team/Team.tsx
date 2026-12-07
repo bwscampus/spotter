@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { READ_FAILED, readWithEngine, whyNoRoster, type ReadFileResult } from "@/components/onboarding/uploadTeam";
+import { READ_FAILED, readWithEngine, secondsSince, whyNoRoster, type ReadFileResult } from "@/components/onboarding/uploadTeam";
 import type { PlayerPatch, PlayerRow } from "@/lib/players";
 import type { TeamNotes } from "@/lib/teamNotes";
 import type { PlayerActions } from "./PlayersGrid";
@@ -37,7 +37,7 @@ async function send(url: string, method: string, body?: unknown, keepalive = tru
  */
 export function Team({ teamId, title, players, notes: initialNotes }: { teamId: string; title: string; players: PlayerRow[]; notes: TeamNotes }) {
   const base = `/api/teams/${encodeURIComponent(teamId)}`;
-  const read = useRef<{ files: ReadFileResult[]; unread: number } | null>(null);
+  const read = useRef<{ files: ReadFileResult[]; unread: number; startedAt: number } | null>(null);
   // An upload can bring new storylines or a coach: the editor starts again from what was saved.
   const [notes, setNotes] = useState({ value: initialNotes, version: 0 });
 
@@ -66,17 +66,23 @@ export function Team({ teamId, title, players, notes: initialNotes }: { teamId: 
 
   const upload: TeamUpload = {
     read: async ({ files, text }) => {
+      const startedAt = Date.now();
       const sent = await readWithEngine(files, text);
       if (!sent.ok) return sent;
       const found = sent.files.filter((file): file is ReadFileResult => file.ok && file.kinds.length > 0);
       if (found.length === 0) return { ok: false, message: whyNoRoster(sent.files, NOTHING_READ) };
-      read.current = { files: found, unread: sent.files.length - found.length };
+      read.current = { files: found, unread: sent.files.length - found.length, startedAt };
       return { ok: true, roster: found.some((file) => file.kinds.includes("roster") && file.players.length > 0) };
     },
     apply: async (mode) => {
       if (!read.current) return { ok: false, message: READ_FAILED };
       // Not keepalive: the files' contents can be larger than a keepalive request may be.
-      const result = await send(`${base}/upload`, "POST", { files: read.current.files, unread: read.current.unread, mode }, false);
+      const result = await send(
+        `${base}/upload`,
+        "POST",
+        { files: read.current.files, unread: read.current.unread, mode, seconds: secondsSince(read.current.startedAt) },
+        false,
+      );
       if (!result.ok) return result;
       // What was read isn't needed once it's saved.
       read.current = null;

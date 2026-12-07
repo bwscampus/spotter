@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { recordMicAnswer } from "@/lib/analytics/track";
 import { logRowsForGame } from "@/lib/matching/matchLog";
 import { teachOffers } from "@/lib/recap/heard";
 import type { TeachPlayer } from "@/lib/recap/teach";
@@ -18,6 +19,7 @@ export interface RecapActions {
   saveScore: (gameId: string, first: number | null, second: number | null) => Promise<boolean>;
   teach: (gameId: string, playerId: string, heard: string) => Promise<boolean>;
   pronounce: (teamId: string, playerId: string, pronunciation: string) => Promise<boolean>;
+  feedback: (question: "hard", answer: string, gameId: string) => Promise<boolean>;
 }
 
 export function RecapScreen({
@@ -39,6 +41,8 @@ export function RecapScreen({
     () => false,
   );
   const heard = useMemo(() => (inBrowser ? teachOffers(logRowsForGame(view.gameId), view.missed, teams) : {}), [inBrowser, view.gameId, view.missed, teams]);
+  // The mic's answer for this game, read now that the live board is closed (mic_prompt_result).
+  useEffect(() => recordMicAnswer(view.gameId), [view.gameId]);
   // A save that never reaches the server is a save that failed.
   const or = (save: Promise<boolean>) => save.catch(() => false);
 
@@ -50,6 +54,7 @@ export function RecapScreen({
       onSaveScore={(first, second) => or(actions.saveScore(view.gameId, first, second))}
       onTeach={(player, spelling) => or(actions.teach(view.gameId, player.id, spelling))}
       onPronounce={(player, pronunciation) => or(actions.pronounce(player.teamId, player.id, pronunciation))}
+      onHard={(answer) => or(actions.feedback("hard", answer, view.gameId))}
     />
   );
 }

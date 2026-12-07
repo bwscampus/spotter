@@ -3,6 +3,8 @@ import { Caveat } from "next/font/google";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ds/Button";
 import { Hero } from "@/components/landing/Hero";
+import { DeletedNote } from "@/components/landing/DeletedNote";
+import { LandingEvents } from "@/components/landing/LandingEvents";
 import { CallLoop, DemoBoard, NamesLoop, OpenTile, StoryColumn, UploadLoop } from "@/components/landing/Loops";
 import { Reveal } from "@/components/landing/Reveal";
 import { CopyLink, DemoButton, SmoothScroll } from "@/components/landing/Scrolling";
@@ -48,10 +50,10 @@ function Actions({ up = false }: { up?: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-3">
       <DemoButton up={up} />
-      <ButtonLink href="/sign-in" variant="glass" className="max-[760px]:hidden">
+      <ButtonLink href="/sign-in" variant="glass" className="max-[760px]:hidden" data-track="signup_started">
         Sign in / Create an account
       </ButtonLink>
-      <ButtonLink href="/sign-in" variant="glass" className="min-[761px]:hidden">
+      <ButtonLink href="/sign-in" variant="glass" className="min-[761px]:hidden" data-track="send_to_laptop_clicked">
         Send to my laptop
       </ButtonLink>
       <CopyLink className="min-[761px]:hidden" />
@@ -66,6 +68,8 @@ export default function Landing() {
   return (
     <div className={cn(hand.variable, "flex flex-1 flex-col")}>
       <SmoothScroll />
+      <LandingEvents />
+      <DeletedNote />
       <Hero>
         <h1 id="hero-title" className={cn("lp-rise", "text-display font-light text-ink md:text-hero")} data-rise>
           <span className="whitespace-nowrap">Say the name.</span> <span className="whitespace-nowrap">See the stats.</span>

@@ -3,6 +3,7 @@ import { requireApprovedUser } from "@/lib/server/auth";
 import { deletePlayer, updatePlayer } from "@/lib/server/repo/players";
 import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
 import { readJsonBody } from "@/lib/usage/body";
+import { recordLater } from "@/lib/server/events";
 
 // =============================================================================
 // One player on one of the signed-in account's teams: PATCH saves a cell edit
@@ -44,6 +45,7 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/teams/[id]
   } catch (error) {
     return logged("saved", error);
   }
+  recordLater(allowed.userId, "board_edited", { how: "edit" });
   return Response.json({ ok: true }, { headers: NO_STORE });
 }
 
@@ -56,5 +58,6 @@ export async function DELETE(request: Request, ctx: RouteContext<"/api/teams/[id
   } catch (error) {
     return logged("deleted", error);
   }
+  recordLater(allowed.userId, "board_edited", { how: "remove" });
   return new Response(null, { status: 204, headers: NO_STORE });
 }

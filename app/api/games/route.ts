@@ -1,4 +1,5 @@
 import { requireApprovedUser } from "@/lib/server/auth";
+import { recordLater } from "@/lib/server/events";
 import { scheduleGame } from "@/lib/server/repo/games";
 import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
 import { cleanSchedule, SCHEDULE_ERRORS } from "@/lib/scheduleGame";
@@ -28,6 +29,8 @@ export async function POST(request: Request) {
   try {
     const saved = await scheduleGame(gate.user.id, clean.game);
     if (!saved) return fail(404, "not_found", "One of those teams is gone.");
+    recordLater(gate.user.id, "game_created", {}, saved.id);
+    recordLater(gate.user.id, "game_scheduled", {}, saved.id);
     return Response.json({ ok: true, id: saved.id }, { status: 201, headers: NO_STORE });
   } catch (error) {
     // Codes only in the log (TECH_RULES 4).

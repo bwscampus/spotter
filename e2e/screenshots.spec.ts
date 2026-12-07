@@ -18,6 +18,8 @@ type Shot = {
   account?: boolean;
   phone?: boolean;
   userAgent?: string;
+  /** A button to press before the shot, by its exact name. */
+  press?: string;
 };
 
 const FIREFOX = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:145.0) Gecko/20100101 Firefox/145.0";
@@ -121,6 +123,18 @@ const SHOTS: Shot[] = [
   { file: "email-invite-no-name", path: "/dev/styleguide/emails/invite-no-name" },
   ...["joined", "left", "partner", "ended", "removed"].map((state) => ({ file: `live-partner-${state}`, path: `/dev/styleguide/live-partner?state=${state}` })),
   { file: "live-partner-night", path: "/dev/styleguide/live-partner?state=ended", night: true },
+  // Launch-ready (items 5 to 7, Dec 6): the four pages, Profile's Account and Subscription, /admin's sample,
+  // the recap's optional question, and the print footer switch.
+  { file: "privacy-page", path: "/privacy" },
+  { file: "terms-page", path: "/terms" },
+  { file: "contact-page", path: "/contact" },
+  { file: "about-page", path: "/about" },
+  { file: "profile-account", path: "/dev/styleguide/profile?section=Account" },
+  { file: "profile-account-delete", path: "/dev/styleguide/profile?section=Account", press: "Delete my account" },
+  { file: "profile-subscription", path: "/dev/styleguide/profile?section=Subscription" },
+  { file: "admin-sample", path: "/dev/styleguide/admin" },
+  { file: "recap-question", path: "/dev/styleguide/recap" },
+  { file: "print-pro", path: "/dev/styleguide/print?pro=1" },
 ];
 
 test.skip(!name, "Set SCREENSHOTS=<folder name> to take screenshots.");
@@ -159,6 +173,7 @@ for (const shot of SHOTS) {
         await page.getByRole("heading", { name: "Check your email" }).waitFor();
       }
       if (shot.account) await page.getByRole("button", { name: "Your account" }).click();
+      if (shot.press) await page.getByRole("button", { name: shot.press, exact: true }).click();
       await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
       await page.waitForTimeout(800);
       await page.screenshot({ path: `${dir}/${shot.file}-${width}.png` });

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { cleanAboutYou } from "@/lib/onboarding";
 import { isInviteNext, safeNext, signInHref, welcomeHref } from "@/lib/nav";
 import { readSession } from "@/lib/server/auth";
+import { recordLater } from "@/lib/server/events";
 import { saveAboutYou, welcomeStepOf } from "@/lib/server/onboarding";
 
 export type WelcomeResult = { ok: true; goTo: string } | { ok: false };
@@ -27,6 +28,7 @@ export async function saveWelcome(answers: unknown, next: unknown, how: unknown)
     const clean = cleanAboutYou(answers);
     if (!clean) return { ok: false };
     if (!(await saveAboutYou(user.id, clean, { nameOnly, skipRest }))) return { ok: false };
+    recordLater(user.id, "onboarding_screen_completed", { screen: "about", skipped: skipRest });
     // On to whichever screen is due: screen 2 after Continue, screen 3 after Not now (unless it's done), else `next`.
     const step = await welcomeStepOf(user.id);
     return { ok: true, goTo: step ? welcomeHref(goTo, step) : goTo };

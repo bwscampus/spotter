@@ -27,6 +27,9 @@ function sample(now: number): ProfileData {
     reminderEmails: true,
     recapEmails: true,
     tipsEmails: true,
+    freeForever: true,
+    teams: 4,
+    games: 6,
     now,
     activity: {
       gamesCreated: [ago(80), ago(52), ago(40), ago(26), ago(19), ago(12), ago(6), ago(2)],
@@ -69,6 +72,10 @@ export function ProfileDemo({ now }: { now: number }) {
                   return true;
                 },
                 signOut: () => {},
+                deleteAccount: async () => {
+                  await wait(600);
+                  return false;
+                },
               }}
             />
           </>

@@ -4,6 +4,7 @@ import { dueGameEmails, dueOffSeason, duePartnerEmails, type DueGameEmail, type 
 import { partnerBoardHref } from "@/lib/startGame";
 import { sendGameDayEmail, type GameDayKind } from "./email";
 import { claimSend, finishSend, gamesAround, partnersAround, tipsAccounts, type JobGame, type JobOwner } from "./repo/emails";
+import { record } from "./repo/events";
 import { getRecap } from "./repo/recap";
 import { oneClickUrl, unsubscribeToken, unsubscribeUrl } from "./unsubscribe";
 
@@ -162,6 +163,7 @@ export async function runEmailJob(now = new Date(), env: Record<string, string |
       console.error(`[StatCast] ${email.kind} email failed (${error instanceof Error ? error.name : "error"}).`);
     }
     await finishSend(email.ownerId, email.kind, email.key, sent);
+    if (sent) await record(email.ownerId, "reminder_email_sent", { kind: email.kind });
     result[sent ? "sent" : "failed"] += 1;
   }
 

@@ -1,5 +1,6 @@
 import { createOpenRouterClient } from "@/lib/ai/openrouter";
 import { requireVerifiedUser } from "@/lib/server/auth";
+import { recordLater } from "@/lib/server/events";
 import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
 import { beginUsage, finishUsage } from "@/lib/server/usage";
 import { readUpload, type UploadItem } from "@/lib/upload/read";
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
   if (!usage.ok) return usage.response;
 
   let ok = false;
+  const startedAt = Date.now();
   let totals = { inputTokens: 0, outputTokens: 0, cachedTokens: 0, costUsd: 0 };
   try {
     const read = await readUpload(items, { client: createOpenRouterClient(apiKey) });
@@ -74,6 +76,12 @@ export async function POST(request: Request) {
     ok = read.result.files.some((file) => file.ok);
     const failed = read.result.files.length - read.result.files.filter((file) => file.ok).length;
     console.info(`[StatCast] Upload read: ${read.result.files.length} files, ${failed} not read, ${read.result.problems.length} problems.`);
+    recordLater(gate.user.id, "roster_uploaded", {
+      files: read.result.files.length,
+      not_read: failed,
+      ok,
+      seconds: Math.round((Date.now() - startedAt) / 1000),
+    });
     return Response.json(read.result, { headers: NO_STORE });
   } catch {
     console.error("[StatCast] Upload failed unexpectedly.");

@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { safeNext, signInHref, welcomeHref } from "@/lib/nav";
 import { readSession } from "@/lib/server/auth";
+import { recordLater } from "@/lib/server/events";
 import { skipFirstRoster, welcomeStepOf } from "@/lib/server/onboarding";
 import type { WelcomeResult } from "../actions";
 
@@ -17,6 +18,7 @@ export async function skipRosterStep(next: unknown): Promise<WelcomeResult> {
     const user = await readSession(await headers());
     if (!user) return { ok: true, goTo: signInHref(goTo) };
     if (!(await skipFirstRoster(user.id))) return { ok: false };
+    recordLater(user.id, "onboarding_screen_completed", { screen: "roster", skipped: true });
     const step = await welcomeStepOf(user.id);
     return { ok: true, goTo: step ? welcomeHref(goTo, step) : goTo };
   } catch {

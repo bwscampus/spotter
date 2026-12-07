@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import { Placeholder } from "@/components/shell/Placeholder";
+import { LegalPage } from "@/components/site/LegalPage";
+import { termsSections } from "@/components/site/legal/termsText";
 
 export const metadata: Metadata = { title: "Terms" };
 
 export default function TermsPage() {
-  return <Placeholder title="Terms" />;
+  return (
+    <LegalPage title="Terms" lede="The short set of rules for using StatCast." sections={termsSections()} other={{ href: "/privacy", label: "Privacy" }} />
+  );
 }

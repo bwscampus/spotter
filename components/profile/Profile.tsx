@@ -7,6 +7,17 @@ import { applyMode, rememberedMode, type DisplayMode } from "@/lib/displayMode";
 import { SIGN_IN_PATH } from "@/lib/nav";
 import { ProfileWindow, type AboutYouPatch, type ProfileActions, type ProfileData } from "./ProfileWindow";
 
+/** Every key StatCast keeps in this browser (game logs, counts, mic choice, display mode). */
+function forgetThisBrowser() {
+  for (const store of [window.localStorage, window.sessionStorage]) {
+    try {
+      for (const key of Object.keys(store)) if (/^(spotter|statcast)\b/i.test(key)) store.removeItem(key);
+    } catch {
+      // Storage blocked: nothing was kept there either.
+    }
+  }
+}
+
 async function patchAccount(body: object): Promise<boolean> {
   try {
     const response = await fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -90,6 +101,25 @@ export function Profile({ initials, mode }: { initials: string; mode: DisplayMod
       // Games greys its switches from the account's reminder setting.
       if (ok && patch.reminderEmails !== undefined) router.refresh();
       return ok;
+    },
+    deleteAccount: async () => {
+      try {
+        const response = await fetch("/api/account", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ confirm: "DELETE" }),
+        });
+        if (!response.ok) return false;
+      } catch {
+        return false;
+      }
+      // The account is gone: clear the sign-in cookie and everything StatCast kept in this browser, then the landing page says so.
+      await authClient.signOut().catch(() => undefined);
+      forgetThisBrowser();
+      // A full load on purpose: nothing of the deleted account's pages may stay in memory.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/?deleted=1");
+      return true;
     },
     signOut: async () => {
       setSigningOut(true);
