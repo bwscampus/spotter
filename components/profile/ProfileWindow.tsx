@@ -11,7 +11,7 @@ import { Working } from "@/components/ds/Working";
 import { ActivityCharts } from "@/components/home/ActivityCharts";
 import type { Activity } from "@/lib/activity";
 import type { DisplayMode } from "@/lib/displayMode";
-import { MY_BOARD_PATH } from "@/lib/nav";
+import { MY_BOARD_PATH, UPLOAD_BOARD_PATH } from "@/lib/nav";
 import { NAME_MAX, ROLES, SPORTS, type RoleCode, type SportCode } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 
@@ -315,10 +315,13 @@ function PersonalizationSection({ mode, setMode, onLeave }: { mode: DisplayMode;
       <p className="mt-3 max-w-[34rem] text-slate">Night booth is dimmer and warmer for dark press boxes, and still dark text on a light page.</p>
       {line}
 
-      <p className="mt-6 text-slate">Your board</p>
+      <p className="mt-6 text-slate">Your boards</p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
-        <ButtonLink variant="glass" href={MY_BOARD_PATH} onClick={onLeave}>
+        <ButtonLink variant="glass" href={UPLOAD_BOARD_PATH} onClick={onLeave}>
           Upload your own board
+        </ButtonLink>
+        <ButtonLink variant="quiet" href={MY_BOARD_PATH} onClick={onLeave}>
+          See your boards
         </ButtonLink>
         <span className="text-slate">A photo or PDF of a board you used before, in your teams&apos; colors.</span>
       </div>

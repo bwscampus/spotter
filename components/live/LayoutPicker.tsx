@@ -1,22 +1,29 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { LayoutKey, LayoutOption } from "@/lib/live/layouts";
+import { BoardCanvas } from "@/components/landing/BoardCanvas";
+import type { LiveTeam } from "@/lib/live/board";
+import { mineFor, type LayoutKey, type LayoutOption } from "@/lib/live/layouts";
+import type { SavedBoard } from "@/lib/live/template";
+import { TemplateBoard } from "./layouts/TemplateBoard";
 
 // The one-time picker (Jed, Dec 3; mockup: app/dev/styleguide/live-board/
 // board/LayoutPicker.tsx): the first time someone starts a game of a sport,
 // they choose how its board looks. After that every game of that sport opens
 // with the board they used last, and the "…" menu can switch it. No default
 // is picked for them ("C should not be a default"). The last tile uploads
-// your own old board (Jed, Dec 6: one each, free): `myBoard` is where.
+// your own old board (Jed, Dec 6): `myBoard` is
+// where. Your own boards show by name, drawn with this game's teams (Jed, Dec 7).
 
 export function LayoutPicker({
   sportLabel,
   layouts,
+  game,
   onPick,
   myBoard,
 }: {
   sportLabel: string;
   layouts: LayoutOption[];
+  game: { boards: SavedBoard[]; away: LiveTeam; home: LiveTeam };
   onPick: (key: LayoutKey) => void;
   /** The upload page for your own board. */
   myBoard: string;
@@ -28,29 +35,38 @@ export function LayoutPicker({
         <h1 className="text-display font-light">Pick your {sport} board</h1>
         <p className="mt-2 text-lead text-slate">You choose once for {sport}. Any game can switch it from the … menu.</p>
         <ul className="mt-block grid grid-cols-4 gap-4">
-          {layouts.map((l) => (
-            <li key={l.key}>
-              <button
-                type="button"
-                onClick={() => onPick(l.key)}
-                className="group flex h-full w-full flex-col border border-rule bg-surface text-left hover:border-azure"
-              >
-                {l.preview ? (
-                  <Image
-                    src={`/board-previews/${l.preview}.png`}
-                    alt={`A picture of the ${l.name.toLowerCase()} layout`}
-                    width={640}
-                    height={400}
-                    className="block h-auto w-full border-b border-rule"
-                  />
-                ) : null}
-                <span className="flex flex-1 flex-col gap-1 p-4">
-                  <span className="text-title font-medium group-hover:text-azure">{l.name}</span>
-                  <span className="text-body text-slate">{l.from}</span>
-                </span>
-              </button>
-            </li>
-          ))}
+          {layouts.map((l) => {
+            const mine = mineFor(l.key, game.boards);
+            return (
+              <li key={l.key}>
+                <button
+                  type="button"
+                  onClick={() => onPick(l.key)}
+                  className="group flex h-full w-full flex-col border border-rule bg-surface text-left hover:border-azure"
+                >
+                  {l.preview ? (
+                    <Image
+                      src={`/board-previews/${l.preview}.png`}
+                      alt={`A picture of the ${l.name.toLowerCase()} layout`}
+                      width={640}
+                      height={400}
+                      className="block h-auto w-full border-b border-rule"
+                    />
+                  ) : mine ? (
+                    <BoardCanvas label={`A picture of ${l.name}`} className="aspect-[640/400] w-full border-b border-rule">
+                      <div inert className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
+                        <TemplateBoard away={game.away} home={game.home} template={mine.template} />
+                      </div>
+                    </BoardCanvas>
+                  ) : null}
+                  <span className="flex flex-1 flex-col gap-1 p-4">
+                    <span className="text-title font-medium group-hover:text-azure">{l.name}</span>
+                    <span className="text-body text-slate">{l.from}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
           <li>
             <Link
               href={myBoard}

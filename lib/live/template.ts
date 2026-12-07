@@ -2,8 +2,8 @@ import type { LivePlayer, LiveStat } from "./board";
 import { cleanSheet, type Sheet } from "./sheet";
 
 // =============================================================================
-// Your own board (SPEC, Upload your own template; Jed, Dec 6: "one each, free",
-// and "StatCast should use team colors no matter what"). The upload reads an
+// Your own board (SPEC, Upload your own template; Jed, Dec 7: several,
+// each with a name; Dec 6: "StatCast should use team colors no matter what"). The upload reads an
 // old board (a photo or PDF) into this small description: which stats each
 // player shows, how the players sit on the page, whether each had a notes
 // box, and the look. Colors are never part of it: they always come from the
@@ -136,4 +136,30 @@ export function templateSummary(t: BoardTemplate): string[] {
       : `${t.lines === "heavy" ? "Heavy" : "Thin"} lines, ${t.corners} corners, ${t.type} names, ${t.density} spacing`,
     "Colors: each team's own",
   ];
+}
+
+// -----------------------------------------------------------------------------
+// Your boards (0057; Jed, Dec 7): several, each with a name.
+// -----------------------------------------------------------------------------
+
+export type SavedBoard = { id: string; name: string; template: BoardTemplate };
+
+/** The most boards one account keeps: every one is loaded with a game. */
+export const MAX_BOARDS = 30;
+export const BOARD_NAME_MAX = 60;
+
+/** A board's name, trimmed, or null when there isn't one. */
+export function cleanBoardName(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const name = raw.replace(/\s+/g, " ").trim();
+  return name && [...name].length <= BOARD_NAME_MAX ? name : null;
+}
+
+/** Saved rows as boards; one that no longer reads as a board is left out. */
+export function cleanBoards(raw: unknown): SavedBoard[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((row: { id?: unknown; name?: unknown; spec?: unknown } | null) => {
+    const template = cleanTemplate(row?.spec);
+    return template && typeof row?.id === "string" && typeof row.name === "string" ? [{ id: row.id, name: row.name, template }] : [];
+  });
 }

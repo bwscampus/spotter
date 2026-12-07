@@ -4,7 +4,7 @@ import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
 import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } from "./helpers";
 
-// Upload your own board (Jed, Dec 6: one each, free; "StatCast should use team
+// Upload your own board (Jed, Dec 7: several, each named; "StatCast should use team
 // colors no matter what"), with the AI's answer stubbed: the file goes in, the
 // preview shows what it copied, Use this board saves it, and the game's board
 // opens as your board. Every school and player is made up.
@@ -55,7 +55,7 @@ test.describe("Upload your own board", () => {
     const profile = page.getByRole("dialog", { name: "Your profile" });
     await profile.getByRole("button", { name: "Personalization" }).click();
     await profile.getByRole("link", { name: "Upload your own board" }).click();
-    await expect(page).toHaveURL(/\/my-board$/);
+    await expect(page).toHaveURL(/\/my-board\?upload=1$/);
     // The window closes, or it would cover the page it opened (Jed, Dec 7: "every button should lead to what it says").
     await expect(profile).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1, name: "Upload your old board" })).toBeVisible();
@@ -89,14 +89,36 @@ test.describe("Upload your own board", () => {
     expect(await sideScroll(page)).toBe(0);
     expect(await smallText(page)).toEqual([]);
 
-    await page.getByRole("button", { name: "Use this board" }).click();
-    await expect(page.getByRole("status")).toHaveText("Saved. Your basketball games open with this board.");
-    const [saved] = await query<{ spec: typeof TEMPLATE; layouts: Record<string, string> }>(
-      "select t.spec, u.board_layouts as layouts from board_templates t join users u on u.id = t.owner_id where u.id = $1",
-      [id],
-    );
-    expect(saved.spec).toEqual(TEMPLATE);
-    expect(saved.layouts.basketball).toBe("mine");
+    // Named and saved, it's in Your boards, and its sport's games open with it.
+    await expect(page.getByLabel("Name this board")).toHaveValue("Basketball board");
+    await page.getByLabel("Name this board").fill("Playoff boxes");
+    await page.getByRole("button", { name: "Save board" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
+    await expect(page.getByText("Your basketball games open with this")).toBeVisible();
+    const saved = () =>
+      query<{ id: string; name: string; spec: typeof TEMPLATE; layouts: Record<string, string> }>(
+        "select t.id, t.name, t.spec, u.board_layouts as layouts from board_templates t join users u on u.id = t.owner_id where u.id = $1 order by t.created_at",
+        [id],
+      );
+    const [first] = await saved();
+    expect(first).toMatchObject({ name: "Playoff boxes", spec: TEMPLATE, layouts: { basketball: `mine:${first.id}` } });
+
+    // A second one, then back to the first; renamed; the second deleted.
+    await page.getByRole("button", { name: "Upload a board" }).click();
+    await page.locator("input[type=file]").setInputFiles({ name: "board.png", mimeType: "image/png", buffer: PNG });
+    await page.getByLabel("Name this board").fill("Second");
+    await page.getByRole("button", { name: "Save board" }).click();
+    await page.getByRole("button", { name: "Use this board: Playoff boxes" }).click();
+    await expect.poll(async () => (await saved())[0].layouts.basketball).toBe(`mine:${first.id}`);
+    await page.getByRole("button", { name: "Rename Playoff boxes" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("Girls hoops");
+    await page.getByRole("button", { name: "Save name" }).click();
+    await expect(page.getByRole("heading", { name: "Girls hoops" })).toBeVisible();
+    await page.getByRole("button", { name: "Delete Second" }).click();
+    await page.getByRole("button", { name: "Delete board" }).click();
+    await expect(page.getByRole("heading", { name: "Second" })).toHaveCount(0);
+    expect((await saved()).map((board) => board.name)).toEqual(["Girls hoops"]);
+    expect(await sideScroll(page)).toBe(0);
 
     // The game's board is yours now: no picker, the copied stats on each player, and the … menu lists it.
     await page.goto(`/games/${gameId}/test-board`);
@@ -104,5 +126,7 @@ test.describe("Upload your own board", () => {
     await expect(page.locator("[data-live-board]").getByText("PPG", { exact: true }).first()).toBeVisible();
     await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
     await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toBeVisible();
+    await page.getByRole("button", { name: /^More/ }).click();
+    await expect(page.getByRole("menuitemradio", { name: "Girls hoops" })).toHaveAttribute("aria-checked", "true");
   });
 });

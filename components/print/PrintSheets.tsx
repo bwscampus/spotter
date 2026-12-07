@@ -302,7 +302,7 @@ const LAYOUT_ROOM_IN = { across: 0.8, down: 1.25 };
 function LayoutPages({ game, size }: { game: PrintGame; size: PaperSize }) {
   const paper = PAPER[size];
   // Your own board prints with blank notes boxes to write in (Jed, Dec 6).
-  const entry = game.layout ? boardFor(game.sport, game.layout, game.template, { paper: true }) : null;
+  const entry = game.layout ? boardFor(game.sport, game.layout, game.boards, { paper: true }) : null;
   const room = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (entry?.arrange)

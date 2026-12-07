@@ -12,11 +12,14 @@ import { BoardCanvas } from "@/components/landing/BoardCanvas";
 import { TemplateBoard } from "@/components/live/layouts/TemplateBoard";
 import { templateSummary, type BoardTemplate } from "@/lib/live/template";
 import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
+import { LineInput } from "@/components/ds/LineInput";
 import { sampleTabs, sampleUser } from "../sample";
+import { SHEET } from "../sheet-board/SheetDemo";
+import { BoardsList } from "@/components/myBoard/BoardsList";
 
 // Fake reading: nothing is sent or stored. Two made-up old boards' looks.
 
-type View = "drop" | "reading" | "preview" | "failed";
+type View = "list" | "drop" | "reading" | "preview" | "failed";
 
 const LOOKS: Record<"1" | "2", BoardTemplate> = {
   "1": {
@@ -47,9 +50,9 @@ const LOOKS: Record<"1" | "2", BoardTemplate> = {
 
 export function MyBoardDemo() {
   const params = useSearchParams();
-  const look = LOOKS[params.get("look") === "2" ? "2" : "1"];
+  const look = params.get("look") === "sheet" ? SHEET : LOOKS[params.get("look") === "2" ? "2" : "1"];
   const asked = params.get("state") as View | null;
-  const [view, setView] = useState<View>(asked && ["drop", "reading", "preview", "failed"].includes(asked) ? asked : "drop");
+  const [view, setView] = useState<View>(asked && ["list", "drop", "reading", "preview", "failed"].includes(asked) ? asked : "drop");
   const read = () => {
     setView("reading");
     setTimeout(() => setView("preview"), 2500);
@@ -67,12 +70,30 @@ export function MyBoardDemo() {
         }
       />
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
-        <h1 className="text-hero font-light">{view === "preview" ? "Here's your board" : "Upload your old board"}</h1>
-        {view === "preview" ? (
+        {view === "list" ? null : <h1 className="text-hero font-light">{view === "preview" ? "Here's your board" : "Upload your old board"}</h1>}
+        {view === "list" ? (
+          <BoardsList
+            busy={false}
+            error={null}
+            back={null}
+            onUse={() => undefined}
+            onRename={async () => true}
+            onDelete={() => undefined}
+            onUpload={() => setView("drop")}
+            boards={[
+              { id: "1", name: "Girls hoops sheet", template: SHEET, opensWith: true },
+              { id: "2", name: "Playoff boxes", template: LOOKS["1"], opensWith: false },
+              { id: "3", name: "Big notes board", template: LOOKS["2"], opensWith: false },
+            ]}
+          />
+        ) : view === "preview" ? (
           <>
             <p className="mt-3 max-w-[60ch] text-lead text-slate">Shown with practice teams. Your games use your teams and their colors.</p>
+            <LineInput label="Name this board" defaultValue="Girls hoops sheet" className="mt-6 max-w-[30rem]" />
             <div className="mt-6 flex flex-wrap items-center gap-4">
-              <Button className="min-h-14 px-8 text-lead">Use this board</Button>
+              <Button className="min-h-14 px-8 text-lead" onClick={() => setView("list")}>
+                Save board
+              </Button>
               <Button variant="quiet" onClick={() => setView("drop")}>
                 Try another file
               </Button>
@@ -100,7 +121,12 @@ export function MyBoardDemo() {
                 <Working label="Reading your board" hint="This takes about half a minute." />
               ) : (
                 <>
-                  <UploadRow title="Drop a photo or PDF of your board" hint="One board. You can replace it any time." action="Choose a file" onFiles={read} />
+                  <UploadRow
+                    title="Drop a photo or PDF of your board"
+                    hint="One board at a time. Add as many as you like."
+                    action="Choose a file"
+                    onFiles={read}
+                  />
                   {view === "failed" ? (
                     <p role="alert" className="mt-4 text-danger">
                       That file didn&apos;t look like a board. Try a clearer photo of the whole page, or a PDF.

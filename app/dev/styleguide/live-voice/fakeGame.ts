@@ -72,7 +72,7 @@ export function fakeGame(key: SportKey, layout: LayoutKey): LiveGame {
     away,
     home,
     layout,
-    template: null,
+    boards: [],
     // The mockup opens tiles itself; it never listens.
     voice: { home: [], away: [], picks: [] },
     stories: { home: pinned(home), away: pinned(away) },

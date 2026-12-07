@@ -12,7 +12,7 @@ import type { DeepgramResults } from "@/lib/deepgram/config";
 import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
 import { appendLogRows, type LogRow } from "@/lib/matching/matchLog";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
-import { layoutsFor, MINE, type LayoutKey } from "@/lib/live/layouts";
+import { layoutsFor, mineFor, type LayoutKey } from "@/lib/live/layouts";
 import { storiesBelow } from "@/lib/live/template";
 import { GAME_LINKS } from "@/lib/gameLinks";
 import { MY_BOARD_PATH } from "@/lib/nav";
@@ -85,7 +85,7 @@ export function LiveScreen({
   test?: TestSide;
 }) {
   const router = useRouter();
-  const layouts = layoutsFor(game.sport, Boolean(game.template));
+  const layouts = layoutsFor(game.sport, game.boards);
   const [layout, setLayout] = useState<LayoutKey | null>(game.layout);
   const pick = useCallback(
     (key: LayoutKey) => {
@@ -110,6 +110,7 @@ export function LiveScreen({
       <LayoutPicker
         sportLabel={label}
         layouts={layouts}
+        game={game}
         onPick={pick}
         myBoard={`${MY_BOARD_PATH}?back=${encodeURIComponent(`/games/${game.id}/${test ? "test-board" : "live"}`)}`}
       />
@@ -155,9 +156,9 @@ function Live({
   const mic = useMicrophone();
   // Our own screen before the browser's mic prompt, and the blocked-mic help (SPEC, Live Screen).
   const micGate = useMicGate(mic);
-  const { Board, arrange } = boardFor(game.sport, layout, game.template);
+  const { Board, arrange } = boardFor(game.sport, layout, game.boards);
   // Your own sheet with its storylines along the bottom takes the whole width (Jed, Dec 7).
-  const below = layout === MINE && game.template?.sport === game.sport && storiesBelow(game.template);
+  const below = storiesBelow(mineFor(layout, game.boards)?.template ?? null);
 
   // ---------------------------------------------------------------------------
   // Voice. Everything the path needs is made here, before the mic turns on:
@@ -549,7 +550,7 @@ function Live({
           deviceId={mic.deviceId}
           onDevice={mic.selectDevice}
           onRefresh={refreshInfo}
-          layouts={layoutsFor(game.sport, Boolean(game.template))}
+          layouts={layoutsFor(game.sport, game.boards)}
           layout={layout}
           onLayout={onLayout}
           onClose={closeMenu}

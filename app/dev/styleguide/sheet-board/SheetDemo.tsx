@@ -10,7 +10,7 @@ const OPEN = practicePlayerId("comets", "13");
 const HEARD = { line: "posts up, spins baseline. Bucket, Tuipulotu!", name: "Tuipulotu" };
 
 /** A one-team sheet of rows: blank tally columns, sound-it-out names, team facts along the bottom. */
-const SHEET: BoardTemplate = {
+export const SHEET: BoardTemplate = {
   sport: "basketball",
   stats: [],
   columns: 2,
