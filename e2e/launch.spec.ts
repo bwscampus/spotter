@@ -10,8 +10,10 @@ import { NO_DATABASE, hasDatabase, sideScroll, signIn, testEmail } from "./helpe
 // and events read back from app_events (e2e records them: RECORD_EVENTS=1).
 // Every name and address is made up.
 
-async function withDb<T>(fn: (db: pg.Client) => Promise<T>): Promise<T> {
-  const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+// The app's own connection, or the database owner's (CI's MIGRATION_DATABASE_URL) for what only the owner may do.
+async function withDb<T>(fn: (db: pg.Client) => Promise<T>, owner = false): Promise<T> {
+  const connectionString = owner ? (process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL) : process.env.DATABASE_URL;
+  const db = new pg.Client({ connectionString });
   await db.connect();
   try {
     return await fn(db);
@@ -77,8 +79,8 @@ test.describe("accounts, events and /admin", () => {
     await expect(page.getByText("This page could not be found.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Admin" })).toHaveCount(0);
 
-    // The test database's owner is a superuser, so it may set is_admin, as Jed's own account is set on testrun2.
-    await withDb((db) => db.query("update users set is_admin = true where email = $1", [email]));
+    // Only the database owner may set is_admin (0055), as Jed's own account is set on testrun2. Locally DATABASE_URL is the owner.
+    await withDb((db) => db.query("update users set is_admin = true where email = $1", [email]), true);
     await page.goto("/admin");
     await expect(page.getByRole("heading", { level: 1, name: "Admin" })).toBeVisible();
     await expect(page.getByText(email).first()).toBeVisible();
@@ -122,7 +124,8 @@ test.describe("accounts, events and /admin", () => {
     await expect(dialog.getByRole("button", { name: "Profile" })).toHaveAttribute("aria-current", "page");
     await dialog.getByRole("button", { name: "Account", exact: true }).click();
     await expect(dialog.getByRole("button", { name: "Account", exact: true })).toHaveAttribute("aria-current", "page");
-    await expect(dialog.getByText(email, { exact: true })).toBeVisible();
+    // The window loads the account's data when it opens.
+    await expect(dialog.getByText(email, { exact: true })).toBeVisible({ timeout: 15_000 });
     await dialog.getByRole("button", { name: "Delete my account" }).click();
 
     const confirm = dialog.getByRole("button", { name: "Delete my account" });

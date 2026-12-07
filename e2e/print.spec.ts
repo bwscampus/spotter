@@ -148,7 +148,8 @@ test("the longest rosters still fit their pages", async ({ page }) => {
     await page.goto(`/dev/styleguide/print?${query}`);
     await page.evaluate(() => document.fonts.ready);
     const boxes = page.locator("[data-sheet-content][data-fit-pt]");
-    await expect(boxes.first()).toBeVisible();
+    // Fitting runs once the page hydrates, which takes CI's runner several seconds for 240 players.
+    await expect(boxes.first()).toBeVisible({ timeout: 20_000 });
     const overflowing = await boxes.evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length);
     expect(overflowing, query).toBe(0);
   }
