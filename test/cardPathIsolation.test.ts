@@ -222,6 +222,14 @@ describe("the live screen's result handler", () => {
     expect(BOOTH.filter((path) => reached.has(path))).toEqual([]);
   });
 
+  it("analytics is never reachable from the voice path, and the live screen sends none (Dec 6: tiles are counted at End game)", () => {
+    const ANALYTICS = ["lib/analytics/track.ts", "lib/analytics/events.ts"];
+    for (const path of ANALYTICS) expect(existsSync(join(ROOT, path)), path).toBe(true);
+    const reached = reachable([...VOICE_PATH, ...ENGINE.filter((file) => file !== MATCH_LOG)]);
+    expect(ANALYTICS.filter((path) => reached.has(path))).toEqual([]);
+    expect(withoutComments(source(LIVE_SCREEN))).not.toMatch(/\btrack\(|lib\/analytics/);
+  });
+
   it("afterPaint is the real one, from lib/afterPaint", () => {
     expect(specifiersIn(source(LIVE_SCREEN))).toContain("@/lib/afterPaint");
   });

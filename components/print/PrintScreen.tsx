@@ -4,6 +4,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ds/Button";
 import { ChoicePill } from "@/components/ds/ChoicePill";
 import { MotionRoot } from "@/components/ds/MotionRoot";
+import { Switch } from "@/components/ds/Switch";
+import { track } from "@/lib/analytics/track";
 import { layoutsFor } from "@/lib/live/layouts";
 import { PAPER, type PaperSize, type PrintGame, type PrintKind } from "@/lib/print/sheets";
 import { pageSize, PrintSheets } from "./PrintSheets";
@@ -21,11 +23,23 @@ const PX_PER_IN = 96;
 
 export type PrintStart = { kind?: PrintKind; size?: PaperSize };
 
-export function PrintScreen({ game, start = {}, onPrint }: { game: PrintGame; start?: PrintStart; onPrint?: () => void }) {
+export function PrintScreen({
+  game,
+  start = {},
+  onPrint,
+  footerOptional = false,
+}: {
+  game: PrintGame;
+  start?: PrintStart;
+  onPrint?: () => void;
+  /** Pro and free-forever accounts may leave StatCast's line off (SPEC: "which Pro can remove"; lib/plans.ts). */
+  footerOptional?: boolean;
+}) {
   // "My board" is the layout they picked for this sport; without one there's only the classic board (Jed, Dec 6).
   const mine = game.layout ? (layoutsFor(game.sport).find((option) => option.key === game.layout)?.name ?? null) : null;
   const [kind, setKind] = useState<PrintKind>(start.kind === "mine" && !mine ? "classic" : (start.kind ?? (mine ? "mine" : "classic")));
   const [size, setSize] = useState<PaperSize>(start.size ?? "tabloid");
+  const [footer, setFooter] = useState(true);
   const paper = pageSize(kind, size);
 
   // The preview's scale: the pages' width brought down to the column's.
@@ -43,6 +57,7 @@ export function PrintScreen({ game, start = {}, onPrint }: { game: PrintGame; st
 
   const print = () => {
     onPrint?.();
+    track("board_printed", kind === "partner" ? { kind, footer } : { kind, size, footer });
     window.print();
   };
 
@@ -83,6 +98,7 @@ export function PrintScreen({ game, start = {}, onPrint }: { game: PrintGame; st
               </div>
             </fieldset>
           ) : null}
+          {footerOptional ? <Switch label="Leave off the footer line" checked={!footer} onChange={(off) => setFooter(!off)} /> : null}
           <Button onClick={print} className="ml-auto">
             Print
           </Button>
@@ -103,7 +119,7 @@ export function PrintScreen({ game, start = {}, onPrint }: { game: PrintGame; st
 
         <div ref={column} className="mt-block">
           <div data-print-pages className="flex flex-col items-start gap-8" style={{ zoom }}>
-            <PrintSheets game={game} kind={kind} size={size} />
+            <PrintSheets game={game} kind={kind} size={size} footer={footer} />
           </div>
         </div>
       </main>

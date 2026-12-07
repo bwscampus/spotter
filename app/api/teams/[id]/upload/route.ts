@@ -1,5 +1,6 @@
 import { cleanReadFiles } from "@/lib/firstTeam";
 import { requireApprovedUser } from "@/lib/server/auth";
+import { recordLater } from "@/lib/server/events";
 import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
 import { updateTeamFromFiles } from "@/lib/server/teamUpdate";
 import { readJsonBody } from "@/lib/usage/body";
@@ -24,6 +25,9 @@ const MESSAGES = {
   no_roster: "This team has no players yet. Drop its roster first, then the stats.",
 } as const;
 
+/** board_built's seconds from the browser (from the drop to the board): a whole number up to an hour, or nothing. */
+const boardSeconds = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.min(3600, Math.round(value)) : null);
+
 export async function POST(request: Request, ctx: RouteContext<"/api/teams/[id]/upload">) {
   if (!isSameOrigin(request)) return forbidden();
   const gate = await requireApprovedUser();
@@ -33,7 +37,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teams/[id]/
   const body = await readJsonBody(request, MAX_BODY_BYTES);
   if (body.kind === "too_large") return fail(413, "too_large", NOT_SAVED);
   if (body.kind !== "ok" || typeof body.value !== "object" || body.value === null) return fail(400, "unreadable", NOT_SAVED);
-  const { files, unread, mode } = body.value as { files?: unknown; unread?: unknown; mode?: unknown };
+  const { files, unread, mode, seconds } = body.value as { files?: unknown; unread?: unknown; mode?: unknown; seconds?: unknown };
 
   const result = await updateTeamFromFiles(
     gate.user.id,
@@ -46,6 +50,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teams/[id]/
     if (result.code === "not_saved") return fail(result.message ? 409 : 500, "not_saved", result.message ?? NOT_SAVED);
     return fail(result.code === "not_found" ? 404 : 422, result.code, MESSAGES[result.code]);
   }
+  recordLater(gate.user.id, "board_built", { players: result.players.length, first: false, seconds: boardSeconds(seconds) });
   console.info(`[StatCast] Team updated: ${result.players.length} players, ${result.notes.length} notes.`);
   return Response.json({ ok: true, players: result.players, notes: result.notes, team: result.team }, { headers: NO_STORE });
 }

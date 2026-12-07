@@ -9,6 +9,7 @@ import { hostWithPartners } from "@/lib/server/repo/booth";
 import { endGame } from "@/lib/server/repo/games";
 import { saveBoardLayout, saveNamePick } from "@/lib/server/repo/live";
 import { recapHref } from "@/lib/startGame";
+import { recordGameEndedLater } from "@/lib/server/events";
 
 export type EndResult = { ok: true; goTo: string } | { ok: false; message: string };
 
@@ -19,7 +20,9 @@ export async function endLiveGame(gameId: string, tally?: unknown): Promise<EndR
     if (!user) return { ok: false, message: "You're signed out. Sign in again, then end the game." };
     if (!user.approved) return { ok: false, message: SWITCHED_OFF_NOTE };
     // The laptop's counts for the recap (Jed, Dec 5): ids and whole numbers, checked here. Counts that can't be read still end the game.
-    if (!(await endGame(user.id, String(gameId), cleanTally(tally)))) return { ok: false, message: "That game isn't in your account anymore." };
+    const counts = cleanTally(tally);
+    if (!(await endGame(user.id, String(gameId), counts))) return { ok: false, message: "That game isn't in your account anymore." };
+    recordGameEndedLater(user.id, String(gameId), counts);
     // Partners' boards hear it at once (Jed, Dec 6: "Dana Reyes ended the game.").
     const host = await hostWithPartners(user.id, String(gameId));
     if (host) publish(String(gameId), { type: "ended", by: host }, { except: user.id });

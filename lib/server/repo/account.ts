@@ -1,6 +1,7 @@
 import type { Activity } from "@/lib/activity";
 import type { DisplayMode } from "@/lib/displayMode";
 import type { CleanAboutYou, RoleCode, SportCode } from "@/lib/onboarding";
+import { CHARGING, canStart, mayHideFooter, type Plan, type StartDecision } from "@/lib/plans";
 import { query, queryOne, type Queryable } from "../db";
 import { homeData } from "./home";
 
@@ -22,6 +23,11 @@ export interface Account {
   /** "Tips and season news" (0053). */
   tipsEmails: boolean;
   activity: Activity;
+  /** Free forever: one of the first 12 accounts (0055). */
+  freeForever: boolean;
+  /** What Delete my account takes with it. */
+  teams: number;
+  games: number;
 }
 
 type Row = {
@@ -34,11 +40,17 @@ type Row = {
   reminder_emails: boolean;
   recap_emails: boolean;
   tips_emails: boolean;
+  free_forever: boolean;
+  teams: number;
+  games: number;
 };
 
 export async function getAccount(userId: string, now: number, client?: Queryable): Promise<Account | null> {
   const row = await queryOne<Row>(
-    "select name, email, sports, other_sports, announcer_roles, display_mode, reminder_emails, recap_emails, tips_emails from users where id = $1",
+    `select name, email, sports, other_sports, announcer_roles, display_mode, reminder_emails, recap_emails, tips_emails, free_forever,
+            (select count(*)::int from rosters r where r.owner_id = users.id) as teams,
+            (select count(*)::int from called_games g where g.owner_id = users.id and not g.booth_guest) as games
+       from users where id = $1`,
     [userId],
     client,
   );
@@ -55,6 +67,9 @@ export async function getAccount(userId: string, now: number, client?: Queryable
     recapEmails: row.recap_emails,
     tipsEmails: row.tips_emails,
     activity,
+    freeForever: row.free_forever,
+    teams: row.teams,
+    games: row.games,
   };
 }
 
@@ -107,4 +122,38 @@ export async function updateAccount(userId: string, patch: AccountPatch, client?
     client,
   );
   return rows.length === 1;
+}
+
+/**
+ * Delete my account (SPEC, Profile; Claude's call, Dec 6): the account and everything kept
+ * with it, at once, through 0011's delete_my_account. Every table with an owner cascades
+ * from users, so teams, players, games, counts, answers, usage events and sign-ins go too.
+ */
+export async function deleteAccount(userId: string, client?: Queryable): Promise<void> {
+  await query("select public.delete_my_account($1)", [userId], client);
+}
+
+/**
+ * The plan check Start game runs (SPEC: "The plan check runs when a game starts, never
+ * during it"). While CHARGING is off it asks the database nothing and says yes.
+ */
+export async function mayStartGame(userId: string, client?: Queryable): Promise<StartDecision> {
+  if (!CHARGING) return canStart({ plan: "free", freeForever: false, passes: 0, gamesStarted: 0, gamesThisMonth: 0 });
+  const row = await queryOne<{ plan: Plan; free_forever: boolean; game_passes: number; started: number; this_month: number }>(
+    `select u.plan, u.free_forever, u.game_passes,
+            (select count(*)::int from called_games g where g.owner_id = u.id and g.status <> 'draft' and not g.booth_guest) as started,
+            (select count(*)::int from called_games g where g.owner_id = u.id and g.status <> 'draft' and not g.booth_guest
+               and g.started_at >= date_trunc('month', now())) as this_month
+       from users u where u.id = $1`,
+    [userId],
+    client,
+  );
+  if (!row) return { ok: false, reason: "needs_pass" };
+  return canStart({ plan: row.plan, freeForever: row.free_forever, passes: row.game_passes, gamesStarted: row.started, gamesThisMonth: row.this_month });
+}
+
+/** Whether the account may leave StatCast's line off its printouts (Pro, or free forever). */
+export async function footerOptional(userId: string, client?: Queryable): Promise<boolean> {
+  const row = await queryOne<{ plan: Plan; free_forever: boolean }>("select plan, free_forever from users where id = $1", [userId], client);
+  return row ? mayHideFooter({ plan: row.plan, freeForever: row.free_forever }) : false;
 }

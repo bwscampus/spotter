@@ -150,3 +150,36 @@ export async function sendPartnerInvite(to: string, email: { subject: string; ht
   }
   return true;
 }
+
+/**
+ * A Contact form message (lib/contact.ts) to StatCast's own inbox (EMAIL_REPLY_TO),
+ * with Reply-To set to the sender. Kept nowhere: the outbox line in tests carries the
+ * subject only. False when it wasn't sent.
+ */
+export async function sendContactMessage(inbox: string, email: { subject: string; html: string; text: string; replyTo: string }): Promise<boolean> {
+  const production = process.env.NODE_ENV === "production";
+  const outbox = process.env.EMAIL_OUTBOX?.trim();
+  if (outbox && !production) {
+    mkdirSync(dirname(outbox), { recursive: true });
+    appendFileSync(outbox, `${JSON.stringify({ kind: "contact", to: inbox, subject: email.subject })}\n`);
+  }
+  const resendClient = client();
+  if (!resendClient) {
+    if (production) return false;
+    console.info("[StatCast] contact email not sent (no RESEND_API_KEY).");
+    return true;
+  }
+  const { error } = await resendClient.emails.send({
+    from: process.env.EMAIL_FROM ?? "",
+    to: inbox,
+    replyTo: email.replyTo,
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+  });
+  if (error) {
+    console.error(`[StatCast] contact email refused by Resend (${error.name}).`);
+    return false;
+  }
+  return true;
+}

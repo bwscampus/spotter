@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PrintScreen } from "@/components/print/PrintScreen";
 import { getViewer } from "@/lib/server/auth";
+import { footerOptional } from "@/lib/server/repo/account";
 import { getPrintGame } from "@/lib/server/repo/print";
 
 export const metadata: Metadata = { title: "Print" };
@@ -12,9 +13,9 @@ async function Print({ params }: { params: PageProps<"/games/[id]/print">["param
   await connection();
   const [{ id }, viewer] = await Promise.all([params, getViewer()]);
   // Another account's game, a partner's copy, or one whose team is gone: not found.
-  const game = viewer.user ? await getPrintGame(viewer.user.id, id) : null;
+  const [game, optional] = viewer.user ? await Promise.all([getPrintGame(viewer.user.id, id), footerOptional(viewer.user.id)]) : [null, false];
   if (!game) notFound();
-  return <PrintScreen game={game} />;
+  return <PrintScreen game={game} footerOptional={optional} />;
 }
 
 /**

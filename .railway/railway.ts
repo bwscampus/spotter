@@ -1,4 +1,4 @@
-import { defineRailway, github, postgres, preserve, project, service } from "railway/iac";
+import { defineRailway, github, image, postgres, preserve, project, service } from "railway/iac";
 
 // Spotter's Railway project: one environment, production, deploying `main`
 // once CI has passed on the commit (checkSuites, OPS-1). Applied with
@@ -37,7 +37,7 @@ export default defineRailway(() => {
       // The old Google button's browser copy of the client id: no longer read (Dec 1), kept so a rollback finds it.
       NEXT_PUBLIC_GOOGLE_CLIENT_ID: preserve(),
       DEEPGRAM_API_KEY: preserve(),
-      SENTRY_DSN: preserve(),
+      // SENTRY_DSN is gone (Dec 6, OPS-6): nothing read it. Errors go to Railway's logs, and a monitor watches /api/health.
       // Every model call goes through OpenRouter (Oct 8): imports to Claude, live stats to Gemini.
       OPENROUTER_API_KEY: preserve(),
       // No longer read (Oct 8). Kept, not deleted, so rolling a deploy back still finds them.
@@ -47,8 +47,27 @@ export default defineRailway(() => {
       RESEND_API_KEY: preserve(),
       EMAIL_FROM: preserve(),
       APP_URL: preserve(),
+      // Game-day emails (Dec 5): the cron's door, where replies go (the domain's inbox, never a personal one),
+      // and the postal address the tips and season emails carry (CAN-SPAM). Contact also sends to EMAIL_REPLY_TO.
+      CRON_SECRET: preserve(),
+      EMAIL_REPLY_TO: preserve(),
+      MAILING_ADDRESS: preserve(),
     },
   });
 
-  return project("spotter", { resources: [db, app] });
+  // Every 10 minutes, posts to /api/cron/emails with the shared secret (app/api/cron/emails, lib/server/cronAuth.ts),
+  // as on testrun2. A container that runs one curl and exits: a tenth of a vCPU, 100 MB, never restarted.
+  const emails = service("game-emails", {
+    source: image("curlimages/curl:8.11.1"),
+    deploy: {
+      startCommand: `sh -c 'curl -fsS -m 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/emails"'`,
+      cronSchedule: "*/10 * * * *",
+      restartPolicyType: "NEVER",
+      limitOverride: { containers: { cpu: 0.1, memoryBytes: 100_000_000 } },
+    },
+    replicas: { "us-west2": 1 },
+    env: { APP_URL: preserve(), CRON_SECRET: preserve() },
+  });
+
+  return project("spotter", { resources: [db, app, emails] });
 });

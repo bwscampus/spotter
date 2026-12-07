@@ -40,6 +40,7 @@ export function RecapDemo() {
         onSaveScore={saves}
         onTeach={saves}
         onPronounce={saves}
+        onHard={saves}
         openAtStart={state === "fix" || state === "fix-typed" ? FIX_OPEN : undefined}
       />
       <BottomBar />

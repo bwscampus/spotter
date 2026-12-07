@@ -7,9 +7,11 @@ import { GAME_LINKS } from "@/lib/gameLinks";
 import { nextScheduled } from "@/lib/games";
 import { CREATE_GAME_PATH } from "@/lib/nav";
 import { getViewer } from "@/lib/server/auth";
+import { recordLater } from "@/lib/server/events";
 import { listGames } from "@/lib/server/repo/games";
 import { canPrint } from "@/lib/server/repo/print";
 import { getRecap } from "@/lib/server/repo/recap";
+import { sendFeedback } from "@/app/actions/feedback";
 import { pronounce, saveScore, teach } from "./actions";
 
 export const metadata: Metadata = { title: "Game over" };
@@ -21,7 +23,8 @@ async function GameRecap({ params }: { params: PageProps<"/games/[id]/recap">["p
   const [recap, games, printable] = viewer.user
     ? await Promise.all([getRecap(viewer.user.id, id), listGames(viewer.user.id), canPrint(viewer.user.id, id)])
     : [null, [], false];
-  if (!recap) notFound();
+  if (!recap || !viewer.user) notFound();
+  recordLater(viewer.user.id, "recap_viewed", {}, recap.view.gameId);
   const game = { id: recap.view.gameId };
   // "Invite a partner for next game": the next scheduled game's Invite, or Create Game when none is scheduled (Jed, Dec 6).
   const next = nextScheduled(games);
@@ -31,7 +34,7 @@ async function GameRecap({ params }: { params: PageProps<"/games/[id]/recap">["p
       view={recap.view}
       teams={recap.teach}
       links={{ next: CREATE_GAME_PATH, print: printable ? GAME_LINKS.print(game) : null, invite: next ? GAME_LINKS.invite(next) : CREATE_GAME_PATH }}
-      actions={{ saveScore, teach, pronounce }}
+      actions={{ saveScore, teach, pronounce, feedback: sendFeedback }}
     />
   );
 }

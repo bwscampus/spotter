@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { createContext, use, useLayoutEffect, useRef, type ReactNode } from "react";
 import { BOARDS } from "@/components/live/layouts";
 import { fullName, type LivePlayer, type LiveStat, type LiveTeam } from "@/lib/live/board";
 import { layoutId } from "@/lib/live/layouts";
@@ -91,7 +91,7 @@ function Sheet({
         {children}
       </div>
       <p className="pt-[0.1in] text-right text-[7.5pt]" style={{ color: SLATE }}>
-        {PRINT_FOOTER}
+        <Footer />
       </p>
     </section>
   );
@@ -329,14 +329,30 @@ function LayoutPages({ game, size }: { game: PrintGame; size: PaperSize }) {
         </div>
       </div>
       <p className="mt-auto h-[0.25in] pt-[0.1in] text-right text-[7.5pt]" style={{ color: SLATE }}>
-        {PRINT_FOOTER}
+        <Footer />
       </p>
     </section>
   ));
 }
 
+/** Whether the pages carry StatCast's line: Pro and free-forever accounts may leave it off (SPEC; lib/plans.ts). */
+const FooterShown = createContext(true);
+
+/** The footer line, or its empty room: the pages keep the same size either way, so nothing refits. */
+function Footer() {
+  return use(FooterShown) ? PRINT_FOOTER : null;
+}
+
 /** The pages for what's being printed, in order. */
-export function PrintSheets({ game, kind, size }: { game: PrintGame; kind: PrintKind; size: PaperSize }) {
+export function PrintSheets({ game, kind, size, footer = true }: { game: PrintGame; kind: PrintKind; size: PaperSize; footer?: boolean }) {
+  return (
+    <FooterShown value={footer}>
+      <Pages game={game} kind={kind} size={size} />
+    </FooterShown>
+  );
+}
+
+function Pages({ game, kind, size }: { game: PrintGame; kind: PrintKind; size: PaperSize }) {
   if (kind === "partner") return <PartnerPage game={game} />;
   if (kind === "mine" && game.layout) return <LayoutPages game={game} size={size} />;
   return <BoardPages game={game} size={size} />;

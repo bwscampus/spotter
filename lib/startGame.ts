@@ -23,6 +23,8 @@ export const START_ERRORS = {
   not_found: "That game isn't in your account anymore. Open Games to pick another.",
   team_gone: "One of this game's teams was deleted. Open the game in Games to pick its teams again.",
   unreadable: "The game didn't start. Check your connection and try again.",
+  // Never shown while nothing is charged (lib/plans.ts, CHARGING).
+  needs_pass: "You've used your free games. Get a game pass to start this one.",
 } as const;
 
 const text = (value: unknown, max = 64) => (typeof value === "string" && value.length <= max ? value : null);

@@ -37,6 +37,10 @@ export async function readWithEngine(files: File[], text: string | null): Promis
   return { ok: true, files: body.files };
 }
 
+/** Whole seconds since a moment, for board_built; null when there wasn't one. */
+export const secondsSince = (startedAt: number | undefined, now = Date.now()) =>
+  startedAt === undefined ? null : Math.max(0, Math.round((now - startedAt) / 1000));
+
 /**
  * Making a team from an upload, against the server: the files go to the
  * upload engine (/api/uploads/read), what it found stays in this page while
@@ -45,19 +49,20 @@ export async function readWithEngine(files: File[], text: string | null): Promis
  * onboarding screen 3 and by Teams before there's a team.
  */
 export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamId: () => string | null } {
-  const read = useRef<{ files: ReadFileResult[]; unread: number } | null>(null);
+  const read = useRef<{ files: ReadFileResult[]; unread: number; startedAt: number } | null>(null);
   const made = useRef<string | null>(null);
   return {
     /** The team the last build made, for opening its page. */
     teamId: () => made.current,
     read: async ({ files, text }) => {
+      const startedAt = Date.now();
       const sent = await readWithEngine(files, text);
       if (!sent.ok) return sent;
       const body = sent;
       const found = body.files.filter((file): file is ReadFileResult => file.ok);
       const rosterFile = found.find((file) => file.kinds.includes("roster") && file.players.length > 0);
       if (!rosterFile) return { ok: false, message: whyNoRoster(body.files) };
-      read.current = { files: found, unread: body.files.length - found.length };
+      read.current = { files: found, unread: body.files.length - found.length, startedAt };
       const team = rosterFile.team;
       return { ok: true, draft: { name: team.school, mascot: team.mascot, sport: team.sportCode, season: team.season ?? currentSeason() } };
     },
@@ -67,7 +72,8 @@ export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamI
         response = await fetch("/api/onboarding/first-team", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ team, files: read.current?.files ?? [], unread: read.current?.unread ?? 0 }),
+          // seconds: from the drop to the board, for board_built (SPEC, Usage Analytics).
+          body: JSON.stringify({ team, files: read.current?.files ?? [], unread: read.current?.unread ?? 0, seconds: secondsSince(read.current?.startedAt) }),
         });
       } catch {
         return { ok: false, message: READ_FAILED };

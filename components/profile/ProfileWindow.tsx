@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 // Subscription are quiet. Data loads when it opens.
 // =============================================================================
 
-export const SECTIONS = ["Profile", "Analytics", "Personalization", "Notifications", "Subscription"] as const;
+export const SECTIONS = ["Profile", "Analytics", "Personalization", "Notifications", "Subscription", "Account"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export interface ProfileData {
@@ -39,6 +39,11 @@ export interface ProfileData {
   activity: Activity;
   /** When the data was read, for the charts' periods. */
   now: number;
+  /** One of the first 12 accounts (0055). */
+  freeForever: boolean;
+  /** What Delete my account takes with it. */
+  teams: number;
+  games: number;
 }
 
 export type AboutYouPatch = Partial<Pick<ProfileData, "name" | "sports" | "otherSports" | "roles">>;
@@ -49,6 +54,8 @@ export interface ProfileActions {
   setMode: (mode: DisplayMode) => Promise<boolean>;
   setEmails: (patch: { reminderEmails?: boolean; recapEmails?: boolean; tipsEmails?: boolean }) => Promise<boolean>;
   signOut: () => void;
+  /** Deletes the account and everything with it, then signs out. Resolves false when it didn't. */
+  deleteAccount: () => Promise<boolean>;
 }
 
 const NOT_SAVED = "That didn't save. Try again in a moment.";
@@ -134,10 +141,13 @@ export function ProfileWindow({
               <PersonalizationSection mode={data.mode} setMode={actions.setMode} />
             ) : section === "Notifications" ? (
               <NotificationsSection data={data} setEmails={actions.setEmails} />
-            ) : (
+            ) : section === "Subscription" ? (
               <Panel title="Subscription">
                 <p className="text-lead">Free while we launch.</p>
+                {data.freeForever ? <p className="mt-2 text-slate">Free forever: you&rsquo;re one of our first 12 announcers.</p> : null}
               </Panel>
+            ) : (
+              <AccountSection data={data} onDelete={actions.deleteAccount} />
             )}
           </div>
         </Dialog.Popup>
@@ -350,6 +360,77 @@ function NotificationsSection({ data, setEmails }: { data: ProfileData; setEmail
         between seasons, one a month at most.
       </p>
       {line}
+    </Panel>
+  );
+}
+
+const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+/**
+ * Account (Claude's call, Dec 6; Jed delegated): the email, and Delete my account. Deleting
+ * asks once, in place: it says what goes, and the person types DELETE (the old build's design).
+ */
+function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () => Promise<boolean> }) {
+  const [asking, setAsking] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [state, setState] = useState<"idle" | "deleting" | "failed">("idle");
+  const confirmed = typed.trim() === "DELETE";
+  return (
+    <Panel title="Account">
+      <p className="text-slate">Signed in as</p>
+      <p className="text-lead">{data.email}</p>
+      <div className="mt-10 max-w-[34rem] border-t border-rule pt-6">
+        <h3 className="text-lead">Delete my account</h3>
+        {!asking ? (
+          <>
+            <p className="mt-2 text-slate">Deletes your account and everything StatCast keeps with it, at once. It can&rsquo;t be undone.</p>
+            <Button variant="glass" className="mt-4 hover:border-danger hover:bg-danger/[0.06] hover:text-danger" onClick={() => setAsking(true)}>
+              Delete my account
+            </Button>
+          </>
+        ) : (
+          <form
+            className="mt-2"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!confirmed || state === "deleting") return;
+              setState("deleting");
+              const ok = await onDelete().catch(() => false);
+              if (!ok) setState("failed");
+            }}
+          >
+            <p>
+              This deletes {count(data.teams, "team", "teams")} with their players, {count(data.games, "game", "games")} with their counts, your settings, and
+              your sign-in. Partners in your games lose them too. It can&rsquo;t be undone.
+            </p>
+            <LineInput
+              className="mt-5"
+              label="Type DELETE to confirm"
+              value={typed}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              onChange={(event) => setTyped(event.target.value)}
+              error={state === "failed" ? "Your account wasn\u2019t deleted. Try again in a moment." : undefined}
+            />
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Button type="submit" disabled={!confirmed || state === "deleting"} working={state === "deleting"} className="bg-danger hover:bg-danger/90">
+                Delete my account
+              </Button>
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  setAsking(false);
+                  setTyped("");
+                  setState("idle");
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        )}
+      </div>
     </Panel>
   );
 }

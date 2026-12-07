@@ -173,7 +173,7 @@ try {
     await app.query("insert into game_feedback (game_id, owner_id, rating, blockers) values ($1, $2, 4, '{slow}')", [gameId, userId]);
     await app.query(
       `insert into app_events (owner_id, name, env, app_version, session_id, props)
-       values ($1, 'game.started', 'preview', 'abc1234', gen_random_uuid(), '{}')`,
+       values ($1, 'game_started', 'preview', 'abc1234', gen_random_uuid(), '{}')`,
       [userId],
     );
     expect(true, "insert called_games, game_feedback, app_events");
@@ -446,7 +446,22 @@ try {
       [],
       ["P0001"],
     );
-    await expectRefused(app, "reading the admin metric views", "select * from admin.metrics_activation", [], ["42501"]);
+    await expectRefused(app, "the app giving itself Pro (0055)", "update users set plan = 'pro' where id = $1", [userId], ["P0001"]);
+    // The probe finished sign-up's first screen above, so the database already made it one of the first 12 (0055):
+    // flipping the flag either way is the app changing it.
+    const {
+      rows: [{ free_forever: grantedFree }],
+    } = await app.query("select free_forever from users where id = $1", [userId]);
+    expect(grantedFree === true, "the first accounts to finish sign-up are free forever (0055)", "free_forever not granted on onboarding");
+    await expectRefused(app, "the app changing free forever (0055)", "update users set free_forever = not free_forever where id = $1", [userId], ["P0001"]);
+    await expectRefused(app, "the app adding game passes (0055)", "update users set game_passes = 5 where id = $1", [userId], ["P0001"]);
+    await expectRefused(
+      app,
+      "the app creating a Pro account (0055)",
+      `insert into users (google_sub, email, plan) values ('probe-pro', 'p@example.com', 'pro')`,
+      [],
+      ["P0001"],
+    );
     for (const view of ["usage_by_user", "pending_approvals", "recent_client_errors"]) {
       await expectRefused(app, `reading admin.${view}`, `select * from admin.${view}`, [], ["42501"]);
     }
@@ -690,26 +705,41 @@ try {
       ["23514"],
     );
 
-    console.log("• app_events: new names and the daily cap stamp (0007, 0009); live stats' names refused (0033)");
+    console.log("• app_events: the spec's names, visitors without an account, the daily cap stamp (0055)");
     const {
       rows: [{ received_at: receivedAt }],
     } = await app.query(
       `insert into app_events (owner_id, name, env, app_version, session_id, props)
-       values ($1, 'names.scoring_view', 'preview', 'abc1234', gen_random_uuid(), '{}') returning received_at`,
+       values ($1, 'game_started', 'preview', 'abc1234', gen_random_uuid(), '{}') returning received_at`,
       [userId],
     );
     await expectRefused(
       app,
-      "a live stats event after 0033",
+      "an old dotted event name after 0055",
       `insert into app_events (owner_id, name, env, app_version, session_id, props)
-       values ($1, 'stats.play_discarded', 'preview', 'abc1234', gen_random_uuid(), '{}')`,
+       values ($1, 'game.started', 'preview', 'abc1234', gen_random_uuid(), '{}')`,
       [userId],
       ["23514"],
     );
     await app.query(
       `insert into app_events (owner_id, name, env, app_version, session_id)
-       values ($1, 'prep.heard_as_accepted', 'preview', 'abc1234', gen_random_uuid())`,
+       values (null, 'home_viewed', 'preview', 'abc1234', gen_random_uuid())`,
+    );
+    await expectRefused(
+      app,
+      "an account's event with no account",
+      `insert into app_events (owner_id, name, env, app_version, session_id)
+       values (null, 'game_started', 'preview', 'abc1234', gen_random_uuid())`,
+      [],
+      ["23514"],
+    );
+    await app.query("insert into feedback_answers (owner_id, question, answer) values ($1, 'upload', 'A PDF from the league site')", [userId]);
+    await expectRefused(
+      app,
+      "an empty one-tap answer",
+      "insert into feedback_answers (owner_id, question, answer) values ($1, 'upload', '   ')",
       [userId],
+      ["23514"],
     );
     expect(receivedAt !== null, "insert the new event names (received_at stamped)", "received_at not stamped");
 

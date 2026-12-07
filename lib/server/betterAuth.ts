@@ -1,6 +1,8 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
+import { SESSION_DAYS } from "@/lib/legal/keep";
+import { record } from "./repo/events";
 import { SIGN_IN_LINK_MINUTES } from "@/lib/email/signInEmail";
 import { getPool } from "./db";
 import { sendSignInLink } from "./email";
@@ -16,7 +18,7 @@ import { laptopHandoff } from "./laptopHandoff";
 const DAY_S = 24 * 60 * 60;
 
 /** How long a session lasts, and how often using it pushes that out (Jed, Dec 1: 7 days). */
-export const SESSION_DAYS = 7;
+export { SESSION_DAYS };
 
 /** Sign-in links one network may ask for, and open, per hour (5, as before the rebuild). */
 export const LINKS_PER_HOUR = 5;
@@ -78,6 +80,16 @@ function createAuth() {
       database: { generateId: "uuid" },
       // Railway's edge overwrites X-Real-IP on every request: the one client-IP header nobody can forge (lib/server/request.ts).
       ipAddress: { ipAddressHeaders: ["x-real-ip"] },
+    },
+    // signup_completed (SPEC, Usage Analytics): once per account, by how it signed up. Never throws.
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user, context) => {
+            await record(user.id, "signup_completed", { method: context?.path?.includes("magic-link") ? "email" : "google" });
+          },
+        },
+      },
     },
     socialProviders: {
       google: {

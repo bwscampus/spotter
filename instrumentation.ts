@@ -8,3 +8,9 @@ export async function register() {
     startHousekeeping();
   }
 }
+
+// Every server error, as one JSON line in Railway's logs (OPS-6): lib/errorLine.ts says what it may carry.
+export const onRequestError: import("next").Instrumentation.onRequestError = async (err, request, context) => {
+  const { errorLine } = await import("./lib/errorLine");
+  console.error(JSON.stringify(errorLine(err, request, context)));
+};

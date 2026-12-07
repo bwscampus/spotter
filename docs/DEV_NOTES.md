@@ -86,6 +86,28 @@ railway ssh -p 0cf6dedf-4e5a-4396-a2a0-f8ef34d88fb0 -e testrun2 -s spotter -- sh
 - Never pass production's environment.
 - On Dec 1, Jed had testrun2's `admin` and `public` schemas dropped and every migration re-applied, leaving 0 accounts.
 
+## Events, admins and plans (Dec 6)
+
+- **Events** (`lib/analytics/events.ts` is the list; `docs/TECH_RULES.md` rule 4 the rule) are kept only where `RAILWAY_ENVIRONMENT_NAME` is set (`production`, or `preview` for any other Railway environment) or `RECORD_EVENTS=1` (the e2e server). A new event name goes in a migration's `app_events_name_check` (NOT VALID) and `EVENT_NAMES` together (`test/analyticsEvents.test.ts`).
+- **Making an admin:** only the database owner can set `users.is_admin` or the plan fields (`guard_user_admin`, `guard_user_plan`, `is_app_role()` in 0055). On testrun2 or production, over `railway ssh` as for SQL above, with the environment and system identifier shown to Jed and his YES: `update users set is_admin = true where email = '<the address>'`. Locally the owner is `postgres`.
+- **Charging** stays off until `CHARGING` in `lib/plans.ts` is true and Stripe is built (SPEC, Pricing).
+
+## Launch day (items 9 and 10)
+
+In this order, after the launch-ready PR merges into `testrun2`. Production steps go through the Railway MCP or CLI with the production environment named, and every data change waits for Jed's typed YES at that moment.
+
+1. **Production variables** (names only in chat; never print a value). Set by Claude: `CRON_SECRET` and `APP_DB_PASSWORD` (generated), `BETTER_AUTH_SECRET` (generated), `APP_URL=https://thestatcast.com`, `EMAIL_FROM` (`StatCast <team@updates.thestatcast.com>`), `DATABASE_URL` as `app_rw_login` on `postgres.railway.internal` (built from Railway's Postgres references), `MIGRATION_DATABASE_URL` (the owner's, private host). Set by Jed: `RESEND_API_KEY` (a new key), `OPENROUTER_API_KEY`, `DEEPGRAM_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (and `https://thestatcast.com/api/auth/callback/google` in Google's console), `EMAIL_REPLY_TO` (the domain's shared inbox), `MAILING_ADDRESS`. Delete `SENTRY_DSN`. `.railway/railway.ts` lists every name.
+2. **The `game-emails` cron service** on production, as in `.railway/railway.ts` (every 10 minutes, `APP_URL` and `CRON_SECRET`).
+3. **Monitoring and backups:** a Railway monitor on `https://thestatcast.com/api/health`; on production's Postgres volume, a **daily** backup schedule only. Railway keeps daily backups 6 days, which is what Privacy promises ("within 7 days"); weekly (27 days), monthly (89 days) or point-in-time recovery (about 4 weeks) would break that promise, so don't turn them on without changing Privacy.
+4. **`main`'s ruleset:** an admin of the bwscampus organization changes the required checks from `check` and `db` to `ci`.
+5. **The production wipe** (item 10). Read-only first: print `RAILWAY_ENVIRONMENT_NAME`, `pg_control_system().system_identifier`, the newest row of `schema_migrations` and the count of `users`, and stop for Jed's typed YES. Then one transaction as the owner: `drop schema admin cascade; drop schema public cascade; create schema public;` (the roles survive). The old `v1` app stops working at that moment.
+6. **The launch PR**, `testrun2` into `main`, with Auto-fix on. Jed merges it. The deploy's `npm start` applies every migration.
+7. **Check:** migrations 0001 to 0055 in `schema_migrations`, 0 accounts, `/api/health` ok, Google sign-in reaches Google on thestatcast.com, the cron's next run gets 200. Then Jed signs up and, on his YES, his account is made an admin (above).
+
+**Restoring production's database** (DB-5): Railway, the Postgres service, Backups: pick the backup and Restore. Railway mounts a new volume with it and keeps the old one unmounted, so nothing is lost by trying; redeploy the app after. Then check `schema_migrations` against `db/migrations/` and `/api/health`. Rolling the app back is Railway's Deployments, Redeploy on the last good one; a migration is never rolled back, only followed by a new one.
+
+**Reading errors:** each server error is one JSON line in the app's logs, `"event":"request_error"` with `request_id` (Railway's HTTP logs show the same id), the route pattern, and the error's name, code and digest (`lib/errorLine.ts`).
+
 ## Claude Code setup (`.claude/`)
 
 - `settings.json`:

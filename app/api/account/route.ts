@@ -1,8 +1,8 @@
 import { connection } from "next/server";
 import { isDisplayMode } from "@/lib/displayMode";
 import { cleanAboutYou } from "@/lib/onboarding";
-import { requireApprovedUser } from "@/lib/server/auth";
-import { getAccount, updateAccount, type AccountPatch } from "@/lib/server/repo/account";
+import { requireApprovedUser, requireUser } from "@/lib/server/auth";
+import { deleteAccount, getAccount, updateAccount, type AccountPatch } from "@/lib/server/repo/account";
 import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
 import { readJsonBody } from "@/lib/usage/body";
 
@@ -64,5 +64,27 @@ export async function PATCH(request: Request) {
   } catch (error) {
     console.error(`[StatCast] Account not saved (${(error as { code?: string })?.code ?? "threw"}).`);
     return fail(500, "not_saved", NOT_SAVED);
+  }
+}
+
+/**
+ * Delete my account: the body must be { confirm: "DELETE" }, what the person typed. Any
+ * signed-in account may delete itself, a switched-off one too. The browser signs out after.
+ */
+export async function DELETE(request: Request) {
+  if (!isSameOrigin(request)) return forbidden();
+  const gate = await requireUser();
+  if (!gate.ok) return gate.response;
+  const body = await readJsonBody(request, 1024);
+  if (body.kind !== "ok" || (body.value as { confirm?: unknown } | null)?.confirm !== "DELETE") {
+    return fail(400, "not_confirmed", "Type DELETE to confirm.");
+  }
+  try {
+    await deleteAccount(gate.user.id);
+    console.info("[StatCast] An account was deleted.");
+    return Response.json({ ok: true }, { headers: NO_STORE });
+  } catch (error) {
+    console.error(`[StatCast] Account not deleted (${(error as { code?: string })?.code ?? "threw"}).`);
+    return fail(500, "not_deleted", "Your account wasn't deleted. Try again in a moment.");
   }
 }

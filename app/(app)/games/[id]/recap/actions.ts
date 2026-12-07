@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { cleanPlayerEdit } from "@/lib/players";
 import { cleanScore } from "@/lib/recap/score";
 import { readSession } from "@/lib/server/auth";
+import { recordLater } from "@/lib/server/events";
 import { updatePlayer } from "@/lib/server/repo/players";
 import { saveFinalScore, teachHeardAs } from "@/lib/server/repo/recap";
 
@@ -39,7 +40,9 @@ export async function teach(gameId: string, playerId: string, heard: string): Pr
   try {
     const owner = await approvedUser();
     if (!owner || typeof heard !== "string") return false;
-    return (await teachHeardAs(owner, String(gameId), String(playerId), heard)).ok;
+    const taught = (await teachHeardAs(owner, String(gameId), String(playerId), heard)).ok;
+    if (taught) recordLater(owner, "pronunciation_fixed", { how: "teach" }, String(gameId));
+    return taught;
   } catch {
     console.error("heard_as_not_saved");
     return false;
@@ -52,7 +55,9 @@ export async function pronounce(teamId: string, playerId: string, pronunciation:
     const owner = await approvedUser();
     const edit = cleanPlayerEdit({ pronunciation });
     if (!owner || !edit.ok || !edit.patch.pronunciation) return false;
-    return await updatePlayer(owner, String(teamId), String(playerId), { pronunciation: edit.patch.pronunciation });
+    const saved = await updatePlayer(owner, String(teamId), String(playerId), { pronunciation: edit.patch.pronunciation });
+    if (saved) recordLater(owner, "pronunciation_fixed", { how: "typed" });
+    return saved;
   } catch {
     console.error("pronunciation_not_saved");
     return false;

@@ -91,7 +91,7 @@ export function AccountDemo() {
   const ok = async () => true;
   return (
     <div className="flex items-center gap-4">
-      <ProfileWindow initials="DR" data={null} actions={{ saveAboutYou: ok, setMode: ok, setEmails: ok, signOut: () => {} }} />
+      <ProfileWindow initials="DR" data={null} actions={{ saveAboutYou: ok, setMode: ok, setEmails: ok, signOut: () => {}, deleteAccount: ok }} />
       <span className="text-slate">
         The profile button, top-right in the header. It opens the profile window (see{" "}
         <a href="/dev/styleguide/profile" className="text-azure underline">

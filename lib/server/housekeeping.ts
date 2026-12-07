@@ -1,3 +1,4 @@
+import { EVENTS_KEEP_DAYS } from "@/lib/legal/keep";
 import { query } from "./db";
 
 // =============================================================================
@@ -30,6 +31,9 @@ const DAILY: readonly string[] = [
   "delete from auth_sessions where expires_at < now()",
   "delete from auth_verifications where expires_at < now()",
   "delete from auth_rate_limits where last_request < (extract(epoch from now()) * 1000)::bigint - 86400000",
+  // Usage events and the one-tap answers, after the keep period the Privacy page names (lib/legal/keep.ts).
+  `delete from app_events where at < now() - make_interval(days => ${EVENTS_KEEP_DAYS})`,
+  `delete from feedback_answers where created_at < now() - make_interval(days => ${EVENTS_KEEP_DAYS})`,
 ];
 
 /** Hourly: a booth guest's read of a host's rosters never outlives the night by much (0031_booth.sql). */

@@ -87,6 +87,9 @@ export default defineConfig({
     // EMAIL_OUTBOX for the tests to open (e2e/helpers.ts, signIn).
     // APP_URL is the test server itself, so Better Auth trusts its origin.
     // CRON_SECRET lets e2e/emails.spec.ts run the email job.
-    env: { RESEND_API_KEY: "", EMAIL_OUTBOX, APP_URL: BASE_URL, CRON_SECRET: E2E_CRON_SECRET },
+    // EMAIL_REPLY_TO is a made-up inbox for Contact and the Reply-To lines (outbox only).
+    // RECORD_EVENTS records analytics from localhost, so every flow runs with recording on
+    // and e2e/launch.spec.ts can read the rows back (lib/server/repo/events.ts).
+    env: { RESEND_API_KEY: "", EMAIL_OUTBOX, APP_URL: BASE_URL, CRON_SECRET: E2E_CRON_SECRET, RECORD_EVENTS: "1", EMAIL_REPLY_TO: "inbox@example.com" },
   },
 });

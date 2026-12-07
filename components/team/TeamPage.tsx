@@ -1,5 +1,7 @@
 "use client";
 
+import { sendFeedback } from "@/app/actions/feedback";
+import { OneQuestion } from "@/components/feedback/OneQuestion";
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { UploadRow } from "@/components/ds/Boxes";
@@ -125,10 +127,13 @@ export function TeamPage({
         ) : (
           <>
             {view.kind === "failed" ? (
-              <p role="alert" className="mb-4 flex items-start gap-2 text-danger">
-                <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0" />
-                {view.message}
-              </p>
+              <>
+                <p role="alert" className="mb-4 flex items-start gap-2 text-danger">
+                  <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0" />
+                  {view.message}
+                </p>
+                <OneQuestion className="mb-6" question="What were you trying to upload?" onSend={(answer) => sendFeedback("upload", answer)} />
+              </>
             ) : null}
             <UploadRow
               title={view.kind === "failed" ? "Try another file" : "Drop a file to update this team"}

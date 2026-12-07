@@ -20,7 +20,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // The no-flash script may set data-mode before React runs, hence suppressHydrationWarning on <html> only.
-    <html lang="en" className={`${albertSans.variable} h-full antialiased`} suppressHydrationWarning>
+    // data-record-events: the e2e run that checks analytics records from localhost too (lib/analytics/track.ts).
+    <html
+      lang="en"
+      className={`${albertSans.variable} h-full antialiased`}
+      suppressHydrationWarning
+      {...(process.env.RECORD_EVENTS === "1" ? { "data-record-events": "" } : {})}
+    >
       <head>
         {/* Night booth before the first paint (lib/displayMode.ts). */}
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
