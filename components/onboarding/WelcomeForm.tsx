@@ -10,6 +10,7 @@ import { APP_NAME } from "@/lib/brand";
 import { NAME_MAX, ROLES, SPORTS, type AboutYou, type RoleCode, type SportCode } from "@/lib/onboarding";
 import { presets } from "@/lib/motion/presets";
 import { useHydrated } from "@/lib/useHydrated";
+import { StepLine } from "./StepLine";
 
 export type WelcomeActions = {
   /** Saves what's on screen. "continue" is the main button, "skip" is Not now. ok is false only when it didn't save. */
@@ -56,8 +57,11 @@ export function WelcomeForm({ initialName = "", nameOnly = false, actions }: { i
   return (
     <MotionRoot>
       <form method="post" onSubmit={onSubmit} noValidate className={nameOnly ? "w-full max-w-[440px]" : "w-full max-w-[760px]"}>
+        {nameOnly ? null : <StepLine step="about" />}
         <h1 className="text-heading font-light">Welcome to {APP_NAME}</h1>
-        <p className="mt-3 text-lead text-slate">{nameOnly ? "Your name is all we need." : "A few quick answers so it fits the games you call."}</p>
+        <p className="mt-3 text-lead text-slate">
+          {nameOnly ? "Your name is all we need." : "Tell us what you call. Then you'll try StatCast with your own voice and make your first board."}
+        </p>
 
         <LineInput
           className="mt-8"

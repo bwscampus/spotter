@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { saveHowHeardAnswer } from "@/app/(auth)/welcome/how-heard/actions";
+import { goFresh } from "@/lib/goFresh";
 import { endsOnboarding } from "@/lib/onboarding";
 import { useLeave } from "./useLeave";
 import { HowHeardForm } from "./HowHeardForm";
@@ -18,8 +19,10 @@ export function HowHeard({ next }: { next: string }) {
             try {
               const result = await saveHowHeardAnswer(answer, next);
               if (result.ok) {
-                if (endsOnboarding(result.goTo)) await leave();
-                router.replace(result.goTo);
+                if (endsOnboarding(result.goTo)) {
+                  await leave();
+                  goFresh(result.goTo);
+                } else router.replace(result.goTo);
               }
               return { ok: result.ok };
             } catch {

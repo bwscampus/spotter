@@ -110,8 +110,8 @@ export function MyBoard({ saved, back, keep }: { saved: BoardTemplate | null; ba
     <>
       <h1 className="text-hero font-light">Upload your old board</h1>
       <p className="mt-3 max-w-[60ch] text-lead text-slate">
-        A photo or PDF of a board you used before. StatCast copies its stats, where players sit, its notes boxes and its look. Colors always come from your
-        teams.
+        A photo or PDF of a board you used before. StatCast copies its rows or boxes, its cells, its fonts and lines, and where your storylines go. Colors
+        always come from your teams.
       </p>
       <div className="mt-block max-w-[44rem]">
         {view.kind === "reading" ? (

@@ -15,17 +15,18 @@ import { buildVoice, hear, keyClose, SETTLED, step, type Opening, type Waiting }
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { PRACTICE_BOARD, PRACTICE_VOICE } from "@/lib/practice/liveTeams";
 import { cn } from "@/lib/utils";
+import { StepLine } from "./StepLine";
 
 // =============================================================================
 // The practice step (Jed, Dec 6), before the first roster: the real board with
 // the made-up practice teams, the real mic (our own screen first, SPEC, Live
-// Screen) and the real matcher. Say three names, see their tiles open, then On
-// to your roster. Skip is always there. Nothing is saved but that it's done:
+// Screen) and the real matcher. Say three names, see their tiles open, then
+// Continue. Skip is always there. Nothing is saved but that it's done:
 // no counts, no game log. The approved mockup is /dev/styleguide/practice.
 // =============================================================================
 
 const { Board, arrange } = BOARDS[layoutId("basketball", "a")];
-/** How many different names open before On to your roster. */
+/** How many different names open before Continue. */
 export const PRACTICE_GOAL = 3;
 /** The most of what was heard the bottom bar keeps (the live board's own length). */
 const HEARD_CHARS = 160;
@@ -137,11 +138,12 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
     <div data-live-board data-practice-board className="relative grid h-dvh w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-ink">
       <header className="relative z-30 flex items-center gap-8 border-b border-rule bg-surface px-gutter py-4">
         <div className="min-w-0">
-          <h1 className="text-heading font-light">{done ? "That's how it works" : "Try it: say three names"}</h1>
+          <StepLine step="practice" />
+          <h1 className="text-heading font-light">{done ? "That's how it works" : "Say three names"}</h1>
           <p className="mt-1 text-lead text-slate">
             {done
-              ? "Next, upload your own roster and your real board builds itself."
-              : "These teams are made up. Say any name on the board out loud, like “Pruitt” or “Hargrove”."}
+              ? "You say a name, the tile opens. Next, upload a roster to make your own board."
+              : "In a game, saying a name opens that player’s tile. Try it on these made-up teams: say “Pruitt” or “Hargrove”."}
           </p>
           {error ? (
             <p role="alert" className="mt-1 text-danger">
@@ -154,7 +156,7 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
             {Array.from({ length: PRACTICE_GOAL }, (_, i) => (
               <span key={i} className={cn("size-5 rounded-full border-2", i < said ? "border-signal bg-signal" : "border-edge bg-surface")} aria-hidden />
             ))}
-            <span className="text-lead tabular-nums">
+            <span className="text-lead whitespace-nowrap tabular-nums">
               {Math.min(said, PRACTICE_GOAL)} of {PRACTICE_GOAL}
             </span>
           </div>
@@ -165,7 +167,7 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
           ) : null}
           {done ? (
             <Button className="min-h-14 px-8 text-lead" disabled={leaving} onClick={() => void leave(false)}>
-              On to your roster
+              Continue
             </Button>
           ) : (
             <Button variant="quiet" className="text-lead" disabled={leaving} onClick={() => void leave(true)}>

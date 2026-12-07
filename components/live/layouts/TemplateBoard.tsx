@@ -2,8 +2,13 @@ import type { CSSProperties } from "react";
 import { byNumber, fullName, nameSize, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import { footballRoles } from "@/lib/live/football";
 import { templateStats, type BoardTemplate } from "@/lib/live/template";
+import { sheetName, type SheetFont } from "@/lib/live/sheet";
+import type { LiveStory } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
 import { Barrier, NoPlayers, OpenFace, RestFace, StatCells, Tile, recordLine, type BoardProps } from "../parts";
+import { SheetRows } from "./SheetRows";
+import { SheetStories } from "./SheetStories";
+import { SHEET_FONTS } from "./sheetFonts";
 
 // =============================================================================
 // "Yours": the board learned from an announcer's own old board (SPEC, Upload
@@ -37,24 +42,32 @@ export function byUnit(players: readonly LivePlayer[]): Record<(typeof UNIT_ORDE
   return out;
 }
 
-export function TemplateBoard({ away, home, template, paper = false }: TemplateBoardProps) {
+/** A team's storylines as the board was given them, else the team's own. */
+const storiesFor = (team: LiveTeam, stories: BoardProps["stories"]): readonly LiveStory[] =>
+  stories?.[team.side] ?? team.storylines.map((headline, i) => ({ key: `team:${i}`, headline, playerId: null }));
+
+export function TemplateBoard({ away, home, template, paper = false, stories }: TemplateBoardProps) {
   return (
-    <div className={cn("grid h-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)]", template.density === "tight" ? "gap-1" : "gap-2")}>
-      <TeamSide team={away} template={template} paper={paper} />
-      <TeamSide team={home} template={template} paper={paper} />
+    <div
+      className={cn("grid h-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)]", template.sheet?.rows ? "gap-4" : template.density === "tight" ? "gap-1" : "gap-2")}
+    >
+      <TeamSide team={away} template={template} paper={paper} stories={storiesFor(away, stories)} />
+      <TeamSide team={home} template={template} paper={paper} stories={storiesFor(home, stories)} />
     </div>
   );
 }
 
-function TeamSide({ team, template, paper }: { team: LiveTeam; template: BoardTemplate; paper: boolean }) {
+function TeamSide({ team, template, paper, stories }: { team: LiveTeam; template: BoardTemplate; paper: boolean; stories: readonly LiveStory[] }) {
   const ordered = templateOrder(team.players, template.order);
+  const { sheet } = template;
+  if (sheet?.rows) return <SheetRows team={team} players={ordered} template={template} sheet={sheet} paper={paper} stories={stories} />;
   const groups =
     template.units && template.sport === "football"
       ? UNIT_ORDER.map((u) => ({ name: UNIT_NAME[u], players: byUnit(ordered)[u] })).filter((g) => g.players.length)
       : [{ name: null, players: ordered }];
   return (
     <section className={cn("flex min-h-0 flex-col bg-surface", frame(template))} aria-label={fullName(team)}>
-      <h2 className="flex shrink-0 items-baseline gap-2 px-2" style={{ background: team.color, color: team.onColor }}>
+      <h2 className="flex shrink-0 items-baseline gap-2 px-2" style={{ background: team.color, color: team.onColor, fontFamily: font(sheet?.fonts.title) }}>
         <span className="truncate text-title font-medium">{fullName(team)}</span>
         <span className="ml-auto text-body whitespace-nowrap tabular-nums">{recordLine(team)}</span>
       </h2>
@@ -75,9 +88,12 @@ function TeamSide({ team, template, paper }: { team: LiveTeam; template: BoardTe
       ) : (
         <NoPlayers team={team} />
       )}
+      {sheet?.stories === "bottom" ? <SheetStories team={team} stories={stories} sheet={sheet} /> : null}
     </section>
   );
 }
+
+const font = (key: SheetFont | undefined) => (key ? SHEET_FONTS[key] : undefined);
 
 const COLS: Record<BoardTemplate["columns"], string> = {
   2: "grid-cols-[repeat(2,minmax(0,1fr))]",
@@ -119,6 +135,8 @@ const NAME_TYPE: Record<BoardTemplate["type"], string> = {
 
 function Box({ team, player, template, paper }: { team: LiveTeam; player: LivePlayer; template: BoardTemplate; paper: boolean }) {
   const tight = template.density === "tight";
+  const { sheet } = template;
+  const name = sheetName(player, sheet?.sounds ?? false);
   const stats = templateStats(player, template.stats);
   // The notes box: the player's notes on screen when there are any (left out otherwise), a blank box on paper to write in.
   const notes = template.notes === "none" ? null : paper ? "" : player.facts.length ? player.facts : null;
@@ -138,16 +156,24 @@ function Box({ team, player, template, paper }: { team: LiveTeam; player: LivePl
             "grid h-7 min-w-7 shrink-0 place-items-center px-1 text-lead leading-none font-medium tabular-nums",
             template.corners === "round" && "rounded-[0.35rem]",
           )}
-          style={player.starter ? { background: team.color, color: team.onColor } : { color: team.textColor, boxShadow: `inset 0 0 0 2px ${team.color}` }}
+          style={{
+            fontFamily: font(sheet?.fonts.number),
+            ...(player.starter || sheet?.fill
+              ? { background: team.color, color: team.onColor }
+              : { color: team.textColor, boxShadow: `inset 0 0 0 2px ${team.color}` }),
+          }}
         >
           {player.jersey}
         </span>
-        <span className="truncate text-slate">{player.first}</span>
+        <span className="truncate text-slate">{name.first}</span>
         {player.position ? <span className="ml-auto shrink-0 text-slate">{player.position}</span> : null}
       </span>
       <span className="block shrink-0 [container-type:inline-size]">
-        <span className={cn("block truncate leading-[1.05] uppercase", NAME_TYPE[template.type])} style={{ fontSize: nameSize(player.last, 30) }}>
-          {player.last}
+        <span
+          className={cn("block truncate leading-[1.05] uppercase", NAME_TYPE[template.type])}
+          style={{ fontSize: nameSize(name.last, 30), fontFamily: font(sheet?.fonts.name) }}
+        >
+          {name.last}
         </span>
       </span>
       {stats.length ? <StatCells stats={stats} className={cn("shrink-0 gap-x-2.5 overflow-hidden", tight ? "h-[1.25em]" : "max-h-[2.5em]")} /> : null}

@@ -79,7 +79,7 @@ This is key. So far, every user onboarding thing you have created has been way t
   * Other  
     * Follow up: Which other?  
 * Screen \#3. Roster upload to create a team. Big text saying “Upload Your First Roster to Get Started” on the left. On the right, a dropbox. That is it. As soon as a file is dropped, Sonnet 5.5 reads it and builds the first board automatically, so the user sees a board within moments with a "Looks right?" check. Under the box: "Your files are read to build your board, then deleted."
-* Practice step, before screen \#3 (Jed, Dec 6: yes): the real board with the made-up practice teams and the real mic, with our own mic screen first (see Live Screen). "Try it: say three names". Three dots fill as different names said out loud open their tiles (a tap opens a tile but doesn't count; Jed, Dec 7: "Voice only"); then "That's how it works" and "On to your roster". Skip is always there, above the mic screen. Nothing is saved but that the step is done. Accounts that already have a team, and booth partners, never see it.
+* Practice step, before screen \#3 (Jed, Dec 6: yes): the real board with the made-up practice teams and the real mic, with our own mic screen first (see Live Screen). "Say three names". Three dots fill as different names said out loud open their tiles (a tap opens a tile but doesn't count; Jed, Dec 7: "Voice only"); then "That's how it works" and "Continue". Skip is always there, above the mic screen. Nothing is saved but that the step is done. Accounts that already have a team, and booth partners, never see it.
 
 ———————————————————————————————————————  
 Home Screen  

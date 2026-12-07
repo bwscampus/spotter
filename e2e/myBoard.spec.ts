@@ -54,10 +54,20 @@ test.describe("Upload your own board", () => {
     await page.getByRole("banner").getByRole("button", { name: "Your account" }).click();
     const profile = page.getByRole("dialog", { name: "Your profile" });
     await profile.getByRole("button", { name: "Personalization" }).click();
-    await expect(profile.getByRole("link", { name: "Upload your own board" })).toHaveAttribute("href", "/my-board");
-    await page.goto("/my-board");
+    await profile.getByRole("link", { name: "Upload your own board" }).click();
+    await expect(page).toHaveURL(/\/my-board$/);
+    // The window closes, or it would cover the page it opened (Jed, Dec 7: "every button should lead to what it says").
+    await expect(profile).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1, name: "Upload your old board" })).toBeVisible();
     await expect(page.getByText("Your file is read to learn the layout, then deleted.")).toBeVisible();
+
+    // Anywhere in the box opens the file picker, not just its button (Jed, Dec 7), and once.
+    let pickers = 0;
+    page.on("filechooser", () => pickers++);
+    await page.getByText("Drop a photo or PDF of your board").click();
+    await expect.poll(() => pickers).toBe(1);
+    await page.getByRole("button", { name: "Choose a file" }).click();
+    await expect.poll(() => pickers).toBe(2);
 
     // A file that isn't a board says so.
     await page.route("**/api/my-board/read", (route) =>

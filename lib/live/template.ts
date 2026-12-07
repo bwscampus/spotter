@@ -1,4 +1,5 @@
 import type { LivePlayer, LiveStat } from "./board";
+import { cleanSheet, type Sheet } from "./sheet";
 
 // =============================================================================
 // Your own board (SPEC, Upload your own template; Jed, Dec 6: "one each, free",
@@ -32,6 +33,8 @@ export type BoardTemplate = {
   type: "plain" | "bold" | "condensed";
   /** Roomy or tight spacing. */
   density: "roomy" | "tight";
+  /** The sheet's own rows, typefaces and storylines box (Jed, Dec 7). Boards saved before it have none. */
+  sheet?: Sheet;
 };
 
 /** Labels the same stat goes by on different boards. */
@@ -107,16 +110,30 @@ export function cleanTemplate(raw: unknown): BoardTemplate | null {
     .map((s) => s.trim())
     .filter((s) => STAT_LABEL.test(s) && !seen.has(s.toUpperCase()) && seen.add(s.toUpperCase()))
     .slice(0, TEMPLATE_STATS_MAX);
-  return { sport, stats, columns, order, units: sport === "football" && r.units === true, notes, lines, corners, type, density };
+  const sheet = cleanSheet(r.sheet);
+  return { sport, stats, columns, order, units: sport === "football" && r.units === true, notes, lines, corners, type, density, ...(sheet ? { sheet } : {}) };
 }
+
+/** Whether this board has its storylines under the players, so the side column isn't drawn (Jed, Dec 7). */
+export const storiesBelow = (t: BoardTemplate | null) => t?.sheet?.stories === "bottom";
 
 /** What the board copied, in plain words (the upload page's "What it copied"). */
 export function templateSummary(t: BoardTemplate): string[] {
+  const order = t.order === "number" ? "in number order" : t.order === "position" ? "by position" : "in roster order";
+  const { sheet } = t;
+  const blanks = sheet?.blanks.length ? [`${sheet.blanks.join(", ")}: season stats on screen, blank when you print`] : [];
   return [
-    t.stats.length ? `Stats: ${t.stats.join(", ")}` : "No stats on each player",
-    `${t.columns} players across, ${t.order === "number" ? "in number order" : t.order === "position" ? "by position" : "in roster order"}${t.units ? ", offense and defense apart" : ""}`,
-    t.notes === "none" ? "No notes boxes" : t.notes === "large" ? "A big notes box for each player" : "A small notes box for each player",
-    `${t.lines === "heavy" ? "Heavy" : "Thin"} lines, ${t.corners} corners, ${t.type} names, ${t.density} spacing`,
+    ...(t.stats.length ? [`Stats: ${t.stats.join(", ")}`] : blanks.length ? [] : ["No stats on each player"]),
+    ...blanks,
+    sheet?.rows ? `A row for each player, ${order}` : `${t.columns} players across, ${order}${t.units ? ", offense and defense apart" : ""}`,
+    ...(sheet?.sounds ? ["Names spelled the way they sound"] : []),
+    ...(sheet?.rows
+      ? []
+      : [t.notes === "none" ? "No notes boxes" : t.notes === "large" ? "A big notes box for each player" : "A small notes box for each player"]),
+    ...(sheet?.stories === "bottom" ? ["Storylines along the bottom"] : []),
+    sheet?.rows
+      ? `${t.lines === "heavy" ? "Heavy" : "Thin"} lines and your sheet's fonts`
+      : `${t.lines === "heavy" ? "Heavy" : "Thin"} lines, ${t.corners} corners, ${t.type} names, ${t.density} spacing`,
     "Colors: each team's own",
   ];
 }

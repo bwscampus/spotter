@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { saveWelcome } from "@/app/(auth)/welcome/actions";
+import { goFresh } from "@/lib/goFresh";
 import { endsOnboarding } from "@/lib/onboarding";
 import { useLeave } from "./useLeave";
 import { WelcomeForm } from "./WelcomeForm";
@@ -24,8 +25,10 @@ export function Welcome({ initialName, next, nameOnly }: { initialName: string; 
             try {
               const result = await saveWelcome(answers, next, how);
               if (result.ok) {
-                if (endsOnboarding(result.goTo)) await leave();
-                router.replace(result.goTo);
+                if (endsOnboarding(result.goTo)) {
+                  await leave();
+                  goFresh(result.goTo);
+                } else router.replace(result.goTo);
               }
               return { ok: result.ok };
             } catch {

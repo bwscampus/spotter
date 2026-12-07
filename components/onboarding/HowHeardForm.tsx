@@ -10,6 +10,7 @@ import { APP_NAME } from "@/lib/brand";
 import { HEARD, HEARD_WHICH_MAX, type HeardCode, type HowHeard } from "@/lib/onboarding";
 import { presets } from "@/lib/motion/presets";
 import { useHydrated } from "@/lib/useHydrated";
+import { StepLine } from "./StepLine";
 
 export type HowHeardActions = {
   /** Saves the answer. "pick" is a one-tap choice, "continue" the button under a follow-up, "skip" is Not now. ok is false only when it didn't save. */
@@ -64,8 +65,9 @@ export function HowHeardForm({ actions }: { actions: HowHeardActions }) {
   return (
     <MotionRoot>
       <form method="post" onSubmit={onSubmit} noValidate className="w-full max-w-[840px]">
+        <StepLine step="heard" />
         <h1 className="text-heading font-light">How did you hear about {APP_NAME}?</h1>
-        <p className="mt-3 text-lead text-slate">It helps us find more announcers like you.</p>
+        <p className="mt-3 text-lead text-slate">One quick question. Next, you&apos;ll say a player&apos;s name and watch the tile open.</p>
 
         <div role="group" aria-label={`How you heard about ${APP_NAME}`} className="mt-8 flex flex-wrap gap-2.5">
           {HEARD.map((option) => (

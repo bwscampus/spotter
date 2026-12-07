@@ -87,10 +87,15 @@ export function ProfileWindow({
   initialSection?: Section;
 }) {
   const [section, setSection] = useState<Section>(initialSection);
+  const [ownOpen, setOwnOpen] = useState(defaultOpen ?? false);
+  const change = (next: boolean) => {
+    setOwnOpen(next);
+    onOpenChange?.(next);
+  };
   // The window opens with the keyboard on the chosen section's own button, so only that one looks picked.
   const current = useRef<HTMLButtonElement>(null);
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange} defaultOpen={defaultOpen}>
+    <Dialog.Root open={open ?? ownOpen} onOpenChange={change}>
       <Dialog.Trigger render={<ProfileButton initials={initials} />} />
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-ink/20 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
@@ -139,7 +144,7 @@ export function ProfileWindow({
             ) : section === "Analytics" ? (
               <ActivityCharts activity={data.activity} now={data.now} size="large" />
             ) : section === "Personalization" ? (
-              <PersonalizationSection mode={data.mode} setMode={actions.setMode} />
+              <PersonalizationSection mode={data.mode} setMode={actions.setMode} onLeave={() => change(false)} />
             ) : section === "Notifications" ? (
               <NotificationsSection data={data} setEmails={actions.setEmails} />
             ) : section === "Subscription" ? (
@@ -287,7 +292,8 @@ function ProfileSection({ data, actions }: { data: ProfileData; actions: Profile
   );
 }
 
-function PersonalizationSection({ mode, setMode }: { mode: DisplayMode; setMode: (mode: DisplayMode) => Promise<boolean> }) {
+/** `onLeave`: a link to a page closes the window, which would otherwise stay open over it (Jed, Dec 7: "every button should lead to what it says"). */
+function PersonalizationSection({ mode, setMode, onLeave }: { mode: DisplayMode; setMode: (mode: DisplayMode) => Promise<boolean>; onLeave: () => void }) {
   const [current, setCurrent] = useState(mode);
   const { track, line } = useSaveNote();
   const pick = (next: DisplayMode) => {
@@ -311,7 +317,7 @@ function PersonalizationSection({ mode, setMode }: { mode: DisplayMode; setMode:
 
       <p className="mt-6 text-slate">Your board</p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
-        <ButtonLink variant="glass" href={MY_BOARD_PATH}>
+        <ButtonLink variant="glass" href={MY_BOARD_PATH} onClick={onLeave}>
           Upload your own board
         </ButtonLink>
         <span className="text-slate">A photo or PDF of a board you used before, in your teams&apos; colors.</span>
