@@ -64,7 +64,7 @@ export function WelcomeForm({ initialName = "", nameOnly = false, actions }: { i
         </p>
 
         <LineInput
-          className="mt-8"
+          className="mt-5"
           label="Your name"
           name="name"
           autoComplete="name"
@@ -75,7 +75,7 @@ export function WelcomeForm({ initialName = "", nameOnly = false, actions }: { i
 
         {nameOnly ? null : (
           <>
-            <fieldset className="mt-8" aria-describedby={soonId}>
+            <fieldset className="mt-5" aria-describedby={soonId}>
               <legend className="text-slate">Sports you call</legend>
               {/* The sports we have on one row, the coming-soon ones on the next. */}
               {[false, true].map((soon) => (
@@ -99,7 +99,7 @@ export function WelcomeForm({ initialName = "", nameOnly = false, actions }: { i
                 {otherPicked ? (
                   <motion.div key="other" variants={presets.rise} initial="hidden" animate="shown" exit="exit">
                     <LineInput
-                      className="mt-6"
+                      className="mt-4"
                       label="Which other sports?"
                       name="otherSports"
                       maxLength={200}
@@ -111,7 +111,7 @@ export function WelcomeForm({ initialName = "", nameOnly = false, actions }: { i
               </AnimatePresence>
             </fieldset>
 
-            <fieldset className="mt-8">
+            <fieldset className="mt-5">
               <legend className="text-slate">How you call them</legend>
               <div className="mt-3 flex flex-wrap gap-2">
                 {ROLES.map((role) => (
@@ -130,7 +130,7 @@ export function WelcomeForm({ initialName = "", nameOnly = false, actions }: { i
           </p>
         ) : null}
 
-        <div className="mt-10 flex flex-wrap items-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <Button type="submit" className="min-w-40" disabled={!hasName || blocked} working={busy === "continue"}>
             Continue
           </Button>

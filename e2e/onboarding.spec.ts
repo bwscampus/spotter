@@ -324,7 +324,7 @@ test.describe("Welcome's layout (fake data)", () => {
       await expect(page.getByRole("textbox", { name: "Which other sports?" })).toBeVisible();
       expect(await smallText(page)).toEqual([]);
       expect(await sideScroll(page)).toBeLessThanOrEqual(0);
-      await expect(page.getByRole("button", { name: "Not now" })).toBeInViewport();
+      await expect(page.getByRole("button", { name: "Not now" })).toBeInViewport({ ratio: 1 });
     });
   }
 
