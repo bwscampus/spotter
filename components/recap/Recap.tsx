@@ -23,7 +23,8 @@ export interface RecapLinks {
   next: string;
   /** Null when the game can't print: its teams are gone. */
   print: string | null;
-  invite: string;
+  /** The next game's invite, or null when none is scheduled (Jed, Dec 7: every button leads to what it says). */
+  invite: string | null;
 }
 
 /**
@@ -134,9 +135,11 @@ export function Recap({
               Print board
             </ButtonLink>
           ) : null}
-          <ButtonLink variant="quiet" href={links.invite}>
-            Invite a partner for next game
-          </ButtonLink>
+          {links.invite ? (
+            <ButtonLink variant="quiet" href={links.invite}>
+              Invite a partner for next game
+            </ButtonLink>
+          ) : null}
         </div>
         {downloads ? <GameLog downloads={downloads} /> : null}
       </div>

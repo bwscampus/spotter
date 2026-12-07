@@ -50,7 +50,7 @@ test.describe("Upload your own board", () => {
     const { gameId } = await seedPractice(db, id, data, { timeZone: ZONE }).finally(() => db.end());
 
     // Profile's spot opens the upload page.
-    await page.goto("/home");
+    await page.goto("/teams");
     await page.getByRole("banner").getByRole("button", { name: "Your account" }).click();
     const profile = page.getByRole("dialog", { name: "Your profile" });
     await profile.getByRole("button", { name: "Personalization" }).click();

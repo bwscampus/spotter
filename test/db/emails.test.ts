@@ -170,7 +170,7 @@ describe("the games the job reads", () => {
   it("reads a scheduled game that's live, so the day's first game is known", async () => {
     const owner = await newUser("live-first");
     const id = await scheduled(owner, "2030-01-11T03:00:00Z");
-    expect(await startScheduledGame(owner, id, new Date("2030-01-11T03:00:00Z"), db)).toEqual({ outcome: "live", id });
+    expect(await startScheduledGame(owner, id, db)).toEqual({ outcome: "live", id });
     const { games } = await gamesAround(new Date("2030-01-11T03:30:00Z"), db);
     expect(games.find((game) => game.id === id)).toMatchObject({ status: "live", spot: false });
   });

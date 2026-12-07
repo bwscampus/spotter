@@ -256,19 +256,17 @@ export async function updateScheduledGame(ownerId: string, gameId: string, game:
 // it moves to Completed on Games. Both are safe to press twice.
 // -----------------------------------------------------------------------------
 
-/** What Start game did: the game is live, or it's before game day (its test board opens instead, Jed, Dec 6), or it already ended, or a team is gone. */
-export type StartOutcome = { outcome: "live" | "before_day" | "ended" | "team_gone"; id: string };
+/** What Start game did: the game is live, or it already ended, or a team is gone. */
+export type StartOutcome = { outcome: "live" | "ended" | "team_gone"; id: string };
 
 /**
- * Starts one of the owner's scheduled games. Before its day where it was
- * scheduled, nothing changes and its test board opens (Jed, Dec
- * 6). A game already live just reopens. Null when the owner has no such game.
+ * Starts one of the owner's scheduled games, whatever its day (Jed, Dec 7:
+ * Start game never opens the test board). A game already live just reopens. Null when the owner has no such game.
  */
-export async function startScheduledGame(ownerId: string, gameId: string, now: Date = new Date(), client?: Queryable): Promise<StartOutcome | null> {
+export async function startScheduledGame(ownerId: string, gameId: string, client?: Queryable): Promise<StartOutcome | null> {
   if (!isTeamId(gameId)) return null;
-  const game = await queryOne<{ status: string; game_date: string | null; time_zone: string | null; teams: boolean }>(
-    `select status, game_date::text as game_date, time_zone,
-            home_roster_id is not null and away_roster_id is not null as teams
+  const game = await queryOne<{ status: string; teams: boolean }>(
+    `select status, home_roster_id is not null and away_roster_id is not null as teams
        from called_games where owner_id = $1 and id = $2 and not booth_guest`,
     [ownerId, gameId],
     client,
@@ -277,9 +275,6 @@ export async function startScheduledGame(ownerId: string, gameId: string, now: D
   if (game.status === "live") return { outcome: "live", id: gameId };
   if (game.status === "ended") return { outcome: "ended", id: gameId };
   if (!game.teams) return { outcome: "team_gone", id: gameId };
-  // Its day where it was scheduled (a draft from before 0046 has no zone: UTC).
-  const today = localDate(now, game.time_zone && isTimeZone(game.time_zone) ? game.time_zone : "UTC");
-  if (game.game_date && game.game_date > today) return { outcome: "before_day", id: gameId };
   const started = await queryOne<{ id: string }>(
     `update called_games g set
         status = 'live', started_at = now(), home_school = h.school, away_school = a.school, sport = h.sport

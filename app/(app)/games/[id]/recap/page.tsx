@@ -33,7 +33,7 @@ async function GameRecap({ params }: { params: PageProps<"/games/[id]/recap">["p
     <RecapScreen
       view={recap.view}
       teams={recap.teach}
-      links={{ next: CREATE_GAME_PATH, print: printable ? GAME_LINKS.print(game) : null, invite: next ? GAME_LINKS.invite(next) : CREATE_GAME_PATH }}
+      links={{ next: CREATE_GAME_PATH, print: printable ? GAME_LINKS.print(game) : null, invite: next ? GAME_LINKS.invite(next) : null }}
       actions={{ saveScore, teach, pronounce, feedback: sendFeedback }}
     />
   );

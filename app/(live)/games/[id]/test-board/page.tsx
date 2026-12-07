@@ -42,8 +42,8 @@ async function TestBoard({ params }: { params: PageProps<"/games/[id]/test-board
 /**
  * A scheduled game's test board (SPEC, Scheduled Games; Jed, Dec 6): the
  * game's real board with the mic on and nothing counted. Done testing goes
- * back to Games; on game day, Start game makes it the live game. Home, Games,
- * Start before game day and the day-before email all lead here.
+ * back to Games; on game day, Start game makes it the live game. Home, Games
+ * and the day-before email all lead here.
  */
 export default function TestBoardPage({ params }: PageProps<"/games/[id]/test-board">) {
   return (

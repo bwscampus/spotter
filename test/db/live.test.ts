@@ -7,7 +7,7 @@ import { getGameMatchup, getLiveGame, getTestBoard, saveBoardLayout, saveNamePic
 import { schedulesFor } from "@/lib/server/repo/schedule";
 
 // Start game and End game against a real Postgres (Phase 5): a scheduled
-// game turns live on its day and opens its test board before it, a game
+// game turns live whatever its day, a game
 // started without scheduling gets its own live row (and reopens), End game
 // marks it ended, and the live screen reads only the owner's game. A
 // throwaway database is made from every migration and dropped afterwards.
@@ -77,14 +77,14 @@ async function scheduled(owner: string, home: string, away: string, startsAt: Da
 }
 
 describe("startScheduledGame", () => {
-  it("opens the test board before game day and changes nothing", async () => {
+  it("starts a game before its day too (Jed, Dec 7)", async () => {
     const owner = await newUser("early");
     const home = await newTeam(owner, "Harbor Point", "Smith");
     const away = await newTeam(owner, "Linden Grove", "Okafor");
     const id = await scheduled(owner, home.team, away.team, new Date(Date.now() + 3 * DAY));
-    expect(await startScheduledGame(owner, id, new Date(), db)).toEqual({ outcome: "before_day", id });
-    const { rows } = await db.query("select status, started_at from called_games where id = $1", [id]);
-    expect(rows[0]).toEqual({ status: "draft", started_at: null });
+    expect(await startScheduledGame(owner, id, db)).toEqual({ outcome: "live", id });
+    const { rows } = await db.query("select status, started_at is not null as started from called_games where id = $1", [id]);
+    expect(rows[0]).toEqual({ status: "live", started: true });
   });
 
   it("turns the game live on its day, copying the schools and sport, and reopens it after", async () => {
@@ -92,10 +92,10 @@ describe("startScheduledGame", () => {
     const home = await newTeam(owner, "Harbor Point", "Smith");
     const away = await newTeam(owner, "Linden Grove", "Okafor");
     const id = await scheduled(owner, home.team, away.team, new Date(Date.now() + 60_000));
-    expect(await startScheduledGame(owner, id, new Date(), db)).toEqual({ outcome: "live", id });
+    expect(await startScheduledGame(owner, id, db)).toEqual({ outcome: "live", id });
     const { rows } = await db.query("select status, home_school, away_school, sport, started_at is not null as started from called_games where id = $1", [id]);
     expect(rows[0]).toEqual({ status: "live", home_school: "Harbor Point", away_school: "Linden Grove", sport: "basketball", started: true });
-    expect(await startScheduledGame(owner, id, new Date(), db)).toEqual({ outcome: "live", id });
+    expect(await startScheduledGame(owner, id, db)).toEqual({ outcome: "live", id });
   });
 
   it("is null for another account's game or a malformed id, and says when a team is gone", async () => {
@@ -103,10 +103,10 @@ describe("startScheduledGame", () => {
     const home = await newTeam(owner, "Harbor Point", "Smith");
     const away = await newTeam(owner, "Linden Grove", "Okafor");
     const id = await scheduled(owner, home.team, away.team, new Date(Date.now() + 60_000));
-    expect(await startScheduledGame(await newUser("scope-other"), id, new Date(), db)).toBeNull();
-    expect(await startScheduledGame(owner, "not-an-id", new Date(), db)).toBeNull();
+    expect(await startScheduledGame(await newUser("scope-other"), id, db)).toBeNull();
+    expect(await startScheduledGame(owner, "not-an-id", db)).toBeNull();
     await db.query("delete from rosters where id = $1", [away.team]);
-    expect(await startScheduledGame(owner, id, new Date(), db)).toEqual({ outcome: "team_gone", id });
+    expect(await startScheduledGame(owner, id, db)).toEqual({ outcome: "team_gone", id });
   });
 });
 
@@ -124,7 +124,7 @@ describe("getTestBoard", () => {
     expect(await getTestBoard(await newUser("test-board-other"), later, new Date(), db)).toBeNull();
     expect(await getTestBoard(owner, "not-an-id", new Date(), db)).toBeNull();
 
-    await startScheduledGame(owner, today, new Date(), db);
+    await startScheduledGame(owner, today, db);
     expect(await getTestBoard(owner, today, new Date(), db)).toBe("live");
     expect(await endGame(owner, today, null, db)).toBe(true);
     expect(await getTestBoard(owner, today, new Date(), db)).toBe("ended");

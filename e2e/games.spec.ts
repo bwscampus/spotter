@@ -89,19 +89,12 @@ test.describe("the Games tab", () => {
       ["Test board", `/games/${ids.scheduled}/test-board`],
       ["Invite", `/games/${ids.scheduled}/invite`],
       ["Print", `/games/${ids.scheduled}/print`],
+      ["Start game", `/games/start?game=${ids.scheduled}`],
     ] as const) {
       await expect(scheduled.getByRole("link", { name, exact: true })).toHaveAttribute("href", path);
     }
     // The test board is the game's real board (Jed, Dec 6): its sport's board picker comes first.
     await scheduled.getByRole("link", { name: "Test board", exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
-    await expect(page.getByRole("heading", { level: 1, name: /^Pick your .+ board$/ })).toBeVisible();
-    await page.goBack();
-    await page
-      .getByRole("table", { name: /scheduled games/ })
-      .getByRole("link", { name: "Start game" })
-      .click();
-    // Before its day, Start game opens its test board (Jed, Dec 6).
     await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
     await expect(page.getByRole("heading", { level: 1, name: /^Pick your .+ board$/ })).toBeVisible();
     // An old Mic check link or bookmark lands on the test board too.

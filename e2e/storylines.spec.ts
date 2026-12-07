@@ -86,12 +86,12 @@ test.describe("Storylines", () => {
     const gameId = page.url().match(/games\/([0-9a-f-]+)\/live/)![1];
 
     // Exactly the pinned headlines, in the announcer's order, under their teams.
-    await expect.poll(() => shown(page, "Falcons")).toEqual(["Pruitt needs 12 for 1,000", "Pruitt leads the Falcons at 19.0 points", "Blankenship leads the Falcons at 2.3 blocks"]);
-    await expect.poll(() => shown(page, "Comets")).toEqual([
-      "Hargrove hit the game-winner vs. Tolland Ridge",
-      "Hargrove leads the Comets at 22.0 points",
-      "Comets coach in his 20th season",
-    ]);
+    await expect
+      .poll(() => shown(page, "Falcons"))
+      .toEqual(["Pruitt needs 12 for 1,000", "Pruitt leads the Falcons at 19.0 points", "Blankenship leads the Falcons at 2.3 blocks"]);
+    await expect
+      .poll(() => shown(page, "Comets"))
+      .toEqual(["Hargrove hit the game-winner vs. Tolland Ridge", "Hargrove leads the Comets at 22.0 points", "Comets coach in his 20th season"]);
     expect(await smallText(page)).toEqual([]);
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
 
@@ -109,10 +109,7 @@ test.describe("Storylines", () => {
     try {
       const {
         rows: [game],
-      } = await db.query(
-        "select storyline_setup from called_games where owner_id = $1 and id = $2",
-        [owner, gameId],
-      );
+      } = await db.query("select storyline_setup from called_games where owner_id = $1 and id = $2", [owner, gameId]);
       expect(game.storyline_setup.pinned).toHaveLength(6);
       expect(game.storyline_setup.added[0]).toMatchObject({ headline: "Comets coach in his 20th season", kind: "yours" });
     } finally {

@@ -10,7 +10,7 @@ export const GAME_LINKS = {
   edit: (row: Pick<GameRow, "id">) => `${CREATE_GAME_PATH}?game=${encodeURIComponent(row.id)}`,
   testBoard: (row: Pick<GameRow, "id">) => game(row, "test-board"),
   invite: (row: Pick<GameRow, "id">) => game(row, "invite"),
-  /** Start game (Phase 5): the start page makes it live and opens the live screen, or the game's test board before game day. */
+  /** Start game (Phase 5): the start page makes it live and opens the live screen. */
   start: (row: Pick<GameRow, "id">) => `/games/start?game=${encodeURIComponent(row.id)}`,
   /** A live game's Resume (Jed, Dec 3): straight back to its live screen. */
   resume: (row: Pick<GameRow, "id">) => game(row, "live"),

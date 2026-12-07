@@ -293,7 +293,7 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Emails: mailing address (Dec 6) | Jed gave one for the tips' footer (CAN-SPAM); it's a Railway setting, never in the code |
 | + | Emails: the schedule (Dec 6) | A small scheduled Railway service, every 10 minutes, testrun2 first; created only after the plan's OK |
 | + | Mic check (Dec 6) | Removed completely ("I can't lie. I don't know how valuable the mic check is. Can we just get rid of that? Completely?"), and the spec updated |
-| + | Start game before game day (Dec 6) | Opens that game's test board; on game day it starts the game, as before |
+| + | Start game before game day (Dec 6) | ~~Opens that game's test board~~ Superseded Dec 7 ("Start game also leads to test board in scheduled games. Needs to be fixed."): it always starts the game |
 | + | Safari on a laptop (Dec 6) | Let in as it is, with no extra step |
 | + | The 90-minute email (Dec 6) | "When you get to the press box, open StatCast on your laptop and turn on your mic." The button is "Open your board", which opens the test board |
 | + | Tip 2 (Dec 6) | "Tip: try your board before the game" (Test board) |
