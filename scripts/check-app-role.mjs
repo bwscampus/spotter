@@ -173,7 +173,7 @@ try {
     await app.query("insert into game_feedback (game_id, owner_id, rating, blockers) values ($1, $2, 4, '{slow}')", [gameId, userId]);
     await app.query(
       `insert into app_events (owner_id, name, env, app_version, session_id, props)
-       values ($1, 'game.started', 'preview', 'abc1234', gen_random_uuid(), '{}')`,
+       values ($1, 'game_started', 'preview', 'abc1234', gen_random_uuid(), '{}')`,
       [userId],
     );
     expect(true, "insert called_games, game_feedback, app_events");
