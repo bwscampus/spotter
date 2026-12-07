@@ -65,7 +65,7 @@ export const ENUM_PROPS: Partial<Record<EventName, Record<string, readonly strin
   home_viewed: { device: ["phone", "laptop"], source: ["direct", "search", "social", "ai", "link", "campaign"] },
   signup_started: { method: ["google", "email"] },
   signup_completed: { method: ["google", "email"] },
-  onboarding_screen_completed: { screen: ["about", "how_heard", "roster"] },
+  onboarding_screen_completed: { screen: ["about", "how_heard", "practice", "roster"] },
   how_heard_answered: { heard: ["announcer", "search", "ai", "social", "other", "skipped"] },
   roster_uploaded: { sport: SPORTS },
   board_built: { sport: SPORTS },

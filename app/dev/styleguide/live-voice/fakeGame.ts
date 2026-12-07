@@ -1,3 +1,4 @@
+import type { LayoutKey } from "@/lib/live/layouts";
 import { isScoringStat } from "@/lib/live/scoringWords";
 import type { GameResult, LivePlayer, LiveStat, LiveTeam } from "@/lib/live/board";
 import type { LiveGame } from "@/lib/server/repo/live";
@@ -56,7 +57,7 @@ function liveTeam(team: BoardTeam, side: "home" | "away", sport: string, today: 
 }
 
 /** A sport's made-up game as the live screen gets it, on board `layout`. */
-export function fakeGame(key: SportKey, layout: "a" | "b" | "c"): LiveGame {
+export function fakeGame(key: SportKey, layout: LayoutKey): LiveGame {
   const mock = SPORTS[key];
   const sport = SPORT_CODES[key];
   const away = liveTeam(mock.away, "away", sport, mock.today);
@@ -71,6 +72,7 @@ export function fakeGame(key: SportKey, layout: "a" | "b" | "c"): LiveGame {
     away,
     home,
     layout,
+    template: null,
     // The mockup opens tiles itself; it never listens.
     voice: { home: [], away: [], picks: [] },
     stories: { home: pinned(home), away: pinned(away) },

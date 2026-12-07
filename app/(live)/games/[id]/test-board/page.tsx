@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { LiveScreen } from "@/components/live/LiveScreen";
+import { signInHref } from "@/lib/nav";
+import { getViewer } from "@/lib/server/auth";
+import { recordLater } from "@/lib/server/events";
+import { getTestBoard } from "@/lib/server/repo/live";
+import { liveHref, recapHref, testBoardHref } from "@/lib/startGame";
+import { endLiveGame, pickName, rememberLayout } from "../live/actions";
+
+export const metadata: Metadata = { title: "Test board" };
+
+async function TestBoard({ params }: { params: PageProps<"/games/[id]/test-board">["params"] }) {
+  await connection();
+  const { id } = await params;
+  const viewer = await getViewer();
+  if (!viewer.user) redirect(signInHref(testBoardHref(id)));
+  const found = await getTestBoard(viewer.user.id, id);
+  if (found === "ended") redirect(recapHref(id));
+  if (found === "live") redirect(liveHref(id));
+  if (!found) notFound();
+  recordLater(viewer.user.id, "test_board_opened", {}, id);
+  // End game and the name-pick save are never called in test mode (LiveScreen's `test`); they're passed because the screen takes them.
+  return <LiveScreen game={found.game} endGame={endLiveGame} rememberLayout={rememberLayout} pickName={pickName} test={{ gameDay: found.gameDay }} />;
+}
+
+/**
+ * A scheduled game's test board (SPEC, Scheduled Games; Jed, Dec 6): the
+ * game's real board with the mic on and nothing counted. Done testing goes
+ * back to Games; on game day, Start game makes it the live game. Home, Games,
+ * Start before game day and the day-before email all lead here.
+ */
+export default function TestBoardPage({ params }: PageProps<"/games/[id]/test-board">) {
+  return (
+    <Suspense fallback={null}>
+      <TestBoard params={params} />
+    </Suspense>
+  );
+}

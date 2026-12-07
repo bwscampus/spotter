@@ -61,6 +61,12 @@ export async function skipFirstRoster(userId: string, client: Queryable = getPoo
   return rowCount === 1;
 }
 
+/** The practice step's On to your roster, or its Skip: done for good. Returns whether the account was found. */
+export async function finishPractice(userId: string, client: Queryable = getPool()): Promise<boolean> {
+  const { rowCount } = await client.query("update users set practice_at = coalesce(practice_at, now()), updated_at = now() where id = $1", [userId]);
+  return rowCount === 1;
+}
+
 /** The onboarding screen this account still has to see, or null once it's past all three. */
 export async function welcomeStepOf(userId: string, client: Queryable = getPool()): Promise<WelcomeStep | null> {
   const { rows } = await client.query<{ step: WelcomeStep | null }>(`select ${WELCOME_STEP_SQL} as step from users where id = $1`, [userId]);

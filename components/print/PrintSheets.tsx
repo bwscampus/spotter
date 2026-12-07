@@ -1,9 +1,8 @@
 "use client";
 
 import { createContext, use, useLayoutEffect, useRef, type ReactNode } from "react";
-import { BOARDS } from "@/components/live/layouts";
+import { boardFor } from "@/components/live/layouts";
 import { fullName, type LivePlayer, type LiveStat, type LiveTeam } from "@/lib/live/board";
-import { layoutId } from "@/lib/live/layouts";
 import { cn } from "@/lib/utils";
 import {
   boardSheets,
@@ -302,7 +301,8 @@ const LAYOUT_ROOM_IN = { across: 0.8, down: 1.25 };
  */
 function LayoutPages({ game, size }: { game: PrintGame; size: PaperSize }) {
   const paper = PAPER[size];
-  const entry = game.layout ? BOARDS[layoutId(game.sport, game.layout)] : null;
+  // Your own board prints with blank notes boxes to write in (Jed, Dec 6).
+  const entry = game.layout ? boardFor(game.sport, game.layout, game.template, { paper: true }) : null;
   const room = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (entry?.arrange)

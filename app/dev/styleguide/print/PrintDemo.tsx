@@ -25,6 +25,7 @@ const BASKETBALL: PrintGame = {
   home: PRACTICE_BOARD.home,
   stories: PRACTICE_STORIES,
   layout: "a",
+  template: null,
 };
 
 /** A mockup team as the real board's LiveTeam. */
@@ -66,6 +67,7 @@ const FOOTBALL_GAME: PrintGame = {
   home: footballHome,
   stories: { away: stories(footballAway), home: stories(footballHome) },
   layout: "a",
+  template: null,
 };
 
 const KINDS: readonly PrintKind[] = ["mine", "classic", "partner"];

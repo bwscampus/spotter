@@ -13,6 +13,9 @@ import {
   WELCOME_PATH,
   HOW_HEARD_PATH,
   ROSTER_PATH,
+  PRACTICE_PATH,
+  MY_BOARD_PATH,
+  WELCOME_PATHS,
   welcomeHref,
   isInviteNext,
   needsSupportedBrowser,
@@ -76,6 +79,7 @@ describe("the pages that need sign-in", () => {
     expect(config.matcher).toContain(WELCOME_PATH);
     expect(config.matcher).toContain(HOW_HEARD_PATH);
     expect(config.matcher).toContain(ROSTER_PATH);
+    expect(config.matcher).toContain(PRACTICE_PATH);
   });
 
   it("the browser check covers sign-in and every signed-in page, never a public one", () => {
@@ -112,6 +116,7 @@ describe("safeNext: where sign-in sends you back to", () => {
     "/welcome/how-heard",
     "/welcome/how-heard?next=/teams",
     "/welcome/roster?next=/teams",
+    "/welcome/practice",
     `/${"a".repeat(600)}`,
   ])("sends %j to Home instead", (next) => {
     expect(safeNext(next)).toBe(HOME_PATH);
@@ -148,6 +153,22 @@ describe("Welcome (onboarding screen 1)", () => {
     expect(pageFileFor(HOW_HEARD_PATH)).toBeDefined();
     expect(welcomeHref("/teams", "how-heard")).toBe("/welcome/how-heard?next=%2Fteams");
     expect(welcomeHref(HOME_PATH, "how-heard")).toBe(HOW_HEARD_PATH);
+  });
+
+  it("builds the practice step's address the same way (Jed, Dec 6)", () => {
+    expect(needsSignIn(PRACTICE_PATH)).toBe(true);
+    expect(pageFileFor(PRACTICE_PATH)).toBeDefined();
+    expect(welcomeHref("/teams", "practice")).toBe("/welcome/practice?next=%2Fteams");
+    expect(welcomeHref(HOME_PATH, "practice")).toBe(PRACTICE_PATH);
+  });
+
+  it("goes about, how-heard, practice, then roster", () => {
+    expect(Object.keys(WELCOME_PATHS)).toEqual(["about", "how-heard", "practice", "roster"]);
+  });
+
+  it("needs sign-in for Upload your own board", () => {
+    expect(needsSignIn(MY_BOARD_PATH)).toBe(true);
+    expect(pageFileFor(MY_BOARD_PATH)).toBeDefined();
   });
 
   it("knows a booth-partner invite by its address", () => {

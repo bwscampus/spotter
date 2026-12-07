@@ -33,6 +33,7 @@ export async function getPrintGame(ownerId: string, gameId: string, client?: Que
     home: board.home,
     stories: board.stories,
     layout: board.layout,
+    template: board.template,
   };
 }
 

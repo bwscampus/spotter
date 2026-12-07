@@ -36,7 +36,7 @@ export function PrintScreen({
   footerOptional?: boolean;
 }) {
   // "My board" is the layout they picked for this sport; without one there's only the classic board (Jed, Dec 6).
-  const mine = game.layout ? (layoutsFor(game.sport).find((option) => option.key === game.layout)?.name ?? null) : null;
+  const mine = game.layout ? (layoutsFor(game.sport, Boolean(game.template)).find((option) => option.key === game.layout)?.name ?? null) : null;
   const [kind, setKind] = useState<PrintKind>(start.kind === "mine" && !mine ? "classic" : (start.kind ?? (mine ? "mine" : "classic")));
   const [size, setSize] = useState<PaperSize>(start.size ?? "tabloid");
   const [footer, setFooter] = useState(true);

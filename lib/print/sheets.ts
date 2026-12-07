@@ -1,6 +1,7 @@
 import { APP_NAME } from "@/lib/brand";
 import { byNumber, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import type { LayoutKey } from "@/lib/live/layouts";
+import type { BoardTemplate } from "@/lib/live/template";
 import { footballRoles } from "@/lib/live/football";
 import type { LiveStory } from "@/lib/storylines/types";
 
@@ -46,6 +47,8 @@ export interface PrintGame {
   stories: Record<"home" | "away", LiveStory[]>;
   /** The board the announcer picked for this sport, or null: then there's no "My board" to print. */
   layout: LayoutKey | null;
+  /** Their own board (Jed, Dec 6), drawn when `layout` is "mine". */
+  template: BoardTemplate | null;
 }
 
 /**

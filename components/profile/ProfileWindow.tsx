@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { useRef, useState, type ReactNode } from "react";
-import { Button } from "@/components/ds/Button";
+import { Button, ButtonLink } from "@/components/ds/Button";
 import { ChoicePill } from "@/components/ds/ChoicePill";
 import { LineInput } from "@/components/ds/LineInput";
 import { ProfileButton } from "@/components/ds/ProfileButton";
@@ -11,6 +11,7 @@ import { Working } from "@/components/ds/Working";
 import { ActivityCharts } from "@/components/home/ActivityCharts";
 import type { Activity } from "@/lib/activity";
 import type { DisplayMode } from "@/lib/displayMode";
+import { MY_BOARD_PATH } from "@/lib/nav";
 import { NAME_MAX, ROLES, SPORTS, type RoleCode, type SportCode } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 
@@ -309,11 +310,11 @@ function PersonalizationSection({ mode, setMode }: { mode: DisplayMode; setMode:
       {line}
 
       <p className="mt-6 text-slate">Your board</p>
-      <div className="mt-3">
-        <ChoicePill selected={false} soon disabled>
+      <div className="mt-3 flex flex-wrap items-center gap-4">
+        <ButtonLink variant="glass" href={MY_BOARD_PATH}>
           Upload your own board
-        </ChoicePill>
-        <span className="ml-4 text-slate">Coming soon</span>
+        </ButtonLink>
+        <span className="text-slate">A photo or PDF of a board you used before, in your teams&apos; colors.</span>
       </div>
     </Panel>
   );

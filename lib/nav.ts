@@ -39,7 +39,13 @@ export const SIGN_IN_PATH = "/sign-in";
  * sends a signed-out visitor to sign-in, and its matcher must list the same
  * paths (test/nav.test.ts checks both against the (app) folder).
  */
-export const SIGNED_IN_PATHS: readonly string[] = ["/home", "/teams", "/games"];
+export const SIGNED_IN_PATHS: readonly string[] = ["/home", "/teams", "/games", "/my-board"];
+
+/** Upload your own board (SPEC; Jed, Dec 6: one each, free). `?back=` is the page to go back to. */
+export const MY_BOARD_PATH = "/my-board";
+
+/** The Games tab. */
+export const GAMES_PATH = "/games";
 
 /** The phone's page after signing in: the laptop email, Copy link, a reminder (Jed, Dec 2). */
 export const CONTINUE_ON_LAPTOP_PATH = "/continue-on-laptop";
@@ -61,11 +67,17 @@ export const HOW_HEARD_PATH = "/welcome/how-heard";
  */
 export const ROSTER_PATH = "/welcome/roster";
 
-/** The onboarding screen an account still has to see: screen 1 ("about"), screen 2 ("how-heard"), then screen 3 ("roster"). */
-export type WelcomeStep = "about" | "how-heard" | "roster";
+/**
+ * The practice step (Jed, Dec 6), before screen 3: say three names on a
+ * made-up board with the real mic. Skip is always there.
+ */
+export const PRACTICE_PATH = "/welcome/practice";
+
+/** The onboarding screen an account still has to see: "about", "how-heard", "practice", then "roster". */
+export type WelcomeStep = "about" | "how-heard" | "practice" | "roster";
 
 /** Each onboarding screen's address. */
-export const WELCOME_PATHS: Record<WelcomeStep, string> = { about: WELCOME_PATH, "how-heard": HOW_HEARD_PATH, roster: ROSTER_PATH };
+export const WELCOME_PATHS: Record<WelcomeStep, string> = { about: WELCOME_PATH, "how-heard": HOW_HEARD_PATH, practice: PRACTICE_PATH, roster: ROSTER_PATH };
 
 /** Whether a path is one of the onboarding screens. */
 export function isWelcomePath(pathname: string): boolean {

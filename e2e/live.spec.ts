@@ -163,6 +163,13 @@ test.describe("Live screen", () => {
     await expect(missed).toContainText("Jaylen Pruitt");
     await expect(missed).toContainText("Opened by hand twice");
     await expect(page.getByRole("link", { name: "Set up your next game" })).toHaveAttribute("href", "/games/new");
+
+    // The game log (Jed, Dec 6: CSV): the players from the server, with the counts End game saved; the mic heard nothing here.
+    const players = page.getByRole("link", { name: "Download players (spreadsheet)" });
+    const csv = await (await page.request.get((await players.getAttribute("href")) ?? "")).text();
+    expect(csv.split("\r\n")[0]).toBe("\uFEFFteam,number,first_name,last_name,times_said,opened_by_voice,opened_by_tap");
+    expect(csv).toContain("\r\nFalcons,0,Jaylen,Pruitt,0,0,2\r\n");
+    await expect(page.getByText("What the mic heard is only on the laptop that called the game.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Print board" })).toHaveAttribute("href", /\/games\/[0-9a-f-]+\/print$/);
     await expect(page.getByRole("link", { name: "Invite a partner for next game" })).toHaveAttribute("href", /\/games\/[0-9a-f-]+\/invite$/);
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
@@ -203,6 +210,72 @@ test.describe("Live screen", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Print" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^My board/ })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("[data-print-pages] [data-sheet]")).toHaveCount(1);
+  });
+
+  test("the test board: the real board, nothing counted, Done testing; Start game only on the game's day (Jed, Dec 6)", async ({ page }) => {
+    test.setTimeout(120_000);
+    await stubWakeLock(page);
+    const email = await signIn(page, testEmail("test-board"));
+    const { gameId } = await seed(email);
+    await page.goto(`/games/${gameId}/test-board`);
+    await page.getByRole("button", { name: /Number rows/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/games/${gameId}/test-board$`));
+    await expect(page.getByText("Test board: nothing is counted")).toBeVisible();
+    expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    // Before its day: no Start game.
+    await expect(page.getByRole("button", { name: "Start game" })).toHaveCount(0);
+
+    // A tap opens a tile, as on the live board, and nothing is kept for a recap.
+    await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
+    await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toBeVisible();
+    await page.waitForTimeout(2500);
+    expect(
+      await page.evaluate(() => Object.keys(localStorage).filter((k) => /checkpoint|recap/i.test(k) && (localStorage.getItem(k) ?? "").includes("Pruitt"))),
+    ).toEqual([]);
+
+    // Done testing goes back to Games, and the game is still scheduled.
+    await page.getByRole("button", { name: "Done testing" }).click();
+    await expect(page).toHaveURL(/\/games$/);
+    await expect(page.getByRole("table", { name: /scheduled games/ })).toContainText("Kettle Creek Comets at Ashford Glen Falcons");
+
+    // On the game's own day, Start game takes it live.
+    const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await db.connect();
+    try {
+      await db.query("update called_games set game_date = (now() at time zone $2)::date where id = $1", [gameId, ZONE]);
+    } finally {
+      await db.end();
+    }
+    await page.goto(`/games/${gameId}/test-board`);
+    await page.getByRole("button", { name: "Start game" }).click();
+    await expect(page).toHaveURL(new RegExp(`/games/${gameId}/live$`), { timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "End game" })).toBeVisible();
+  });
+
+  test("shows our own mic screen first, and picture help when the browser blocks the mic", async ({ page }) => {
+    test.setTimeout(90_000);
+    // The browser says the mic is blocked for this site (Playwright's own allows it).
+    await page.addInitScript(() => {
+      const denied = Object.assign(new EventTarget(), { state: "denied", name: "microphone", onchange: null });
+      Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: async () => denied } });
+      navigator.mediaDevices.getUserMedia = async () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+    });
+    const email = await signIn(page, testEmail("live-blocked"));
+    const { teams } = await seed(email);
+    await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
+    await page.getByRole("button", { name: /Number rows/ }).click();
+    const help = page.getByRole("dialog", { name: "Your browser is blocking the mic" });
+    await expect(help).toBeVisible();
+    // Chrome's steps first (this is Chrome), with Edge and Safari a tab away.
+    const browsers = help.getByRole("group", { name: "Your browser" });
+    await expect(browsers.getByRole("button", { name: "Chrome" })).toHaveAttribute("aria-pressed", "true");
+    await browsers.getByRole("button", { name: "Safari" }).click();
+    await expect(browsers.getByRole("button", { name: "Safari" })).toHaveAttribute("aria-pressed", "true");
+    await help.getByRole("button", { name: "Close" }).click();
+    await expect(help).toBeHidden();
+    // Turn on mic while blocked opens the help again.
+    await page.getByRole("button", { name: "Turn on mic" }).click();
+    await expect(help).toBeVisible();
   });
 
   test("says so when the browser won't keep the screen awake", async ({ page }) => {

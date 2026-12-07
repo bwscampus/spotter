@@ -89,6 +89,8 @@ export interface Recap {
   view: RecapView;
   /** Both teams' names as the matcher hears them, for the page's Teach check (lib/recap/teach.ts). */
   teach: { home: TeachPlayer[]; away: TeachPlayer[] };
+  /** Every player with saved counts, in the page's team order: the players spreadsheet (lib/recap/csv.ts). */
+  counted: Counted[];
 }
 
 /** The recap of one of the owner's ended games, or null. */
@@ -173,6 +175,7 @@ export async function getRecap(ownerId: string, gameId: string, client?: Queryab
       dropped,
     },
     teach: { home: home.players.map(teachPlayer), away: away.players.map(teachPlayer) },
+    counted,
   };
 }
 
