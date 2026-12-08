@@ -28,6 +28,7 @@ function sample(now: number): ProfileData {
     recapEmails: true,
     tipsEmails: true,
     freeForever: true,
+    founding: false,
     teams: 4,
     games: 6,
     now,

@@ -34,9 +34,9 @@ describe("EVENT_NAMES", () => {
     expect(inSql).toEqual([...EVENT_NAMES].sort());
   });
 
-  it("lets a visitor send only the four signed-out events, the same four the database allows without an account", () => {
-    expect([...VISITOR_EVENTS]).toEqual(["home_viewed", "demo_tried", "send_to_laptop_clicked", "signup_started"]);
-    const sql = readFileSync(join(__dirname, "..", "db", "migrations", "0055_events_and_plans.sql"), "utf8");
+  it("lets a visitor record only the six signed-out events, the same six the database allows without an account", () => {
+    expect([...VISITOR_EVENTS]).toEqual(["home_viewed", "demo_tried", "send_to_laptop_clicked", "signup_started", "join_viewed", "code_entered"]);
+    const sql = readFileSync(join(__dirname, "..", "db", "migrations", "0058_founding_announcer_codes.sql"), "utf8");
     const visitor = sql.match(/owner_id is not null or name in \(([^)]*)\)/)![1];
     expect([...visitor.matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...VISITOR_EVENTS]);
   });

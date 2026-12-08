@@ -25,6 +25,7 @@ export interface Account {
   activity: Activity;
   /** Free forever: one of the first 12 accounts (0055). */
   freeForever: boolean;
+  founding: boolean;
   /** What Delete my account takes with it. */
   teams: number;
   games: number;
@@ -41,13 +42,14 @@ type Row = {
   recap_emails: boolean;
   tips_emails: boolean;
   free_forever: boolean;
+  founding_announcer: boolean;
   teams: number;
   games: number;
 };
 
 export async function getAccount(userId: string, now: number, client?: Queryable): Promise<Account | null> {
   const row = await queryOne<Row>(
-    `select name, email, sports, other_sports, announcer_roles, display_mode, reminder_emails, recap_emails, tips_emails, free_forever,
+    `select name, email, sports, other_sports, announcer_roles, display_mode, reminder_emails, recap_emails, tips_emails, free_forever, founding_announcer,
             (select count(*)::int from rosters r where r.owner_id = users.id) as teams,
             (select count(*)::int from called_games g where g.owner_id = users.id and not g.booth_guest) as games
        from users where id = $1`,
@@ -68,6 +70,7 @@ export async function getAccount(userId: string, now: number, client?: Queryable
     tipsEmails: row.tips_emails,
     activity,
     freeForever: row.free_forever,
+    founding: row.founding_announcer,
     teams: row.teams,
     games: row.games,
   };

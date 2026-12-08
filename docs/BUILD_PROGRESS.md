@@ -44,6 +44,7 @@
 | The rest of the build | Jed's ten items (Dec 5), in order, each its own branch and PR, stopping for his merge: 1 Post-Game Screen, 2 game-day emails, 3 booth-partner invite, 4 print, 5 analytics and `/admin`, 6 Privacy/Terms/Contact/About and Delete my account, 7 payment groundwork, 8 full audit (`docs/LAUNCH_CHECKLIST.md`), 9 launch prep, 10 production database wipe |
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
+| Founding Announcer cards (Dec 7) | Jed's request: printed cards with codes like SC-2774, /join, free forever and a Founding Announcer badge, /admin/codes. Migration 0058, 40 codes seeded undated (a card works once Jed sets its Date dropped). Needs `ADMIN_EMAILS` set on testrun2 (Railway variable, never in the repo) |
 
 ## What the clean slate is
 
@@ -349,3 +350,6 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Your own sheet (Dec 7) | Teams side by side, keeping fonts, spacing and style; storylines on the bottom (on the side only if the upload has none or has them there); tally columns are season stats on screen and blank in print; sounded-out names big |
 | + | Several boards (Dec 7) | "Build it": named, several each; "Everything is free at the moment" |
 | + | Onboarding (Dec 7) | Steps plus one line; "Continue" in place of "On to your roster" |
+| + | Founding Announcer: where codes are typed (Dec 7) | Only on /join; no "Have a card code?" link in Profile |
+| + | Founding Announcer: when a code works (Dec 7) | Only once it has a Date dropped (set on /admin/codes); until then it answers "We don't recognize that code" |
+| + | Founding Announcer: the look (Dec 7) | Mockups approved: centered glass panel, one field, Continue; confirmation on Home after onboarding |
