@@ -45,7 +45,7 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 | AUTH-3, in-memory limits per replica | Low | Accepted while there is one replica |
 | AUTH, Delete my account needs no fresh sign-in | Low | Accepted: signed in, same origin, typed DELETE |
 | DB-6 / RLS, no row-level security | Low | Accepted for v1 (owner scoping in the queries, composite keys) |
-| `main`'s ruleset requires `check` and `db` | Blocks the launch merge | **Open: a bwscampus admin** switches it to `ci` |
+| `main`'s ruleset requires `check` and `db` | Blocks the launch merge | Done (Dec 7): CI also runs jobs named `check` and `db`, so no admin is needed |
 
 ## The spec (`docs/SPEC.md`)
 
@@ -75,6 +75,5 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 
 1. Have a lawyer read Privacy and Terms (PRIV-1).
 2. Set the production keys by name: `RESEND_API_KEY` (new), `OPENROUTER_API_KEY`, `DEEPGRAM_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_REPLY_TO`, `MAILING_ADDRESS`, and the Google redirect URI.
-3. Get a bwscampus admin to switch `main`'s required check to `ci`.
-4. Call a practice game in Safari on a Mac (nothing here can drive Safari), and try the blocked-mic help there.
-5. Type YES for the production wipe, then merge the launch PR.
+3. Call a practice game in Safari on a Mac (nothing here can drive Safari), and try the blocked-mic help there.
+4. Type YES for the production wipe, then merge the launch PR.

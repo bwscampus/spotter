@@ -15,9 +15,10 @@ permissions:
   contents: read
 
 jobs:
-  # One job, named "ci": the "protect main" ruleset and Railway's deploys
-  # (checkSuites) wait for it. Every step runs in order, and the first failure
-  # fails the job.
+  # "ci" runs everything, in order, and the first failure fails the job.
+  # "check" and "db" below run parts of it again under the names the "protect
+  # main" ruleset requires: nobody on the project has the admin access to change
+  # the ruleset (Dec 7). Delete them once it requires "ci".
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -79,3 +80,54 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # Required by "protect main": types, lint, unit tests and the build.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-not-used-anywhere-else
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run check
+      - run: npm run test
+      - run: npm run build
+
+  # Required by "protect main": the migrations, the app's role and the database tests.
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: spotter
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/spotter
+      APP_DB_PASSWORD: ci-app-password
+      APP_DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
+      DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-not-used-anywhere-else
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run db:migrate
+      - run: node scripts/check-app-role.mjs
+      - run: npm run test:db
