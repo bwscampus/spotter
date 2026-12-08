@@ -135,3 +135,28 @@ export const PRACTICE_VOICE: VoiceGame = (() => {
     voice: { home: players(home), away: players(away) },
   };
 })();
+
+/** How many of each team the practice step shows: the starters and the first off the bench. */
+const STEP_PLAYERS = 10;
+
+/**
+ * The practice step's own cut of the practice teams (Jed, Dec 7): ten a side,
+ * so every box has room for its stats however many tiles are open, and no
+ * pronunciations on the tiles. The matcher still knows how each name is said.
+ */
+export const PRACTICE_STEP: { board: { away: LiveTeam; home: LiveTeam }; voice: VoiceGame } = (() => {
+  const cut = (team: LiveTeam): LiveTeam => ({
+    ...team,
+    players: [...team.players.filter((p) => p.starter), ...team.players.filter((p) => !p.starter)]
+      .slice(0, STEP_PLAYERS)
+      .map((p) => ({ ...p, respelling: null })),
+  });
+  const away = cut(PRACTICE_BOARD.away);
+  const home = cut(PRACTICE_BOARD.home);
+  const on = new Set([...away.players, ...home.players].map((p) => p.id));
+  const heard = (players: VoicePlayer[]) => players.filter((p) => on.has(p.rosterId));
+  return {
+    board: { away, home },
+    voice: { ...PRACTICE_VOICE, voice: { home: heard(PRACTICE_VOICE.voice.home), away: heard(PRACTICE_VOICE.voice.away) } },
+  };
+})();

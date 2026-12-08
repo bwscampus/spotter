@@ -45,7 +45,8 @@
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
 | Founding Announcer cards (Dec 7) | Jed's request: printed cards with codes like SC-2774, /join, free forever and a Founding Announcer badge, /admin/codes. Migration 0058, 40 codes seeded undated (a card works once Jed sets its Date dropped). Needs `ADMIN_EMAILS` set on testrun2 (Railway variable, never in the repo) |
-| Launch (Dec 7) | In progress (PR "Launch: StatCast v2", `feat/launch-v2` into `main`). Jed: production keeps its existing variables; the launch PR is ready before the wipe, so the site is down only for the deploy; everyone is free while we launch, the first 12 accounts and Founding Announcers free forever (no change). The old database is backed up as `v1-before-launch`, kept 7 days |
+| Launch (Dec 7) | Live (bwscampus/spotter#108, Dec 7): production wiped on Jed's YES, 55 migrations, 0 accounts. Still to do: the `game-emails` cron, the post-launch checks, Jed's admin, a health monitor. Jed: production keeps its existing variables; the launch PR is ready before the wipe, so the site is down only for the deploy; everyone is free while we launch, the first 12 accounts and Founding Announcers free forever (no change). The old database is backed up as `v1-before-launch`, kept 7 days |
+| Practice board (Dec 7) | In review (`fix/practice-board` into `main`, as Jed asked). Jed: "It should always look like one. Get rid of the pronunciations." One-line header, ten players a side, no pronunciations on it; tiles never go blank on the basketball box board |
 
 ## What the clean slate is
 
