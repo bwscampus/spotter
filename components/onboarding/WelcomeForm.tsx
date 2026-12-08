@@ -56,7 +56,7 @@ export function WelcomeForm({ initialName = "", nameOnly = false, actions }: { i
 
   return (
     <MotionRoot>
-      <form method="post" onSubmit={onSubmit} noValidate className={nameOnly ? "w-full max-w-[440px]" : "w-full max-w-[760px]"}>
+      <form method="post" onSubmit={onSubmit} noValidate className={nameOnly ? "w-full max-w-[440px]" : "w-full max-w-[800px]"}>
         {nameOnly ? null : <StepLine step="about" />}
         <h1 className="text-heading font-light">Welcome to {APP_NAME}</h1>
         <p className="mt-3 text-lead text-slate">
