@@ -35,11 +35,11 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 | Gap | Sev | Status before launch |
 |---|---|---|
 | PRIV-1, a lawyer reads Privacy and Terms | High before outside users | **Open: Jed.** The pages say what the code does, but no lawyer has read them |
-| DB-6, production runs as `app_rw_login` | High | **Open: launch day step 1** (`DATABASE_URL` built for `app_rw_login`; the app refuses to start otherwise) |
-| OPS-6, error tracking and uptime | Medium | Error lines: **This PR**. Health monitor: **Open: launch day step 3** |
-| DB-5 / OPS-7, backups and restore | Medium | Restore steps: **This PR** (DEV_NOTES). Daily backups: **Open: launch day step 3**, before anyone signs up: Privacy promises deleted data leaves backups within 7 days, which holds only with daily backups and nothing longer |
-| OPS, Google origin on testrun2 | Medium | **Open: Jed** (Google Cloud Console). Production needs its own redirect URI (launch day step 1) |
-| testrun2's Resend key refused (401) | Medium | **Open: Jed.** Production needs a new key (launch day step 1) |
+| DB-6, production runs as `app_rw_login` | High | Done (Dec 7): production's `DATABASE_URL` is `app_rw_login` on the private host; the app refuses to start otherwise |
+| OPS-6, error tracking and uptime | Medium | Error lines: **This PR**. Health monitor: **Open, after launch** (Railway's monitors watch metrics, not a web address, so it needs another service) |
+| DB-5 / OPS-7, backups and restore | Medium | Restore steps: **This PR** (DEV_NOTES). Daily backups: done (Dec 7, daily only): Privacy promises deleted data leaves backups within 7 days, which holds only with daily backups and nothing longer |
+| OPS, Google origin on testrun2 | Medium | **Open: Jed** (Google Cloud Console). Production's own redirect URI: done (Dec 7) |
+| testrun2's Resend key refused (401) | Medium | **Open: Jed** (testrun2 only). Production's key works (tested Dec 7) |
 | API-4, CSP `'unsafe-inline'` | Low | Accepted Dec 6 (Next's nonces need fully dynamic pages) |
 | API-6, `/api/events` and `/api/contact` are public | Low | Accepted: same-origin, in-memory limits, database caps, nothing stored by Contact |
 | AUTH-3, in-memory limits per replica | Low | Accepted while there is one replica |
@@ -74,6 +74,6 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 ## Things only Jed can do
 
 1. Have a lawyer read Privacy and Terms (PRIV-1).
-2. Set the production keys by name: `RESEND_API_KEY` (new), `OPENROUTER_API_KEY`, `DEEPGRAM_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_REPLY_TO`, `MAILING_ADDRESS`, and the Google redirect URI.
+2. Set `EMAIL_REPLY_TO`, `MAILING_ADDRESS` and `ADMIN_EMAILS` on production. The other keys were there already and were tested Dec 7.
 3. Call a practice game in Safari on a Mac (nothing here can drive Safari), and try the blocked-mic help there.
 4. Type YES for the production wipe, then merge the launch PR.

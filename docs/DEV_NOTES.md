@@ -102,7 +102,7 @@ In this order, after the launch-ready PR merges into `testrun2`. Production step
 4. **`main`'s ruleset:** nothing to do. It requires `check` and `db`, and CI runs jobs with those names (Dec 7). It doesn't require `ci`, so before merging into `main`, see that `ci` is green too.
 5. **The production wipe** (item 10). Read-only first: print `RAILWAY_ENVIRONMENT_NAME`, `pg_control_system().system_identifier`, the newest row of `schema_migrations` and the count of `users`, and stop for Jed's typed YES. Then one transaction as the owner: `drop schema admin cascade; drop schema public cascade; create schema public;` (the roles survive). The old `v1` app stops working at that moment.
 6. **The launch PR**, `testrun2` into `main`, with Auto-fix on. Jed merges it. The deploy's `npm start` applies every migration.
-7. **Check:** migrations 0001 to 0055 in `schema_migrations`, 0 accounts, `/api/health` ok, Google sign-in reaches Google on thestatcast.com, the cron's next run gets 200. Then Jed signs up and, on his YES, his account is made an admin (above).
+7. **Check:** every migration in `db/migrations/` in `schema_migrations`, 0 accounts, `/api/health` ok, Google sign-in reaches Google on thestatcast.com, the cron's next run gets 200. Then Jed signs up and, on his YES, his account is made an admin (above).
 
 **Restoring production's database** (DB-5): Railway, the Postgres service, Backups: pick the backup and Restore. Railway mounts a new volume with it and keeps the old one unmounted, so nothing is lost by trying; redeploy the app after. Then check `schema_migrations` against `db/migrations/` and `/api/health`. Rolling the app back is Railway's Deployments, Redeploy on the last good one; a migration is never rolled back, only followed by a new one.
 
