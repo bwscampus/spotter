@@ -141,8 +141,9 @@ const STEP_PLAYERS = 10;
 
 /**
  * The practice step's own cut of the practice teams (Jed, Dec 7): ten a side,
- * so every box has room for its stats however many tiles are open, and no
- * pronunciations on the tiles. The matcher still knows how each name is said.
+ * so every box keeps its stats with one tile open on its team (with two or
+ * three, the closed boxes show names only), and no pronunciations on the tiles.
+ * The matcher still knows how each name is said.
  */
 export const PRACTICE_STEP: { board: { away: LiveTeam; home: LiveTeam }; voice: VoiceGame } = (() => {
   const cut = (team: LiveTeam): LiveTeam => ({

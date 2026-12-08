@@ -13,7 +13,7 @@ export function PracticeBar({ said, goal, error = false, children }: { said: num
   return (
     <header className="relative z-30 flex h-16 items-center gap-6 border-b border-rule bg-surface px-4">
       <div className="flex min-w-0 flex-1 items-baseline gap-4 whitespace-nowrap">
-        <StepLine step="practice" />
+        {error ? null : <StepLine step="practice" />}
         <h1 className="text-title font-medium">{done ? "That's how it works" : "Say three names"}</h1>
         {error ? (
           <p role="alert" className="min-w-0 truncate text-body text-danger">
