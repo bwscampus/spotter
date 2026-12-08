@@ -152,17 +152,27 @@ describe("stats and schedules", () => {
       file(0, ["schedule"], {
         schedule: [
           { date: "2026-09-04", opponent: "Harbor Point", score: null, site: "home", league: true },
-          { date: "9/11", opponent: "Mesa Grande", score: null, site: "away", league: false },
+          { date: "9/11", opponent: "Mesa Grande", score: null, site: null, league: false },
+          { date: "TBA", opponent: "Cedar Hill", score: null, site: "away", league: false },
         ],
       }),
     ]);
-    const planned = planTeamUpdate(team, [okafor], files, "replace");
+    const planned = planTeamUpdate({ ...team, season: "2026-27" }, [okafor], files, "replace");
     if (!planned.ok) throw new Error(planned.code);
     expect(planned.plan.players).toBeNull();
     expect(planned.plan.schedule).toEqual([
       { game_date: "2026-09-04", opponent: "Harbor Point", site: "H", team_score: null, opponent_score: null, is_league: true },
+      { game_date: "2026-09-11", opponent: "Mesa Grande", site: "N", team_score: null, opponent_score: null, is_league: false },
     ]);
-    expect(planned.plan.notes).toContain("One game wasn't saved to the schedule: the file didn't give a full date, or whether it's home or away.");
+    expect(planned.plan.notes).toContain("One game wasn't saved to the schedule: the file didn't give a date.");
+  });
+
+  it("dates with no year use the team's season when the file's is written oddly", () => {
+    const [read] = cleanReadFiles([file(0, ["schedule"], { schedule: [{ date: "3/5", opponent: "Mesa Grande", score: null, site: "home", league: false }] })]);
+    const odd = { ...read, answer: { ...read.answer, team: { ...read.answer.team, season: "2027" } } };
+    const planned = planTeamUpdate({ ...team, season: "2026-27" }, [okafor], [odd], "replace");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.schedule?.map((game) => game.game_date)).toEqual(["2027-03-05"]);
   });
 });
 
@@ -212,7 +222,11 @@ describe("the team's storylines and coach (Jed, Dec 3)", () => {
     const files = cleanReadFiles([withNotes(0, [], { storylines: ["First playoff berth since 2019", "Okafor has thrown a TD in every game"] })]);
     const planned = planTeamUpdate(team, [okafor, harrow], files, "replace");
     if (!planned.ok) throw new Error(planned.code);
-    expect(planned.plan).toMatchObject({ players: null, schedule: null, storylines: ["First playoff berth since 2019", "Okafor has thrown a TD in every game"] });
+    expect(planned.plan).toMatchObject({
+      players: null,
+      schedule: null,
+      storylines: ["First playoff berth since 2019", "Okafor has thrown a TD in every game"],
+    });
   });
 
   it("a roster with no storylines leaves the team's own (null), and storylines from several files come in order without repeats, up to 8", () => {
@@ -228,7 +242,10 @@ describe("the team's storylines and coach (Jed, Dec 3)", () => {
   });
 
   it("another team's storylines aren't used", () => {
-    const files = cleanReadFiles([withNotes(0, [], { storylines: ["Not ours"] }, {}), { ...withNotes(1, [], { storylines: ["Theirs"] }), team: { ...file(1, [], {}, "Cedar Falls").team, storylines: ["Theirs"] } }]);
+    const files = cleanReadFiles([
+      withNotes(0, [], { storylines: ["Not ours"] }, {}),
+      { ...withNotes(1, [], { storylines: ["Theirs"] }), team: { ...file(1, [], {}, "Cedar Falls").team, storylines: ["Theirs"] } },
+    ]);
     const planned = planTeamUpdate(team, [okafor], files, "replace");
     if (!planned.ok) throw new Error(planned.code);
     expect(planned.plan.storylines).toEqual(["Not ours"]);

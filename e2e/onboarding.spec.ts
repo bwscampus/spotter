@@ -1,6 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
-import { NO_DATABASE, hasDatabase, passPractice, passRoster, passWelcome, requestLink, sideScroll, signIn, smallText, testEmail } from "./helpers";
+import {
+  NO_DATABASE,
+  fakeDeepgram,
+  hasDatabase,
+  passPractice,
+  passRoster,
+  passWelcome,
+  requestLink,
+  sideScroll,
+  signIn,
+  smallText,
+  testEmail,
+} from "./helpers";
 
 // Onboarding screens 1 and 2 (SPEC, User Onboarding; Jed, Dec 2): a new
 // account's first signed-in page on a laptop is Welcome (name, sports, kind of
@@ -128,20 +140,24 @@ test.describe("a new account", () => {
     // Every frame, the lowest opacity and the furthest left the screen (main's first child) got. Client-side moves keep this running.
     const watch = () =>
       page.evaluate(() => {
-        const w = window as unknown as { leave: { opacity: number; x: number } };
-        w.leave = { opacity: 1, x: 0 };
+        // Kept past the last step, which loads Home as a new page.
+        const leave = { opacity: 1, x: 0 };
+        const keep = () => sessionStorage.setItem("e2e-leave", JSON.stringify(leave));
+        (window as unknown as { samePage: boolean }).samePage = true;
+        keep();
         const frame = () => {
           const screen = document.querySelector("main > div");
           if (screen) {
             const style = getComputedStyle(screen);
-            w.leave.opacity = Math.min(w.leave.opacity, Number(style.opacity));
-            w.leave.x = Math.min(w.leave.x, new DOMMatrix(style.transform === "none" ? undefined : style.transform).m41);
+            leave.opacity = Math.min(leave.opacity, Number(style.opacity));
+            leave.x = Math.min(leave.x, new DOMMatrix(style.transform === "none" ? undefined : style.transform).m41);
+            keep();
           }
           requestAnimationFrame(frame);
         };
         requestAnimationFrame(frame);
       });
-    const seen = () => page.evaluate(() => (window as unknown as { leave: { opacity: number; x: number } }).leave);
+    const seen = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("e2e-leave") ?? "null") as { opacity: number; x: number });
 
     // Screen 1 to screen 2, and screen 2 to screen 3, swap without it.
     await watch();
@@ -163,6 +179,8 @@ test.describe("a new account", () => {
     await expect(notNow).toBeEnabled();
     await notNow.click();
     await expect(page).toHaveURL(/\/home$/);
+    // Home is loaded fresh: what the browser prefetched during onboarding sends /home back here (Jed, Dec 7: "Nothing happens after I press yes").
+    expect(await page.evaluate(() => "samePage" in window)).toBe(false);
     const left = await seen();
     expect(left.opacity).toBeLessThan(0.5);
     expect(left.x).toBeLessThan(-4);
@@ -220,11 +238,12 @@ test.describe("a new account", () => {
       const prompt = Object.assign(new EventTarget(), { state: "prompt", name: "microphone", onchange: null });
       Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: async () => prompt } });
     });
+    const deepgram = await fakeDeepgram(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     const email = await signIn(page, testEmail("practice-step"), { stayOnWelcome: true });
     await passWelcome(page, "Not now", { stayOnPractice: true });
     await expect(page).toHaveURL(/\/welcome\/practice$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Try it: say three names" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Say three names" })).toBeVisible();
     const gate = page.getByRole("dialog", { name: "Turn on your mic" });
     await expect(gate).toBeVisible();
     await expect(gate).toContainText("Audio is processed live and never stored.");
@@ -235,19 +254,32 @@ test.describe("a new account", () => {
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
     expect(await smallText(page)).toEqual([]);
 
-    // Three different names open three tiles (a tap counts here; the voice step is the live board's own).
     const status = page.getByRole("status", { name: /of 3 names/ });
     await expect(status).toHaveAccessibleName("0 of 3 names");
-    for (const name of ["Jaylen Pruitt", "Obinna Nwachukwu"]) await page.getByRole("button", { name: `Open ${name}` }).click();
-    await expect(status).toHaveAccessibleName("2 of 3 names");
-    // The same name again counts once.
-    await page.getByRole("button", { name: "Close Jaylen Pruitt" }).click();
+    await expect.poll(() => deepgram.open()).toBe(true);
+    // A tap opens a tile and counts for nothing (Jed, Dec 7: "Voice only").
     await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
+    await page.getByRole("button", { name: "Open Obinna Nwachukwu" }).click();
+    await expect(page.getByRole("button", { name: "Close Obinna Nwachukwu" })).toBeVisible();
+    await expect(status).toHaveAccessibleName("0 of 3 names");
+    // Said out loud it counts, even with its tile already open; said again, still once.
+    deepgram.say("pruitt brings it up");
+    await expect(status).toHaveAccessibleName("1 of 3 names");
+    deepgram.say("back to pruitt");
+    // Two Carters open together: one name said.
+    deepgram.say("carter with the rebound");
+    await expect(page.getByRole("button", { name: "Close Isaiah Carter" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close Darius Carter" })).toBeVisible();
     await expect(status).toHaveAccessibleName("2 of 3 names");
-    await page.getByRole("button", { name: "Open Tyson Hargrove" }).click();
+    deepgram.say("hargrove for three");
     await expect(status).toHaveAccessibleName("3 of 3 names");
+    // Esc closes the newest tile, as the tile says and as on the live board.
+    await expect(page.getByRole("button", { name: "Close Tyson Hargrove" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Close Tyson Hargrove" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Close Isaiah Carter" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "That's how it works" })).toBeVisible();
-    await page.getByRole("button", { name: "On to your roster" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
     await expect(page).toHaveURL(/\/welcome\/roster$/, { timeout: 30_000 });
     const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
     await db.connect();
@@ -292,7 +324,7 @@ test.describe("Welcome's layout (fake data)", () => {
       await expect(page.getByRole("textbox", { name: "Which other sports?" })).toBeVisible();
       expect(await smallText(page)).toEqual([]);
       expect(await sideScroll(page)).toBeLessThanOrEqual(0);
-      await expect(page.getByRole("button", { name: "Not now" })).toBeInViewport();
+      await expect(page.getByRole("button", { name: "Not now" })).toBeInViewport({ ratio: 1 });
     });
   }
 

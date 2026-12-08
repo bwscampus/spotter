@@ -1,8 +1,9 @@
 import type { LivePlayer, LiveStat } from "./board";
+import { cleanSheet, type Sheet } from "./sheet";
 
 // =============================================================================
-// Your own board (SPEC, Upload your own template; Jed, Dec 6: "one each, free",
-// and "StatCast should use team colors no matter what"). The upload reads an
+// Your own board (SPEC, Upload your own template; Jed, Dec 7: several,
+// each with a name; Dec 6: "StatCast should use team colors no matter what"). The upload reads an
 // old board (a photo or PDF) into this small description: which stats each
 // player shows, how the players sit on the page, whether each had a notes
 // box, and the look. Colors are never part of it: they always come from the
@@ -32,6 +33,8 @@ export type BoardTemplate = {
   type: "plain" | "bold" | "condensed";
   /** Roomy or tight spacing. */
   density: "roomy" | "tight";
+  /** The sheet's own rows, typefaces and storylines box (Jed, Dec 7). Boards saved before it have none. */
+  sheet?: Sheet;
 };
 
 /** Labels the same stat goes by on different boards. */
@@ -46,7 +49,8 @@ const ALIASES: Record<string, string[]> = {
   "FT%": ["FT PCT", "FTP"],
 };
 
-function same(a: string, b: string): boolean {
+/** Whether two labels mean the same stat (PPG and PTS). */
+export function sameStat(a: string, b: string): boolean {
   const x = a.trim().toUpperCase();
   const y = b.trim().toUpperCase();
   if (x === y) return true;
@@ -57,7 +61,7 @@ function same(a: string, b: string): boolean {
 export function templateStats(player: Pick<LivePlayer, "lead" | "more">, labels: readonly string[]): LiveStat[] {
   const all = [...player.lead, ...player.more];
   return labels.slice(0, TEMPLATE_STATS_MAX).map((label) => {
-    const found = all.find((s) => same(s.label, label));
+    const found = all.find((s) => sameStat(s.label, label));
     return { label, value: found?.value ?? "–", scoring: found?.scoring };
   });
 }
@@ -107,16 +111,56 @@ export function cleanTemplate(raw: unknown): BoardTemplate | null {
     .map((s) => s.trim())
     .filter((s) => STAT_LABEL.test(s) && !seen.has(s.toUpperCase()) && seen.add(s.toUpperCase()))
     .slice(0, TEMPLATE_STATS_MAX);
-  return { sport, stats, columns, order, units: sport === "football" && r.units === true, notes, lines, corners, type, density };
+  const sheet = cleanSheet(r.sheet);
+  return { sport, stats, columns, order, units: sport === "football" && r.units === true, notes, lines, corners, type, density, ...(sheet ? { sheet } : {}) };
 }
+
+/** Whether this board has its storylines under the players, so the side column isn't drawn (Jed, Dec 7). */
+export const storiesBelow = (t: BoardTemplate | null) => t?.sheet?.stories === "bottom";
 
 /** What the board copied, in plain words (the upload page's "What it copied"). */
 export function templateSummary(t: BoardTemplate): string[] {
+  const order = t.order === "number" ? "in number order" : t.order === "position" ? "by position" : "in roster order";
+  const { sheet } = t;
+  const blanks = sheet?.blanks.length ? [`${sheet.blanks.join(", ")}: season stats on screen, blank when you print`] : [];
   return [
-    t.stats.length ? `Stats: ${t.stats.join(", ")}` : "No stats on each player",
-    `${t.columns} players across, ${t.order === "number" ? "in number order" : t.order === "position" ? "by position" : "in roster order"}${t.units ? ", offense and defense apart" : ""}`,
-    t.notes === "none" ? "No notes boxes" : t.notes === "large" ? "A big notes box for each player" : "A small notes box for each player",
-    `${t.lines === "heavy" ? "Heavy" : "Thin"} lines, ${t.corners} corners, ${t.type} names, ${t.density} spacing`,
+    ...(t.stats.length ? [`Stats: ${t.stats.join(", ")}`] : blanks.length ? [] : ["No stats on each player"]),
+    ...blanks,
+    sheet?.rows ? `A row for each player, ${order}` : `${t.columns} players across, ${order}${t.units ? ", offense and defense apart" : ""}`,
+    ...(sheet?.sounds ? ["Names spelled the way they sound"] : []),
+    ...(sheet?.rows
+      ? []
+      : [t.notes === "none" ? "No notes boxes" : t.notes === "large" ? "A big notes box for each player" : "A small notes box for each player"]),
+    ...(sheet?.stories === "bottom" ? ["Storylines along the bottom"] : []),
+    sheet?.rows
+      ? `${t.lines === "heavy" ? "Heavy" : "Thin"} lines and your sheet's fonts`
+      : `${t.lines === "heavy" ? "Heavy" : "Thin"} lines, ${t.corners} corners, ${t.type} names, ${t.density} spacing`,
     "Colors: each team's own",
   ];
+}
+
+// -----------------------------------------------------------------------------
+// Your boards (0057; Jed, Dec 7): several, each with a name.
+// -----------------------------------------------------------------------------
+
+export type SavedBoard = { id: string; name: string; template: BoardTemplate };
+
+/** The most boards one account keeps: every one is loaded with a game. */
+export const MAX_BOARDS = 30;
+export const BOARD_NAME_MAX = 60;
+
+/** A board's name, trimmed, or null when there isn't one. */
+export function cleanBoardName(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const name = raw.replace(/\s+/g, " ").trim();
+  return name && [...name].length <= BOARD_NAME_MAX ? name : null;
+}
+
+/** Saved rows as boards; one that no longer reads as a board is left out. */
+export function cleanBoards(raw: unknown): SavedBoard[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((row: { id?: unknown; name?: unknown; spec?: unknown } | null) => {
+    const template = cleanTemplate(row?.spec);
+    return template && typeof row?.id === "string" && typeof row.name === "string" ? [{ id: row.id, name: row.name, template }] : [];
+  });
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ds/Button";
 import { ChoicePill } from "@/components/ds/ChoicePill";
 import { LineInput } from "@/components/ds/LineInput";
@@ -11,7 +11,7 @@ import { Working } from "@/components/ds/Working";
 import { ActivityCharts } from "@/components/home/ActivityCharts";
 import type { Activity } from "@/lib/activity";
 import type { DisplayMode } from "@/lib/displayMode";
-import { MY_BOARD_PATH } from "@/lib/nav";
+import { MY_BOARD_PATH, UPLOAD_BOARD_PATH } from "@/lib/nav";
 import { NAME_MAX, ROLES, SPORTS, type RoleCode, type SportCode } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 
@@ -89,10 +89,15 @@ export function ProfileWindow({
   initialSection?: Section;
 }) {
   const [section, setSection] = useState<Section>(initialSection);
+  const [ownOpen, setOwnOpen] = useState(defaultOpen ?? false);
+  const change = (next: boolean) => {
+    setOwnOpen(next);
+    onOpenChange?.(next);
+  };
   // The window opens with the keyboard on the chosen section's own button, so only that one looks picked.
   const current = useRef<HTMLButtonElement>(null);
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange} defaultOpen={defaultOpen}>
+    <Dialog.Root open={open ?? ownOpen} onOpenChange={change}>
       <Dialog.Trigger render={<ProfileButton initials={initials} />} />
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-ink/20 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
@@ -141,7 +146,7 @@ export function ProfileWindow({
             ) : section === "Analytics" ? (
               <ActivityCharts activity={data.activity} now={data.now} size="large" />
             ) : section === "Personalization" ? (
-              <PersonalizationSection mode={data.mode} setMode={actions.setMode} />
+              <PersonalizationSection mode={data.mode} setMode={actions.setMode} onLeave={() => change(false)} />
             ) : section === "Notifications" ? (
               <NotificationsSection data={data} setEmails={actions.setEmails} />
             ) : section === "Subscription" ? (
@@ -298,7 +303,15 @@ function ProfileSection({ data, actions }: { data: ProfileData; actions: Profile
   );
 }
 
-function PersonalizationSection({ mode, setMode }: { mode: DisplayMode; setMode: (mode: DisplayMode) => Promise<boolean> }) {
+/** `onLeave`: a link to a page closes the window, which would otherwise stay open over it (Jed, Dec 7: "every button should lead to what it says"). */
+function PersonalizationSection({ mode, setMode, onLeave }: { mode: DisplayMode; setMode: (mode: DisplayMode) => Promise<boolean>; onLeave: () => void }) {
+  // Already on Your boards, a link to the same address would change nothing: load it fresh.
+  const leaveTo = (href: string) => (event: MouseEvent) => {
+    onLeave();
+    if (window.location.pathname !== MY_BOARD_PATH || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    window.location.assign(href);
+  };
   const [current, setCurrent] = useState(mode);
   const { track, line } = useSaveNote();
   const pick = (next: DisplayMode) => {
@@ -320,10 +333,13 @@ function PersonalizationSection({ mode, setMode }: { mode: DisplayMode; setMode:
       <p className="mt-3 max-w-[34rem] text-slate">Night booth is dimmer and warmer for dark press boxes, and still dark text on a light page.</p>
       {line}
 
-      <p className="mt-6 text-slate">Your board</p>
+      <p className="mt-6 text-slate">Your boards</p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
-        <ButtonLink variant="glass" href={MY_BOARD_PATH}>
+        <ButtonLink variant="glass" href={UPLOAD_BOARD_PATH} onClick={leaveTo(UPLOAD_BOARD_PATH)}>
           Upload your own board
+        </ButtonLink>
+        <ButtonLink variant="quiet" href={MY_BOARD_PATH} onClick={leaveTo(MY_BOARD_PATH)}>
+          See your boards
         </ButtonLink>
         <span className="text-slate">A photo or PDF of a board you used before, in your teams&apos; colors.</span>
       </div>

@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { addStatLine, mergeGameLines, noLines, cleanReadFiles, cleanTeamChoice, parseScore, planFirstTeam, scheduleRow, statLine } from "@/lib/firstTeam";
+import {
+  gameDate,
+  addStatLine,
+  mergeGameLines,
+  noLines,
+  cleanReadFiles,
+  cleanTeamChoice,
+  parseScore,
+  planFirstTeam,
+  scheduleRow,
+  statLine,
+} from "@/lib/firstTeam";
 
 // Onboarding screen 3's first team, planned from what the upload engine read
 // (lib/firstTeam.ts). Every name is made up.
@@ -45,7 +56,14 @@ const statsFile = (index: number, rows: unknown[], school = "Lakeview") => ({
   stats: [{ name: "Rushing", columns: ["ATT", "YDS", "TD"], rows }],
   schedule: [],
 });
-const row = (number: string | null, first: string | null, last: string | null, values: (string | null)[]) => ({ number, first, last, date: null, opponent: null, values });
+const row = (number: string | null, first: string | null, last: string | null, values: (string | null)[]) => ({
+  number,
+  first,
+  last,
+  date: null,
+  opponent: null,
+  values,
+});
 const choice = { name: "Lakeview", mascot: "Lakers", sport: "football" as const, season: "2026-27" };
 
 describe("planFirstTeam", () => {
@@ -125,8 +143,8 @@ describe("planFirstTeam", () => {
         kinds: ["roster", "schedule"],
         schedule: [
           { date: "2026-08-21", opponent: "Harbor Point", score: "(W) 28 - 14", site: "away", league: false },
-          { date: "9/4", opponent: "St. Brendan", score: null, site: "home", league: true },
-          { date: "2026-09-18", opponent: "Mesa Grande", score: null, site: null, league: true },
+          { date: "TBA", opponent: "St. Brendan", score: null, site: "home", league: true },
+          { date: null, opponent: "Mesa Grande", score: null, site: "home", league: true },
         ],
       },
     ]);
@@ -148,7 +166,11 @@ describe("the pieces", () => {
       { name: "Game log", scope: "game", columns: ["PTS", "REB"], rows: [] },
       { ...row("3", "Tyson", "Hargrove", ["24", "14"]), date: "2026-12-01", opponent: "Seaview" },
     );
-    addStatLine(lines, { name: null, scope: "game", columns: ["PTS"], rows: [] }, { ...row("3", "Tyson", "Hargrove", ["9"]), date: "Dec 1", opponent: "Seaview" });
+    addStatLine(
+      lines,
+      { name: null, scope: "game", columns: ["PTS"], rows: [] },
+      { ...row("3", "Tyson", "Hargrove", ["9"]), date: "Dec 1", opponent: "Seaview" },
+    );
     expect(lines).toEqual({
       season_lines: ["Scoring: PPG 22.0"],
       career_lines: ["Career: PTS 988"],
@@ -177,7 +199,11 @@ describe("the pieces", () => {
   });
 
   it("merged game lines keep the newest 60", () => {
-    const g = (day: number) => ({ date: `2026-${String(Math.floor(day / 28) + 1).padStart(2, "0")}-${String((day % 28) + 1).padStart(2, "0")}`, opponent: "Seaview", line: `PTS ${day}` });
+    const g = (day: number) => ({
+      date: `2026-${String(Math.floor(day / 28) + 1).padStart(2, "0")}-${String((day % 28) + 1).padStart(2, "0")}`,
+      opponent: "Seaview",
+      line: `PTS ${day}`,
+    });
     const saved = Array.from({ length: 60 }, (_, i) => g(i));
     const merged = mergeGameLines(saved, [g(70)]);
     expect(merged).toHaveLength(60);
@@ -187,12 +213,19 @@ describe("the pieces", () => {
 
   it("game lines stop at 60", () => {
     const lines = noLines();
-    for (let i = 0; i < 70; i++) addStatLine(lines, { name: null, scope: "game", columns: ["PTS"], rows: [] }, { ...row("3", "A", "B", [String(i)]), date: "2026-12-01", opponent: "Seaview" });
+    for (let i = 0; i < 70; i++)
+      addStatLine(
+        lines,
+        { name: null, scope: "game", columns: ["PTS"], rows: [] },
+        { ...row("3", "A", "B", [String(i)]), date: "2026-12-01", opponent: "Seaview" },
+      );
     expect(lines.game_lines).toHaveLength(60);
   });
 
   it("a stat line has only the printed cells", () => {
-    expect(statLine({ name: null, scope: "season", columns: ["PTS", "REB", "AST"], rows: [] }, row("1", "A", "B", ["17.7", null, "6.0"]))).toBe("PTS 17.7, AST 6.0");
+    expect(statLine({ name: null, scope: "season", columns: ["PTS", "REB", "AST"], rows: [] }, row("1", "A", "B", ["17.7", null, "6.0"]))).toBe(
+      "PTS 17.7, AST 6.0",
+    );
     expect(statLine({ name: "Passing", scope: "season", columns: ["CMP"], rows: [] }, row("1", "A", "B", [null]))).toBeNull();
   });
 
@@ -217,14 +250,14 @@ describe("the pieces", () => {
       {
         ...rosterFile(0, [player("1", "A", "B")]),
         schedule: [
-          { date: "9/4", opponent: "St. Brendan", score: null, site: "home", league: true },
-          { date: "2026-09-18", opponent: "Mesa Grande", score: null, site: null, league: true },
+          { date: "TBA", opponent: "St. Brendan", score: null, site: "home", league: true },
+          { date: null, opponent: "Mesa Grande", score: null, site: "home", league: true },
         ],
       },
     ]);
     const planned = planFirstTeam(choice, files);
     if (!planned.ok) throw new Error("no plan");
-    expect(planned.plan.board.notes).toEqual(["2 games weren't saved to the schedule: the file didn't give a full date, or whether it's home or away."]);
+    expect(planned.plan.board.notes).toEqual(["2 games weren't saved to the schedule: the file didn't give a date."]);
   });
 
   it("reads a score from the team's side: the winner's score is printed first", () => {
@@ -238,11 +271,24 @@ describe("the pieces", () => {
     expect(parseScore(null)).toBeNull();
   });
 
-  it("a game without a full date or a place isn't kept", () => {
-    expect(scheduleRow({ date: "2026-13-40", opponent: "X", score: null, site: "home", league: null })).toEqual([]);
-    expect(scheduleRow({ date: "2026-10-02", opponent: "X", score: null, site: "neutral", league: null })).toEqual([
+  it("a game without a date isn't kept", () => {
+    expect(scheduleRow({ date: "2026-13-40", opponent: "X", score: null, site: "home", league: null }, "2026-27")).toEqual([]);
+    expect(scheduleRow({ date: "2026-10-02", opponent: "X", score: null, site: "neutral", league: null }, "2026-27")).toEqual([
       { game_date: "2026-10-02", opponent: "X", site: "N", team_score: null, opponent_score: null, is_league: false },
     ]);
+  });
+
+  it("keeps a MaxPreps game with no year and no home or away mark (Jed, Dec 7)", () => {
+    expect(scheduleRow({ date: "11/20", opponent: "X", score: null, site: null, league: null }, "2026-27")).toMatchObject([
+      { game_date: "2026-11-20", site: "N" },
+    ]);
+    expect(gameDate("1/5", "2026-27")).toBe("2027-01-05");
+    expect(gameDate("Fri, Jan 5", "2026-27")).toBe("2027-01-05");
+    expect(gameDate("Fri. 11/20, 7:00pm", "2026-27")).toBe("2026-11-20");
+    expect(gameDate("11/20/25", "2026-27")).toBe("2025-11-20");
+    expect(gameDate("2/30", "2026-27")).toBeNull();
+    expect(gameDate("TBA", "2026-27")).toBeNull();
+    expect(gameDate(null, "2026-27")).toBeNull();
   });
 
   it("the team choice: never HS in the name, a known sport, the season filled in", () => {

@@ -15,7 +15,7 @@ const BASKETBALL: PrintGame = {
   home: PRACTICE_BOARD.home,
   stories: PRACTICE_STORIES,
   layout: "a",
-  template: null,
+  boards: [],
 };
 
 const player = (team: string, jersey: string, position: string): LivePlayer =>

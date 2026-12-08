@@ -66,7 +66,7 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 | Emails | Done (item 2); production needs `RESEND_API_KEY`, `EMAIL_REPLY_TO`, `MAILING_ADDRESS` |
 | Print and Sharing | Done (item 4); the footer switch for Pro and free-forever this PR |
 | Pricing and payments | This PR: plan fields, the first 12 free forever, the check at Start game with charging off. Stripe: later, when Jed sets prices (SPEC: "confirm these numbers"). Before `CHARGING` goes on, the check must run only when a draft goes live: as written it would also refuse reopening a live game and a test board (`app/(app)/games/start/actions.ts`) |
-| Upload your own template | Done: one each, free, team colors always (Jed, Dec 6; `feat/everything-works`) |
+| Upload your own template | Done: several, named, free, team colors always (Jed, Dec 6 and 7; `feat/everything-works`, `feat/your-sheet-and-onboarding`) |
 | Usage Analytics | This PR (26 events, `/admin`, the one-tap questions) |
 | Avoid list | Held: no fake counts, timers or scarcity; the mic is asked for only on Turn on mic; no contacts; phones get a handoff, not a wall; Privacy promises only what the code does |
 | General fixes from MVP | Tiles don't overlap: done (Phase 5 layout tests). Short, clear text: held screen by screen. No "HS" or "High School" in a team name: done (`cleanTeamName`, `lib/firstBoard.ts`, used by the upload reader and onboarding) |

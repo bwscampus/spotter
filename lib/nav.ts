@@ -41,8 +41,10 @@ export const SIGN_IN_PATH = "/sign-in";
  */
 export const SIGNED_IN_PATHS: readonly string[] = ["/home", "/teams", "/games", "/my-board"];
 
-/** Upload your own board (SPEC; Jed, Dec 6: one each, free). `?back=` is the page to go back to. */
+/** Your boards (SPEC; Jed, Dec 7). `?back=` is the page to go back to. */
 export const MY_BOARD_PATH = "/my-board";
+/** The same page, straight to its upload box. */
+export const UPLOAD_BOARD_PATH = `${MY_BOARD_PATH}?upload=1`;
 
 /** The Games tab. */
 export const GAMES_PATH = "/games";

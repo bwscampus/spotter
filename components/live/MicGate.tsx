@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ds/Button";
 import { LineTabs } from "@/components/ds/Tabs";
 import { APP_NAME } from "@/lib/brand";
@@ -179,16 +179,20 @@ export function MicGatePanel({
   className?: string;
 }) {
   const panel = useRef<HTMLDivElement | null>(null);
+  // Focus moves to the main button when the panel opens or changes, never on the board's other re-renders.
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+  }, [state]);
+  const close = useEffectEvent(() => onClose());
+  useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.stopPropagation();
-      onClose();
+      close();
     };
     document.addEventListener("keydown", key, true);
     return () => document.removeEventListener("keydown", key, true);
-  }, [onClose, state]);
+  }, []);
 
   return (
     <div className={cn("absolute inset-0 z-20 grid place-items-center bg-ink/40 p-gutter", className)}>

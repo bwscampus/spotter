@@ -12,7 +12,8 @@ import type { DeepgramResults } from "@/lib/deepgram/config";
 import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
 import { appendLogRows, type LogRow } from "@/lib/matching/matchLog";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
-import { layoutsFor, type LayoutKey } from "@/lib/live/layouts";
+import { layoutsFor, mineFor, type LayoutKey } from "@/lib/live/layouts";
+import { storiesBelow } from "@/lib/live/template";
 import { GAME_LINKS } from "@/lib/gameLinks";
 import { MY_BOARD_PATH } from "@/lib/nav";
 import { clearCheckpoint, readCheckpoint, writeCheckpoint } from "@/lib/recap/checkpoint";
@@ -84,7 +85,7 @@ export function LiveScreen({
   test?: TestSide;
 }) {
   const router = useRouter();
-  const layouts = layoutsFor(game.sport, Boolean(game.template));
+  const layouts = layoutsFor(game.sport, game.boards);
   const [layout, setLayout] = useState<LayoutKey | null>(game.layout);
   const pick = useCallback(
     (key: LayoutKey) => {
@@ -109,6 +110,7 @@ export function LiveScreen({
       <LayoutPicker
         sportLabel={label}
         layouts={layouts}
+        game={game}
         onPick={pick}
         myBoard={`${MY_BOARD_PATH}?back=${encodeURIComponent(`/games/${game.id}/${test ? "test-board" : "live"}`)}`}
       />
@@ -154,7 +156,9 @@ function Live({
   const mic = useMicrophone();
   // Our own screen before the browser's mic prompt, and the blocked-mic help (SPEC, Live Screen).
   const micGate = useMicGate(mic);
-  const { Board, arrange } = boardFor(game.sport, layout, game.template);
+  const { Board, arrange } = boardFor(game.sport, layout, game.boards);
+  // Your own sheet with its storylines along the bottom takes the whole width (Jed, Dec 7).
+  const below = storiesBelow(mineFor(layout, game.boards)?.template ?? null);
 
   // ---------------------------------------------------------------------------
   // Voice. Everything the path needs is made here, before the mic turns on:
@@ -515,8 +519,13 @@ function Live({
           ) : null
         }
       />
-      <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2 min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]">
-        <LeftColumn teams={[game.away, game.home]} stories={game.stories} />
+      <div
+        className={cn(
+          "grid min-h-0 gap-2 p-2",
+          below ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[16.75rem_minmax(0,1fr)] min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]",
+        )}
+      >
+        {below ? null : <LeftColumn teams={[game.away, game.home]} stories={game.stories} />}
         <main
           ref={(el) => {
             boardRoot.current = el;
@@ -524,7 +533,7 @@ function Live({
           className="min-h-0 min-w-0"
           aria-label="Board"
         >
-          <Board key={layout} away={game.away} home={game.home} />
+          <Board key={layout} away={game.away} home={game.home} stories={game.stories} />
         </main>
       </div>
       <TranscriptBar
@@ -541,7 +550,7 @@ function Live({
           deviceId={mic.deviceId}
           onDevice={mic.selectDevice}
           onRefresh={refreshInfo}
-          layouts={layoutsFor(game.sport, Boolean(game.template))}
+          layouts={layoutsFor(game.sport, game.boards)}
           layout={layout}
           onLayout={onLayout}
           onClose={closeMenu}

@@ -2,24 +2,29 @@
 
 import { useState } from "react";
 import { UploadRow } from "@/components/ds/Boxes";
-import { Button, ButtonLink } from "@/components/ds/Button";
+import { Button } from "@/components/ds/Button";
+import { LineInput } from "@/components/ds/LineInput";
 import { Working } from "@/components/ds/Working";
-import { BoardCanvas } from "@/components/landing/BoardCanvas";
-import { TemplateBoard } from "@/components/live/layouts/TemplateBoard";
-import { GAMES_PATH } from "@/lib/nav";
-import { cleanTemplate, templateSummary, type BoardTemplate } from "@/lib/live/template";
-import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
+import { BOARD_NAME_MAX, cleanTemplate, templateSummary, type BoardTemplate } from "@/lib/live/template";
 import { sportLabel } from "@/lib/rosters/types";
+import { BoardPicture, BoardsList, type MyBoardItem } from "./BoardsList";
 
-// Upload your own board (SPEC, Upload your own template; Jed, Dec 6: one each,
-// free; "StatCast should use team colors no matter what"). One file goes to
-// /api/my-board/read, which answers the old board's layout; the preview draws
-// it with the practice teams; Use this board saves it (keepBoard). Uploading
-// again replaces it. The approved mockup is /dev/styleguide/my-board.
+// Your boards (SPEC, Upload your own template; Jed, Dec 7: several, each with a
+// name; Dec 6: "StatCast should use team colors no matter what"). One file goes
+// to /api/my-board/read, which answers the old board's layout; the preview
+// draws it with the practice teams; Save board keeps it under its name. The
+// approved mockup is /dev/styleguide/my-board.
 
-export type KeepBoard = (template: BoardTemplate) => Promise<{ ok: true; sport: string } | { ok: false; message: string }>;
+export type BoardsAnswer = { ok: true; boards: MyBoardItem[] } | { ok: false; message: string };
+export type BoardActions = {
+  keep: (name: string, template: BoardTemplate) => Promise<BoardsAnswer>;
+  openWith: (id: string) => Promise<BoardsAnswer>;
+  rename: (id: string, name: string) => Promise<BoardsAnswer>;
+  remove: (id: string) => Promise<BoardsAnswer>;
+};
 
 const READ_FAILED = "That didn't come through. Try again in a moment.";
+const NOT_SAVED = "That didn't save. Check your connection and try again.";
 
 /** Sends one file to be read: the board's layout, or why not in one line. */
 export async function readBoard(file: File): Promise<{ ok: true; template: BoardTemplate } | { ok: false; message: string }> {
@@ -36,11 +41,24 @@ export async function readBoard(file: File): Promise<{ ok: true; template: Board
   return template ? { ok: true, template } : { ok: false, message: body?.error ?? READ_FAILED };
 }
 
-type View = { kind: "drop"; error?: string } | { kind: "reading" } | { kind: "preview"; template: BoardTemplate; saved: boolean; error?: string };
+/** "Basketball board", or "Basketball board 2" when there's already one. */
+export function suggestedName(sport: string, taken: readonly string[]): string {
+  const base = `${sportLabel(sport) ?? "My"} board`;
+  const used = new Set(taken.map((name) => name.toLowerCase()));
+  for (let n = 1; ; n++) {
+    const name = n === 1 ? base : `${base} ${n}`;
+    if (!used.has(name.toLowerCase())) return name;
+  }
+}
 
-export function MyBoard({ saved, back, keep }: { saved: BoardTemplate | null; back: string | null; keep: KeepBoard }) {
-  const [view, setView] = useState<View>({ kind: "drop" });
+type View = { kind: "list" } | { kind: "drop"; error?: string } | { kind: "reading" } | { kind: "preview"; template: BoardTemplate };
+
+export function MyBoard({ saved, upload, back, actions }: { saved: MyBoardItem[]; upload: boolean; back: string | null; actions: BoardActions }) {
+  const [boards, setBoards] = useState(saved);
+  const [view, setView] = useState<View>({ kind: upload || saved.length === 0 ? "drop" : "list" });
+  const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const read = async (files: File[]) => {
     if (files.length !== 1) {
@@ -49,46 +67,88 @@ export function MyBoard({ saved, back, keep }: { saved: BoardTemplate | null; ba
     }
     setView({ kind: "reading" });
     const answer = await readBoard(files[0]);
-    setView(answer.ok ? { kind: "preview", template: answer.template, saved: false } : { kind: "drop", error: answer.message });
+    if (!answer.ok) {
+      setView({ kind: "drop", error: answer.message });
+      return;
+    }
+    setName(
+      suggestedName(
+        answer.template.sport,
+        boards.map((board) => board.name),
+      ),
+    );
+    setError(null);
+    setView({ kind: "preview", template: answer.template });
   };
 
-  const use = async (template: BoardTemplate) => {
-    if (saving) return;
+  /** Runs one change; the boards are then what the server says they are. */
+  const change = async (run: () => Promise<BoardsAnswer>): Promise<boolean> => {
+    if (saving) return false;
     setSaving(true);
-    const answer = await keep(template).catch(() => ({ ok: false as const, message: "Your board didn't save. Check your connection and try again." }));
+    setError(null);
+    const answer = await run().catch(() => ({ ok: false as const, message: NOT_SAVED }));
     setSaving(false);
-    setView(answer.ok ? { kind: "preview", template, saved: true } : { kind: "preview", template, saved: false, error: answer.message });
+    if (!answer.ok) {
+      setError(answer.message);
+      return false;
+    }
+    setBoards(answer.boards);
+    if (answer.boards.length === 0) setView({ kind: "drop" });
+    return true;
   };
+
+  if (view.kind === "list") {
+    return (
+      <BoardsList
+        boards={boards}
+        busy={saving}
+        error={error}
+        back={back}
+        onUpload={() => {
+          setError(null);
+          setView({ kind: "drop" });
+        }}
+        onUse={(id) => void change(() => actions.openWith(id))}
+        onRename={(id, next) => change(() => actions.rename(id, next))}
+        onDelete={(id) => void change(() => actions.remove(id))}
+      />
+    );
+  }
 
   if (view.kind === "preview") {
     const { template } = view;
-    const sport = (sportLabel(template.sport) ?? "").toLowerCase();
     return (
       <>
         <h1 className="text-hero font-light">Here&apos;s your board</h1>
         <p className="mt-3 max-w-[60ch] text-lead text-slate">Shown with practice teams. Your games use your teams and their colors.</p>
-        <div className="mt-6 flex flex-wrap items-center gap-4">
-          {view.saved ? (
-            <>
-              <p role="status" className="text-lead">
-                Saved. Your {sport} games open with this board.
-              </p>
-              <ButtonLink href={back ?? GAMES_PATH}>{back ? "Back to your game" : "Go to Games"}</ButtonLink>
-            </>
-          ) : (
-            <>
-              <Button className="min-h-14 px-8 text-lead" disabled={saving} onClick={() => void use(template)}>
-                Use this board
-              </Button>
-              <Button variant="quiet" disabled={saving} onClick={() => setView({ kind: "drop" })}>
-                Try another file
-              </Button>
-            </>
-          )}
-        </div>
-        {view.error ? (
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (await change(() => actions.keep(name, template))) {
+              setView({ kind: "list" });
+              window.scrollTo(0, 0);
+            }
+          }}
+        >
+          <LineInput
+            label="Name this board"
+            value={name}
+            maxLength={BOARD_NAME_MAX}
+            className="mt-6 max-w-[30rem]"
+            onChange={(event) => setName(event.target.value)}
+          />
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <Button type="submit" className="min-h-14 px-8 text-lead" disabled={saving || !name.trim()}>
+              Save board
+            </Button>
+            <Button variant="quiet" disabled={saving} onClick={() => setView({ kind: "drop" })}>
+              Try another file
+            </Button>
+          </div>
+        </form>
+        {error ? (
           <p role="alert" className="mt-4 text-danger">
-            {view.error}
+            {error}
           </p>
         ) : null}
         <h2 className="mt-block text-title">What it copied</h2>
@@ -97,11 +157,7 @@ export function MyBoard({ saved, back, keep }: { saved: BoardTemplate | null; ba
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <BoardCanvas label="Your board, with the practice teams" className="mt-4 aspect-[1280/800] w-full border border-rule bg-page">
-          <div className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
-            <TemplateBoard away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} template={template} />
-          </div>
-        </BoardCanvas>
+        <BoardPicture template={template} label="Your board, with the practice teams" className="mt-4" />
       </>
     );
   }
@@ -110,8 +166,8 @@ export function MyBoard({ saved, back, keep }: { saved: BoardTemplate | null; ba
     <>
       <h1 className="text-hero font-light">Upload your old board</h1>
       <p className="mt-3 max-w-[60ch] text-lead text-slate">
-        A photo or PDF of a board you used before. StatCast copies its stats, where players sit, its notes boxes and its look. Colors always come from your
-        teams.
+        A photo or PDF of a board you used before. StatCast copies its rows or boxes, its cells, its fonts and lines, and where your storylines go. Colors
+        always come from your teams.
       </p>
       <div className="mt-block max-w-[44rem]">
         {view.kind === "reading" ? (
@@ -120,7 +176,7 @@ export function MyBoard({ saved, back, keep }: { saved: BoardTemplate | null; ba
           <>
             <UploadRow
               title="Drop a photo or PDF of your board"
-              hint={saved ? "You have a board saved. A new one replaces it." : "One board. You can replace it any time."}
+              hint="One board at a time. Add as many as you like."
               action="Choose a file"
               onFiles={(files) => void read(files)}
             />
@@ -130,6 +186,11 @@ export function MyBoard({ saved, back, keep }: { saved: BoardTemplate | null; ba
               </p>
             ) : null}
             <p className="mt-4 text-slate">Your file is read to learn the layout, then deleted.</p>
+            {boards.length ? (
+              <Button variant="quiet" className="mt-4 -ml-3" onClick={() => setView({ kind: "list" })}>
+                See your boards
+              </Button>
+            ) : null}
           </>
         )}
       </div>

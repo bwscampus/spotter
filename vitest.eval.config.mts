@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 // part of `npm test` or CI.
 export default defineConfig({
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./", import.meta.url)) },
+    alias: { "next/font/google": fileURLToPath(new URL("./test/stubs/googleFonts.ts", import.meta.url)), "@": fileURLToPath(new URL("./", import.meta.url)) },
   },
   test: {
     include: ["test/eval/**/*.eval.ts"],

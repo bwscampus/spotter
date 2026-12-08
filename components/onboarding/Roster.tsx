@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { skipRosterStep } from "@/app/(auth)/welcome/roster/actions";
+import { goFresh } from "@/lib/goFresh";
 import { RosterForm } from "./RosterForm";
 import { useUploadTeam } from "./uploadTeam";
 import { useLeave } from "./useLeave";
@@ -12,13 +12,12 @@ import { useLeave } from "./useLeave";
  * screen's exit.
  */
 export function Roster({ next }: { next: string }) {
-  const router = useRouter();
   const [scope, leave] = useLeave();
   const upload = useUploadTeam();
 
   async function go(to: string) {
     await leave();
-    router.replace(to);
+    goFresh(to);
   }
 
   return (

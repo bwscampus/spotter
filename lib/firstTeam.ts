@@ -195,7 +195,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
 
   const scheduleFile = usable.find((file) => file.answer.schedule.length > 0);
   const games = scheduleFile?.answer.schedule ?? [];
-  const schedule = games.flatMap((game) => scheduleRow(game)).slice(0, MAX_SCHEDULE_GAMES);
+  const schedule = games.flatMap((game) => scheduleRow(game, choice.season)).slice(0, MAX_SCHEDULE_GAMES);
   const gamesLeftOut = Math.min(games.length, MAX_SCHEDULE_GAMES) - schedule.length;
 
   const board: FirstBoard = {
@@ -270,13 +270,44 @@ export function statLine(table: StatTable, row: StatRow): string | null {
   return line.length <= MAX_STAT_LINE_CHARS ? line : `${line.slice(0, MAX_STAT_LINE_CHARS - 1).replace(/,[^,]*$/, "")}`;
 }
 
-/** A schedule game as the database keeps it, or nothing when the file left out its date or where it's played. */
-export function scheduleRow(game: ScheduleGame): ScheduleRow[] {
-  if (!game.date || !/^\d{4}-\d{2}-\d{2}$/.test(game.date) || Number.isNaN(Date.parse(game.date)) || !game.site) return [];
+/**
+ * A game's date as YYYY-MM-DD, or null. A date with no year ("11/20", "Fri,
+ * Jan 5") takes it from the season: August on is the season's first year, the
+ * rest its second (MaxPreps prints no years).
+ */
+export function gameDate(printed: string | null, season: string): string | null {
+  const text = printed?.trim() ?? "";
+  const full = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const slashes = text.match(/(?:^|\s)(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?=$|[\s,])/);
+  const words = text.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b/i);
+  const [year, month, day] = full
+    ? [full[1], Number(full[2]), Number(full[3])]
+    : slashes
+      ? [slashes[3], Number(slashes[1]), Number(slashes[2])]
+      : words
+        ? [words[3], MONTHS.indexOf(words[1].toLowerCase()) + 1, Number(words[2])]
+        : [undefined, 0, 0];
+  const start = Number(season.slice(0, 4));
+  const y = year ? (year.length === 2 ? 2000 + Number(year) : Number(year)) : start ? (month >= 8 ? start : start + 1) : 0;
+  const date = `${String(y).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  // A day that isn't on the calendar (2/30) would roll over: refused.
+  return y >= 1900 && !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? date : null;
+}
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/**
+ * A schedule game as the database keeps it, or nothing when the file left out
+ * its date. One with no home or away mark (MaxPreps' "TBA" tournament games) is
+ * kept as a neutral site (Jed, Dec 7: "those need to upload and be saved").
+ */
+export function scheduleRow(game: ScheduleGame, season: string): ScheduleRow[] {
+  const date = gameDate(game.date, season);
+  if (!date) return [];
   const score = parseScore(game.score);
   return [
     {
-      game_date: game.date,
+      game_date: date,
       opponent: game.opponent.slice(0, 100),
       site: game.site === "home" ? "H" : game.site === "away" ? "A" : "N",
       team_score: score?.team ?? null,
@@ -361,9 +392,7 @@ function boardNotes({
     );
   if (unread > 0) notes.push(unread === 1 ? "One file couldn't be read." : `${unread} files couldn't be read.`);
   if (gamesLeftOut > 0)
-    notes.push(
-      `${gamesLeftOut === 1 ? "One game wasn't" : `${gamesLeftOut} games weren't`} saved to the schedule: the file didn't give a full date, or whether it's home or away.`,
-    );
+    notes.push(`${gamesLeftOut === 1 ? "One game wasn't" : `${gamesLeftOut} games weren't`} saved to the schedule: the file didn't give a date.`);
   return notes;
 }
 

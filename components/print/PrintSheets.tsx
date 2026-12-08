@@ -302,7 +302,7 @@ const LAYOUT_ROOM_IN = { across: 0.8, down: 1.25 };
 function LayoutPages({ game, size }: { game: PrintGame; size: PaperSize }) {
   const paper = PAPER[size];
   // Your own board prints with blank notes boxes to write in (Jed, Dec 6).
-  const entry = game.layout ? boardFor(game.sport, game.layout, game.template, { paper: true }) : null;
+  const entry = game.layout ? boardFor(game.sport, game.layout, game.boards, { paper: true }) : null;
   const room = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (entry?.arrange)
@@ -325,7 +325,7 @@ function LayoutPages({ game, size }: { game: PrintGame; size: PaperSize }) {
       </div>
       <div ref={i === 0 ? room : undefined} className="relative overflow-hidden" style={{ width: `${widthPx}px`, height: `${heightPx}px` }}>
         <div data-paper data-live-board className="flex flex-col" style={{ width: `${LAYOUT_WIDTH_PX}px`, height: `${heightPx / scale}px`, zoom: scale }}>
-          <Board away={teams.away} home={teams.home} />
+          <Board away={teams.away} home={teams.home} stories={game.stories} />
         </div>
       </div>
       <p className="mt-auto h-[0.25in] pt-[0.1in] text-right text-[7.5pt]" style={{ color: SLATE }}>

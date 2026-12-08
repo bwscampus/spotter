@@ -58,7 +58,12 @@ export function UploadRow({
   return (
     <div
       data-dragging={dragging || over || undefined}
-      className="flex items-center gap-5 rounded-tile border border-dashed border-edge bg-surface/70 px-6 py-5 transition-[border-color,background-color] duration-200 data-dragging:border-azure data-dragging:bg-azure-50"
+      // Anywhere in the box opens the file picker (Jed, Dec 7). Its button is the keyboard's way in.
+      onClick={onFiles && !disabled ? (event) => event.target !== input.current && input.current?.click() : undefined}
+      className={cn(
+        "flex items-center gap-5 rounded-tile border border-dashed border-edge bg-surface/70 px-6 py-5 transition-[border-color,background-color] duration-200 data-dragging:border-azure data-dragging:bg-azure-50",
+        onFiles && !disabled && "cursor-pointer hover:border-azure",
+      )}
       {...drop}
     >
       <Upload aria-hidden="true" className="size-6 shrink-0 text-azure" />
@@ -66,7 +71,7 @@ export function UploadRow({
         <p className="text-ink">{title}</p>
         <p className="text-slate">{hint}</p>
       </div>
-      <Button variant="glass" disabled={disabled} onClick={() => input.current?.click()}>
+      <Button variant="glass" disabled={disabled}>
         {action}
       </Button>
       {onFiles ? (

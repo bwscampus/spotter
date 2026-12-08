@@ -16,6 +16,7 @@ import { cleanTeamName, MASCOT_MAX, TEAM_NAME_MAX, type FirstBoard, type TeamDra
 import { presets, transitions } from "@/lib/motion/presets";
 import { SPORTS, type SportCode } from "@/lib/onboarding";
 import { useHydrated } from "@/lib/useHydrated";
+import { StepLine } from "./StepLine";
 
 export type RosterActions = {
   /** Reads the files (or pasted text) and says what team they're about. Nothing is saved yet. */
@@ -194,7 +195,13 @@ export function RosterForm({
   return (
     <MotionRoot>
       <div className="grid w-full max-w-[1120px] items-center gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <h1 className="text-hero font-light text-balance">Upload Your First Roster to Get Started</h1>
+        <div>
+          <StepLine step="roster" />
+          <h1 className="mt-2 text-hero font-light text-balance">Upload Your First Roster to Get Started</h1>
+          <p className="mt-4 max-w-[34rem] text-lead text-slate">
+            Drop in the roster of any team you call. StatCast reads it and makes that team&apos;s board, ready for your first game.
+          </p>
+        </div>
         <div className="min-h-[19rem] content-center">{panel}</div>
       </div>
     </MotionRoot>
@@ -310,12 +317,14 @@ function Board({
       >
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
           <div>
+            <StepLine step="roster" />
             <h1 id="board-title" className="text-display font-light">
               {board.name} {board.mascot}
             </h1>
             <p className="mt-2 text-lead text-slate">
               {SPORT_LABEL[board.sport]}, {board.season}. {board.players.length} players.
             </p>
+            <p className="mt-2 max-w-[38rem] text-lead">Your team is saved. If this looks right, next is Home, where you create a game.</p>
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <p className="text-title">Looks right?</p>

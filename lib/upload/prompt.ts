@@ -58,7 +58,7 @@ STATS (only when the file has player statistics)
 SCHEDULE (only when the file has a schedule)
 - One entry per game, in the file's order.
 - date: YYYY-MM-DD when the file makes the year clear (a full date, or a season such as "2026-27" with month and day); otherwise the date as printed; "" when there is none.
-- opponent: as printed, without "vs.", "at" or "@".
+- opponent: as printed, without "vs.", "at" or "@". Keep a game whose opponent isn't known yet, as "TBA".
 - score: the result as printed (for example "W 35-14"), or "" when it hasn't been played or isn't given.
 - site: "away" for a game marked "@" or "at"; "neutral" for a game at a third venue (for example "vs. Laney @ Mt. San Antonio College", or a tournament at another school); "home" for a game marked "vs." or, in a list that marks away games, one left unmarked. null when the file doesn't show it.
 - league: true when the file marks it a league or conference game. When the file has a key for those marks (for example "* = league game" or "* Conference"), every game without the mark is false. null when the file says nothing about league games.

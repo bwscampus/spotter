@@ -1,3 +1,4 @@
+import { currentSeason } from "./firstBoard";
 import { addStatLine, mergeGameLines, noLines, playerFor, scheduleRow, teamNotes, type GameLine, type PlayerLines, type ScheduleRow } from "./firstTeam";
 import { plain, sameSchool, type ReadFile } from "./upload/problems";
 import type { Player, StatRow } from "./upload/types";
@@ -145,7 +146,7 @@ function updated(saved: SavedPlayer, read: Player): SavedPlayer {
 }
 
 export function planTeamUpdate(
-  team: { school: string; sport: string; color: string | null },
+  team: { school: string; sport: string; color: string | null; season?: string | null },
   saved: readonly SavedPlayer[],
   files: readonly ReadFile[],
   mode: UpdateMode,
@@ -235,13 +236,14 @@ export function planTeamUpdate(
   if (notOnTeam.length > MAX_NOTES_PER_KIND) notes.push(`${notOnTeam.length - MAX_NOTES_PER_KIND} more names in the stats aren't on the team.`);
 
   // The schedule: the first file that has one replaces it.
-  const games = usable.find((file) => file.answer.schedule.length > 0)?.answer.schedule ?? [];
-  const schedule = games.flatMap((game) => scheduleRow(game)).slice(0, MAX_SCHEDULE_GAMES);
+  const scheduleFile = usable.find((file) => file.answer.schedule.length > 0);
+  const games = scheduleFile?.answer.schedule ?? [];
+  // Dates with no year take it from the file's own season, else the team's.
+  const season = [scheduleFile?.answer.team.season, team.season].find((s) => s && /^\d{4}-\d{2}$/.test(s)) ?? currentSeason();
+  const schedule = games.flatMap((game) => scheduleRow(game, season)).slice(0, MAX_SCHEDULE_GAMES);
   const gamesLeftOut = Math.min(games.length, MAX_SCHEDULE_GAMES) - schedule.length;
   if (gamesLeftOut > 0)
-    notes.push(
-      `${gamesLeftOut === 1 ? "One game wasn't" : `${gamesLeftOut} games weren't`} saved to the schedule: the file didn't give a full date, or whether it's home or away.`,
-    );
+    notes.push(`${gamesLeftOut === 1 ? "One game wasn't" : `${gamesLeftOut} games weren't`} saved to the schedule: the file didn't give a date.`);
 
   if (otherTeam.length > 0)
     notes.push(
@@ -272,4 +274,3 @@ export function planTeamUpdate(
     },
   };
 }
-

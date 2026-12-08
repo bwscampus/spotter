@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { type LivePlayer, type LiveStat, type LiveTeam, fullName, nameSize } from "@/lib/live/board";
+import type { LiveStory } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
 
 // =============================================================================
@@ -10,7 +11,8 @@ import { cn } from "@/lib/utils";
 // no React render runs (TECH_RULES rule 1). No animation, no transition.
 // =============================================================================
 
-export type BoardProps = { away: LiveTeam; home: LiveTeam };
+/** `stories`: each team's storylines, for a board that draws them itself (an uploaded sheet with them along the bottom). */
+export type BoardProps = { away: LiveTeam; home: LiveTeam; stories?: Record<"home" | "away", readonly LiveStory[]> };
 
 /** A tile: one player in one place on the board. `place` tells two places apart (a two-way player in two units). */
 export function Tile({

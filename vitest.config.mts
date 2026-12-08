@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 // Next.js router never sees them.
 export default defineConfig({
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./", import.meta.url)) },
+    alias: { "next/font/google": fileURLToPath(new URL("./test/stubs/googleFonts.ts", import.meta.url)), "@": fileURLToPath(new URL("./", import.meta.url)) },
   },
   test: {
     include: ["test/**/*.test.ts"],

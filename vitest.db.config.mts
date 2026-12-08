@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 // docker database in CLAUDE.md). DATABASE_URL must be the app_rw_login role.
 export default defineConfig({
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./", import.meta.url)) },
+    alias: { "next/font/google": fileURLToPath(new URL("./test/stubs/googleFonts.ts", import.meta.url)), "@": fileURLToPath(new URL("./", import.meta.url)) },
   },
   test: {
     include: ["test/db/**/*.test.ts"],

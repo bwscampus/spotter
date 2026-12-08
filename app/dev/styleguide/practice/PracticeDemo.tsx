@@ -9,6 +9,7 @@ import { createBoardWriter } from "@/components/live/boardWriter";
 import { BOARDS } from "@/components/live/layouts";
 import { layoutId } from "@/lib/live/layouts";
 import { PRACTICE_BOARD, practicePlayerId } from "@/lib/practice/liveTeams";
+import { StepLine } from "@/components/onboarding/StepLine";
 import { cn } from "@/lib/utils";
 
 // Fake: nothing is heard or saved. A click on a tile counts as a name said.
@@ -43,11 +44,12 @@ export function PracticeDemo() {
     <div data-live-board className="relative grid h-dvh w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-ink">
       <header className="flex items-center gap-8 border-b border-rule bg-surface px-gutter py-4">
         <div className="min-w-0">
-          <h1 className="text-heading font-light">{done ? "That's how it works" : "Try it: say three names"}</h1>
+          <StepLine step="practice" />
+          <h1 className="text-heading font-light">{done ? "That's how it works" : "Say three names"}</h1>
           <p className="mt-1 text-lead text-slate">
             {done
-              ? "Next, upload your own roster and your real board builds itself."
-              : "These teams are made up. Say any name on the board out loud, like “Pruitt” or “Hargrove”."}
+              ? "You say a name, the tile opens. Next, upload a roster to make your own board."
+              : "In a game, saying a name opens that player’s tile. Try it on these made-up teams: say “Pruitt” or “Hargrove”."}
           </p>
         </div>
         <div className="ml-auto flex items-center gap-6">
@@ -55,12 +57,12 @@ export function PracticeDemo() {
             {Array.from({ length: GOAL }, (_, i) => (
               <span key={i} className={cn("size-5 rounded-full border-2", i < said ? "border-signal bg-signal" : "border-edge bg-surface")} aria-hidden />
             ))}
-            <span className="text-lead tabular-nums">
+            <span className="text-lead whitespace-nowrap tabular-nums">
               {Math.min(said, GOAL)} of {GOAL}
             </span>
           </div>
           {done ? (
-            <Button className="min-h-14 px-8 text-lead">On to your roster</Button>
+            <Button className="min-h-14 px-8 text-lead">Continue</Button>
           ) : (
             <Button variant="quiet" className="text-lead">
               Skip

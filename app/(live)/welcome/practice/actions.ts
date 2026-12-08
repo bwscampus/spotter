@@ -8,7 +8,7 @@ import { recordLater } from "@/lib/server/events";
 import { finishPractice, welcomeStepOf } from "@/lib/server/onboarding";
 
 /**
- * The practice step's On to your roster and Skip (Jed, Dec 6): marks it done
+ * The practice step's Continue and Skip (Jed, Dec 6): marks it done
  * for good and says where to go: screen 3, or `next`, or sign-in when the
  * session has ended. ok: false when it didn't save. Only the count of names
  * that opened is recorded, never what was said (TECH_RULES 4).
