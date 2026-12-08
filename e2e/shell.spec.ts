@@ -64,9 +64,10 @@ test.describe("signed in", () => {
   test("only the current tab has a visible underline", async ({ page }) => {
     await page.goto("/teams");
     const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
-    const border = (name: string) => nav.getByRole("link", { name, exact: true }).evaluate((el) => getComputedStyle(el).borderBottomColor);
-    expect(await border("Teams")).not.toBe("rgba(0, 0, 0, 0)");
-    expect(await border("Home")).toBe("rgba(0, 0, 0, 0)");
+    // toHaveCSS waits: the page can swap the links out as it loads, and a link that's gone has no color at all.
+    const link = (name: string) => nav.getByRole("link", { name, exact: true });
+    await expect(link("Home")).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+    await expect(link("Teams")).toHaveCSS("border-bottom-color", /^(?!rgba\(0, 0, 0, 0\)$).+/);
   });
 
   test("clicking through: tabs, Create game, the name and the bottom bar's links", async ({ page }) => {
