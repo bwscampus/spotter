@@ -19,7 +19,7 @@ function later(work: () => Promise<void>): void {
   }
 }
 
-export function recordLater(ownerId: string, name: EventName, props: EventProps = {}, gameId: string | null = null): void {
+export function recordLater(ownerId: string | null, name: EventName, props: EventProps = {}, gameId: string | null = null): void {
   later(() => record(ownerId, name, props, { gameId }));
 }
 

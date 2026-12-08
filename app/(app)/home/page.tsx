@@ -5,6 +5,7 @@ import { HomePage } from "@/components/home/HomePage";
 import { CREATE_GAME_PATH } from "@/lib/nav";
 import { getViewer } from "@/lib/server/auth";
 import { homeData } from "@/lib/server/repo/home";
+import { foundingOf } from "@/lib/server/repo/promo";
 import { drawnAt } from "@/lib/teams";
 
 export const metadata: Metadata = { title: "Home" };
@@ -17,8 +18,10 @@ async function HomeForViewer() {
   // proxy.ts sends a signed-out visitor to sign-in first, so this is only a backstop.
   if (!viewer.user) return null;
   const now = drawnAt();
-  const data = await homeData(viewer.user.id, now);
-  return <HomePage name={data.name} upcoming={data.upcoming} checklist={data.checklist} activity={data.activity} links={LINKS} now={now} />;
+  const [data, card] = await Promise.all([homeData(viewer.user.id, now), foundingOf(viewer.user.id)]);
+  // The confirmation shows for 3 days after the card was used, until Continue is pressed.
+  const founding = card.founding && card.redeemedAt !== null && now - card.redeemedAt.getTime() < 3 * 24 * 60 * 60 * 1000;
+  return <HomePage founding={founding} name={data.name} upcoming={data.upcoming} checklist={data.checklist} activity={data.activity} links={LINKS} now={now} />;
 }
 
 /** Home (SPEC, Home Screen; Jed, Dec 2). */

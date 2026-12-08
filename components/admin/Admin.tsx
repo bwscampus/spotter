@@ -34,9 +34,12 @@ export const EVENT_LABELS: Record<EventName, string> = {
   partner_joined: "Joined as a partner",
   second_game_started: "Started a second game",
   partner_created_own_game: "Partner started their own game",
+  join_viewed: "Opened the card-code page",
+  code_entered: "Typed a card code",
+  code_redeemed: "Used a card code",
 };
 
-const VISIT_EVENTS = new Set<EventName>(["home_viewed", "demo_tried", "send_to_laptop_clicked", "signup_started"]);
+const VISIT_EVENTS = new Set<EventName>(["home_viewed", "demo_tried", "send_to_laptop_clicked", "signup_started", "join_viewed", "code_entered"]);
 
 const day = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "–";

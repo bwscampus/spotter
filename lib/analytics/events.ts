@@ -45,12 +45,22 @@ export const EVENT_NAMES = [
   "partner_joined",
   "second_game_started",
   "partner_created_own_game",
+  "join_viewed",
+  "code_entered",
+  "code_redeemed",
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
 
 /** The events a visitor who isn't signed in sends: recorded with no account (0055). */
-export const VISITOR_EVENTS = ["home_viewed", "demo_tried", "send_to_laptop_clicked", "signup_started"] as const satisfies readonly EventName[];
+export const VISITOR_EVENTS = [
+  "home_viewed",
+  "demo_tried",
+  "send_to_laptop_clicked",
+  "signup_started",
+  "join_viewed",
+  "code_entered",
+] as const satisfies readonly EventName[];
 
 /**
  * The events the browser may send. Everything else is recorded by the server where the
@@ -58,7 +68,7 @@ export const VISITOR_EVENTS = ["home_viewed", "demo_tried", "send_to_laptop_clic
  * them once, with the game's counts, so the live board sends nothing while it's live
  * (TECH_RULES 1; Claude's call, Dec 6).
  */
-export const BROWSER_EVENTS = [...VISITOR_EVENTS, "mic_prompt_result", "board_printed"] as const satisfies readonly EventName[];
+export const BROWSER_EVENTS = ["home_viewed", "demo_tried", "send_to_laptop_clicked", "signup_started", "join_viewed", "mic_prompt_result", "board_printed"] as const satisfies readonly EventName[];
 
 /** The string values each event may carry, by prop key. Numbers and booleans need no entry. */
 export const ENUM_PROPS: Partial<Record<EventName, Record<string, readonly string[]>>> = {

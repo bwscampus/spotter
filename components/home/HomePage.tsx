@@ -9,6 +9,7 @@ import { MotionRoot } from "@/components/ds/MotionRoot";
 import { When, useTimeZone } from "@/components/games/GamesList";
 import type { Activity } from "@/lib/activity";
 import { ActivityCharts } from "./ActivityCharts";
+import { FoundingNotice } from "@/components/founding/FoundingNotice";
 import { GAME_LINKS } from "@/lib/gameLinks";
 import { matchup, whenLabel, type GameRow } from "@/lib/games";
 import { presets } from "@/lib/motion/presets";
@@ -66,6 +67,7 @@ export function HomePage({
   activity,
   links,
   now,
+  founding = false,
 }: {
   name: string | null;
   /** The next scheduled games, soonest first (at most three are shown). */
@@ -76,6 +78,8 @@ export function HomePage({
   links: HomeLinks;
   /** The time the page was drawn, the same on the server and in the browser. */
   now: number;
+  /** A card code was used in the last few days: the one-time confirmation shows (Jed, Dec 7). */
+  founding?: boolean;
 }) {
   const timeZone = useTimeZone();
   const welcome = useSyncExternalStore(subscribeNever, pickWelcome, () => null);
@@ -93,6 +97,8 @@ export function HomePage({
     <MotionRoot>
       {/* The page's name comes first for screen readers; the games (an h2) are above the welcome. */}
       <h1 className="sr-only">Home</h1>
+
+      {founding ? <FoundingNotice /> : null}
 
       {games.length > 0 ? (
         <section aria-labelledby="upcoming" className="mb-section">

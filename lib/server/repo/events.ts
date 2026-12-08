@@ -114,7 +114,7 @@ export const SERVER_SESSION = "00000000-0000-0000-0000-000000000000";
  * caller needs: an analytics failure is logged by name only and forgotten.
  */
 export async function record(
-  ownerId: string,
+  ownerId: string | null,
   name: EventName,
   props: EventProps = {},
   options: { gameId?: string | null; client?: Queryable; env?: EventEnv | null } = {},
