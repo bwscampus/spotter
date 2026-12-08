@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Storylines</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.bt.dk{background:#1A1917}.bt.dk:hover{background:#3B372F}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.gh.dg{color:#B3261E;border-color:#B3261E}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.band{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.box{border:2px solid #1A1917;background:#FFFFFF}
+.tbar{flex:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 32px;box-sizing:border-box;border-bottom:2px solid #1A1917;background:#FBF8F1}
+.h1{margin:0;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.crumb{font:500 13px 'IBM Plex Mono',monospace;color:#5C564B}
+.tb{width:100%;border-collapse:collapse;font:400 15px 'IBM Plex Sans',sans-serif}
+.tb th{text-align:left;font:600 12px 'IBM Plex Mono',monospace;padding:8px 10px;border-bottom:2px solid #1A1917;white-space:nowrap;background:#FFFFFF;position:sticky;top:0}
+.tb td{padding:0 10px;height:44px;border-bottom:1px solid #D9D4C7;vertical-align:middle}
+.tb .n{font-family:'IBM Plex Mono',monospace;text-align:right}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px 'IBM Plex Mono',monospace;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:44px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus,.cell:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.err{margin:6px 0 0;font:600 14px 'IBM Plex Sans',sans-serif;color:#B3261E}
+.hint{margin:6px 0 0;font:400 14px 'IBM Plex Sans',sans-serif;color:#5C564B}
+.cell{width:100%;height:36px;box-sizing:border-box;border:1px solid transparent;background:transparent;padding:0 6px;font:400 15px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.cell:hover{border-color:#8E8A80;background:#FFFFFF}
+.seg{display:inline-flex;border:1.5px solid #1A1917}
+.seg button{min-height:40px;padding:0 14px;border:0;border-right:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"],.seg button[aria-selected="true"]{background:#1A1917;color:#FFFFFF}
+.tab{min-height:44px;padding:0 14px;border:0;border-bottom:4px solid transparent;background:none;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;background:rgba(26,25,23,.45);z-index:40}
+.modal{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);background:#FFFFFF;border:2px solid #1A1917;box-shadow:8px 8px 0 #1A1917}
+.sk{background:#E7E1D3;height:14px}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+.steps{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid #1A1917;font:600 12px 'IBM Plex Mono',monospace}
+.ib{width:36px;height:36px;display:grid;place-items:center;border:1px solid transparent;background:none;color:#1A1917;cursor:pointer}
+.ib:hover{border-color:#1A1917;background:#FFFFFF}
+.ib[aria-pressed="true"]{background:#1A1917;color:#FFE97A}
+</style>
+</helmet>
+<div style="position:relative;width:100%;height:100vh;min-height:900px;display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+<dc-import name="AppHeader" active="games" hint-size="100%,60px"></dc-import>
+<div class="tbar">
+<div><div class="crumb"><a href="G-List.dc.html">Games</a> / Valley Ridge vs. Harbor Prep · Fri Dec 4</div><h1 class="h1" style="margin-top:2px">Storylines</h1></div>
+<ol class="steps" aria-label="Game setup" style="margin-left:28px"><li><a href="G-New.dc.html" style="text-decoration:none">✓ GAME</a></li><li aria-current="step" style="background:#FFE97A">2 STORYLINES</li><li>3 PREVIEW</li></ol>
+<span style="flex:1"></span>
+<a class="nn" href="G-New.dc.html">← Back</a>
+<a class="bt" href="G-Preview.dc.html">Continue to preview</a>
+</div>
+
+<sc-if value="{{hasItems}}" hint-placeholder-val="{{true}}">
+<main style="flex:1 1 auto;min-height:0;display:flex;gap:24px;padding:14px 32px 20px;box-sizing:border-box">
+<section aria-label="Storylines" style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1.5px solid #1A1917;background:#FFFBE6;padding:8px 12px"><span style="font:600 15px 'IBM Plex Sans'">Built from your uploads. Facts can't be made up, but check them.</span><span style="flex:1"></span><span style="font:500 13px 'IBM Plex Mono',monospace">{{pinCount}} PINNED · ON THE BOARD</span></div>
+<div class="box" style="flex:1 1 auto;min-height:0;overflow:auto">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div style="display:flex;justify-content:space-between;align-items:center;background:{{g.c}};color:#FFFFFF;padding:6px 12px;font:700 14px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em;position:sticky;top:0;z-index:1"><span>{{g.name}}</span><span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:0">{{g.count}}</span></div>
+<ol style="list-style:none;margin:0;padding:0">
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="4"><li style="display:grid;grid-template-columns:28px 36px 36px minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px 10px 8px 6px;border-bottom:1px solid #D9D4C7;background:{{it.bg}};border-left:6px solid {{it.edge}}">
+<span style="display:flex;flex-direction:column"><button type="button" class="ib" onClick="{{it.up}}" aria-label="Move up: {{it.h}}" style="width:28px;height:22px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 15l7-7 7 7"></path></svg></button><button type="button" class="ib" onClick="{{it.down}}" aria-label="Move down: {{it.h}}" style="width:28px;height:22px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 9l7 7 7-7"></path></svg></button></span>
+<span style="font:700 15px 'IBM Plex Mono',monospace;padding-top:8px;text-align:center">{{it.rank}}</span>
+<button type="button" class="ib" aria-pressed="{{it.pinned}}" onClick="{{it.pin}}" aria-label="Pin: {{it.h}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"></path></svg></button>
+<div style="min-width:0">
+<sc-if value="{{it.view}}" hint-placeholder-val="{{true}}"><div style="font:700 19px/1.15 'IBM Plex Sans Condensed',sans-serif">{{it.h}}</div><div style="margin-top:2px;font:400 15px/1.4 'IBM Plex Sans';color:#3B372F">{{it.d}}</div></sc-if>
+<sc-if value="{{it.editing}}" hint-placeholder-val="{{false}}"><div style="display:flex;flex-direction:column;gap:6px"><label class="sr" for="{{it.hid}}">Headline</label><input id="{{it.hid}}" class="in" value="{{it.eh}}" onChange="{{it.chH}}" style="font:700 18px 'IBM Plex Sans Condensed',sans-serif;border-color:{{it.hLine}}"><span style="font:500 12px 'IBM Plex Mono',monospace;color:{{it.wcC}}">{{it.wc}} OF 8 WORDS</span><label class="sr" for="{{it.did}}">Detail</label><input id="{{it.did}}" class="in" value="{{it.ed}}" onChange="{{it.chD}}"><div style="display:flex;gap:8px"><button type="button" class="bt dk" onClick="{{it.save}}" style="min-height:40px">Save</button><button type="button" class="nn" onClick="{{it.cancel}}">Cancel</button></div></div></sc-if>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="tag" style="color:#1A1917">{{it.type}}</span><span style="font:500 12px 'IBM Plex Mono',monospace;color:#5C564B;padding-top:3px">{{it.src}}</span></div>
+</div>
+<span style="display:flex;gap:2px"><button type="button" class="nn" onClick="{{it.edit}}">Edit</button><button type="button" class="nn" onClick="{{it.hide}}">Hide</button></span>
+</li></sc-for>
+</ol>
+</sc-for>
+<sc-if value="{{hasHidden}}" hint-placeholder-val="{{true}}"><details style="border-top:2px solid #1A1917"><summary style="min-height:44px;display:flex;align-items:center;padding:0 12px;font:600 14px 'IBM Plex Mono',monospace;cursor:pointer">HIDDEN ({{hiddenCount}}) · NOT ON THE BOARD</summary><ul style="list-style:none;margin:0;padding:0"><sc-for list="{{hidden}}" as="h" hint-placeholder-count="2"><li style="display:flex;align-items:center;gap:12px;padding:6px 12px;border-top:1px solid #D9D4C7;color:#5C564B"><span style="flex:1;font:600 15px 'IBM Plex Sans'">{{h.h}}</span><button type="button" class="nn" onClick="{{h.show}}">Show again</button></li></sc-for></ul></details></sc-if>
+</div>
+</section>
+
+<aside style="flex:0 0 400px;min-height:0;display:flex;flex-direction:column;gap:16px">
+<section class="box" aria-labelledby="add-h"><div class="band"><span id="add-h">ADD YOUR OWN</span></div>
+<form onSubmit="{{add}}" novalidate="" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+<div><label class="fl" for="sl-h">Headline</label><input id="sl-h" class="{{nhCls}}" value="{{nh}}" onChange="{{chNh}}" placeholder="e.g. Coach Ruiz's 100th win" aria-describedby="sl-h-c"><p id="sl-h-c" style="margin:4px 0 0;font:500 12px 'IBM Plex Mono',monospace;color:{{nwcC}}">{{nwc}} OF 8 WORDS{{nwcMsg}}</p></div>
+<div><label class="fl" for="sl-d">Detail <span style="font-weight:400;color:#5C564B">(optional)</span></label><input id="sl-d" class="in" value="{{nd}}" onChange="{{chNd}}" placeholder="One line you'd say on air"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="fl" for="sl-t">About</label><select id="sl-t" class="in" value="{{nt}}" onChange="{{chNt}}"><option value="vr">Valley Ridge</option><option value="hp">Harbor Prep</option><option value="game">The game</option></select></div><div><label class="fl" for="sl-y">Type</label><select id="sl-y" class="in"><option>Milestone</option><option>Leader</option><option>Streak</option><option>Recent form</option><option>Series</option><option>Season high</option></select></div></div>
+<button type="submit" class="bt dk" style="align-self:flex-start">Add storyline</button>
+<p class="hint" style="margin:0">Yours are tagged "Your note" so you know they didn't come from a file.</p>
+</form></section>
+<section class="box"><div class="band"><span>ON THE BOARD</span><span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:0">FIRST 5 PINNED</span></div>
+<ol style="margin:0;padding:8px 14px 10px 32px;font:600 15px/1.5 'Atkinson Hyperlegible Next',sans-serif"><sc-for list="{{onBoard}}" as="o" hint-placeholder-count="5"><li>{{o}}</li></sc-for></ol>
+<p class="hint" style="margin:0;padding:0 14px 12px">Pinned storylines show in the board's side rail, grouped by team. Up to 8 fit.</p>
+</section>
+</aside>
+</main>
+</sc-if>
+
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{false}}">
+<main style="flex:1 1 auto;display:flex;align-items:flex-start;justify-content:center;padding:56px 32px;box-sizing:border-box">
+<section class="box" style="width:100%;max-width:760px;box-shadow:6px 6px 0 #1A1917">
+<div class="band"><span>NO STORYLINES YET</span></div>
+<div style="padding:24px 26px">
+<h2 style="margin:0;font:700 30px/1.05 'IBM Plex Sans Condensed',sans-serif">Not enough in your uploads to write storylines.</h2>
+<p style="margin:10px 0 0;font:400 17px/1.55 'IBM Plex Sans';color:#3B372F">Both teams have rosters, but no season stats or schedule. Storylines come from numbers: leaders, streaks, milestones and results. We don't guess.</p>
+<table class="tb" style="margin-top:16px;border:1px solid #1A1917"><tbody>
+<tr><td style="font-weight:600">Valley Ridge</td><td>Roster ✓</td><td style="color:#B3261E;font-weight:600">No stats</td><td style="color:#B3261E;font-weight:600">No schedule</td></tr>
+<tr><td style="font-weight:600">Harbor Prep</td><td>Roster ✓</td><td style="color:#B3261E;font-weight:600">No stats</td><td>Schedule ✓</td></tr>
+</tbody></table>
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px"><a class="bt" href="T-Upload-Drop.dc.html">Upload stats</a><button type="button" class="gh" onClick="{{toAdd}}">Write your own</button><a class="nn" href="G-Preview.dc.html">Continue without storylines</a></div>
+</div>
+</section>
+</main>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["normal","editing","empty"],"default":"normal"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.seed(); }
+  componentDidUpdate(prev) { if (prev.state !== this.props.state) this.seed(); }
+  seed() {
+    const L = [
+      ['vr1', 'vr', 'Castellano 57 yards from 1,000', '943 rushing yards and 11 TD in 11 games.', 'MILESTONE', 'from Valley Ridge stats, uploaded Nov 28'],
+      ['vr2', 'vr', 'Whitford: TD pass in 9 straight', 'Longest streak in the league this season.', 'STREAK', 'from Valley Ridge game logs, uploaded Nov 28'],
+      ['vr3', 'vr', 'Yates leads Valley Ridge with 88 tackles', '8 TFL and 2 sacks from the middle.', 'LEADER', 'from Valley Ridge stats, uploaded Nov 28'],
+      ['vr4', 'vr', 'Hale has a league-high 5 INT', '11 pass breakups this season.', 'LEADER', 'from Valley Ridge stats, uploaded Nov 28'],
+      ['vr5', 'vr', 'Valley Ridge has won six straight', 'Last loss: Oct 23 at Harbor Prep, 31-28.', 'RECENT FORM', 'from Valley Ridge schedule, uploaded Nov 28'],
+      ['hp1', 'hp', 'Achebe already past 1,000 yards', '1,102 yards and 13 TD in 11 games.', 'MILESTONE', 'from Harbor Prep stats, uploaded Nov 29'],
+      ['hp2', 'hp', 'Okonkwo has 10.5 sacks', '14 tackles for loss, both team highs.', 'LEADER', 'from Harbor Prep stats, uploaded Nov 29'],
+      ['hp3', 'hp', 'Mensah leads HP in every receiving stat', '48 catches, 760 yards, 8 TD.', 'LEADER', 'from Harbor Prep stats, uploaded Nov 29'],
+      ['hp4', 'hp', 'Moreau threw 3 INT at Ridgeline', 'Only 4 picks in the other 10 games.', 'SEASON HIGH', 'from Harbor Prep schedule, uploaded Nov 29'],
+      ['g1', 'game', 'Harbor Prep won the last three', 'All by a touchdown or less, most recently 31-28.', 'SERIES', 'from both schedules'],
+      ['g2', 'game', 'Winner hosts the semifinal', 'If seeds hold.', 'SERIES', 'Your note']
+    ];
+    const pinned = {}; ['vr1', 'vr2', 'hp1', 'hp2', 'g1'].forEach((k) => { pinned[k] = true; });
+    this.setState({ L, pinned, hidden: { hp4: true, vr4: false }, editing: this.props.state === 'editing' ? 'vr2' : '', ev: { h: 'Whitford: TD pass in 9 straight games', d: 'Longest streak in the league this season.' }, nh: '', nd: '', nt: 'game', tried: false });
+  }
+  move(id, dir) {
+    const L = (this.state.L || []).slice(); const i = L.findIndex((r) => r[0] === id); const j = i + dir;
+    if (j < 0 || j >= L.length || L[j][1] !== L[i][1]) return; const t = L[i]; L[i] = L[j]; L[j] = t; this.setState({ L });
+  }
+  renderVals() {
+    const s = this.state || {};
+    if (this.props.state === 'empty') return { hasItems: false, isEmpty: true, toAdd: () => {} };
+    const L = s.L || []; const pn = s.pinned || {}; const hd = s.hidden || {};
+    const wc = (t) => (t || '').trim().split(/\s+/).filter(Boolean).length;
+    const G = [['vr', 'VALLEY RIDGE', '#1B2A4A'], ['hp', 'HARBOR PREP', '#6E1A2B'], ['game', 'THE GAME', '#3B372F']];
+    let rank = 0;
+    const groups = G.map(([k, name, c]) => {
+      const items = L.filter((r) => r[1] === k && !hd[r[0]]).map(([id, t, h, d, type, src]) => {
+        rank++; const editing = s.editing === id; const ev = s.ev || {}; const n = wc(ev.h);
+        return { rank: String(rank), h, d, type, src, pinned: !!pn[id], bg: pn[id] ? '#FFFBE6' : '#FFFFFF', edge: pn[id] ? '#FFE97A' : 'transparent', view: !editing, editing,
+          hid: 'sl-eh-' + id, did: 'sl-ed-' + id, eh: ev.h || '', ed: ev.d || '', wc: String(n), wcC: n > 8 ? '#B3261E' : '#5C564B', hLine: n > 8 ? '#B3261E' : '#1A1917',
+          chH: (e) => this.setState({ ev: { ...(this.state.ev || {}), h: e.target.value } }), chD: (e) => this.setState({ ev: { ...(this.state.ev || {}), d: e.target.value } }),
+          save: () => { if (wc((this.state.ev || {}).h) > 8) return; const L2 = this.state.L.map((r) => r[0] === id ? [r[0], r[1], this.state.ev.h, this.state.ev.d, r[4], r[5]] : r); this.setState({ L: L2, editing: '' }); },
+          cancel: () => this.setState({ editing: '' }), edit: () => this.setState({ editing: id, ev: { h, d } }),
+          pin: () => this.setState({ pinned: { ...pn, [id]: !pn[id] } }), hide: () => this.setState({ hidden: { ...hd, [id]: true } }),
+          up: () => this.move(id, -1), down: () => this.move(id, 1) };
+      });
+      return { name, c, items, count: items.length + (items.length === 1 ? ' STORYLINE' : ' STORYLINES') };
+    });
+    const hidden = L.filter((r) => hd[r[0]]).map((r) => ({ h: r[2], show: () => this.setState({ hidden: { ...hd, [r[0]]: false } }) }));
+    const onBoard = L.filter((r) => pn[r[0]] && !hd[r[0]]).map((r) => r[2]);
+    const n = wc(s.nh);
+    return {
+      hasItems: true, isEmpty: false, groups, hidden, hasHidden: hidden.length > 0, hiddenCount: String(hidden.length), onBoard, pinCount: String(onBoard.length),
+      nh: s.nh || '', nd: s.nd || '', nt: s.nt || 'game', chNh: (e) => this.setState({ nh: e.target.value }), chNd: (e) => this.setState({ nd: e.target.value }), chNt: (e) => this.setState({ nt: e.target.value }),
+      nwc: String(n), nwcC: n > 8 || (s.tried && !n) ? '#B3261E' : '#5C564B', nwcMsg: n > 8 ? ' · TOO LONG FOR THE BOARD' : (s.tried && !n ? ' · ADD A HEADLINE' : ''), nhCls: n > 8 || (s.tried && !n) ? 'in bad' : 'in',
+      add: (e) => { if (e && e.preventDefault) e.preventDefault(); const k = wc(this.state.nh); if (!k || k > 8) { this.setState({ tried: true }); return; } const id = 'u' + Date.now(); this.setState({ L: this.state.L.concat([[id, this.state.nt || 'game', this.state.nh.trim(), (this.state.nd || '').trim(), 'YOUR NOTE', 'Your note']]), pinned: { ...pn, [id]: true }, nh: '', nd: '', tried: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

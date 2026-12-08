@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import { cleanSetup } from "@/lib/storylines/clean";
+import { arrange, change, onAir } from "@/lib/storylines/setup";
+import type { Storyline } from "@/lib/storylines/types";
+
+// The announcer's choices on Create Game (Phase 5, Jed, Dec 4): pins (8 at
+// most, the top 5 until they choose), hide, edit, add, order, and what the
+// live screen takes. Made-up storylines.
+
+const row = (key: string, side: Storyline["side"] = "home", extra: Partial<Storyline> = {}): Storyline => ({
+  key,
+  kind: "leader",
+  side,
+  playerId: null,
+  who: null,
+  about: "Falcons",
+  headline: `Headline ${key}`,
+  support: "",
+  source: "Falcons stats",
+  ...extra,
+});
+const ROWS = Array.from({ length: 10 }, (_, i) => row(`k${i}`, i % 2 ? "away" : "home"));
+const keys = (rows: Storyline[]) => rows.map((r) => r.key);
+
+describe("arrange", () => {
+  it("with no choices, the top 5 are pinned in the list's order", () => {
+    const { pinned, unpinned, hidden } = arrange(ROWS, null);
+    expect(keys(pinned)).toEqual(["k0", "k1", "k2", "k3", "k4"]);
+    expect(keys(unpinned)).toEqual(["k5", "k6", "k7", "k8", "k9"]);
+    expect(hidden).toEqual([]);
+  });
+
+  it("a new storyline from a later upload follows the announcer's order, not pinned", () => {
+    const setup = change(ROWS.slice(0, 6), null, { kind: "pin", key: "k5" });
+    const { pinned, unpinned } = arrange(ROWS, setup);
+    expect(keys(pinned)).toEqual(["k0", "k1", "k2", "k3", "k4", "k5"]);
+    expect(keys(unpinned)).toEqual(["k6", "k7", "k8", "k9"]);
+  });
+});
+
+describe("change", () => {
+  it("pin goes after the last pinned; a 9th pin does nothing", () => {
+    let setup = change(ROWS, null, { kind: "pin", key: "k9" });
+    expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k0", "k1", "k2", "k3", "k4", "k9"]);
+    setup = change(ROWS, setup, { kind: "pin", key: "k5" });
+    setup = change(ROWS, setup, { kind: "pin", key: "k6" });
+    expect(arrange(ROWS, setup).pinned).toHaveLength(8);
+    expect(change(ROWS, setup, { kind: "pin", key: "k7" })).toEqual(setup);
+  });
+
+  it("unpin, hide and show again", () => {
+    let setup = change(ROWS, null, { kind: "unpin", key: "k1" });
+    expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k0", "k2", "k3", "k4"]);
+    expect(keys(arrange(ROWS, setup).unpinned)[0]).toBe("k1");
+    setup = change(ROWS, setup, { kind: "hide", key: "k0" });
+    expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k2", "k3", "k4"]);
+    expect(keys(arrange(ROWS, setup).hidden)).toEqual(["k0"]);
+    setup = change(ROWS, setup, { kind: "show", key: "k0" });
+    expect(keys(arrange(ROWS, setup).hidden)).toEqual([]);
+  });
+
+  it("moves swap within the row's own group, and stop at its ends", () => {
+    const setup = change(ROWS, null, { kind: "up", key: "k2" });
+    expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k0", "k2", "k1", "k3", "k4"]);
+    expect(change(ROWS, setup, { kind: "up", key: "k0" }).order).toEqual(setup.order);
+    expect(keys(arrange(ROWS, change(ROWS, null, { kind: "down", key: "k4" })).pinned)).toEqual(["k0", "k1", "k2", "k3", "k4"]);
+  });
+
+  it("an edit is the announcer's wording, and a both-teams row is then told one way", () => {
+    const both = row("m", "both", { sides: { home: { headline: "Home way", support: "" }, away: { headline: "Away way", support: "" } } });
+    const setup = change([both], null, { kind: "edit", key: "m", text: { headline: "Rivals since 1962", support: "" } });
+    const { pinned } = arrange([both], setup);
+    expect(onAir(pinned, "home")[0].headline).toBe("Rivals since 1962");
+    expect(onAir(pinned, "away")[0].headline).toBe("Rivals since 1962");
+  });
+
+  it("an added storyline is pinned when there's room", () => {
+    const mine = row("yours:1", "away", { kind: "yours", source: "Your note" });
+    const setup = change(ROWS, null, { kind: "add", row: mine });
+    expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k0", "k1", "k2", "k3", "k4", "yours:1"]);
+  });
+});
+
+describe("onAir", () => {
+  it("each team gets its own and the both-teams ones told its way", () => {
+    const both = row("m", "both", { sides: { home: { headline: "First of two with the Comets", support: "" }, away: { headline: "First of two with the Falcons", support: "" } } });
+    const pinned = [row("h", "home", { playerId: "p1" }), both, row("a", "away")];
+    expect(onAir(pinned, "home")).toEqual([
+      { key: "h", headline: "Headline h", playerId: "p1" },
+      { key: "m", headline: "First of two with the Comets", playerId: null },
+    ]);
+    expect(onAir(pinned, "away").map((s) => s.headline)).toEqual(["First of two with the Falcons", "Headline a"]);
+  });
+});
+
+describe("cleanSetup", () => {
+  const good = { order: ["k0"], pinned: ["k0"], hidden: [], edits: { k0: { headline: "  Pruitt  is 12 from 1,000 ", support: "" } }, added: [] };
+
+  it("an empty object or null is no setup", () => {
+    expect(cleanSetup({})).toEqual({ setup: null });
+    expect(cleanSetup(null)).toEqual({ setup: null });
+  });
+
+  it("tidies a good one", () => {
+    expect(cleanSetup(good)?.setup?.edits.k0.headline).toBe("Pruitt is 12 from 1,000");
+  });
+
+  it("refuses a 9-word headline, 9 pins, a long support line, or a foreign kind of added row", () => {
+    expect(cleanSetup({ ...good, edits: { k0: { headline: "one two three four five six seven eight nine", support: "" } } })).toBeNull();
+    expect(cleanSetup({ ...good, pinned: Array.from({ length: 9 }, (_, i) => `k${i}`) })).toBeNull();
+    expect(cleanSetup({ ...good, edits: { k0: { headline: "Fine", support: "x".repeat(121) } } })).toBeNull();
+    const mine = { key: "yours:1", side: "away", playerId: null, who: null, about: "Comets", headline: "A note", support: "" };
+    expect(cleanSetup({ ...good, added: [mine] })?.setup?.added[0]).toMatchObject({ kind: "yours", source: "Your note" });
+    expect(cleanSetup({ ...good, added: [{ ...mine, key: "leader:x" }] })).toBeNull();
+    expect(cleanSetup({ ...good, added: [{ ...mine, side: "both teams" }] })).toBeNull();
+    expect(cleanSetup([])).toBeNull();
+  });
+});

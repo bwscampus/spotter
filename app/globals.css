@@ -1,65 +1,324 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* liquid-glass-react styles itself with Tailwind class names from its own package. */
+@source "../node_modules/liquid-glass-react/dist";
+
+@custom-variant dark (&:is(.dark *));
+
+/* =============================================================================
+   StatCast design system: "Clear booth" (Jed, Dec 1).
+   Booth · Azure colours (docs/reference/palette/booth-azure.png), Albert Sans
+   light, generous space, frosted glass. Two modes, both dark text on a light
+   page: light (default) and Night booth (data-mode="night" on <html>).
+   Every page uses these tokens; no raw hex in a component except a team's own
+   colour, which is data. /dev/styleguide shows them all.
+   ============================================================================= */
+
+/* --- Raw tokens, per mode ---------------------------------------------------- */
 
 :root {
-  color-scheme: light;
+  --sc-page: #f5f7fa; /* Background: every page */
+  --sc-surface: #ffffff; /* Surface: tiles, the upload row, menus */
+  --sc-ink: #0e1116; /* Text, 18.9:1 on page */
+  --sc-slate: #323a46; /* Secondary text, 11.5:1 on page */
+  --sc-rule: #c4cbd6; /* Quiet lines: rows, dividers, tile borders */
+  --sc-edge: #7d8797; /* Edges of controls: inputs, switches, the upload row. 3:1 or better */
+  --sc-azure: #0763a6; /* Deep azure: buttons and links, 6.3:1 */
+  --sc-azure-hover: #055188;
+  --sc-on-azure: #ffffff;
+  --sc-signal: #1e9bf0; /* Signal azure: live, focus. Fill only, never text */
+  --sc-warning: #b4530a; /* Stale data: icon and text */
+  --sc-danger: #b42318; /* Delete, errors */
+  --sc-glass-fill: rgb(255 255 255 / 0.58);
+  --sc-glass-fill-strong: rgb(255 255 255 / 0.78);
+  --sc-glass-edge: rgb(255 255 255 / 0.75);
+  --sc-glass-shadow: 0 24px 60px -36px rgb(7 99 166 / 0.45);
+  --sc-glow-1: rgb(30 155 240 / 0.14);
+  --sc-glow-2: rgb(7 99 166 / 0.09);
 }
 
-/*
- * The dashboard's design tokens (docs/UI_STYLE.md). Components use these, never
- * raw hex. Amber is warnings, red is errors and destructive actions, green is
- * "ok", accent is the one primary button and links. Nothing else has colour.
- * The live stage has its own colours and font (docs/CARD_SPEC.md).
- */
+/* Night booth: dimmer and warmer for a dark press box, still dark ink on a light page. */
+[data-mode="night"] {
+  --sc-page: #e6ded1;
+  --sc-surface: #f0e9de;
+  --sc-ink: #1d1912;
+  --sc-slate: #463e31;
+  --sc-rule: #c3b6a2;
+  --sc-edge: #80745f;
+  --sc-azure: #0a5a94;
+  --sc-azure-hover: #084a7a;
+  --sc-on-azure: #ffffff;
+  --sc-signal: #1e9bf0;
+  --sc-warning: #9a4508;
+  --sc-danger: #9e1f15;
+  --sc-glass-fill: rgb(240 233 222 / 0.6);
+  --sc-glass-fill-strong: rgb(240 233 222 / 0.82);
+  --sc-glass-edge: rgb(250 246 240 / 0.7);
+  --sc-glass-shadow: 0 24px 60px -36px rgb(70 50 20 / 0.4);
+  --sc-glow-1: rgb(214 170 110 / 0.16);
+  --sc-glow-2: rgb(10 90 148 / 0.07);
+}
+
+/* --- Tailwind theme ----------------------------------------------------------- */
+
 @theme {
-  --color-ink: #14171a;
-  --color-ink-2: #3d444c;
-  --color-muted: #5b636c;
-  --color-disabled: #9aa1a9;
-  --color-line: #d9dce0;
-  --color-line-strong: #b8bdc4;
-  --color-cell-line: #e6e8eb;
-  --color-surface: #ffffff;
-  --color-surface-2: #f5f6f7;
-  /* An outlined button's hover. */
-  --color-press: #f0f2f4;
-  --color-accent: #0b4f9e;
-  --color-accent-hover: #083a75;
-  --color-amber-text: #8a4b00;
-  --color-amber-dot: #d98a00;
-  --color-amber-fill: #fff4d6;
-  --color-amber-line: #e8c27a;
-  --color-red: #b42318;
-  --color-red-fill: #feeceb;
-  --color-red-line: #f1b5af;
-  --color-green: #1a7f37;
-  --color-green-fill: #e7f5eb;
-  --color-green-line: #a9d8b5;
+  /* No text size below 18px exists: Tailwind's text-xs, text-sm and text-base are removed. */
+  --text-*: initial;
+  --text-body: 1.125rem; /* 18px: body, labels, buttons, inputs */
+  --text-body--line-height: 1.6;
+  --text-lead: 1.25rem; /* 20px */
+  --text-lead--line-height: 1.55;
+  --text-title: 1.5rem; /* 24px: section titles */
+  --text-title--line-height: 1.35;
+  --text-heading: 2rem; /* 32px */
+  --text-heading--line-height: 1.2;
+  --text-heading--letter-spacing: -0.015em;
+  --text-display: 2.75rem; /* 44px */
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.02em;
+  --text-hero: 3.75rem; /* 60px: one per page at most */
+  --text-hero--line-height: 1.05;
+  --text-hero--letter-spacing: -0.03em;
+
+  /* Elbow room without empty stretches (SPEC, general rules; Jed, Dec 3: "too much empty space"). */
+  --spacing-gutter: 2rem; /* page side padding */
+  --spacing-block: 2.5rem; /* between groups inside a section */
+  --spacing-section: 4rem; /* between sections */
+
+  --radius-pill: 9999px;
+  --radius-glass: 1.75rem; /* glass panels */
+  --radius-tile: 1rem; /* tiles and the upload row: the only boxes */
+
+  --blur-glass: 24px;
+
+  /* Static azure scale (from the palette image), for charts and states. */
+  --color-azure-50: #eaf4fd;
+  --color-azure-100: #d1e8fb;
+  --color-azure-300: #86c5f7;
+  --color-azure-500: #1e9bf0;
+  --color-azure-600: #0a7dcc;
+  --color-azure-700: #0763a6;
+  --color-azure-900: #0b2d50;
 }
 
-/* IBM Plex, served from Spotter's own build by next/font (components/appFont.ts). */
 @theme inline {
-  --font-ui: var(--font-plex-sans), system-ui, sans-serif;
-  --font-num: var(--font-plex-mono), ui-monospace, monospace;
+  --font-sans: var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-sans);
+
+  --color-page: var(--sc-page);
+  --color-surface: var(--sc-surface);
+  --color-ink: var(--sc-ink);
+  --color-slate: var(--sc-slate);
+  --color-rule: var(--sc-rule);
+  --color-edge: var(--sc-edge);
+  --color-azure: var(--sc-azure);
+  --color-azure-hover: var(--sc-azure-hover);
+  --color-on-azure: var(--sc-on-azure);
+  --color-signal: var(--sc-signal);
+  --color-warning: var(--sc-warning);
+  --color-danger: var(--sc-danger);
+
+  /* shadcn/ui's names, pointed at the same tokens, so added components match. */
+  --color-background: var(--sc-page);
+  --color-foreground: var(--sc-ink);
+  --color-card: var(--sc-surface);
+  --color-card-foreground: var(--sc-ink);
+  --color-popover: var(--sc-surface);
+  --color-popover-foreground: var(--sc-ink);
+  --color-primary: var(--sc-azure);
+  --color-primary-foreground: var(--sc-on-azure);
+  --color-secondary: var(--sc-glass-fill-strong);
+  --color-secondary-foreground: var(--sc-ink);
+  --color-muted: var(--sc-surface);
+  --color-muted-foreground: var(--sc-slate);
+  --color-accent: var(--sc-glass-fill-strong);
+  --color-accent-foreground: var(--sc-ink);
+  --color-destructive: var(--sc-danger);
+  --color-border: var(--sc-rule);
+  --color-input: var(--sc-rule);
+  --color-ring: var(--sc-signal);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: var(--radius-tile);
+  --radius-xl: 1.25rem;
 }
 
-/*
- * Every dashboard screen: the header and the page under it. Not the live
- * screen, which keeps its own look, and not the stage, which has its own font.
- */
-.dash {
-  font-family: var(--font-ui);
-  font-size: 16px;
-  line-height: 1.4;
-  color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
+/* --- Glass ---------------------------------------------------------------------- */
+
+/* Frosted glass (named "frosted": liquid-glass-react already uses the class "glass") for bars, panels and secondary buttons. Safari and Firefox draw it too.
+   Where backdrop blur isn't supported, it falls back to a plain light surface. */
+@utility frosted {
+  background: var(--sc-glass-fill);
+  border: 1px solid var(--sc-glass-edge);
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(150%);
+  backdrop-filter: blur(var(--blur-glass)) saturate(150%);
+  box-shadow: var(--sc-glass-shadow);
 }
 
-.dash :focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
+@utility frosted-strong {
+  background: var(--sc-glass-fill-strong);
+  border: 1px solid var(--sc-glass-edge);
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(150%);
+  backdrop-filter: blur(var(--blur-glass)) saturate(150%);
 }
 
-/* An editable cell shows its focus inside the cell, so neighbours never overlap it. */
-.dash .cell:focus-visible {
-  outline-offset: -2px;
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .frosted,
+  .frosted-strong {
+    background: var(--sc-surface);
+  }
+}
+
+/* Reduce transparency: glass becomes a plain surface. */
+@media (prefers-reduced-transparency: reduce) {
+  .frosted,
+  .frosted-strong {
+    background: var(--sc-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The page backdrop: a calm azure glow behind the glass, so the glass has something to show. */
+@utility bg-booth {
+  background:
+    radial-gradient(50% 40% at 10% 0%, var(--sc-glow-1), transparent 70%), radial-gradient(40% 35% at 95% 10%, var(--sc-glow-2), transparent 70%),
+    var(--sc-page);
+}
+
+/* --- Base ------------------------------------------------------------------------- */
+
+@layer base {
+  * {
+    @apply border-rule;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+  }
+  body {
+    @apply bg-page text-body text-ink;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--sc-signal);
+    outline-offset: 3px;
+  }
+}
+
+/* Waiting (components/ds/Working.tsx, Jed Dec 1: a wait that's taking a while shows a calm loading animation; a quick one shows nothing).
+   A slow light along a line, and a slow ring in a busy button. Plain CSS, so it never needs Motion. */
+@keyframes sc-working {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(330%);
+  }
+}
+
+/* Waiting pieces stay hidden on a quick action and fade in only once it's taking a while (Jed, Dec 1). */
+@keyframes sc-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* A busy button's ring takes no room until it shows, so a quick click moves nothing. 0.5rem is the button's gap. */
+@keyframes sc-appear-inline {
+  from {
+    opacity: 0;
+    width: 0;
+    margin-inline-end: -0.5rem;
+  }
+  to {
+    opacity: 1;
+    width: 1.1em;
+    margin-inline-end: 0;
+  }
+}
+
+@keyframes sc-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Motion is for small transitions on ordinary screens only (lib/motion/presets.ts). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The live board never animates (docs/TECH_RULES.md rule 2): whatever is inside it. */
+[data-live-board],
+[data-live-board] * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* The left column's storylines (components/live/stories.ts, Jed Dec 4): a highlighted storyline that
+   didn't fit takes the place of the last one showing in its team's list, until its tile closes. */
+[data-stories]:not([data-measuring]):has(> [data-cut][data-lit]) > [data-last]:not([data-lit]) {
+  display: none;
+}
+[data-stories]:not([data-measuring]) > [data-cut][data-lit] {
+  order: var(--swap-order);
+}
+
+/* Printing (components/print, Jed Dec 6). On screen the pages sit on the booth like paper. In the print
+   window only the pages print, at full size: every box around them that holds something else is hidden,
+   and the boxes that hold them lose their padding, background and scale. */
+/* The announcer's own board on paper: always the light colors (paper never follows Night booth), and
+   none of the board's buttons that only work on screen. */
+[data-paper] {
+  --sc-page: #f5f7fa;
+  --sc-surface: #ffffff;
+  --sc-ink: #0e1116;
+  --sc-slate: #323a46;
+  --sc-rule: #c4cbd6;
+  --sc-edge: #7d8797;
+}
+[data-paper] [data-paper-hide] {
+  display: none !important;
+}
+@media screen {
+  [data-print-pages] [data-sheet] {
+    box-shadow:
+      0 1px 2px rgb(16 24 40 / 0.08),
+      0 12px 32px rgb(16 24 40 / 0.12);
+  }
+}
+@media print {
+  :has(> [data-print-pages]) > :not([data-print-pages]),
+  :has([data-print-pages]) > :not(:has([data-print-pages])):not([data-print-pages]) {
+    display: none !important;
+  }
+  :has([data-print-pages]) {
+    display: block !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+  }
+  [data-print-pages] {
+    display: block !important;
+    zoom: 1 !important;
+  }
+  [data-print-pages] [data-sheet] {
+    break-after: page;
+  }
 }

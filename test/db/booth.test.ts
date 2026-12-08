@@ -1,468 +1,397 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+import pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { linkToken } from "@/lib/server/booth/link";
+import {
+  boothRole,
+  countInviteEmail,
+  findInvite,
+  getInvite,
+  getPartnerBoard,
+  hostWithPartners,
+  INVITE_EMAILS_PER_HOUR,
+  joinByLink,
+  leaveGame,
+  markShared,
+  newLink,
+  removePartner,
+} from "@/lib/server/repo/booth";
+import { partnersAround } from "@/lib/server/repo/emails";
+import { deleteGame, listGames } from "@/lib/server/repo/games";
+import { homeData } from "@/lib/server/repo/home";
 
-// Booth partners (Nov 15), against a real database: who may read what, who
-// may write nothing, the two-guest limit, the code and the link, counting a
-// booth game once against its host, the end of the game, and saved partners.
-// The session is stubbed; routes, repo SQL, triggers and Postgres are real.
-// Made-up schools and players.
+// The booth-partner invite against a real Postgres (0054; SPEC, Booth Partner
+// Invite; Jed, Dec 6): the game's link, two seats, Remove, Leave game, the
+// partner's board read through their membership and never the host's game
+// started by it, the host's end, the partner's completed row, the "Email it"
+// limit and the partner's 90-minute email. A throwaway database is made from
+// every migration and dropped afterwards. Every name is made up.
 
-if (!process.env.DATABASE_URL) throw new Error("Set DATABASE_URL to the app_rw_login role of a migrated database.");
+process.env.BETTER_AUTH_SECRET ||= "booth-db-test-secret-long-enough-for-hmac";
 
-type User = { id: string; email: string; name: string | null; approved: boolean; isAdmin: boolean; emailVerified: boolean; signedInAt: Date; onboarded?: boolean };
-let current: User | null = null;
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
-vi.mock("@/lib/server/session", async (original) => ({ ...(await original<object>()), readSession: async () => current }));
+const ownerUrl = process.env.MIGRATION_DATABASE_URL;
+if (!ownerUrl) throw new Error("Set MIGRATION_DATABASE_URL to the owner of a migrated database (CI's db job does).");
 
-import { GET as boothGet, PATCH as boothPatch, POST as boothPost } from "@/app/api/booth/[gameId]/route";
-import { POST as cardsPost } from "@/app/api/booth/[gameId]/cards/route";
-import { GET as eventsGet } from "@/app/api/booth/[gameId]/events/route";
-import { DELETE as removeMember } from "@/app/api/booth/[gameId]/members/[slot]/route";
-import { GET as boothRosters } from "@/app/api/booth/[gameId]/rosters/route";
-import { POST as boothStartRoute } from "@/app/api/booth/[gameId]/start/route";
-import { POST as joinRoute } from "@/app/api/booth/join/route";
-import { POST as acceptRoute } from "@/app/api/booth-partners/accept/route";
-import { GET as partnersGet, POST as partnersPost } from "@/app/api/booth-partners/route";
-import { POST as createDraftRoute } from "@/app/api/drafts/route";
-import { DELETE as deleteDraftRoute, PATCH as patchDraftRoute } from "@/app/api/drafts/[id]/route";
-import { POST as startDraftRoute } from "@/app/api/drafts/[id]/start/route";
-import { PATCH as endGameRoute } from "@/app/api/games/[id]/route";
-import { PATCH as patchPlayer } from "@/app/api/players/[id]/route";
-import { GET as gameRosters } from "@/app/api/rosters/game/route";
-import { GET as rosterGet } from "@/app/api/rosters/[id]/route";
-import { PUT as putSchedule } from "@/app/api/rosters/[id]/schedule/route";
-import { PUT as putStats } from "@/app/api/rosters/[id]/stats/route";
-import { PUT as saveRoster } from "@/app/api/rosters/route";
-import { BOOTH_CODE_ALPHABET } from "@/lib/booth/code";
-import { resetBoothBus } from "@/lib/server/boothBus";
-import { getPool, query, queryOne } from "@/lib/server/db";
-import { resetRateLimits } from "@/lib/server/rateLimit";
-import { endStaleBoothGames } from "@/lib/server/repo/booth";
-import { listDrafts, listPastGames } from "@/lib/server/repo/games";
+const DIR = new URL("../../db/migrations/", import.meta.url);
+const FILES = readdirSync(DIR)
+  .filter((file) => file.endsWith(".sql"))
+  .sort();
+const name = `spotter_booth_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+let admin: pg.Client;
+let db: pg.Client;
 
-const BASE = "https://spotter.test";
-const HEADERS = { "sec-fetch-site": "same-origin", "content-type": "application/json" };
-const call = (method: string, path: string, body?: unknown) =>
-  new Request(`${BASE}${path}`, { method, headers: HEADERS, body: body === undefined ? undefined : JSON.stringify(body) });
-const game = (gameId: string) => ({ params: Promise.resolve({ gameId }) });
-const byId = (id: string) => ({ params: Promise.resolve({ id }) });
-const as = (user: User) => {
-  current = user;
-};
-const json = async <T>(response: Response) => (await response.json()) as T;
-
-const users: User[] = [];
-async function makeUser(label: string, extra: Partial<User> = {}): Promise<User> {
-  const email = `${label}-${randomUUID()}@example.com`;
-  const row = await queryOne<{ id: string }>("insert into users (google_sub, email, name, approved, onboarded_at) values ($1, $2, $3, true, now()) returning id", [
-    `${label}-${randomUUID()}`,
-    email,
-    label,
+async function newUser(label: string, more: { name?: string | null; reminders?: boolean } = {}): Promise<string> {
+  const {
+    rows: [{ id }],
+  } = await db.query("insert into users (email, name, approved, email_verified, reminder_emails) values ($1, $2, true, true, $3) returning id", [
+    `${label}-${randomUUID().slice(0, 8)}@example.com`,
+    more.name === undefined ? label : more.name,
+    more.reminders ?? true,
   ]);
-  const user = { id: row!.id, email, name: label, approved: true, isAdmin: false, emailVerified: true, signedInAt: new Date(), onboarded: true, ...extra };
-  users.push(user);
-  return user;
+  return id;
 }
 
-const team = (school: string) => ({
-  p_roster: { school, mascot: null, sport: "football", gender: "boys", level: "varsity", season: "2026" },
-  p_players: [
-    { jersey: "22", first_name: "Sam", last_name: "Quillon", pronunciations: ["KWILL-un"], heard_as: ["quillan"], spoken_forms: ["quillon"], spot_mode: "normal", facts: ["Three-year starter"] },
-  ],
-});
-const saved = async (school: string) => (await json<{ id: string }>(await saveRoster(call("PUT", "/api/rosters", team(school))))).id;
-const draft = async (body: unknown) => (await json<{ id: string }>(await createDraftRoute(call("POST", "/api/drafts", body)))).id;
-const code = async (gameId: string) => (await json<{ code: string }>(await boothGet(call("GET", `/api/booth/${gameId}`), game(gameId)))).code;
-const join = (body: unknown) => joinRoute(call("POST", "/api/booth/join", body));
-const startedBody = (id: string, rosters: { away: string; home: string }) => ({
-  id,
-  home_roster_id: rosters.home,
-  away_roster_id: rosters.away,
-  home_school: "Harborview",
-  away_school: "Millbrook",
-  sport: "football",
-  stats_enabled: false,
-});
-const ended = { ended_at: new Date().toISOString(), mic_seconds: 60, reconnects: 0, cards_shown: 4, cards_removed: 0, stat_plays_added: 0, stat_plays_undone: 0, remote_cards_shown: 3, deduped_cards: 2 };
-/** What a future live-game counter would count for an account: games that left draft and are not someone else's booth. */
-const counted = async (user: User) =>
-  (await queryOne<{ n: number }>("select count(*)::int as n from called_games where owner_id = $1 and status <> 'draft' and not booth_guest", [user.id]))!.n;
+async function newTeam(owner: string, school: string, mascot: string, last: string): Promise<string> {
+  const {
+    rows: [{ id }],
+  } = await db.query(
+    "insert into rosters (owner_id, school, mascot, sport, season, roster_key) values ($1, $2, $3, 'basketball', '2026-27', $4) returning id",
+    [owner, school, mascot, `${school.toLowerCase()}-${randomUUID().slice(0, 6)}|basketball`],
+  );
+  await db.query("insert into roster_players (roster_id, owner_id, sort_order, jersey, first_name, last_name) values ($1, $2, 0, '4', 'Jordan', $3)", [
+    id,
+    owner,
+    last,
+  ]);
+  return id;
+}
 
-let host: User;
-let guest: User;
-let other: User;
-let away: string;
-let home: string;
-let hostElse: string;
+/** The host's scheduled game, Kettle Creek Comets at Ashford Glen Falcons, starting `startsAt`. */
+async function hostGame(owner: string, startsAt = new Date(Date.now() + 3 * 86_400_000)): Promise<string> {
+  const home = await newTeam(owner, "Ashford Glen", "Falcons", "Pruitt");
+  const away = await newTeam(owner, "Kettle Creek", "Comets", "Okafor");
+  const {
+    rows: [{ id }],
+  } = await db.query(
+    `insert into called_games (owner_id, status, started_at, game_date, home_roster_id, away_roster_id, sport, starts_at, time_zone, neutral_site)
+     values ($1, 'draft', null, ($2::timestamptz at time zone 'America/Chicago')::date, $3, $4, 'basketball', $2, 'America/Chicago', false) returning id`,
+    [owner, startsAt, home, away],
+  );
+  return id;
+}
+
+/** The host's game with its link made, as the Invite page makes it. */
+async function invited(host: string, startsAt?: Date): Promise<{ game: string; token: string }> {
+  const game = await hostGame(host, startsAt);
+  const invite = await getInvite(host, game, db);
+  return { game, token: invite!.token! };
+}
+
+/** The host starts the game (live screen) and, for endGame, ends it. */
+const START_SQL =
+  "started_at = coalesce(started_at, now()), home_school = coalesce(home_school, 'Ashford Glen'), away_school = coalesce(away_school, 'Kettle Creek')";
+const startGame = (game: string) => db.query(`update called_games set status = 'live', ${START_SQL} where id = $1`, [game]);
+const endGame = (game: string) => db.query(`update called_games set status = 'ended', ended_at = now(), ${START_SQL} where id = $1`, [game]);
+const statusOf = async (game: string) => (await db.query("select status from called_games where id = $1", [game])).rows[0]?.status ?? null;
+const guestRowOf = async (host: string, guest: string) =>
+  (await db.query("select guest_game_id from booth_members where host_game_id = $1 and guest_id = $2", [host, guest])).rows[0]?.guest_game_id ?? null;
 
 beforeAll(async () => {
-  host = await makeUser("host");
-  guest = await makeUser("guest");
-  other = await makeUser("other");
-  as(host);
-  away = await saved("Millbrook");
-  home = await saved("Harborview");
-  hostElse = await saved("Eastgate");
-});
-
-beforeEach(() => resetRateLimits());
+  admin = new pg.Client({ connectionString: ownerUrl });
+  await admin.connect();
+  await admin.query(`create database ${name}`);
+  const url = new URL(ownerUrl);
+  url.pathname = `/${name}`;
+  db = new pg.Client({ connectionString: url.toString() });
+  await db.connect();
+  for (const file of FILES) {
+    await db.query("begin");
+    await db.query(readFileSync(new URL(file, DIR), "utf8"));
+    await db.query("commit");
+  }
+}, 120_000);
 
 afterAll(async () => {
-  await resetBoothBus();
-  await query("delete from users where id = any($1::uuid[])", [users.map((user) => user.id)]);
-  await getPool().end();
+  await db?.end();
+  await admin?.query(`drop database if exists ${name} with (force)`);
+  await admin?.end();
 });
 
-describe("joining a host's game", () => {
-  it("by code: the game shows up in the guest's drafts, hosted by the host, with the host's schools", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", sport: "football", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    expect(theCode).toMatch(new RegExp(`^[${BOOTH_CODE_ALPHABET}]{4}$`));
-    as(guest);
-    const joined = await join({ code: theCode.toLowerCase() });
-    expect(joined.status).toBe(200);
-    const body = await json<{ gameId: string; guestGameId: string; live: boolean }>(joined);
-    expect(body).toMatchObject({ gameId: id, live: false });
-    const drafts = await listDrafts(guest.id);
-    expect(drafts.ok && drafts.drafts.find((each) => each.id === body.guestGameId)).toMatchObject({
-      gameDate: "2026-11-20",
-      awaySchool: "Millbrook",
-      homeSchool: "Harborview",
-      booth: { gameId: id, hostLabel: "host", hostLive: false },
-    });
-    // Joining twice is the same membership.
-    expect((await json<{ guestGameId: string }>(await join({ code: theCode }))).guestGameId).toBe(body.guestGameId);
+describe("the game's link", () => {
+  it("is made once, the same on any laptop, and only for the owner's own scheduled game", async () => {
+    const host = await newUser("Dana Reyes");
+    const game = await hostGame(host);
+    const first = await getInvite(host, game, db);
+    expect(first?.token).toBe(linkToken(game, 1));
+    expect((await getInvite(host, game, db))?.token).toBe(first?.token);
+    expect(first?.game).toMatchObject({ home: "Ashford Glen Falcons", away: "Kettle Creek Comets", homeSchool: "Ashford Glen", host: "Dana Reyes" });
+    const stranger = await newUser("Stranger");
+    expect(await getInvite(stranger, game, db)).toBeNull();
+    expect(await getInvite(host, "not-a-uuid", db)).toBeNull();
+    expect(await getInvite(host, randomUUID(), db)).toBeNull();
   });
 
-  it("the guest reads the host's two rosters for that game, live, and cannot write a thing", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    as(guest);
-    await join({ code: theCode });
-    const read = await json<{ rosters: Array<{ id: string; school: string }>; players: Array<{ id: string; heard_as: string[]; pronunciations: string[]; facts: string[] }> }>(
-      await boothRosters(call("GET", `/api/booth/${id}/rosters`), game(id)),
-    );
-    expect(read.rosters.map((roster) => roster.id).sort()).toEqual([away, home].sort());
-    expect(read.players[0]).toMatchObject({ heard_as: ["quillan"], pronunciations: ["KWILL-un"], facts: ["Three-year starter"] });
-
-    // The host's fix reaches the guest on his next read: it is the same row, not a copy.
-    as(host);
-    await saveRoster(call("PUT", "/api/rosters", { ...team("Millbrook"), p_roster: { ...team("Millbrook").p_roster, id: away }, p_players: [{ ...team("Millbrook").p_players[0], facts: ["Fixed fact"] }] }));
-    as(guest);
-    const again = await json<{ players: Array<{ roster_id: string; facts: string[] }> }>(await boothRosters(call("GET", `/api/booth/${id}/rosters`), game(id)));
-    expect(again.players.find((player) => player.roster_id === away)?.facts).toEqual(["Fixed fact"]);
-
-    // Every write route is still the owner's: the guest gets a 404, or saves a team of his own.
-    const playerId = again.players[0] as unknown as { id: string };
-    expect((await patchPlayer(call("PATCH", `/api/players/${playerId.id}`, { spot_mode: "off" }), byId(playerId.id))).status).toBe(404);
-    expect((await putStats(call("PUT", `/api/rosters/${away}/stats`, { stats_as_of: "2026-11-01", entries: [] }), byId(away))).status).toBeGreaterThanOrEqual(400);
-    expect((await putSchedule(call("PUT", `/api/rosters/${away}/schedule`, { games: [] }), byId(away))).status).toBeGreaterThanOrEqual(400);
-    const overwrite = await saveRoster(call("PUT", "/api/rosters", { ...team("Hijacked"), p_roster: { ...team("Hijacked").p_roster, id: away } }));
-    expect(overwrite.status).not.toBe(200);
-    const hostRoster = await queryOne<{ school: string; owner_id: string }>("select school, owner_id from rosters where id = $1", [away]);
-    expect(hostRoster).toEqual({ school: "Millbrook", owner_id: host.id });
-    // Nor does he get them through his own routes.
-    const mine = await json<{ rosters: unknown[] }>(await gameRosters(call("GET", `/api/rosters/game?ids=${away},${home}`)));
-    expect(mine.rosters).toEqual([]);
+  it("says who's asking, and whether the viewer can join", async () => {
+    const host = await newUser("Dana Reyes");
+    const { token } = await invited(host);
+    expect((await findInvite(null, token, db)).state).toBe("open");
+    expect((await findInvite(host, token, db)).state).toBe("own");
+    expect((await findInvite(null, "x".repeat(32), db)).state).toBe("bad");
+    const nameless = await newUser("Nameless", { name: null });
+    const other = await invited(nameless);
+    expect((await findInvite(null, other.token, db)).game?.host).toBe("Your booth partner");
   });
 
-  it("the guest cannot read the host's other rosters or games, or the host's side of the booth", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const elsewhere = await draft({ game_date: "2026-11-21", away_roster_id: hostElse, home_roster_id: home });
-    const theCode = await code(id);
-    as(guest);
-    await join({ code: theCode });
-    expect((await rosterGet(call("GET", `/api/rosters/${hostElse}`), byId(hostElse))).status).toBe(404);
-    expect((await boothRosters(call("GET", `/api/booth/${elsewhere}/rosters`), game(elsewhere))).status).toBe(404);
-    expect((await boothGet(call("GET", `/api/booth/${id}`), game(id))).status).toBe(404);
-    expect((await boothPost(call("POST", `/api/booth/${id}`, { reset: "link" }), game(id))).status).toBe(404);
-    expect((await removeMember(call("DELETE", `/api/booth/${id}/members/1`), { params: Promise.resolve({ gameId: id, slot: "1" }) })).status).toBe(404);
-    const past = await listPastGames(guest.id);
-    expect(past.ok && past.games.some((each) => each.id === id || each.id === elsewhere)).toBe(false);
-    // His booth draft is the host's game: not his to change or start as a game of his own.
-    const mine = (await listDrafts(guest.id)) as { ok: true; drafts: Array<{ id: string; booth?: { gameId: string } }> };
-    const row = mine.drafts.find((each) => each.booth?.gameId === id)!;
-    expect((await patchDraftRoute(call("PATCH", `/api/drafts/${row.id}`, { away_roster_id: null }), byId(row.id))).status).toBe(404);
-    expect((await startDraftRoute(call("POST", `/api/drafts/${row.id}/start`, startedBody(row.id, { away, home })), byId(row.id))).status).toBe(404);
+  it("takes two partners, and a third finds it full", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    const lee = await newUser("Lee Park");
+    const kim = await newUser("Kim Lowe");
+    expect(await joinByLink(sam, token, db)).toEqual({ status: "ok", gameId: game });
+    expect((await findInvite(sam, token, db)).state).toBe("joined");
+    // Joining again is the same seat.
+    expect(await joinByLink(sam, token, db)).toEqual({ status: "ok", gameId: game });
+    expect(await joinByLink(lee, token, db)).toEqual({ status: "ok", gameId: game });
+    expect((await findInvite(kim, token, db)).state).toBe("full");
+    expect(await joinByLink(kim, token, db)).toEqual({ status: "full" });
+    expect(await joinByLink(host, token, db)).toEqual({ status: "own_game" });
+    expect((await getInvite(host, game, db))?.partners.map((p) => p.name)).toEqual(["Sam Ortiz", "Lee Park"]);
+    expect(await hostWithPartners(host, game, db)).toBe("Dana Reyes");
   });
 
-  it("a third guest is refused", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    const second = await makeUser("second");
-    const third = await makeUser("third");
-    as(guest);
-    expect((await join({ code: theCode })).status).toBe(200);
-    as(second);
-    expect((await join({ code: theCode })).status).toBe(200);
-    as(third);
-    const refused = await join({ code: theCode });
-    expect(refused.status).toBe(409);
-    expect((await json<{ code: string }>(refused)).code).toBe("full");
-    // The database holds the line too, whoever asks.
-    const slots = await query<{ slot: number }>("select slot from booth_members where host_game_id = $1 and state = 'active' order by slot", [id]);
-    expect(slots.map((row) => row.slot)).toEqual([1, 2]);
-  });
-
-  it("the host can't join his own game, and a guest can't invite anyone", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    const refused = await join({ code: theCode });
-    expect((await json<{ code: string }>(refused)).code).toBe("own_game");
-    as(guest);
-    await join({ code: theCode });
-    expect((await boothPost(call("POST", `/api/booth/${id}`, { reset: "code" }), game(id))).status).toBe(404);
+  it("Make a new link: the old one stops working, and partners who joined stay in", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    await joinByLink(sam, token, db);
+    const next = await newLink(host, game, db);
+    expect(next).toBe(linkToken(game, 2));
+    expect((await findInvite(null, token, db)).state).toBe("bad");
+    expect(await joinByLink(await newUser("Lee Park"), token, db)).toEqual({ status: "missing" });
+    expect((await findInvite(null, next!, db)).state).toBe("open");
+    expect((await getInvite(host, game, db))?.partners.map((p) => p.id)).toEqual([sam]);
+    expect(await newLink(await newUser("Stranger"), game, db)).toBeNull();
   });
 });
 
-describe("the code and the link", () => {
-  it("wrong guesses are limited per account; a right code still costs nothing", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    as(other);
-    const wrong = theCode === "ZZZZ" ? "YYYY" : "ZZZZ";
-    for (let i = 0; i < 10; i++) expect((await join({ code: wrong })).status).toBe(404);
-    expect((await join({ code: wrong })).status).toBe(429);
-    // Even the right one waits now: no guessing past the limit.
-    expect((await join({ code: theCode })).status).toBe(429);
+describe("the partner's board", () => {
+  it("reads the host's teams through the membership, turns only the partner's own row live, and never starts the host's game", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    await joinByLink(sam, token, db);
+    const board = await getPartnerBoard(sam, game, db);
+    expect(board).not.toBeNull();
+    expect(board).not.toBe("ended");
+    if (board && board !== "ended") {
+      expect(board.host).toBe("Dana Reyes");
+      expect(JSON.stringify(board.game)).toContain("Pruitt");
+      expect(JSON.stringify(board.game)).toContain("Okafor");
+    }
+    expect(await statusOf(game)).toBe("draft");
+    expect(await statusOf(await guestRowOf(game, sam))).toBe("live");
   });
 
-  it("dies when the host ends the game, and so does the guest's read of the rosters", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    const link = await json<{ token: string }>(await boothPost(call("POST", `/api/booth/${id}`, { reset: "link" }), game(id)));
-    as(guest);
-    const joined = await json<{ guestGameId: string }>(await join({ token: link.token }));
-    expect((await boothStartRoute(call("POST", `/api/booth/${id}/start`), game(id))).status).toBe(200);
-    as(host);
-    expect((await startDraftRoute(call("POST", `/api/drafts/${id}/start`, startedBody(id, { away, home })), byId(id))).status).toBe(200);
-    expect((await endGameRoute(call("PATCH", `/api/games/${id}`, ended), byId(id))).status).toBe(200);
-    expect(await queryOne("select 1 from booth_invites where game_id = $1", [id])).toBeNull();
-
-    as(guest);
-    expect((await boothRosters(call("GET", `/api/booth/${id}/rosters`), game(id))).status).toBe(404);
-    as(other);
-    expect((await join({ code: theCode })).status).toBe(404);
-    expect((await join({ token: link.token })).status).toBe(404);
-
-    // The guest's own game stays his, in Past games, with his counts and who hosted it.
-    as(guest);
-    expect((await endGameRoute(call("PATCH", `/api/games/${joined.guestGameId}`, ended), byId(joined.guestGameId))).status).toBe(200);
-    const past = await listPastGames(guest.id);
-    expect(past.ok && past.games.find((each) => each.id === joined.guestGameId)).toMatchObject({
-      awaySchool: "Millbrook",
-      homeSchool: "Harborview",
-      cardsShown: 4,
-      hostedBy: "host",
-    });
-    const counts = await queryOne<{ remote_cards_shown: number; deduped_cards: number }>("select remote_cards_shown, deduped_cards from called_games where id = $1", [
-      joined.guestGameId,
-    ]);
-    expect(counts).toEqual({ remote_cards_shown: 3, deduped_cards: 2 });
-  });
-
-  it("a removed guest loses the rosters at once and can't come back with the code", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    as(guest);
-    await join({ code: theCode });
-    as(host);
-    expect((await removeMember(call("DELETE", `/api/booth/${id}/members/1`), { params: Promise.resolve({ gameId: id, slot: "1" }) })).status).toBe(204);
-    as(guest);
-    expect((await boothRosters(call("GET", `/api/booth/${id}/rosters`), game(id))).status).toBe(404);
-    const again = await join({ code: theCode });
-    expect(again.status).toBe(403);
-    const drafts = await listDrafts(guest.id);
-    expect(drafts.ok && drafts.drafts.some((each) => each.booth?.gameId === id)).toBe(false);
-  });
-
-  it("a guest who leaves (deletes his draft) may join again; a host who deletes his draft takes the guests' drafts with it", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    as(guest);
-    const first = await json<{ guestGameId: string }>(await join({ code: theCode }));
-    expect((await deleteDraftRoute(call("DELETE", `/api/drafts/${first.guestGameId}`), byId(first.guestGameId))).status).toBe(204);
-    const second = await json<{ guestGameId: string }>(await join({ code: theCode }));
-    expect(second.guestGameId).not.toBe(first.guestGameId);
-    as(host);
-    expect((await deleteDraftRoute(call("DELETE", `/api/drafts/${id}`), byId(id))).status).toBe(204);
-    expect(await queryOne("select 1 from called_games where id = $1", [second.guestGameId])).toBeNull();
+  it("is refused to anyone who isn't a partner, and for a foreign or made-up game", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game } = await invited(host);
+    const stranger = await newUser("Stranger");
+    expect(await getPartnerBoard(stranger, game, db)).toBeNull();
+    expect(await getPartnerBoard(stranger, randomUUID(), db)).toBeNull();
+    expect(await getPartnerBoard(stranger, "nope", db)).toBeNull();
+    expect(await boothRole(stranger, game, db)).toBeNull();
+    expect(await boothRole(host, game, db)).toMatchObject({ role: "host", state: "on" });
   });
 });
 
-describe("starting and counting", () => {
-  it("counts once, against the host, when the guest starts first; the host's Start joins that same game", async () => {
-    const before = { host: await counted(host), guest: await counted(guest) };
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    as(guest);
-    const joined = await json<{ guestGameId: string }>(await join({ code: theCode }));
-    expect((await json<{ guestGameId: string }>(await boothStartRoute(call("POST", `/api/booth/${id}/start`), game(id)))).guestGameId).toBe(joined.guestGameId);
-    expect(await counted(host)).toBe(before.host + 1);
-    expect(await counted(guest)).toBe(before.guest);
-    const hostRow = await queryOne<{ status: string; booth_guest: boolean; home_school: string }>("select status, booth_guest, home_school from called_games where id = $1", [id]);
-    expect(hostRow).toEqual({ status: "live", booth_guest: false, home_school: "Harborview" });
-
-    as(host);
-    expect((await startDraftRoute(call("POST", `/api/drafts/${id}/start`, startedBody(id, { away, home })), byId(id))).status).toBe(200);
-    // Once: a second Start of the host's (another computer) is refused as before.
-    expect((await startDraftRoute(call("POST", `/api/drafts/${id}/start`, startedBody(id, { away, home })), byId(id))).status).toBe(409);
-    expect(await counted(host)).toBe(before.host + 1);
-    // A guest joining once it is under way is told so.
-    const late = await makeUser("late");
-    as(late);
-    expect((await json<{ live: boolean }>(await join({ code: theCode }))).live).toBe(true);
+describe("Remove and Leave game", () => {
+  it("Remove keeps an opened board as a completed game, and the link won't let them back in", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    await joinByLink(sam, token, db);
+    await getPartnerBoard(sam, game, db);
+    const row = await guestRowOf(game, sam);
+    // Only the host can remove.
+    expect(await removePartner(sam, game, sam, db)).toBeNull();
+    expect(await removePartner(host, game, sam, db)).toBe("Sam Ortiz");
+    expect(await statusOf(row)).toBe("ended");
+    expect((await findInvite(sam, token, db)).state).toBe("removed");
+    expect(await joinByLink(sam, token, db)).toEqual({ status: "removed" });
+    expect(await boothRole(sam, game, db)).toMatchObject({ role: "partner", state: "removed" });
+    expect(await getPartnerBoard(sam, game, db)).toBe("ended");
+    expect(await removePartner(host, game, sam, db)).toBeNull();
   });
 
-  it("counts once, against the host, when the host starts first", async () => {
-    const before = { host: await counted(host), guest: await counted(guest) };
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    expect((await startDraftRoute(call("POST", `/api/drafts/${id}/start`, startedBody(id, { away, home })), byId(id))).status).toBe(200);
-    as(guest);
-    await join({ code: theCode });
-    expect((await boothStartRoute(call("POST", `/api/booth/${id}/start`), game(id))).status).toBe(200);
-    expect(await counted(host)).toBe(before.host + 1);
-    expect(await counted(guest)).toBe(before.guest);
+  it("Leave game drops a board never opened, frees the seat, and they may join again", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    await joinByLink(sam, token, db);
+    const row = await guestRowOf(game, sam);
+    expect(await leaveGame(sam, game, db)).toBe(true);
+    expect(await statusOf(row)).toBeNull();
+    expect(await leaveGame(sam, game, db)).toBe(false);
+    expect((await findInvite(sam, token, db)).state).toBe("open");
+    expect((await joinByLink(sam, token, db)).status).toBe("ok");
   });
 
-  it("a guest can't start before the host picked both teams", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away });
-    const theCode = await code(id);
-    as(guest);
-    await join({ code: theCode });
-    expect((await boothStartRoute(call("POST", `/api/booth/${id}/start`), game(id))).status).toBe(409);
-  });
-});
-
-describe("the live connection's routes", () => {
-  it("relays only for the booth, only ids, and opens only for its members", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    as(guest);
-    await join({ code: theCode });
-    await boothStartRoute(call("POST", `/api/booth/${id}/start`), game(id));
-    const ID = "0f0e0d0c-0b0a-4908-8706-050403020100";
-    expect((await cardsPost(call("POST", `/api/booth/${id}/cards`, { kind: "up", ids: [ID], views: ["facts"] }), game(id))).status).toBe(200);
-    expect((await cardsPost(call("POST", `/api/booth/${id}/cards`, { kind: "up", ids: [ID], views: ["facts"], name: "Quillon" }), game(id))).status).toBe(400);
-    // Refresh is the host's alone.
-    expect((await cardsPost(call("POST", `/api/booth/${id}/cards`, { kind: "refresh" }), game(id))).status).toBe(404);
-    as(other);
-    expect((await cardsPost(call("POST", `/api/booth/${id}/cards`, { kind: "down", ids: [ID] }), game(id))).status).toBe(404);
-    expect((await eventsGet(call("GET", `/api/booth/${id}/events`), game(id))).status).toBe(404);
-
-    as(guest);
-    const abort = new AbortController();
-    const stream = await eventsGet(new Request(`${BASE}/api/booth/${id}/events`, { headers: HEADERS, signal: abort.signal }), game(id));
-    expect(stream.status).toBe(200);
-    expect(stream.headers.get("content-type")).toContain("text/event-stream");
-    expect(stream.headers.get("cache-control")).toContain("no-transform");
-    const reader = stream.body!.getReader();
-    let text = "";
-    while (!text.includes('"type":"hello"')) text += new TextDecoder().decode((await reader.read()).value);
-    expect(text).toContain('"you":1');
-    // A card the host posts reaches this guest's stream at once.
-    as(host);
-    await cardsPost(call("POST", `/api/booth/${id}/cards`, { kind: "down", ids: [ID] }), game(id));
-    while (!text.includes('"type":"card"')) text += new TextDecoder().decode((await reader.read()).value);
-    expect(text).toContain(`"from":0`);
-    expect(text).not.toMatch(/Quillon/i);
-    abort.abort();
-    await reader.cancel().catch(() => {});
+  it("Leave game after opening the board, then back by the link: the same board again, not a second game", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    await joinByLink(sam, token, db);
+    await getPartnerBoard(sam, game, db);
+    const row = await guestRowOf(game, sam);
+    expect(await leaveGame(sam, game, db)).toBe(true);
+    expect(await statusOf(row)).toBe("ended");
+    expect((await joinByLink(sam, token, db)).status).toBe("ok");
+    expect(await guestRowOf(game, sam)).toBe(row);
+    expect(await statusOf(row)).toBe("live");
+    const { rows } = await db.query("select count(*)::int as n from called_games where owner_id = $1", [sam]);
+    expect(rows[0].n).toBe(1);
   });
 });
 
-describe("saved booth partners", () => {
-  it("a partner added by email accepts once, then every new game the host makes is a draft in his games", async () => {
-    const partner = await makeUser("partner");
-    as(host);
-    const added = await json<{ sent: boolean; link?: string }>(await partnersPost(call("POST", "/api/booth-partners", { email: partner.email })));
-    // No email provider in a test: the link comes back for the host to copy.
-    expect(added.sent).toBe(false);
-    expect(added.link).toMatch(/\/booth-partner\/[A-Za-z0-9_-]{43}$/);
-    const token = added.link!.split("/").pop()!;
+describe("a scheduled game nobody started", () => {
+  const passStart = (game: string) => db.query("update called_games set starts_at = now() - interval '13 hours' where id = $1", [game]);
 
-    as(partner);
-    // Invites shown in Settings by his confirmed email.
-    const waiting = await json<{ invites: Array<{ id: string; hostLabel: string }> }>(await partnersGet(call("GET", "/api/booth-partners")));
-    expect(waiting.invites.map((invite) => invite.hostLabel)).toContain("host");
-    expect((await acceptRoute(call("POST", "/api/booth-partners/accept", { token }))).status).toBe(200);
-
-    as(host);
-    const id = await draft({ game_date: "2026-11-27", away_roster_id: away, home_roster_id: home });
-    const drafts = await listDrafts(partner.id);
-    expect(drafts.ok && drafts.drafts.find((each) => each.booth?.gameId === id)).toMatchObject({ booth: { hostLabel: "host" }, awaySchool: "Millbrook" });
-    const booth = await json<{ guests: Array<{ method: string }>; partnersOn: boolean }>(await boothGet(call("GET", `/api/booth/${id}`), game(id)));
-    expect(booth.guests.map((guestRow) => guestRow.method)).toEqual(["partner"]);
-    expect(booth.partnersOn).toBe(true);
-
-    // Off for this game takes the partner out of it, and his draft with it.
-    expect((await boothPatch(call("PATCH", `/api/booth/${id}`, { partners: false }), game(id))).status).toBe(200);
-    const after = await listDrafts(partner.id);
-    expect(after.ok && after.drafts.some((each) => each.booth?.gameId === id)).toBe(false);
-    // The token worked once.
-    as(other);
-    expect((await acceptRoute(call("POST", "/api/booth-partners/accept", { token }))).status).toBe(404);
+  it("a board opened days early stays open until game day, through the daily stop", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    await joinByLink(sam, token, db);
+    await getPartnerBoard(sam, game, db);
+    // Opened long ago: the old rule ended any partner board 12 hours after it opened.
+    await db.query("update called_games set started_at = now() - interval '2 days' where id = $1", [await guestRowOf(game, sam)]);
+    await db.query("select public.end_stale_booth_games()");
+    expect(await statusOf(await guestRowOf(game, sam))).toBe("live");
+    expect((await listGames(sam, db)).length).toBe(0);
   });
 
-  it("an invite with an unconfirmed email is not shown in Settings", async () => {
-    const unconfirmed = await makeUser("unconfirmed", { emailVerified: false });
-    as(host);
-    await partnersPost(call("POST", "/api/booth-partners", { email: unconfirmed.email }));
-    as(unconfirmed);
-    const waiting = await json<{ invites: unknown[] }>(await partnersGet(call("GET", "/api/booth-partners")));
-    expect(waiting.invites).toEqual([]);
+  it("is over for the booth 12 hours after its start: the link, the board and the partner's copy", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    await joinByLink(sam, token, db);
+    await getPartnerBoard(sam, game, db);
+    const row = await guestRowOf(game, sam);
+    await passStart(game);
+    expect((await findInvite(null, token, db)).state).toBe("ended");
+    expect(await joinByLink(await newUser("Lee Park"), token, db)).toEqual({ status: "over" });
+    expect(await getPartnerBoard(sam, game, db)).toBe("ended");
+    expect(await boothRole(sam, game, db)).toMatchObject({ role: "partner", state: "ended" });
+    expect((await getInvite(host, game, db))?.token).toBeNull();
+    expect(await newLink(host, game, db)).toBeNull();
+    expect(await countInviteEmail(host, game, db)).toBeNull();
+    // The daily stop: the partner's copy goes (the game was never called); the host's stays a scheduled game.
+    await db.query("select public.end_stale_booth_games()");
+    expect(await statusOf(row)).toBeNull();
+    expect(await statusOf(game)).toBe("draft");
   });
 });
 
-describe("deleting an account", () => {
-  it("works for a guest and for a host in a booth, and takes the memberships with them", async () => {
-    const leaving = await makeUser("leaving-guest");
-    const leavingHost = await makeUser("leaving-host");
-    as(leavingHost);
-    const a = await saved("Westlake");
-    const b = await saved("Northfield");
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: a, home_roster_id: b });
-    const theCode = await code(id);
-    as(leaving);
-    await join({ code: theCode });
-    await boothStartRoute(call("POST", `/api/booth/${id}/start`), game(id));
-    as(guest);
-    await join({ code: theCode });
-    await query("select public.delete_my_account($1)", [leaving.id]);
-    expect(await queryOne("select 1 from booth_members where guest_id = $1", [leaving.id])).toBeNull();
-    await query("select public.delete_my_account($1)", [leavingHost.id]);
-    expect(await queryOne("select 1 from booth_members where host_game_id = $1", [id])).toBeNull();
-    // The other guest's draft of it went with the host's game.
-    const drafts = await listDrafts(guest.id);
-    expect(drafts.ok && drafts.drafts.some((each) => each.booth?.gameId === id)).toBe(false);
+describe("Home's checklist", () => {
+  it("ticks Invite a booth partner when the link is copied or emailed, or someone joins, never for opening the page", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game } = await invited(host);
+    expect((await homeData(host, Date.now(), db)).checklist?.invite).toBe(false);
+    await markShared(host, game, db);
+    expect((await homeData(host, Date.now(), db)).checklist?.invite).toBe(true);
+    // Another account's game changes nothing.
+    const other = await newUser("Lee Park");
+    await markShared(other, game, db);
+    expect((await homeData(other, Date.now(), db)).checklist?.invite).toBe(false);
+
+    const joined = await newUser("Kim Lowe");
+    const second = await invited(joined);
+    await joinByLink(await newUser("Sam Ortiz"), second.token, db);
+    expect((await homeData(joined, Date.now(), db)).checklist?.invite).toBe(true);
   });
 });
 
-describe("the hourly cleanup", () => {
-  it("ends a host's booth game nobody ended, 12 hours after it started, and with it the guests' access", async () => {
-    as(host);
-    const id = await draft({ game_date: "2026-11-20", away_roster_id: away, home_roster_id: home });
-    const theCode = await code(id);
-    as(guest);
-    await join({ code: theCode });
-    await boothStartRoute(call("POST", `/api/booth/${id}/start`), game(id));
-    await query("update called_games set started_at = now() - interval '13 hours' where id = $1", [id]);
-    await endStaleBoothGames();
-    expect((await queryOne<{ status: string }>("select status from called_games where id = $1", [id]))?.status).toBe("ended");
-    expect((await boothRosters(call("GET", `/api/booth/${id}/rosters`), game(id))).status).toBe(404);
+describe("the host ends the game", () => {
+  it("partners' boards end, the link says the game is over, and the partner keeps a completed row with no recap", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    const lee = await newUser("Lee Park");
+    await joinByLink(sam, token, db);
+    await joinByLink(lee, token, db);
+    await getPartnerBoard(sam, game, db);
+    const samRow = await guestRowOf(game, sam);
+    const leeRow = await guestRowOf(game, lee);
+    await startGame(game);
+    await endGame(game);
+
+    expect(await statusOf(samRow)).toBe("ended");
+    // Lee never opened the board: nothing to keep.
+    expect(await statusOf(leeRow)).toBeNull();
+    expect((await findInvite(null, token, db)).state).toBe("ended");
+    expect(await joinByLink(await newUser("Kim Lowe"), token, db)).toEqual({ status: "over" });
+    expect(await boothRole(sam, game, db)).toMatchObject({ role: "partner", state: "ended" });
+    expect(await getPartnerBoard(sam, game, db)).toBe("ended");
+    expect(await getInvite(host, game, db)).toMatchObject({ token: null });
+
+    const games = await listGames(sam, db);
+    expect(games).toHaveLength(1);
+    expect(games[0]).toMatchObject({ id: samRow, kind: "completed", guest: true, partner: true });
+    expect(games[0].home.name).toBe("Ashford Glen Falcons");
+    expect(games[0].away.name).toBe("Kettle Creek Comets");
+    // The host's own list is unchanged by it: their game, with the partner mark.
+    expect((await listGames(host, db)).map((g) => ({ id: g.id, guest: g.guest }))).toEqual([{ id: game, guest: undefined }]);
+    // The partner can delete their own completed row; never the host's game.
+    expect(await deleteGame(sam, game, db)).toBe(false);
+    expect(await deleteGame(sam, samRow, db)).toBe(true);
+    expect(await statusOf(game)).toBe("ended");
+  });
+
+  it("deleting the host's game ends the partners' boards the same way", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    const sam = await newUser("Sam Ortiz");
+    await joinByLink(sam, token, db);
+    await getPartnerBoard(sam, game, db);
+    const row = await guestRowOf(game, sam);
+    expect(await deleteGame(host, game, db)).toBe(true);
+    expect(await statusOf(row)).toBe("ended");
+  });
+});
+
+describe("Email it", () => {
+  it(`goes ${INVITE_EMAILS_PER_HOUR} times an hour per account, only for the owner's game that's still on`, async () => {
+    const host = await newUser("Dana Reyes");
+    const { game } = await invited(host);
+    for (let i = 0; i < INVITE_EMAILS_PER_HOUR; i += 1) expect(await countInviteEmail(host, game, db)).toBe("sent");
+    expect(await countInviteEmail(host, game, db)).toBe("limit");
+    expect(await countInviteEmail(await newUser("Stranger"), game, db)).toBeNull();
+    const { rows } = await db.query("select * from booth_invite_emails where owner_id = $1 limit 1", [host]);
+    // A time and an account: never the address.
+    expect(Object.keys(rows[0]).sort()).toEqual(["owner_id", "sent_at"]);
+    await endGame(game);
+    expect(await countInviteEmail(host, game, db)).toBeNull();
+  });
+});
+
+describe("the partner's 90-minute email", () => {
+  it("reads partners of games starting soon, under their own reminder switch", async () => {
+    const now = new Date(Date.now() + 30 * 86_400_000);
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host, new Date(now.getTime() + 60 * 60_000));
+    const sam = await newUser("Sam Ortiz");
+    const quiet = await newUser("Quiet Partner", { reminders: false });
+    await joinByLink(sam, token, db);
+    await joinByLink(quiet, token, db);
+    const { games, emails } = await partnersAround(now, db);
+    const mine = games.filter((g) => g.id === game);
+    expect(mine.map((g) => g.partnerId)).toEqual([sam]);
+    expect(mine[0]).toMatchObject({ home: "Ashford Glen", away: "Kettle Creek", timeZone: "America/Chicago" });
+    expect(emails.get(sam)).toMatch(/^Sam Ortiz-/);
+    expect(emails.has(quiet)).toBe(false);
+    // Not once the partner leaves.
+    await leaveGame(sam, game, db);
+    expect((await partnersAround(now, db)).games.filter((g) => g.id === game)).toEqual([]);
   });
 });

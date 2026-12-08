@@ -1,0 +1,1264 @@
+{
+  "hs-football-roster.pdf": {
+    "kinds": [
+      "roster"
+    ],
+    "level": "varsity",
+    "players": [
+      {
+        "number": "0",
+        "first": "Marcus",
+        "last": "Okafor",
+        "position": "QB, DB",
+        "grade": "Sr.",
+        "height": "6'1\"",
+        "weight": "185"
+      },
+      {
+        "number": "00",
+        "first": "Dante",
+        "last": "Velasquez",
+        "position": "WR, S",
+        "grade": "Jr.",
+        "height": "5'11\"",
+        "weight": "170"
+      },
+      {
+        "number": "2",
+        "first": "Tobias",
+        "last": "Lindqvist",
+        "position": "RB, LB",
+        "grade": "So.",
+        "height": "5'9\"",
+        "weight": "190"
+      },
+      {
+        "number": "5",
+        "first": "Elijah",
+        "last": "Brennan-Moss",
+        "position": "WR, DB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "175"
+      },
+      {
+        "number": "7",
+        "first": "Owen",
+        "last": "Harrow",
+        "position": "TE, DE",
+        "grade": "Sr.",
+        "height": "6'3\"",
+        "weight": "220"
+      },
+      {
+        "number": "7",
+        "first": "Wesley",
+        "last": "Harrow",
+        "position": "OL, DL",
+        "grade": "Fr.",
+        "height": "6'2\"",
+        "weight": "245"
+      },
+      {
+        "number": "11",
+        "first": "Rafael",
+        "last": "Quintanilla",
+        "position": "QB",
+        "grade": "Jr.",
+        "height": "6'2\"",
+        "weight": "195"
+      },
+      {
+        "number": "14",
+        "first": "Kenji",
+        "last": "Albright",
+        "position": "WR, CB",
+        "grade": "Jr.",
+        "height": "5'10\"",
+        "weight": "165"
+      },
+      {
+        "number": "22",
+        "first": "Isaiah",
+        "last": "Ferreira",
+        "position": "RB",
+        "grade": "Sr.",
+        "height": "5'8\"",
+        "weight": "185"
+      },
+      {
+        "number": "34",
+        "first": "Caleb",
+        "last": "Nwosu",
+        "position": "FB, LB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "215"
+      },
+      {
+        "number": "52",
+        "first": "Mateo",
+        "last": "Szymanski",
+        "position": "OL, DL",
+        "grade": "Jr.",
+        "height": "6'1\"",
+        "weight": "260"
+      },
+      {
+        "number": "77",
+        "first": "Grant",
+        "last": "Delacroix Jr.",
+        "position": "OL",
+        "grade": "Sr.",
+        "height": "6'4\"",
+        "weight": "285"
+      }
+    ],
+    "team": {
+      "school": "Lakeview",
+      "mascot": null,
+      "color": false
+    }
+  },
+  "city-nickname-roster.pdf": {
+    "kinds": [
+      "roster"
+    ],
+    "level": "varsity",
+    "players": [
+      {
+        "number": "0",
+        "first": "Marcus",
+        "last": "Okafor",
+        "position": "QB, DB",
+        "grade": "Sr.",
+        "height": "6'1\"",
+        "weight": "185"
+      },
+      {
+        "number": "00",
+        "first": "Dante",
+        "last": "Velasquez",
+        "position": "WR, S",
+        "grade": "Jr.",
+        "height": "5'11\"",
+        "weight": "170"
+      },
+      {
+        "number": "2",
+        "first": "Tobias",
+        "last": "Lindqvist",
+        "position": "RB, LB",
+        "grade": "So.",
+        "height": "5'9\"",
+        "weight": "190"
+      },
+      {
+        "number": "5",
+        "first": "Elijah",
+        "last": "Brennan-Moss",
+        "position": "WR, DB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "175"
+      },
+      {
+        "number": "7",
+        "first": "Owen",
+        "last": "Harrow",
+        "position": "TE, DE",
+        "grade": "Sr.",
+        "height": "6'3\"",
+        "weight": "220"
+      },
+      {
+        "number": "7",
+        "first": "Wesley",
+        "last": "Harrow",
+        "position": "OL, DL",
+        "grade": "Fr.",
+        "height": "6'2\"",
+        "weight": "245"
+      }
+    ],
+    "team": {
+      "school": "Bayport",
+      "mascot": "Mariners",
+      "color": false
+    }
+  },
+  "hs-football-jv-roster.pdf": {
+    "kinds": [
+      "roster"
+    ],
+    "level": "jv",
+    "players": [
+      {
+        "number": "3",
+        "first": "Nico",
+        "last": "Barros",
+        "position": "QB",
+        "grade": "So.",
+        "height": "5'9\"",
+        "weight": "160"
+      },
+      {
+        "number": "8",
+        "first": "Liam",
+        "last": "Pettersen",
+        "position": "WR",
+        "grade": "Fr.",
+        "height": "5'7\"",
+        "weight": "140"
+      },
+      {
+        "number": "21",
+        "first": "Andre",
+        "last": "Kowalczyk",
+        "position": "RB",
+        "grade": "So.",
+        "height": "5'8\"",
+        "weight": "165"
+      },
+      {
+        "number": "60",
+        "first": "Sam",
+        "last": "Yoshida",
+        "position": "OL",
+        "grade": "Fr.",
+        "height": "5'11\"",
+        "weight": "230"
+      }
+    ]
+  },
+  "hs-football-schedule.pdf": {
+    "kinds": [
+      "schedule"
+    ],
+    "team": {
+      "school": "Lakeview",
+      "mascot": "Lakers",
+      "color": false
+    },
+    "schedule": [
+      {
+        "date": "2026-08-21",
+        "opponent": "Harbor Point (Harbor Point, CA)",
+        "score": "(W) 28 - 14",
+        "site": "away",
+        "league": false
+      },
+      {
+        "date": "2026-08-28",
+        "opponent": "Ridgecrest Valley (Ridgecrest, CA)",
+        "score": "(L) 17 - 21",
+        "site": "home",
+        "league": false
+      },
+      {
+        "date": "2026-09-04",
+        "opponent": "St. Brendan (Fairfield, CA)",
+        "score": "(W) 35 - 7",
+        "site": "home",
+        "league": false
+      },
+      {
+        "date": "2026-09-11",
+        "opponent": "Cedar Hollow (Cedar Hollow, CA)",
+        "score": "(W) 24 - 20",
+        "site": "away",
+        "league": false
+      },
+      {
+        "date": "2026-09-18",
+        "opponent": "Mesa Grande (Mesa Grande, CA)",
+        "score": "(L) 10 - 13",
+        "site": "home",
+        "league": true
+      },
+      {
+        "date": "2026-09-25",
+        "opponent": "Pine Bluff (Pine Bluff, CA)",
+        "score": null,
+        "site": "away",
+        "league": true
+      }
+    ]
+  },
+  "college-wbb-roster.pdf": {
+    "kinds": [
+      "roster"
+    ],
+    "players": [
+      {
+        "number": "1",
+        "first": "Amara",
+        "last": "Delgado-Reyes",
+        "position": "G",
+        "grade": "So.",
+        "height": "5-7",
+        "weight": null,
+        "pronunciation": "ah-MAR-ah"
+      },
+      {
+        "number": "3",
+        "first": "Priya",
+        "last": "Raghunathan",
+        "position": "G",
+        "grade": "Fr.",
+        "height": "5-5",
+        "weight": null,
+        "pronunciation": null
+      },
+      {
+        "number": "10",
+        "first": "Hallie",
+        "last": "Strand",
+        "position": "F",
+        "grade": "So.",
+        "height": "6-0",
+        "weight": null,
+        "pronunciation": null
+      },
+      {
+        "number": "14",
+        "first": "Zoë",
+        "last": "Marchetti",
+        "position": "G/F",
+        "grade": "Fr.",
+        "height": "5-10",
+        "weight": null,
+        "pronunciation": null
+      },
+      {
+        "number": "21",
+        "first": "Kiara",
+        "last": "Oyelaran",
+        "position": "C",
+        "grade": "So.",
+        "height": "6-2",
+        "weight": null,
+        "pronunciation": null
+      },
+      {
+        "number": "33",
+        "first": "Tessa",
+        "last": "Lindgren",
+        "position": "F",
+        "grade": "Fr.",
+        "height": "5-11",
+        "weight": null,
+        "pronunciation": null
+      }
+    ]
+  },
+  "college-wbb-stats.pdf": {
+    "kinds": [
+      "stats"
+    ],
+    "columns": [
+      "GP",
+      "GS",
+      "MIN",
+      "FG-FGA",
+      "3FG-3FGA",
+      "FT-FTA",
+      "REB",
+      "AST",
+      "STL",
+      "PTS",
+      "AVG"
+    ],
+    "rows": [
+      {
+        "number": "1",
+        "first": "Amara",
+        "last": "Delgado-Reyes",
+        "values": [
+          "6",
+          "6",
+          "201",
+          "35-88",
+          "9-27",
+          "22-30",
+          "24",
+          "31",
+          "14",
+          "101",
+          "16.8"
+        ]
+      },
+      {
+        "number": "21",
+        "first": "Kiara",
+        "last": "Oyelaran",
+        "values": [
+          "6",
+          "6",
+          "180",
+          "30-55",
+          null,
+          "12-20",
+          "58",
+          "4",
+          "3",
+          "72",
+          "12.0"
+        ]
+      },
+      {
+        "number": "10",
+        "first": "Hallie",
+        "last": "Strand",
+        "values": [
+          "6",
+          "2",
+          "142",
+          "18-41",
+          "5-14",
+          "8-10",
+          "31",
+          "7",
+          "6",
+          "49",
+          "8.2"
+        ]
+      },
+      {
+        "number": "14",
+        "first": "Zoë",
+        "last": "Marchetti",
+        "values": [
+          "5",
+          null,
+          "96",
+          "11-30",
+          "6-18",
+          "2-4",
+          "12",
+          "9",
+          "5",
+          "30",
+          "6.0"
+        ]
+      },
+      {
+        "number": "40",
+        "first": "Jordyn",
+        "last": "Achebe",
+        "values": [
+          "4",
+          null,
+          "40",
+          "4-9",
+          null,
+          "1-2",
+          "9",
+          "1",
+          "2",
+          "9",
+          "2.3"
+        ]
+      },
+      {
+        "number": "3",
+        "first": "Priya",
+        "last": "Raghunathan",
+        "values": [
+          "3",
+          null,
+          "21",
+          "1-6",
+          "1-5",
+          null,
+          "2",
+          "3",
+          "1",
+          "3",
+          "1.0"
+        ]
+      }
+    ]
+  },
+  "other-school-stats.pdf": {
+    "kinds": [
+      "stats"
+    ],
+    "columns": [
+      "GP",
+      "GS",
+      "MIN",
+      "FG-FGA",
+      "3FG-3FGA",
+      "FT-FTA",
+      "REB",
+      "AST",
+      "STL",
+      "PTS",
+      "AVG"
+    ],
+    "rows": [
+      {
+        "number": "5",
+        "first": "Renata",
+        "last": "Voss",
+        "values": [
+          "6",
+          "6",
+          "190",
+          "29-70",
+          "8-25",
+          "10-14",
+          "20",
+          "22",
+          "9",
+          "76",
+          "12.7"
+        ]
+      },
+      {
+        "number": "12",
+        "first": "Simone",
+        "last": "Achterberg",
+        "values": [
+          "6",
+          "4",
+          "150",
+          "20-48",
+          null,
+          "15-19",
+          "40",
+          "6",
+          "4",
+          "55",
+          "9.2"
+        ]
+      }
+    ]
+  },
+  "college-wbb-schedule.pdf": {
+    "kinds": [
+      "schedule"
+    ],
+    "schedule": [
+      {
+        "date": "2026-11-07",
+        "opponent": "Coastline Tech",
+        "score": "W, 71-58",
+        "site": "home",
+        "league": null
+      },
+      {
+        "date": "2026-11-10",
+        "opponent": "Redwood Falls",
+        "score": "L, 60-64",
+        "site": "away",
+        "league": null
+      },
+      {
+        "date": "2026-11-14",
+        "opponent": "Sierra Pines",
+        "score": "W, 80-49",
+        "site": "home",
+        "league": true
+      },
+      {
+        "date": "2026-12-05",
+        "opponent": "Golden Plains",
+        "score": null,
+        "site": "away",
+        "league": true
+      }
+    ]
+  },
+  "hs-football-roster.xlsx": {
+    "kinds": [
+      "roster"
+    ],
+    "players": [
+      {
+        "number": "0",
+        "first": "Marcus",
+        "last": "Okafor",
+        "position": "QB, DB",
+        "grade": "Sr.",
+        "height": "6'1\"",
+        "weight": "185"
+      },
+      {
+        "number": "00",
+        "first": "Dante",
+        "last": "Velasquez",
+        "position": "WR, S",
+        "grade": "Jr.",
+        "height": "5'11\"",
+        "weight": "170"
+      },
+      {
+        "number": "2",
+        "first": "Tobias",
+        "last": "Lindqvist",
+        "position": "RB, LB",
+        "grade": "So.",
+        "height": "5'9\"",
+        "weight": "190"
+      },
+      {
+        "number": "5",
+        "first": "Elijah",
+        "last": "Brennan-Moss",
+        "position": "WR, DB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "175"
+      },
+      {
+        "number": "7",
+        "first": "Owen",
+        "last": "Harrow",
+        "position": "TE, DE",
+        "grade": "Sr.",
+        "height": "6'3\"",
+        "weight": "220"
+      },
+      {
+        "number": "7",
+        "first": "Wesley",
+        "last": "Harrow",
+        "position": "OL, DL",
+        "grade": "Fr.",
+        "height": "6'2\"",
+        "weight": "245"
+      },
+      {
+        "number": "11",
+        "first": "Rafael",
+        "last": "Quintanilla",
+        "position": "QB",
+        "grade": "Jr.",
+        "height": "6'2\"",
+        "weight": "195"
+      },
+      {
+        "number": "14",
+        "first": "Kenji",
+        "last": "Albright",
+        "position": "WR, CB",
+        "grade": "Jr.",
+        "height": "5'10\"",
+        "weight": "165"
+      },
+      {
+        "number": "22",
+        "first": "Isaiah",
+        "last": "Ferreira",
+        "position": "RB",
+        "grade": "Sr.",
+        "height": "5'8\"",
+        "weight": "185"
+      },
+      {
+        "number": "34",
+        "first": "Caleb",
+        "last": "Nwosu",
+        "position": "FB, LB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "215"
+      },
+      {
+        "number": "52",
+        "first": "Mateo",
+        "last": "Szymanski",
+        "position": "OL, DL",
+        "grade": "Jr.",
+        "height": "6'1\"",
+        "weight": "260"
+      },
+      {
+        "number": "77",
+        "first": "Grant",
+        "last": "Delacroix Jr.",
+        "position": "OL",
+        "grade": "Sr.",
+        "height": "6'4\"",
+        "weight": "285"
+      }
+    ]
+  },
+  "hs-football-roster.csv": {
+    "kinds": [
+      "roster"
+    ],
+    "players": [
+      {
+        "number": "0",
+        "first": "Marcus",
+        "last": "Okafor",
+        "position": "QB, DB",
+        "grade": "Sr.",
+        "height": "6'1\"",
+        "weight": "185"
+      },
+      {
+        "number": "00",
+        "first": "Dante",
+        "last": "Velasquez",
+        "position": "WR, S",
+        "grade": "Jr.",
+        "height": "5'11\"",
+        "weight": "170"
+      },
+      {
+        "number": "2",
+        "first": "Tobias",
+        "last": "Lindqvist",
+        "position": "RB, LB",
+        "grade": "So.",
+        "height": "5'9\"",
+        "weight": "190"
+      },
+      {
+        "number": "5",
+        "first": "Elijah",
+        "last": "Brennan-Moss",
+        "position": "WR, DB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "175"
+      },
+      {
+        "number": "7",
+        "first": "Owen",
+        "last": "Harrow",
+        "position": "TE, DE",
+        "grade": "Sr.",
+        "height": "6'3\"",
+        "weight": "220"
+      },
+      {
+        "number": "7",
+        "first": "Wesley",
+        "last": "Harrow",
+        "position": "OL, DL",
+        "grade": "Fr.",
+        "height": "6'2\"",
+        "weight": "245"
+      },
+      {
+        "number": "11",
+        "first": "Rafael",
+        "last": "Quintanilla",
+        "position": "QB",
+        "grade": "Jr.",
+        "height": "6'2\"",
+        "weight": "195"
+      },
+      {
+        "number": "14",
+        "first": "Kenji",
+        "last": "Albright",
+        "position": "WR, CB",
+        "grade": "Jr.",
+        "height": "5'10\"",
+        "weight": "165"
+      },
+      {
+        "number": "22",
+        "first": "Isaiah",
+        "last": "Ferreira",
+        "position": "RB",
+        "grade": "Sr.",
+        "height": "5'8\"",
+        "weight": "185"
+      },
+      {
+        "number": "34",
+        "first": "Caleb",
+        "last": "Nwosu",
+        "position": "FB, LB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "215"
+      },
+      {
+        "number": "52",
+        "first": "Mateo",
+        "last": "Szymanski",
+        "position": "OL, DL",
+        "grade": "Jr.",
+        "height": "6'1\"",
+        "weight": "260"
+      },
+      {
+        "number": "77",
+        "first": "Grant",
+        "last": "Delacroix Jr.",
+        "position": "OL",
+        "grade": "Sr.",
+        "height": "6'4\"",
+        "weight": "285"
+      }
+    ]
+  },
+  "hs-football-roster.txt": {
+    "kinds": [
+      "roster"
+    ],
+    "players": [
+      {
+        "number": "0",
+        "first": "Marcus",
+        "last": "Okafor",
+        "position": "QB, DB",
+        "grade": "Sr.",
+        "height": "6'1\"",
+        "weight": "185 lbs"
+      },
+      {
+        "number": "00",
+        "first": "Dante",
+        "last": "Velasquez",
+        "position": "WR, S",
+        "grade": "Jr.",
+        "height": "5'11\"",
+        "weight": "170 lbs"
+      },
+      {
+        "number": "2",
+        "first": "Tobias",
+        "last": "Lindqvist",
+        "position": "RB, LB",
+        "grade": "So.",
+        "height": "5'9\"",
+        "weight": "190 lbs"
+      },
+      {
+        "number": "5",
+        "first": "Elijah",
+        "last": "Brennan-Moss",
+        "position": "WR, DB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "175 lbs"
+      },
+      {
+        "number": "7",
+        "first": "Owen",
+        "last": "Harrow",
+        "position": "TE, DE",
+        "grade": "Sr.",
+        "height": "6'3\"",
+        "weight": "220 lbs"
+      },
+      {
+        "number": "7",
+        "first": "Wesley",
+        "last": "Harrow",
+        "position": "OL, DL",
+        "grade": "Fr.",
+        "height": "6'2\"",
+        "weight": "245 lbs"
+      },
+      {
+        "number": "11",
+        "first": "Rafael",
+        "last": "Quintanilla",
+        "position": "QB",
+        "grade": "Jr.",
+        "height": "6'2\"",
+        "weight": "195 lbs"
+      },
+      {
+        "number": "14",
+        "first": "Kenji",
+        "last": "Albright",
+        "position": "WR, CB",
+        "grade": "Jr.",
+        "height": "5'10\"",
+        "weight": "165 lbs"
+      },
+      {
+        "number": "22",
+        "first": "Isaiah",
+        "last": "Ferreira",
+        "position": "RB",
+        "grade": "Sr.",
+        "height": "5'8\"",
+        "weight": "185 lbs"
+      },
+      {
+        "number": "34",
+        "first": "Caleb",
+        "last": "Nwosu",
+        "position": "FB, LB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "215 lbs"
+      },
+      {
+        "number": "52",
+        "first": "Mateo",
+        "last": "Szymanski",
+        "position": "OL, DL",
+        "grade": "Jr.",
+        "height": "6'1\"",
+        "weight": "260 lbs"
+      },
+      {
+        "number": "77",
+        "first": "Grant",
+        "last": "Delacroix Jr.",
+        "position": "OL",
+        "grade": "Sr.",
+        "height": "6'4\"",
+        "weight": "285 lbs"
+      }
+    ]
+  },
+  "hs-football-roster.png": {
+    "kinds": [
+      "roster"
+    ],
+    "players": [
+      {
+        "number": "0",
+        "first": "Marcus",
+        "last": "Okafor",
+        "position": "QB, DB",
+        "grade": "Sr.",
+        "height": "6'1\"",
+        "weight": "185"
+      },
+      {
+        "number": "00",
+        "first": "Dante",
+        "last": "Velasquez",
+        "position": "WR, S",
+        "grade": "Jr.",
+        "height": "5'11\"",
+        "weight": "170"
+      },
+      {
+        "number": "2",
+        "first": "Tobias",
+        "last": "Lindqvist",
+        "position": "RB, LB",
+        "grade": "So.",
+        "height": "5'9\"",
+        "weight": "190"
+      },
+      {
+        "number": "5",
+        "first": "Elijah",
+        "last": "Brennan-Moss",
+        "position": "WR, DB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "175"
+      },
+      {
+        "number": "7",
+        "first": "Owen",
+        "last": "Harrow",
+        "position": "TE, DE",
+        "grade": "Sr.",
+        "height": "6'3\"",
+        "weight": "220"
+      },
+      {
+        "number": "7",
+        "first": "Wesley",
+        "last": "Harrow",
+        "position": "OL, DL",
+        "grade": "Fr.",
+        "height": "6'2\"",
+        "weight": "245"
+      },
+      {
+        "number": "11",
+        "first": "Rafael",
+        "last": "Quintanilla",
+        "position": "QB",
+        "grade": "Jr.",
+        "height": "6'2\"",
+        "weight": "195"
+      },
+      {
+        "number": "14",
+        "first": "Kenji",
+        "last": "Albright",
+        "position": "WR, CB",
+        "grade": "Jr.",
+        "height": "5'10\"",
+        "weight": "165"
+      },
+      {
+        "number": "22",
+        "first": "Isaiah",
+        "last": "Ferreira",
+        "position": "RB",
+        "grade": "Sr.",
+        "height": "5'8\"",
+        "weight": "185"
+      },
+      {
+        "number": "34",
+        "first": "Caleb",
+        "last": "Nwosu",
+        "position": "FB, LB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "215"
+      },
+      {
+        "number": "52",
+        "first": "Mateo",
+        "last": "Szymanski",
+        "position": "OL, DL",
+        "grade": "Jr.",
+        "height": "6'1\"",
+        "weight": "260"
+      },
+      {
+        "number": "77",
+        "first": "Grant",
+        "last": "Delacroix Jr.",
+        "position": "OL",
+        "grade": "Sr.",
+        "height": "6'4\"",
+        "weight": "285"
+      }
+    ]
+  },
+  "hs-football-roster.webp": {
+    "kinds": [
+      "roster"
+    ],
+    "players": [
+      {
+        "number": "0",
+        "first": "Marcus",
+        "last": "Okafor",
+        "position": "QB, DB",
+        "grade": "Sr.",
+        "height": "6'1\"",
+        "weight": "185"
+      },
+      {
+        "number": "00",
+        "first": "Dante",
+        "last": "Velasquez",
+        "position": "WR, S",
+        "grade": "Jr.",
+        "height": "5'11\"",
+        "weight": "170"
+      },
+      {
+        "number": "2",
+        "first": "Tobias",
+        "last": "Lindqvist",
+        "position": "RB, LB",
+        "grade": "So.",
+        "height": "5'9\"",
+        "weight": "190"
+      },
+      {
+        "number": "5",
+        "first": "Elijah",
+        "last": "Brennan-Moss",
+        "position": "WR, DB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "175"
+      },
+      {
+        "number": "7",
+        "first": "Owen",
+        "last": "Harrow",
+        "position": "TE, DE",
+        "grade": "Sr.",
+        "height": "6'3\"",
+        "weight": "220"
+      },
+      {
+        "number": "7",
+        "first": "Wesley",
+        "last": "Harrow",
+        "position": "OL, DL",
+        "grade": "Fr.",
+        "height": "6'2\"",
+        "weight": "245"
+      },
+      {
+        "number": "11",
+        "first": "Rafael",
+        "last": "Quintanilla",
+        "position": "QB",
+        "grade": "Jr.",
+        "height": "6'2\"",
+        "weight": "195"
+      },
+      {
+        "number": "14",
+        "first": "Kenji",
+        "last": "Albright",
+        "position": "WR, CB",
+        "grade": "Jr.",
+        "height": "5'10\"",
+        "weight": "165"
+      },
+      {
+        "number": "22",
+        "first": "Isaiah",
+        "last": "Ferreira",
+        "position": "RB",
+        "grade": "Sr.",
+        "height": "5'8\"",
+        "weight": "185"
+      },
+      {
+        "number": "34",
+        "first": "Caleb",
+        "last": "Nwosu",
+        "position": "FB, LB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "215"
+      },
+      {
+        "number": "52",
+        "first": "Mateo",
+        "last": "Szymanski",
+        "position": "OL, DL",
+        "grade": "Jr.",
+        "height": "6'1\"",
+        "weight": "260"
+      },
+      {
+        "number": "77",
+        "first": "Grant",
+        "last": "Delacroix Jr.",
+        "position": "OL",
+        "grade": "Sr.",
+        "height": "6'4\"",
+        "weight": "285"
+      }
+    ]
+  },
+  "hs-football-roster.heic": {
+    "kinds": [
+      "roster"
+    ],
+    "players": [
+      {
+        "number": "0",
+        "first": "Marcus",
+        "last": "Okafor",
+        "position": "QB, DB",
+        "grade": "Sr.",
+        "height": "6'1\"",
+        "weight": "185"
+      },
+      {
+        "number": "00",
+        "first": "Dante",
+        "last": "Velasquez",
+        "position": "WR, S",
+        "grade": "Jr.",
+        "height": "5'11\"",
+        "weight": "170"
+      },
+      {
+        "number": "2",
+        "first": "Tobias",
+        "last": "Lindqvist",
+        "position": "RB, LB",
+        "grade": "So.",
+        "height": "5'9\"",
+        "weight": "190"
+      },
+      {
+        "number": "5",
+        "first": "Elijah",
+        "last": "Brennan-Moss",
+        "position": "WR, DB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "175"
+      },
+      {
+        "number": "7",
+        "first": "Owen",
+        "last": "Harrow",
+        "position": "TE, DE",
+        "grade": "Sr.",
+        "height": "6'3\"",
+        "weight": "220"
+      },
+      {
+        "number": "7",
+        "first": "Wesley",
+        "last": "Harrow",
+        "position": "OL, DL",
+        "grade": "Fr.",
+        "height": "6'2\"",
+        "weight": "245"
+      },
+      {
+        "number": "11",
+        "first": "Rafael",
+        "last": "Quintanilla",
+        "position": "QB",
+        "grade": "Jr.",
+        "height": "6'2\"",
+        "weight": "195"
+      },
+      {
+        "number": "14",
+        "first": "Kenji",
+        "last": "Albright",
+        "position": "WR, CB",
+        "grade": "Jr.",
+        "height": "5'10\"",
+        "weight": "165"
+      },
+      {
+        "number": "22",
+        "first": "Isaiah",
+        "last": "Ferreira",
+        "position": "RB",
+        "grade": "Sr.",
+        "height": "5'8\"",
+        "weight": "185"
+      },
+      {
+        "number": "34",
+        "first": "Caleb",
+        "last": "Nwosu",
+        "position": "FB, LB",
+        "grade": "Sr.",
+        "height": "6'0\"",
+        "weight": "215"
+      },
+      {
+        "number": "52",
+        "first": "Mateo",
+        "last": "Szymanski",
+        "position": "OL, DL",
+        "grade": "Jr.",
+        "height": "6'1\"",
+        "weight": "260"
+      },
+      {
+        "number": "77",
+        "first": "Grant",
+        "last": "Delacroix Jr.",
+        "position": "OL",
+        "grade": "Sr.",
+        "height": "6'4\"",
+        "weight": "285"
+      }
+    ]
+  }
+}

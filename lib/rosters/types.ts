@@ -17,6 +17,20 @@ export const SPORTS = [
 ] as const;
 export type Sport = (typeof SPORTS)[number];
 
+/**
+ * The sports a screen may offer (Jed, Nov 29; docs/SPEC.md section 1), in
+ * this order. Every other sport (soccer, softball, water polo, lacrosse,
+ * other) is hidden until it is reworked: its code stays, an old team or
+ * account that has one keeps it and still loads and saves, but no picker
+ * offers it.
+ */
+export const OFFERED_SPORTS = ["football", "basketball", "ice_hockey", "volleyball", "baseball"] as const satisfies readonly Sport[];
+export type OfferedSport = (typeof OFFERED_SPORTS)[number];
+
+export function isOffered(sport: string): sport is OfferedSport {
+  return (OFFERED_SPORTS as readonly string[]).includes(sport);
+}
+
 export const GENDERS = ["boys", "girls", "coed"] as const;
 export type Gender = (typeof GENDERS)[number];
 
@@ -175,6 +189,8 @@ export interface RosterPlayer {
    */
   facts?: string[];
   spot_mode: SpotMode;
+  /** Ticked as a starter on the upload's review (0038). Absent on rows read before it. */
+  starter?: boolean;
   flags: PlayerFlag[];
 }
 
@@ -234,6 +250,10 @@ export interface TeamSummary {
   hasStats: boolean;
   /** The team has a schedule saved (schedule_games). */
   hasSchedule: boolean;
+  /** The team's own colour, "#1b2a4a", or null. Data, not a design token. Absent where a caller didn't read it. */
+  color?: string | null;
+  /** Players with no pronunciation saved. Absent where a caller didn't read it. */
+  missingPronunciations?: number;
 }
 
 /** One line describing a team, for lists and game labels: "Campbell Hall Girls Varsity Volleyball 26-27". */

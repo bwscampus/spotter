@@ -2,225 +2,260 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  BROWSER_EVENTS,
   EVENT_NAMES,
+  MAX_VISITOR_EVENTS_PER_REQUEST,
   MAX_EVENTS_PER_REQUEST,
-  MAX_PROPS_CHARS,
+  VISITOR_EVENTS,
+  isLocalHost,
   parseBatch,
   sanitizeProps,
-  sizeBucket,
-  type DroppedProp,
+  visitSource,
 } from "@/lib/analytics/events";
-import { isLocalHost } from "@/lib/analytics/localHost";
+import { secondsSince } from "@/components/onboarding/uploadTeam";
+import { BATCH_DELAY_MS, MAX_BATCH_SIZE, createEventQueue, type QueueDeps } from "@/lib/analytics/track";
+import { appVersion, eventEnv } from "@/lib/server/repo/events";
+
+// The analytics vocabulary and its privacy filter (SPEC, Usage Analytics; TECH_RULES 4).
+// Every name here is made up.
 
 const SESSION = "0b8f9f5e-7c1d-4f7a-9d3e-2a1b3c4d5e6f";
 const GAME = "d6a4c3b2-1e0f-4a9b-8c7d-6e5f4a3b2c1d";
-const NOW = new Date("2026-10-02T02:00:00.000Z");
-
-describe("sanitizeProps", () => {
-  it("keeps counts, flags, and a declared enum", () => {
-    expect(sanitizeProps("account.signed_up", { method: "google", retries: 0, first: true })).toEqual({
-      method: "google",
-      retries: 0,
-      first: true,
-    });
-  });
-
-  it("drops a string that is not one of that key's declared values", () => {
-    // A surname in lowercase is short and looks like a code. Only the enum list
-    // can tell it apart, which is why strings must be declared.
-    expect(sanitizeProps("account.signed_up", { method: "ossuetta" })).toEqual({});
-    // game.started declares sport, and only Spotter's sports; school is not declared at all.
-    expect(sanitizeProps("game.started", { sport: "ossuetta", school: "football" })).toEqual({});
-  });
-
-  it("drops a string longer than 40 characters even if someone declared it", () => {
-    expect(sanitizeProps("account.signed_up", { method: "g".repeat(41) })).toEqual({});
-  });
-
-  it("drops roster text, objects and arrays, which is how player data would leak", () => {
-    const roster = "22 Langan RB 11 5-10 180, 17 Ossuetta LB 12 6-0 205";
-    expect(
-      sanitizeProps("prep.roster_saved", {
-        text: roster,
-        players: [{ last_name: "Langan" }] as never,
-        team: { school: "Estancia" } as never,
-        players_count: 44,
-      }),
-    ).toEqual({ players_count: 44 });
-  });
-
-  it("drops null, undefined, NaN and Infinity", () => {
-    expect(sanitizeProps("game.ended", { a: null, b: undefined, c: NaN, d: Infinity, e: 3 })).toEqual({ e: 3 });
-  });
-
-  it("drops keys that are not short snake_case codes", () => {
-    expect(
-      sanitizeProps("game.ended", { "Langan #22": 1, CamelCase: 1, ["x".repeat(41)]: 1, ok_key: 2 }),
-    ).toEqual({ ok_key: 2 });
-  });
-
-  it("rounds numbers to three decimals", () => {
-    expect(sanitizeProps("game.ended", { minutes: 1234.56789 })).toEqual({ minutes: 1234.568 });
-  });
-
-  it("stops adding keys before the props get large", () => {
-    const many = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`count_${"n".repeat(20)}_${i}`, i]));
-    const safe = sanitizeProps("game.ended", many);
-    expect(JSON.stringify(safe).length).toBeLessThanOrEqual(MAX_PROPS_CHARS);
-    expect(Object.keys(safe).length).toBeGreaterThan(0);
-  });
-
-  it("returns nothing for props that are not an object", () => {
-    expect(sanitizeProps("game.ended", "Langan")).toEqual({});
-    expect(sanitizeProps("game.ended", [1, 2])).toEqual({});
-    expect(sanitizeProps("game.ended", null)).toEqual({});
-  });
-
-  it("reports the key and the reason for a drop, never the value", () => {
-    const dropped: DroppedProp[] = [];
-    sanitizeProps("account.signed_up", { method: "langan", note: { x: 1 } as never }, (d) => dropped.push(d));
-    expect(dropped).toEqual([
-      { key: "method", reason: "not_enum" },
-      { key: "note", reason: "type" },
-    ]);
-    expect(JSON.stringify(dropped)).not.toContain("langan");
-  });
-});
+const NOW = new Date("2026-12-12T02:00:00.000Z");
 
 describe("EVENT_NAMES", () => {
-  it("matches the app_events check constraint exactly, as the newest migration defines it", () => {
+  it("matches the app_events check exactly, as the newest migration defines it", () => {
     const dir = join(__dirname, "..", "db", "migrations");
-    // Every migration that sets the name list, oldest first: the last one is what the database runs.
     const blocks = readdirSync(dir)
       .filter((file) => file.endsWith(".sql"))
       .sort()
       .flatMap((file) => [...readFileSync(join(dir, file), "utf8").matchAll(/check \(\s*name in \(([\s\S]*?)\)\s*\)/g)]);
-    expect(blocks.length).toBeGreaterThan(0);
     const inSql = [...blocks.at(-1)![1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
     expect(inSql).toEqual([...EVENT_NAMES].sort());
+  });
+
+  it("lets a visitor record only the six signed-out events, the same six the database allows without an account", () => {
+    expect([...VISITOR_EVENTS]).toEqual(["home_viewed", "demo_tried", "send_to_laptop_clicked", "signup_started", "join_viewed", "code_entered"]);
+    const sql = readFileSync(join(__dirname, "..", "db", "migrations", "0058_founding_announcer_codes.sql"), "utf8");
+    const visitor = sql.match(/owner_id is not null or name in \(([^)]*)\)/)![1];
+    expect([...visitor.matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...VISITOR_EVENTS]);
+  });
+
+  it("keeps the live board's events off the browser: tiles are counted at End game", () => {
+    expect(BROWSER_EVENTS).not.toContain("tile_opened");
+    expect(BROWSER_EVENTS).not.toContain("tile_closed_fast");
+  });
+});
+
+describe("sanitizeProps", () => {
+  it("keeps counts, flags and a declared code", () => {
+    expect(sanitizeProps("game_started", { sport: "basketball", how: "spot", players: 24, first: true })).toEqual({
+      sport: "basketball",
+      how: "spot",
+      players: 24,
+      first: true,
+    });
+  });
+
+  it("drops a string that isn't one of that key's declared codes: a surname in lowercase looks like a code", () => {
+    expect(sanitizeProps("game_started", { sport: "okonkwo", school: "basketball" })).toEqual({});
+    expect(sanitizeProps("how_heard_answered", { heard: "search", which: "duckduckgo" })).toEqual({ heard: "search" });
+  });
+
+  it("drops roster text, objects, arrays, null and not-a-number", () => {
+    expect(
+      sanitizeProps("board_built", {
+        text: "4 Okonkwo G 12, 22 Quintanilla F 11",
+        players: [{ last_name: "Okonkwo" }] as never,
+        team: { school: "Harbor Point" } as never,
+        a: null,
+        b: Number.NaN,
+        count: 12,
+      }),
+    ).toEqual({ count: 12 });
+  });
+
+  it("drops keys that aren't short snake_case codes, and rounds numbers", () => {
+    expect(sanitizeProps("game_ended", { "Okonkwo #4": 1, CamelCase: 1, minutes: 92.123456 })).toEqual({ minutes: 92.123 });
+  });
+
+  it("returns nothing for props that aren't an object", () => {
+    expect(sanitizeProps("game_ended", "Okonkwo")).toEqual({});
+    expect(sanitizeProps("game_ended", [1, 2])).toEqual({});
   });
 });
 
 describe("parseBatch", () => {
   const event = (overrides: Record<string, unknown> = {}) => ({
-    name: "account.signed_up",
-    at: "2026-10-02T01:59:50.000Z",
+    name: "board_printed",
+    at: "2026-12-12T01:59:50.000Z",
     game_id: null,
-    props: { method: "email" },
+    props: { kind: "classic" },
     ...overrides,
   });
 
-  it("accepts a well-formed batch", () => {
-    const parsed = parseBatch({ session_id: SESSION, app_version: "abc1234", events: [event()] }, NOW);
-    expect(parsed).toEqual({
+  it("accepts a signed-in batch of browser events", () => {
+    expect(parseBatch({ session_id: SESSION, events: [event({ game_id: GAME })] }, NOW, true)).toEqual({
       sessionId: SESSION,
-      appVersion: "abc1234",
-      events: [{ name: "account.signed_up", at: "2026-10-02T01:59:50.000Z", game_id: null, props: { method: "email" } }],
+      events: [{ name: "board_printed", at: "2026-12-12T01:59:50.000Z", game_id: GAME, props: { kind: "classic" } }],
     });
   });
 
-  it("refuses a batch with no session id or no events list", () => {
-    expect(parseBatch({ app_version: "abc1234", events: [] }, NOW)).toBeNull();
-    expect(parseBatch({ session_id: "tab-1", events: [] }, NOW)).toBeNull();
-    expect(parseBatch({ session_id: SESSION }, NOW)).toBeNull();
-    expect(parseBatch("nope", NOW)).toBeNull();
+  it("refuses a batch with no session id or no events", () => {
+    expect(parseBatch({ events: [] }, NOW, true)).toBeNull();
+    expect(parseBatch({ session_id: "tab-1", events: [] }, NOW, true)).toBeNull();
+    expect(parseBatch("nope", NOW, true)).toBeNull();
   });
 
-  it("drops events with names that are not in the vocabulary", () => {
+  it("drops events the browser may not send: the server records those itself", () => {
+    const parsed = parseBatch({ session_id: SESSION, events: [event({ name: "game_started" }), event({ name: "signup_completed" }), event()] }, NOW, true);
+    expect(parsed?.events.map((e) => e.name)).toEqual(["board_printed"]);
+  });
+
+  it("keeps only the four visitor events from a visitor, with no game", () => {
     const parsed = parseBatch(
-      { session_id: SESSION, events: [event({ name: "player.spotted" }), event(), "junk"] },
+      { session_id: SESSION, events: [event(), event({ name: "home_viewed", game_id: GAME, props: { device: "phone" } }), event({ name: "demo_tried" })] },
       NOW,
+      false,
     );
-    expect(parsed?.events).toHaveLength(1);
+    expect(parsed?.events).toEqual([
+      { name: "home_viewed", at: "2026-12-12T01:59:50.000Z", game_id: null, props: { device: "phone" } },
+      { name: "demo_tried", at: "2026-12-12T01:59:50.000Z", game_id: null, props: {} },
+    ]);
   });
 
-  it("filters props again on the server, whatever the browser sent", () => {
-    const parsed = parseBatch(
-      { session_id: SESSION, events: [event({ props: { method: "email", surname: "langan", heard: "are gonna" } })] },
-      NOW,
-    );
-    expect(parsed?.events[0].props).toEqual({ method: "email" });
+  it("filters props again, whatever the browser sent", () => {
+    const parsed = parseBatch({ session_id: SESSION, events: [event({ props: { kind: "classic", team: "harbor point" } })] }, NOW, true);
+    expect(parsed?.events[0].props).toEqual({ kind: "classic" });
   });
 
-  it("keeps a valid game id and drops anything else", () => {
+  it("replaces an implausible time with the server's clock", () => {
     const parsed = parseBatch(
-      { session_id: SESSION, events: [event({ game_id: GAME }), event({ game_id: "Estancia vs Brentwood" })] },
+      { session_id: SESSION, events: [event({ at: "1999-01-01T00:00:00Z" }), event({ at: "2030-01-01T00:00:00Z" }), event({ at: 7 })] },
       NOW,
-    );
-    expect(parsed?.events.map((e) => e.game_id)).toEqual([GAME, null]);
-  });
-
-  it("replaces an implausible timestamp with the server's clock", () => {
-    const parsed = parseBatch(
-      {
-        session_id: SESSION,
-        events: [event({ at: "1999-01-01T00:00:00Z" }), event({ at: "2030-01-01T00:00:00Z" }), event({ at: 7 })],
-      },
-      NOW,
+      true,
     );
     expect(parsed?.events.map((e) => e.at)).toEqual([NOW.toISOString(), NOW.toISOString(), NOW.toISOString()]);
   });
 
-  it("says unknown for an app version that is not a commit", () => {
-    expect(parseBatch({ session_id: SESSION, app_version: "<script>", events: [] }, NOW)?.appVersion).toBe("unknown");
+  it("takes at most MAX_EVENTS_PER_REQUEST events", () => {
+    const events = Array.from({ length: MAX_EVENTS_PER_REQUEST + 10 }, () => event());
+    expect(parseBatch({ session_id: SESSION, events }, NOW, true)?.events).toHaveLength(MAX_EVENTS_PER_REQUEST);
   });
 
-  it("takes at most MAX_EVENTS_PER_REQUEST events", () => {
-    const events = Array.from({ length: MAX_EVENTS_PER_REQUEST + 10 }, () => event({ name: "game.ended", props: {} }));
-    expect(parseBatch({ session_id: SESSION, events }, NOW)?.events).toHaveLength(MAX_EVENTS_PER_REQUEST);
+  it("takes far fewer from a visitor who isn't signed in, so one script can't fill the day's visitor cap", () => {
+    const events = Array.from({ length: MAX_EVENTS_PER_REQUEST }, () => event({ name: "home_viewed" }));
+    expect(parseBatch({ session_id: SESSION, events }, NOW, false)?.events).toHaveLength(MAX_VISITOR_EVENTS_PER_REQUEST);
   });
 });
 
 describe("isLocalHost", () => {
   it("knows a development machine, port or no port", () => {
-    for (const host of ["localhost", "localhost:3000", "127.0.0.1", "127.0.0.1:3000", "::1", "[::1]:3000", "0.0.0.0:3000"]) {
-      expect(isLocalHost(host)).toBe(true);
+    for (const host of ["localhost", "localhost:3000", "127.0.0.1:3000", "[::1]:3000", "0.0.0.0", "jeds-mac.local:3000", "app.localhost", "statcast.test"]) {
+      expect(isLocalHost(host), host).toBe(true);
     }
   });
 
-  it("knows the names a phone uses to reach a dev server on the same network", () => {
-    expect(isLocalHost("jeds-macbook.local:3000")).toBe(true);
-    expect(isLocalHost("app.localhost")).toBe(true);
-    expect(isLocalHost("spotter.test")).toBe(true);
-  });
-
-  it("lets the real thing through", () => {
-    expect(isLocalHost("spotter-git-v3-jedsandler.vercel.app")).toBe(false);
-    expect(isLocalHost("localhost.example.com")).toBe(false);
+  it("lets the real sites through", () => {
+    for (const host of ["thestatcast.com", "test.thestatcast.com", "localhost.example.com"]) expect(isLocalHost(host), host).toBe(false);
     expect(isLocalHost(null)).toBe(false);
   });
 });
 
-describe("prep import events", () => {
-  it("keep their declared codes and counts", () => {
-    expect(
-      sanitizeProps("prep.import_finished", {
-        kind: "roster",
-        format: "xlsx",
-        route: "text",
-        ok: false,
-        fail_code: "too_many_images",
-        players_found: 0,
-        ms: 1234,
-      }),
-    ).toEqual({ kind: "roster", format: "xlsx", route: "text", ok: false, fail_code: "too_many_images", players_found: 0, ms: 1234 });
-    expect(sanitizeProps("prep.import_started", { kind: "roster", format: "image", size_bucket: "under_4mb", pages: 3 })).toEqual({
-      kind: "roster",
-      format: "image",
-      size_bucket: "under_4mb",
-      pages: 3,
-    });
+describe("eventEnv and appVersion", () => {
+  it("keeps production's and testrun2's events, and none from a laptop unless the e2e asks", () => {
+    expect(eventEnv({ RAILWAY_ENVIRONMENT_NAME: "production" })).toBe("production");
+    expect(eventEnv({ RAILWAY_ENVIRONMENT_NAME: "testrun2" })).toBe("preview");
+    expect(eventEnv({})).toBeNull();
+    expect(eventEnv({ RECORD_EVENTS: "1" })).toBe("preview");
   });
 
-  it("drop a file name, a surname or anything else that is not a declared code", () => {
-    expect(
-      sanitizeProps("prep.import_started", { kind: "roster", format: "Estancia Roster.pdf", file: "Estancia Roster.pdf" }),
-    ).toEqual({ kind: "roster" });
-    expect(sanitizeProps("prep.import_finished", { fail_code: "langan", format: "pdf" })).toEqual({ format: "pdf" });
-  });
-
-  it("buckets sizes so a size never identifies a file", () => {
-    expect([50_000, 500_000, 3_000_000, 9_000_000].map(sizeBucket)).toEqual(["under_100kb", "under_1mb", "under_4mb", "4mb_plus"]);
+  it("stamps the commit Railway built, or unknown", () => {
+    expect(appVersion({ RAILWAY_GIT_COMMIT_SHA: "3F19D2D0123456789abcdef" })).toBe("3f19d2d01234");
+    expect(appVersion({ RAILWAY_GIT_COMMIT_SHA: "<script>" })).toBe("unknown");
+    expect(appVersion({})).toBe("unknown");
   });
 });
 
+describe("the browser queue", () => {
+  function setup(local = false) {
+    const sent: { events: { name: string }[]; keepalive: boolean }[] = [];
+    const timers: (() => void)[] = [];
+    const deps: QueueDeps = {
+      send: (batch, { keepalive }) => sent.push({ events: batch.events, keepalive }),
+      delay: (fn, ms) => {
+        expect(ms).toBe(BATCH_DELAY_MS);
+        timers.push(fn);
+      },
+      idle: (fn) => fn(),
+      now: () => NOW,
+      sessionId: () => SESSION,
+      isLocal: () => local,
+    };
+    return { queue: createEventQueue(deps), sent, timers };
+  }
+
+  it("does no I/O on track: one batch leaves after the delay", () => {
+    const { queue, sent, timers } = setup();
+    queue.track("demo_tried");
+    queue.track("home_viewed", { device: "laptop" });
+    expect(sent).toEqual([]);
+    expect(timers).toHaveLength(1);
+    timers[0]();
+    expect(sent).toHaveLength(1);
+    expect(sent[0].events.map((e) => e.name)).toEqual(["demo_tried", "home_viewed"]);
+  });
+
+  it("sends in batches of MAX_BATCH_SIZE, with keepalive when the page goes away", () => {
+    const { queue, sent } = setup();
+    for (let i = 0; i < MAX_BATCH_SIZE + 3; i++) queue.track("board_printed");
+    queue.flush({ keepalive: true });
+    expect(sent.map((s) => [s.events.length, s.keepalive])).toEqual([
+      [MAX_BATCH_SIZE, true],
+      [3, true],
+    ]);
+  });
+
+  it("records nothing on a development machine, and nothing the browser may not send", () => {
+    const local = setup(true);
+    local.queue.track("demo_tried");
+    expect(local.queue.pending()).toBe(0);
+    const { queue } = setup();
+    queue.track("game_started");
+    expect(queue.pending()).toBe(0);
+  });
+});
+
+describe("visitSource (home_viewed's source)", () => {
+  const OWN = "thestatcast.com";
+  it("names where a visit came from as one code", () => {
+    expect(visitSource("", "", OWN)).toBe("direct");
+    expect(visitSource("https://thestatcast.com/about", "", OWN)).toBe("direct");
+    expect(visitSource("https://www.google.com/", "", OWN)).toBe("search");
+    expect(visitSource("https://duckduckgo.com/", "", OWN)).toBe("search");
+    expect(visitSource("https://www.tiktok.com/", "", OWN)).toBe("social");
+    expect(visitSource("https://t.co/abc", "", OWN)).toBe("social");
+    expect(visitSource("https://chatgpt.com/", "", OWN)).toBe("ai");
+    expect(visitSource("https://claude.ai/", "", OWN)).toBe("ai");
+    expect(visitSource("https://gemini.google.com/app", "", OWN)).toBe("ai");
+    expect(visitSource("https://copilot.microsoft.com/", "", OWN)).toBe("ai");
+    expect(visitSource("https://www.maxpreps.com/team", "", OWN)).toBe("link");
+    expect(visitSource("https://www.google.com/", "?utm_source=newsletter", OWN)).toBe("campaign");
+    expect(visitSource("not a url", "", OWN)).toBe("direct");
+  });
+
+  it("is a code home_viewed may carry", () => {
+    for (const source of ["direct", "search", "social", "ai", "link", "campaign"]) {
+      expect(sanitizeProps("home_viewed", { source })).toEqual({ source });
+    }
+    expect(sanitizeProps("home_viewed", { source: "www.google.com" })).toEqual({});
+  });
+});
+
+describe("secondsSince (board_built's seconds)", () => {
+  it("whole seconds from the drop, or nothing without one", () => {
+    expect(secondsSince(1_000, 13_400)).toBe(12);
+    expect(secondsSince(5_000, 4_000)).toBe(0);
+    expect(secondsSince(undefined)).toBeNull();
+  });
+});

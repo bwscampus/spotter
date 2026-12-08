@@ -1,0 +1,399 @@
+import { currentSeason, MASCOT_MAX, TEAM_NAME_MAX, cleanTeamName, type BoardPlayer, type FirstBoard } from "./firstBoard";
+import { SPORTS, type SportCode } from "./onboarding";
+import { MAX_STAT_LINE_CHARS, MAX_STAT_LINES } from "./players";
+import { MAX_TEAM_STORYLINES } from "./teamNotes";
+import { normalizeAnswer, type FileAnswer } from "./upload/normalize";
+import { findProblems, statRowIsPlayer, type ReadFile } from "./upload/problems";
+import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
+
+// =============================================================================
+// Onboarding screen 3: from what the upload engine read to the first team,
+// its players, their stat lines, its schedule and its board. Pure, so it's
+// tested without a database; lib/server/firstTeam.ts saves what it plans.
+// What comes back from the browser is checked again here (normalizeAnswer),
+// since the server keeps nothing between the read and the save (TECH_RULES 3).
+// =============================================================================
+
+export type TeamChoice = { name: string; mascot: string; sport: SportCode; season: string };
+
+/** A player as save_roster takes them (db/migrations/0038). */
+export interface RosterPlayerRow {
+  jersey: string | null;
+  first_name: string | null;
+  last_name: string;
+  position: string | null;
+  grade: string | null;
+  height: string | null;
+  weight: string | null;
+  pronunciations: string[];
+  season_lines: string[];
+  career_lines: string[];
+  game_lines: GameLine[];
+}
+
+/** One game's line for a player (0051): for season highs. date is "" when the file didn't give a full one. */
+export interface GameLine {
+  date: string;
+  opponent: string;
+  line: string;
+}
+
+/** A player's lines from an upload's stats tables, by scope. */
+export interface PlayerLines {
+  season_lines: string[];
+  career_lines: string[];
+  game_lines: GameLine[];
+}
+
+/** A game as set_schedule takes them (db/migrations/0020). */
+export interface ScheduleRow {
+  game_date: string;
+  opponent: string;
+  site: "H" | "A" | "N";
+  team_score: number | null;
+  opponent_score: number | null;
+  is_league: boolean;
+}
+
+export interface FirstTeamPlan {
+  /** primary_color only when the file gave one, so saving again never clears a color. */
+  roster: { school: string; mascot: string; sport: SportCode; level: "varsity" | "jv" | "freshman" | null; season: string; primary_color?: string };
+  players: RosterPlayerRow[];
+  schedule: ScheduleRow[];
+  /** The team's storylines and coach from the files (0050): an empty list and null when none had any. */
+  storylines: string[];
+  coach: string | null;
+  board: FirstBoard;
+}
+
+export { MAX_STAT_LINE_CHARS, MAX_STAT_LINES };
+/** TUNING: kept under 0051's caps (12 career lines; 60 game lines, 16,000 characters in all). */
+export const MAX_CAREER_LINES = 12;
+export const MAX_GAME_LINES = 60;
+const MAX_GAME_LINES_CHARS = 15_000;
+const MAX_OPPONENT_CHARS = 100;
+
+export const noLines = (): PlayerLines => ({ season_lines: [], career_lines: [], game_lines: [] });
+
+const isoDate = (date: string | null) => (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) ? date : "");
+
+/** A table name a line can start with ("Rushing: YDS 112"): words only, so the storylines can tell which table a stat is from. */
+const LINE_TABLE = /^[A-Za-z][A-Za-z /&-]{0,30}$/;
+
+/** Puts one stats row's line on its player, by its table's scope. Past a scope's cap, the rest are left out. */
+export function addStatLine(into: PlayerLines, table: StatTable, row: StatRow): void {
+  if (table.scope === "game") {
+    // The date and opponent say which game; the table's name (when it's a plain one, "Rushing") says which YDS.
+    const name = table.name && LINE_TABLE.test(table.name) ? table.name : null;
+    const line = statLine({ ...table, name }, row);
+    if (!line || into.game_lines.length >= MAX_GAME_LINES) return;
+    const game = { date: isoDate(row.date), opponent: (row.opponent ?? "").slice(0, MAX_OPPONENT_CHARS), line };
+    if (JSON.stringify([...into.game_lines, game]).length > MAX_GAME_LINES_CHARS) return;
+    into.game_lines.push(game);
+    return;
+  }
+  const line = statLine(table, row);
+  const lines = table.scope === "career" ? into.career_lines : into.season_lines;
+  if (line && lines.length < (table.scope === "career" ? MAX_CAREER_LINES : MAX_STAT_LINES)) lines.push(line);
+}
+/** One game's key: its date and opponent as printed. Lines with no date can't be told apart. */
+const gameKey = (game: GameLine) => (game.date ? `${game.date}|${game.opponent.toLowerCase().replace(/\s+/g, " ").trim()}` : null);
+
+/**
+ * A player's saved game lines with an upload's new ones: a game the upload
+ * has replaces its saved lines, and the rest stay (a box score after a game
+ * log adds a game, it doesn't wipe the log). New lines with no date can't be
+ * matched to saved ones, so they replace them all. Newest first, within
+ * 0051's caps.
+ */
+export function mergeGameLines(saved: readonly GameLine[], added: readonly GameLine[]): GameLine[] {
+  if (added.length === 0) return [...saved];
+  if (added.some((game) => !gameKey(game))) return [...added];
+  const fresh = new Set(added.map(gameKey));
+  const kept = saved.filter((game) => !fresh.has(gameKey(game)));
+  const all = [...added, ...kept].sort((a, b) => b.date.localeCompare(a.date));
+  const out: GameLine[] = [];
+  for (const game of all) {
+    if (out.length >= MAX_GAME_LINES || JSON.stringify([...out, game]).length > MAX_GAME_LINES_CHARS) break;
+    out.push(game);
+  }
+  return out;
+}
+const MAX_SCHEDULE_GAMES = 80;
+const MAX_NOTES_PER_KIND = 4;
+
+const SPORT_CODES = new Set<string>(SPORTS.map((sport) => sport.code));
+
+/** The team the person settled on, checked: null when it can't be used. */
+export function cleanTeamChoice(input: unknown, now: Date = new Date()): TeamChoice | null {
+  if (typeof input !== "object" || input === null) return null;
+  const raw = input as Record<string, unknown>;
+  const name = typeof raw.name === "string" ? cleanTeamName(raw.name) : "";
+  const mascot = typeof raw.mascot === "string" ? raw.mascot.replace(/\s+/g, " ").trim() : "";
+  const sport = typeof raw.sport === "string" && SPORT_CODES.has(raw.sport) ? (raw.sport as SportCode) : null;
+  if (!name || !mascot || mascot.length > MASCOT_MAX || name.length > TEAM_NAME_MAX || !sport) return null;
+  const season = typeof raw.season === "string" && /^\d{4}-\d{2}$/.test(raw.season) ? raw.season : currentSeason(now);
+  return { name, mascot, sport, season };
+}
+
+/** The files the browser sends back, each checked like a fresh answer from the model. Anything that isn't one is dropped. */
+export function cleanReadFiles(input: unknown): ReadFile[] {
+  if (!Array.isArray(input)) return [];
+  return input.slice(0, 11).flatMap((file, i): ReadFile[] => {
+    if (typeof file !== "object" || file === null) return [];
+    const raw = file as Record<string, unknown>;
+    const team = typeof raw.team === "object" && raw.team !== null ? (raw.team as Record<string, unknown>) : {};
+    // The engine answers sportCode; the model's own field is sport_code.
+    const answer = normalizeAnswer({ ...raw, team: { ...team, sport_code: team.sportCode ?? team.sport_code } });
+    const index = typeof raw.index === "number" && Number.isInteger(raw.index) ? raw.index : i;
+    return answer ? [{ index, answer }] : [];
+  });
+}
+
+export type PlanResult = { ok: true; plan: FirstTeamPlan } | { ok: false; code: "no_roster" };
+
+/**
+ * The first team from what was read. The roster is the first file that has
+ * one (a team is one school and one sport: BUILD_PROGRESS). Files about
+ * another team aren't used. `unread` is how many files couldn't be read.
+ */
+export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], unread = 0): PlanResult {
+  const problems = findProblems(files);
+  const otherTeam = new Set(problems.flatMap((problem) => (problem.code === "different_team" ? problem.files : [])));
+  const usable = files.filter((file) => !otherTeam.has(file.index));
+  const rosters = usable.filter((file) => file.answer.kinds.includes("roster") && file.answer.players.length > 0);
+  const rosterFile = rosters[0];
+  if (!rosterFile) return { ok: false, code: "no_roster" };
+  const roster = rosterFile.answer;
+
+  // Stat lines: every stats row from the usable files, on the player it belongs to.
+  const lines: PlayerLines[] = roster.players.map(noLines);
+  const notOnRoster: StatRow[] = [];
+  for (const file of usable) {
+    for (const table of file.answer.stats) {
+      for (const row of table.rows) {
+        const i = playerFor(roster.players, row);
+        if (i < 0) notOnRoster.push(row);
+        else addStatLine(lines[i], table, row);
+      }
+    }
+  }
+
+  const flags = playerFlags(roster.players, rosterFile.index, problems);
+  const players: RosterPlayerRow[] = roster.players.map((player, i) => ({
+    jersey: player.number,
+    // A one-name player ("Neymar") is saved as a last name only.
+    first_name: player.last ? player.first || null : null,
+    last_name: player.last || player.first,
+    position: player.position,
+    grade: player.grade,
+    height: player.height,
+    weight: player.weight,
+    pronunciations: player.pronunciation ? [player.pronunciation] : [],
+    ...lines[i],
+  }));
+
+  const scheduleFile = usable.find((file) => file.answer.schedule.length > 0);
+  const games = scheduleFile?.answer.schedule ?? [];
+  const schedule = games.flatMap((game) => scheduleRow(game, choice.season)).slice(0, MAX_SCHEDULE_GAMES);
+  const gamesLeftOut = Math.min(games.length, MAX_SCHEDULE_GAMES) - schedule.length;
+
+  const board: FirstBoard = {
+    name: choice.name,
+    mascot: choice.mascot,
+    sport: choice.sport,
+    season: choice.season,
+    players: roster.players.map((player, i): BoardPlayer => ({
+      number: player.number,
+      first: player.first,
+      last: player.last,
+      position: player.position,
+      grade: player.grade,
+      height: player.height,
+      weight: player.weight,
+      statLine: lines[i].season_lines[0] ?? null,
+      flag: flags[i],
+    })),
+    notes: [
+      ...boardNotes({ problems, rosterFile, notOnRoster, otherTeamFiles: otherTeam.size, unread, gamesLeftOut }),
+      ...(rosters.length > 1
+        ? [`Only the first roster was used. ${rosters.length - 1 === 1 ? "The other one wasn't" : `The other ${rosters.length - 1} weren't`}.`]
+        : []),
+    ],
+  };
+
+  const level = roster.team.level === "other" ? null : roster.team.level;
+  const notes = teamNotes(usable);
+  return {
+    ok: true,
+    plan: {
+      roster: {
+        school: choice.name,
+        mascot: choice.mascot,
+        sport: choice.sport,
+        level,
+        season: choice.season,
+        ...(roster.team.color ? { primary_color: roster.team.color } : {}),
+      },
+      players,
+      schedule,
+      storylines: notes.storylines ?? [],
+      coach: notes.coach,
+      board,
+    },
+  };
+}
+
+/** The team's storylines and coach from the files that have them (Jed, Dec 3): every file's storylines in order, no repeats, up to 8; the first coach. */
+export function teamNotes(files: readonly ReadFile[]): { storylines: string[] | null; coach: string | null } {
+  const lines = [...new Set(files.flatMap((file) => file.answer.team.storylines))].slice(0, MAX_TEAM_STORYLINES);
+  return { storylines: lines.length > 0 ? lines : null, coach: files.find((file) => file.answer.team.coach)?.answer.team.coach ?? null };
+}
+
+/**
+ * The roster player a stats row belongs to, or -1. When several match (two
+ * brothers wearing #7), the one whose first name matches the row wins, so
+ * neither gets the other's stats.
+ */
+export function playerFor(players: Player[], row: StatRow): number {
+  const matches = players.flatMap((player, i) => (statRowIsPlayer(row, player) ? [i] : []));
+  if (matches.length <= 1) return matches[0] ?? -1;
+  const first = (row.first ?? "").toLowerCase();
+  return matches.find((i) => players[i].first.toLowerCase() === first) ?? matches[0];
+}
+
+/** "Rushing: ATT 88, YDS 455, TD 9": the printed cells only, never one worked out. */
+export function statLine(table: StatTable, row: StatRow): string | null {
+  const cells = table.columns.flatMap((column, c) => (row.values[c] !== null && column ? [`${column} ${row.values[c]}`] : []));
+  if (cells.length === 0) return null;
+  const line = `${table.name ? `${table.name}: ` : ""}${cells.join(", ")}`;
+  return line.length <= MAX_STAT_LINE_CHARS ? line : `${line.slice(0, MAX_STAT_LINE_CHARS - 1).replace(/,[^,]*$/, "")}`;
+}
+
+/**
+ * A game's date as YYYY-MM-DD, or null. A date with no year ("11/20", "Fri,
+ * Jan 5") takes it from the season: August on is the season's first year, the
+ * rest its second (MaxPreps prints no years).
+ */
+export function gameDate(printed: string | null, season: string): string | null {
+  const text = printed?.trim() ?? "";
+  const full = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const slashes = text.match(/(?:^|\s)(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?=$|[\s,])/);
+  const words = text.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b/i);
+  const [year, month, day] = full
+    ? [full[1], Number(full[2]), Number(full[3])]
+    : slashes
+      ? [slashes[3], Number(slashes[1]), Number(slashes[2])]
+      : words
+        ? [words[3], MONTHS.indexOf(words[1].toLowerCase()) + 1, Number(words[2])]
+        : [undefined, 0, 0];
+  const start = Number(season.slice(0, 4));
+  const y = year ? (year.length === 2 ? 2000 + Number(year) : Number(year)) : start ? (month >= 8 ? start : start + 1) : 0;
+  const date = `${String(y).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  // A day that isn't on the calendar (2/30) would roll over: refused.
+  return y >= 1900 && !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? date : null;
+}
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/**
+ * A schedule game as the database keeps it, or nothing when the file left out
+ * its date. One with no home or away mark (MaxPreps' "TBA" tournament games) is
+ * kept as a neutral site (Jed, Dec 7: "those need to upload and be saved").
+ */
+export function scheduleRow(game: ScheduleGame, season: string): ScheduleRow[] {
+  const date = gameDate(game.date, season);
+  if (!date) return [];
+  const score = parseScore(game.score);
+  return [
+    {
+      game_date: date,
+      opponent: game.opponent.slice(0, 100),
+      site: game.site === "home" ? "H" : game.site === "away" ? "A" : "N",
+      team_score: score?.team ?? null,
+      opponent_score: score?.opponent ?? null,
+      is_league: game.league === true,
+    },
+  ];
+}
+
+/**
+ * "W 35-14", "(L) 45 - 22", "L, 74-52", "W34-21", a forfeit "(FFW) 31 - 6"
+ * (the winner's score is printed first): this team's score and the opponent's.
+ */
+export function parseScore(score: string | null): { team: number; opponent: number } | null {
+  const match = score?.match(/(?:^|[^A-Za-z])(?:FF)?([WLT])(?![A-Za-z])\)?[\s,]*(\d{1,3})\s*-\s*(\d{1,3})/i);
+  if (!match) return null;
+  const [high, low] = [Math.max(Number(match[2]), Number(match[3])), Math.min(Number(match[2]), Number(match[3]))];
+  const result = match[1].toUpperCase();
+  if (result === "W") return { team: high, opponent: low };
+  if (result === "L") return { team: low, opponent: high };
+  return { team: Number(match[2]), opponent: Number(match[3]) };
+}
+
+const fullName = (player: Pick<Player, "first" | "last">) => `${player.first} ${player.last}`.trim();
+
+function playerFlags(players: Player[], file: number, problems: ReturnType<typeof findProblems>): (string | null)[] {
+  const flags: (string | null)[] = players.map(() => null);
+  for (const problem of problems) {
+    if (problem.code === "duplicate_number") {
+      const mine = problem.players.filter((ref) => ref.file === file).map((ref) => ref.player);
+      for (const i of mine) {
+        const others = mine.filter((j) => j !== i).map((j) => fullName(players[j]));
+        flags[i] = `Shares #${problem.number} with ${others.join(" and ")}`;
+      }
+    }
+    if (problem.code === "unsure_name" && problem.player.file === file && !flags[problem.player.player]) {
+      flags[problem.player.player] = "Name was hard to read: check the spelling";
+    }
+  }
+  return flags;
+}
+
+function boardNotes({
+  problems,
+  rosterFile,
+  notOnRoster,
+  otherTeamFiles,
+  unread,
+  gamesLeftOut,
+}: {
+  problems: ReturnType<typeof findProblems>;
+  rosterFile: ReadFile;
+  notOnRoster: StatRow[];
+  otherTeamFiles: number;
+  unread: number;
+  gamesLeftOut: number;
+}): string[] {
+  const notes: string[] = [];
+  for (const row of notOnRoster.slice(0, MAX_NOTES_PER_KIND)) {
+    const who = [row.number ? `#${row.number}` : null, [row.first, row.last].filter(Boolean).join(" ")].filter(Boolean).join(" ");
+    notes.push(`${who} is in the stats but not on the roster.`);
+  }
+  if (notOnRoster.length > MAX_NOTES_PER_KIND) notes.push(`${notOnRoster.length - MAX_NOTES_PER_KIND} more names in the stats aren't on the roster.`);
+
+  const shared = problems.filter((problem) => problem.code === "duplicate_number" && problem.players.some((ref) => ref.file === rosterFile.index));
+  for (const problem of shared.slice(0, MAX_NOTES_PER_KIND)) {
+    if (problem.code === "duplicate_number") notes.push(`${problem.players.length === 2 ? "Two" : problem.players.length} players wear #${problem.number}.`);
+  }
+
+  const unsure = problems.flatMap((problem) => (problem.code === "unsure_name" && problem.player.file === rosterFile.index ? [problem.player.player] : []));
+  if (unsure.length === 1) {
+    const player = rosterFile.answer.players[unsure[0]];
+    notes.push(`One name was hard to read${player.number ? `: #${player.number}` : ""}.`);
+  } else if (unsure.length > 1) notes.push(`${unsure.length} names were hard to read. They're marked on the board.`);
+
+  if (problems.some((problem) => problem.code === "level_mismatch")) notes.push("These files mix JV and varsity. The team uses the roster's level.");
+  if (otherTeamFiles > 0)
+    notes.push(
+      otherTeamFiles === 1
+        ? "One file looks like it's for another team, so it wasn't used."
+        : `${otherTeamFiles} files look like they're for another team, so they weren't used.`,
+    );
+  if (unread > 0) notes.push(unread === 1 ? "One file couldn't be read." : `${unread} files couldn't be read.`);
+  if (gamesLeftOut > 0)
+    notes.push(`${gamesLeftOut === 1 ? "One game wasn't" : `${gamesLeftOut} games weren't`} saved to the schedule: the file didn't give a date.`);
+  return notes;
+}
+
+export type { FileAnswer };

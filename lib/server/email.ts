@@ -1,128 +1,185 @@
-// Transactional email through Resend's HTTP API (no SDK: one POST). Server only.
+import { appendFileSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { Resend } from "resend";
+import { continueEmail } from "@/lib/email/continueEmail";
+import { signInEmail } from "@/lib/email/signInEmail";
+
+// Emails the app sends, through Resend, from EMAIL_FROM (StatCast
+// <team@updates.thestatcast.com>, Jed, Dec 1). Server only.
 //
-// Never log an address, a link, a token or a body (Production Standard API-8):
-// a reset link in the server log is a way into the account for anyone who can
-// read the log. Lines here carry the kind of email and a code, nothing else.
+// Logs carry no address and no link in production (TECH_RULES rule 4). Without
+// RESEND_API_KEY (a laptop, the browser tests) nothing is sent: in development
+// the link is printed so you can follow it, and when EMAIL_OUTBOX names a file
+// (the browser tests) the link is written there for the test to open.
+//
+// Game-day emails (sendGameDayEmail, 0053) also carry a Reply-To when
+// EMAIL_REPLY_TO is set (Jed, Dec 6: replies reach a real inbox, never his own
+// address in the code), the one-click unsubscribe headers mail apps show as
+// their own Unsubscribe button (RFC 8058), and an idempotency key, so Resend
+// drops a second copy of the same email. The booth-partner invite
+// (sendPartnerInvite) goes to an address the host typed, used once.
 
-const RESEND_URL = "https://api.resend.com/emails";
-/** A send that has not answered by now is given up; the caller's request must not hang on it. */
-const SEND_TIMEOUT_MS = 10_000;
+/** Which email: the sign-in link, or "Continue on your laptop" (after a phone sign-in). */
+export type EmailKind = "sign-in" | "continue";
 
-/** What an email is for. Logged in place of anything about the person. */
-export type EmailKind = "verify" | "reset" | "signup_notice" | "booth_partner";
+let resend: Resend | null = null;
 
-export type EmailMessage = { kind: EmailKind; to: string; subject: string; text: string; html: string };
-
-export type SendResult = { sent: true } | { sent: false; code: "no_provider" | "no_sender" | "send_failed" };
-
-const isProduction = () => process.env.NODE_ENV === "production";
-
-/**
- * The origin emailed links point at. Only ever APP_URL: a request's Host header
- * is never trusted for this, or a forged header could send someone a reset link
- * to another site. Off production, with no APP_URL, the request's own origin
- * will do for a laptop. Null means no link can be built.
- */
-export function appOrigin(request?: Request): string | null {
-  const configured = process.env.APP_URL?.trim().replace(/\/+$/, "");
-  if (configured) {
-    // A production link must be https; anything else is a misconfiguration, not a link to send.
-    if (isProduction() && !configured.startsWith("https://")) return null;
-    return configured;
-  }
-  if (!isProduction() && request) return new URL(request.url).origin;
-  return null;
+function client(): Resend | null {
+  const key = process.env.RESEND_API_KEY?.trim();
+  if (!key) return null;
+  resend ??= new Resend(key);
+  return resend;
 }
 
-/**
- * Sends one email. Never throws: a failed send must not fail the sign-up or the
- * reset request around it, and the caller answers the same either way (AUTH-7).
- *
- * Without RESEND_API_KEY nothing leaves the server. In production that is a
- * misconfiguration, logged as a code; on a laptop it logs that an email would
- * have gone, by kind only, so a developer can see the flow ran.
- */
-export async function sendEmail(message: EmailMessage, fetcher: typeof fetch = fetch): Promise<SendResult> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  if (!apiKey) {
-    if (isProduction()) {
-      console.error(`[Spotter] email.${message.kind} not sent (no_provider): RESEND_API_KEY is not set`);
-    } else {
-      console.info(`[Spotter] email.${message.kind} would be sent here; set RESEND_API_KEY to send it`);
-    }
-    return { sent: false, code: "no_provider" };
-  }
-  const from = process.env.EMAIL_FROM?.trim();
-  if (!from) {
-    console.error(`[Spotter] email.${message.kind} not sent (no_sender): EMAIL_FROM is not set`);
-    return { sent: false, code: "no_sender" };
+async function send(kind: EmailKind, to: string, url: string): Promise<void> {
+  const production = process.env.NODE_ENV === "production";
+  const outbox = process.env.EMAIL_OUTBOX?.trim();
+  if (outbox && !production) {
+    mkdirSync(dirname(outbox), { recursive: true });
+    appendFileSync(outbox, `${JSON.stringify({ kind, to, url })}\n`);
   }
 
-  try {
-    const response = await fetcher(RESEND_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [message.to], subject: message.subject, text: message.text, html: message.html }),
-      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-    });
-    if (!response.ok) {
-      // The status only: Resend's error body can echo the recipient.
-      console.error(`[Spotter] email.${message.kind} not sent (send_failed ${response.status})`);
-      return { sent: false, code: "send_failed" };
-    }
-    return { sent: true };
-  } catch (err) {
-    console.error(`[Spotter] email.${message.kind} not sent (send_failed ${(err as Error)?.name ?? "error"})`);
-    return { sent: false, code: "send_failed" };
+  const resendClient = client();
+  if (!resendClient) {
+    if (production) throw new Error("RESEND_API_KEY is not set.");
+    console.info(`[StatCast] ${kind} email not sent (no RESEND_API_KEY). Link: ${url}`);
+    return;
+  }
+
+  const email = kind === "continue" ? continueEmail(url) : signInEmail(url);
+  const { error } = await resendClient.emails.send({ from: process.env.EMAIL_FROM ?? "", to, subject: email.subject, html: email.html, text: email.text });
+  if (error) {
+    // Resend's error name only: never the address or the link.
+    console.error(`[StatCast] ${kind} email refused by Resend (${error.name}).`);
+    throw new Error("The email was not sent.");
   }
 }
 
-// The messages. Links are built from our own origin and a base64url token, so
-// nothing in them needs escaping; no user-typed text goes into an email.
-
-export function verifyEmailMessage(to: string, link: string, hours: number): EmailMessage {
-  return {
-    kind: "verify",
-    to,
-    subject: "Confirm your email for StatCast",
-    text: `Confirm this is your email address to finish setting up your StatCast account (the link works for ${hours} hours):\n\n${link}\n\nIf you did not create a StatCast account, ignore this email.`,
-    html: `<p>Confirm this is your email address to finish setting up your StatCast account.</p><p><a href="${link}">Confirm my email</a> (the link works for ${hours} hours).</p><p>If you did not create a StatCast account, ignore this email.</p>`,
-  };
+/** Sends the sign-in link email. Throws when Resend refuses, so the person hears the link didn't send. */
+export function sendSignInLink(to: string, url: string): Promise<void> {
+  return send("sign-in", to, url);
 }
 
-export function resetPasswordMessage(to: string, link: string, minutes: number): EmailMessage {
-  return {
-    kind: "reset",
-    to,
-    subject: "Reset your StatCast password",
-    text: `Someone asked to reset the password for the StatCast account with this address. Open this link to choose a new one (it works for ${minutes} minutes, once):\n\n${link}\n\nIf it was not you, ignore this email and your password stays as it is.`,
-    html: `<p>Someone asked to reset the password for the StatCast account with this address.</p><p><a href="${link}">Choose a new password</a> (the link works for ${minutes} minutes, once).</p><p>If it was not you, ignore this email and your password stays as it is.</p>`,
-  };
+/** Sends "Continue on your laptop" with its one-time link (lib/server/laptopHandoff.ts). */
+export function sendContinueLink(to: string, url: string): Promise<void> {
+  return send("continue", to, url);
 }
 
-/** Sent instead of a second account, so sign-up answers the same either way (AUTH-7). */
-export function signupNoticeMessage(to: string, origin: string): EmailMessage {
-  const login = `${origin}/login`;
-  return {
-    kind: "signup_notice",
-    to,
-    subject: "You already have a StatCast account",
-    text: `Someone tried to create a StatCast account with this address, but it already has one. If it was you, sign in at ${login}, or use "Forgot password?" there.\n\nIf it was not you, ignore this email. Nothing about your account has changed.`,
-    html: `<p>Someone tried to create a StatCast account with this address, but it already has one.</p><p>If it was you, <a href="${login}">sign in</a>, or use "Forgot password?" there.</p><p>If it was not you, ignore this email. Nothing about your account has changed.</p>`,
-  };
+/** Which game-day email (the email job's own kinds, email_sends.kind). */
+export type GameDayKind = "day_before" | "pre_game" | "recap" | "tip" | "season";
+
+export interface GameDaySend {
+  kind: GameDayKind;
+  to: string;
+  email: { subject: string; html: string; text: string };
+  /** The "Turn off …" page, and the address mail apps post to for one click. */
+  unsubscribe: { page: string; oneClick: string };
+  /** The same for every try of the same email: "recap/<owner>/2026-12-11". */
+  idempotencyKey: string;
+}
+
+/** Sends one game-day email. True when Resend took it (or, off Railway without a key, when it was written to the outbox). */
+export async function sendGameDayEmail(message: GameDaySend): Promise<boolean> {
+  const production = process.env.NODE_ENV === "production";
+  const outbox = process.env.EMAIL_OUTBOX?.trim();
+  if (outbox && !production) {
+    mkdirSync(dirname(outbox), { recursive: true });
+    appendFileSync(outbox, `${JSON.stringify({ kind: message.kind, to: message.to, url: message.unsubscribe.page, subject: message.email.subject })}\n`);
+  }
+
+  const resendClient = client();
+  if (!resendClient) {
+    if (production) return false;
+    console.info(`[StatCast] ${message.kind} email not sent (no RESEND_API_KEY).`);
+    return true;
+  }
+
+  const replyTo = process.env.EMAIL_REPLY_TO?.trim();
+  const { error } = await resendClient.emails.send(
+    {
+      from: process.env.EMAIL_FROM ?? "",
+      to: message.to,
+      subject: message.email.subject,
+      html: message.email.html,
+      text: message.email.text,
+      ...(replyTo ? { replyTo } : {}),
+      headers: { "List-Unsubscribe": `<${message.unsubscribe.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    },
+    { idempotencyKey: message.idempotencyKey },
+  );
+  if (error) {
+    // Resend's error name only: never the address, the subject or the link.
+    console.error(`[StatCast] ${message.kind} email refused by Resend (${error.name}).`);
+    return false;
+  }
+  return true;
 }
 
 /**
- * A saved booth partner invite (Nov 15). Who asked is not in the email: the
- * page the link opens says, once the partner is signed in, so no text anyone
- * typed reaches an inbox from here.
+ * Sends a booth-partner invite (SPEC, Booth Partner Invite; Jed, Dec 6): the
+ * email the host saw on the Invite page, to the address they typed. The
+ * address is used for this send only: never stored, never logged. True when
+ * Resend took it (or, off Railway without a key, when it was written to the outbox).
  */
-export function boothPartnerMessage(to: string, link: string): EmailMessage {
-  return {
-    kind: "booth_partner",
+export async function sendPartnerInvite(to: string, email: { subject: string; html: string; text: string }, joinUrl: string): Promise<boolean> {
+  const production = process.env.NODE_ENV === "production";
+  const outbox = process.env.EMAIL_OUTBOX?.trim();
+  if (outbox && !production) {
+    mkdirSync(dirname(outbox), { recursive: true });
+    appendFileSync(outbox, `${JSON.stringify({ kind: "invite", to, url: joinUrl, subject: email.subject })}\n`);
+  }
+  const resendClient = client();
+  if (!resendClient) {
+    if (production) return false;
+    console.info("[StatCast] invite email not sent (no RESEND_API_KEY).");
+    return true;
+  }
+  const replyTo = process.env.EMAIL_REPLY_TO?.trim();
+  const { error } = await resendClient.emails.send({
+    from: process.env.EMAIL_FROM ?? "",
     to,
-    subject: "You're invited to be a booth partner on StatCast",
-    text: `An announcer who calls games on StatCast wants to add you as a booth partner, so the games they set up show up in your account too and the player cards from both of your mics show on both screens. Open this link to see who and to accept (you'll sign in or make a free account first):\n\n${link}\n\nIf you don't know what this is, ignore this email. Nothing happens unless you accept.`,
-    html: `<p>An announcer who calls games on StatCast wants to add you as a booth partner, so the games they set up show up in your account too and the player cards from both of your mics show on both screens.</p><p><a href="${link}">See who, and accept</a> (you'll sign in or make a free account first).</p><p>If you don't know what this is, ignore this email. Nothing happens unless you accept.</p>`,
-  };
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+    ...(replyTo ? { replyTo } : {}),
+  });
+  if (error) {
+    // Resend's error name only: never the address, the subject or the link.
+    console.error(`[StatCast] invite email refused by Resend (${error.name}).`);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * A Contact form message (lib/contact.ts) to StatCast's own inbox (EMAIL_REPLY_TO),
+ * with Reply-To set to the sender. Kept nowhere: the outbox line in tests carries the
+ * subject only. False when it wasn't sent.
+ */
+export async function sendContactMessage(inbox: string, email: { subject: string; html: string; text: string; replyTo: string }): Promise<boolean> {
+  const production = process.env.NODE_ENV === "production";
+  const outbox = process.env.EMAIL_OUTBOX?.trim();
+  if (outbox && !production) {
+    mkdirSync(dirname(outbox), { recursive: true });
+    appendFileSync(outbox, `${JSON.stringify({ kind: "contact", to: inbox, subject: email.subject })}\n`);
+  }
+  const resendClient = client();
+  if (!resendClient) {
+    if (production) return false;
+    console.info("[StatCast] contact email not sent (no RESEND_API_KEY).");
+    return true;
+  }
+  const { error } = await resendClient.emails.send({
+    from: process.env.EMAIL_FROM ?? "",
+    to: inbox,
+    replyTo: email.replyTo,
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+  });
+  if (error) {
+    console.error(`[StatCast] contact email refused by Resend (${error.name}).`);
+    return false;
+  }
+  return true;
 }

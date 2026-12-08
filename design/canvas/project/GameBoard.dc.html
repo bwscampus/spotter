@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game board (live and sheet)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-size:{{fs}};{{rootSize}}box-sizing:border-box;display:flex;flex-direction:column;background:#FFFFFF;color:#111111;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;position:relative">
+
+<sc-if value="{{live}}" hint-placeholder-val="{{true}}">
+<div style="flex:none;display:flex;align-items:center;gap:.7em;padding:0 .7em;min-height:2.9em;border-bottom:2px solid #1A1917;background:#FFFFFF">
+<span role="status" style="display:flex;align-items:center;gap:.4em;font-weight:700;white-space:nowrap"><span style="width:.7em;height:.7em;border-radius:50%;background:{{dot}}"></span>{{statusText}}</span>
+<span style="font:700 1.1em/1.1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap">{{title}}</span>
+<sc-if value="{{practice}}" hint-placeholder-val="{{false}}"><span style="background:#B3261E;color:#FFFFFF;font:700 1em/1 'IBM Plex Mono',monospace;padding:.2em .45em">PRACTICE</span></sc-if>
+<div role="tablist" aria-label="Board views" style="display:flex;gap:.1em;margin-left:.4em">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.go}}" style="min-height:2.45em;padding:0 .65em;border:0;border-bottom:.2em solid {{t.line}};background:none;font:{{t.w}} 1em 'Atkinson Hyperlegible Next',sans-serif;color:#111111;cursor:pointer">{{t.label}}</button></sc-for>
+</div>
+<span style="flex:1"></span>
+<sc-if value="{{canFlip}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{flip}}" style="min-height:2.45em;padding:0 .65em;border:1px solid #1A1917;background:#FFFFFF;color:#111111;font:600 1em 'Atkinson Hyperlegible Next',sans-serif;display:inline-flex;align-items:center;gap:.4em;cursor:pointer;white-space:nowrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"></path></svg>Flip possession <kbd style="font:700 .85em 'IBM Plex Mono',monospace;border:1px solid #1A1917;padding:0 .3em">Tab</kbd></button></sc-if>
+<button type="button" onClick="{{toggleListen}}" aria-pressed="{{listening}}" style="min-height:2.45em;padding:0 .8em;border:0;background:{{listenBg}};color:#FFFFFF;font:600 1em 'Atkinson Hyperlegible Next',sans-serif;display:inline-flex;align-items:center;gap:.4em;cursor:pointer;white-space:nowrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>{{listenLabel}}</button>
+<button type="button" onClick="{{goFull}}" aria-pressed="{{isFull}}" style="min-height:2.45em;padding:0 .8em;border:2px solid #1A1917;background:{{fullBg}};color:{{fullInk}};font:700 1em 'Atkinson Hyperlegible Next',sans-serif;display:inline-flex;align-items:center;gap:.45em;cursor:pointer;white-space:nowrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>{{fullLabel}}</button>
+</div>
+<sc-if value="{{reconnecting}}" hint-placeholder-val="{{false}}"><div role="status" style="flex:none;display:flex;align-items:center;gap:.6em;padding:.45em .8em;background:#FFF4DB;border-bottom:1px solid #B54708;color:#3B2A06"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B54708" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v3M12 18v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M3 12h3M18 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg><b>Mic disconnected. Reconnecting…</b><span>The board still works: click any player to open him.</span></div></sc-if>
+<sc-if value="{{hasAlert}}" hint-placeholder-val="{{false}}"><div role="status" style="flex:none;display:flex;align-items:center;gap:.6em;padding:.35em .8em;background:{{alertBg}};border-bottom:1px solid {{alertLine}};color:#1A1917"><span aria-hidden="true" style="flex:none;width:1.4em;height:1.4em;display:grid;place-items:center;border:2px solid {{alertLine}};color:{{alertLine}};font:700 .85em 'IBM Plex Mono',monospace">{{alertIcon}}</span><span style="font-weight:700;white-space:nowrap">{{alertHead}}</span><span style="min-width:0">{{alertBody}}</span><span style="flex:1"></span><sc-if value="{{alertHasAct}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{alertDo}}" style="min-height:2.45em;padding:0 .7em;border:1px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 1em 'Atkinson Hyperlegible Next',sans-serif;cursor:pointer;white-space:nowrap">{{alertAct}}</button></sc-if><sc-if value="{{alertCanHide}}" hint-placeholder-val="{{false}}"><button type="button" aria-label="Dismiss" onClick="{{hideAlert}}" style="width:2.45em;height:2.45em;border:0;background:none;color:#1A1917;font:700 1.2em 'IBM Plex Sans',sans-serif;cursor:pointer">×</button></sc-if></div></sc-if>
+
+<sc-if value="{{tabBoard}}" hint-placeholder-val="{{true}}">
+<div style="flex:1;min-height:0;display:grid;grid-template-columns:{{storyW}} minmax(0,1fr);gap:.5em;padding:.5em">
+<sc-if value="{{showStories}}" hint-placeholder-val="{{true}}">
+<aside aria-label="Storylines" style="min-width:0;min-height:0;overflow:hidden;border:.12em solid #1A1917;display:flex;flex-direction:column">
+<div style="flex:none;display:flex;justify-content:space-between;background:#1A1917;color:#FFFFFF;padding:.3em .6em;font:700 1em 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em"><span>STORYLINES</span><span>{{storyCount}}</span></div>
+<sc-if value="{{hasStories}}" hint-placeholder-val="{{true}}">
+<sc-for list="{{storyGroups}}" as="sg" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;background:{{sg.c}};color:#FFFFFF;padding:.15em .6em;font:700 1em 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.05em"><span>{{sg.name}}</span><span>{{sg.n}}</span></div>
+<sc-for list="{{sg.items}}" as="s" hint-placeholder-count="3"><div style="padding:.3em .6em .35em;border-bottom:1px solid #D9D4C7;background:{{s.bg}}"><div style="font:700 {{storySize}}/1.08 'IBM Plex Sans Condensed',sans-serif">{{s.h}}</div><div style="font-size:1em;line-height:1.25;margin-top:.1em;color:#2A2721">{{s.d}}</div></div></sc-for></sc-for>
+</sc-if>
+<sc-if value="{{noStories}}" hint-placeholder-val="{{false}}"><div style="padding:.8em .7em;display:flex;flex-direction:column;gap:.6em"><div style="font:700 1.6em/1.1 'IBM Plex Sans Condensed',sans-serif">No storylines for this game yet</div><p style="margin:0;line-height:1.45;color:#3D3D3D">The board works without them. Upload stats or add notes in Prep, and storylines show up here.</p><a href="#prep-storylines" style="font-weight:700;color:#B3261E">Open storylines in Prep</a></div></sc-if>
+</aside>
+</sc-if>
+<sc-if value="{{practice}}" hint-placeholder-val="{{false}}">
+<aside aria-label="Practice" style="min-width:0;border:.12em solid #1A1917;display:flex;flex-direction:column;background:#FBF8F1">
+<div style="background:#B3261E;color:#FFFFFF;padding:.3em .6em;font:700 1em 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em">PRACTICE · READ THESE OUT LOUD</div>
+<p style="margin:0;padding:.6em .7em .3em;line-height:1.4">Say each name like you would on air. Watch his box open. No mic? Tap the name.</p>
+<ol style="list-style:none;margin:0;padding:.2em .5em;display:flex;flex-direction:column;gap:.3em">
+<sc-for list="{{practiceNames}}" as="pn" hint-placeholder-count="5"><li><button type="button" onClick="{{pn.go}}" style="width:100%;min-height:2.6em;display:flex;align-items:center;gap:.5em;padding:0 .5em;border:1px solid #1A1917;background:{{pn.bg}};color:#111111;font:600 1.1em 'Atkinson Hyperlegible Next',sans-serif;text-align:left;cursor:pointer"><span style="width:1.1em;height:1.1em;box-sizing:border-box;border:2px solid #1A1917;display:grid;place-items:center;background:{{pn.box}};color:#FFFFFF;font-size:.8em">{{pn.tick}}</span>{{pn.name}}</button></li></sc-for>
+</ol>
+<div style="margin-top:auto;padding:.7em;border-top:1px solid #1A1917">
+<sc-if value="{{practiceGoing}}" hint-placeholder-val="{{true}}"><div style="font:700 1.3em 'IBM Plex Sans Condensed',sans-serif">{{practiceCount}} of 3 opened</div><div style="height:.5em;background:#E7E1D3;margin-top:.4em"><div style="height:100%;width:{{practicePct}};background:#1A1917;transition:width 200ms ease-out"></div></div></sc-if>
+<sc-if value="{{practiceDone}}" hint-placeholder-val="{{false}}"><div role="status" style="font:700 1.6em/1.1 'IBM Plex Sans Condensed',sans-serif">That's it. Set up your real game.</div><div style="display:flex;flex-wrap:wrap;gap:.5em;margin-top:.6em"><a href="{{nextHref}}" style="display:inline-flex;align-items:center;min-height:2.45em;padding:0 .8em;background:#B3261E;color:#FFFFFF;font-weight:600;text-decoration:none">{{nextLabel}}</a><button type="button" onClick="{{resetPractice}}" style="min-height:2.45em;padding:0 .6em;border:1px solid #1A1917;background:#FFFFFF;font:500 1em 'Atkinson Hyperlegible Next',sans-serif;cursor:pointer">Keep practicing</button></div></sc-if>
+</div>
+</aside>
+</sc-if>
+<div style="display:flex;flex-direction:{{halfDir}};gap:.5em;min-width:0;min-height:0">
+<sc-for list="{{halves}}" as="h" hint-placeholder-count="2">
+<section aria-label="{{h.aria}}" style="flex:{{h.flex}};min-width:0;display:flex;flex-direction:column;border:.12em solid {{h.c}}">
+<div style="flex:none;display:flex;align-items:center;gap:.7em;background:{{h.c}};color:#FFFFFF;padding:.22em .6em">
+<span style="font:700 1.05em 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.03em;white-space:nowrap">{{h.name}}</span>
+<sc-if value="{{h.ball}}" hint-placeholder-val="{{false}}"><span style="display:inline-flex;align-items:center;gap:.3em;background:#FFFFFF;color:#111111;font:700 1em/1 'IBM Plex Mono',monospace;padding:.15em .4em"><svg width="18" height="12" viewBox="0 0 30 18" aria-hidden="true"><ellipse cx="15" cy="9" rx="14" ry="8" fill="#7A4A21"></ellipse><path d="M10 9h10M13 6.5v5M15 6.5v5M17 6.5v5" stroke="#FFFFFF" stroke-width="1.5"></path></svg>BALL</span></sc-if>
+<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{h.sub}}</span>
+</div>
+<sc-for list="{{h.grids}}" as="g" hint-placeholder-count="2">
+<div style="display:grid;grid-template-columns:repeat({{g.cols}},minmax(0,1fr));gap:.3em;padding:.3em .3em 0;align-items:stretch">
+<sc-for list="{{g.cells}}" as="c" hint-placeholder-count="6"><div style="grid-row:{{c.row}};grid-column:{{c.col}};min-width:0"><dc-import name="LBox" p="{{c.p}}" open="{{c.open}}" newest="{{c.newest}}" dir="{{c.dir}}" z="{{c.z}}" order="{{order}}" show-pos="{{g.showPos}}" on-pick="{{pick}}" on-close="{{close}}" hint-size="100%,4.6em"></dc-import></div></sc-for>
+</div>
+</sc-for>
+<sc-if value="{{h.hasBench}}" hint-placeholder-val="{{true}}"><div style="display:flex;flex-wrap:wrap;gap:.3em;padding:.3em;align-items:center"><span style="font:700 1em 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.04em;color:#3D3D3D;margin-right:.2em">{{h.benchLabel}}</span><sc-for list="{{h.bench}}" as="c" hint-placeholder-count="8"><dc-import name="LBox" chip="{{true}}" p="{{c.p}}" role="{{c.role}}" open="{{c.open}}" newest="{{c.newest}}" dir="{{c.dir}}" z="{{c.z}}" order="{{order}}" on-pick="{{pick}}" on-close="{{close}}" hint-size="7em,1.95em"></dc-import></sc-for></div></sc-if>
+</section>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{tabRoster}}" hint-placeholder-val="{{false}}">
+<div style="flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em;padding:.6em">
+<sc-for list="{{rosterTeams}}" as="rt" hint-placeholder-count="2"><section style="min-width:0"><div style="background:{{rt.c}};color:#FFFFFF;padding:.3em .6em;font:700 1em 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.05em">{{rt.name}} · BY NUMBER · {{rt.count}}</div>
+<table style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left;font:700 1em 'IBM Plex Sans Condensed',sans-serif"><th style="padding:.3em .4em;border-bottom:2px solid #1A1917;width:2.6em">#</th><th style="padding:.3em .4em;border-bottom:2px solid #1A1917">Say it</th><th style="padding:.3em .4em;border-bottom:2px solid #1A1917">Name</th><th style="padding:.3em .4em;border-bottom:2px solid #1A1917;width:3.4em">Pos</th></tr></thead>
+<tbody><sc-for list="{{rt.rows}}" as="r" hint-placeholder-count="20"><tr style="border-bottom:1px solid #E3E6EA"><td style="padding:.2em .4em;font:700 1.05em 'IBM Plex Sans Condensed',sans-serif">{{r.no}}</td><td style="padding:.2em .4em;color:#B3261E">{{r.pa}}<b>{{r.ps}}</b>{{r.pz}}</td><td style="padding:.2em .4em">{{r.first}} <b>{{r.lastU}}</b></td><td style="padding:.2em .4em">{{r.pos}}</td></tr></sc-for></tbody></table></section></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{tabSchedule}}" hint-placeholder-val="{{false}}">
+<div style="flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em;padding:.6em">
+<sc-for list="{{scheds}}" as="sc" hint-placeholder-count="2"><section style="min-width:0"><div style="background:{{sc.c}};color:#FFFFFF;padding:.3em .6em;font:700 1em 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.05em">{{sc.name}} · {{sc.rec}}</div>
+<table style="width:100%;border-collapse:collapse"><tbody><sc-for list="{{sc.rows}}" as="g" hint-placeholder-count="10"><tr style="border-bottom:1px solid #E3E6EA"><td style="padding:.25em .4em;font-family:'IBM Plex Mono',monospace;width:4em">{{g.d}}</td><td style="padding:.25em .4em">{{g.o}}</td><td style="padding:.25em .4em;font-weight:700;color:{{g.c}};text-align:right">{{g.r}}</td></tr></sc-for></tbody></table>
+<div style="margin-top:.6em;padding:.5em .6em;border:1px solid #1A1917;line-height:1.4"><b>Coaching staff.</b> {{sc.coach}}</div></section></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{tabNotes}}" hint-placeholder-val="{{false}}">
+<div style="flex:1;min-height:0;overflow:auto;padding:.6em .8em;max-width:60em">
+<div style="font:700 1.4em 'IBM Plex Sans Condensed',sans-serif">All storylines, full sentences</div>
+<ol style="margin:.4em 0 0;padding-left:1.4em;display:flex;flex-direction:column;gap:.5em;line-height:1.45"><sc-for list="{{allStories}}" as="s" hint-placeholder-count="6"><li><b>{{s.h}}.</b> {{s.s}} <span style="font-family:'IBM Plex Mono',monospace;color:#3D3D3D">({{s.src}})</span></li></sc-for></ol>
+</div>
+</sc-if>
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}"><div role="status" style="position:absolute;left:50%;bottom:1em;transform:translateX(-50%);z-index:200;background:#1A1917;color:#FFFFFF;padding:.6em .9em;display:flex;gap:.6em;align-items:center;box-shadow:.3em .3em 0 #B3261E;white-space:nowrap">{{toast}}</div></sc-if>
+</sc-if>
+
+<sc-if value="{{sheet}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:2px solid {{sh.c}}">
+<div style="background:{{sh.c}};color:#FFFFFF;padding:.4em .7em;min-width:14em"><div style="font:700 1.15em/1.1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.03em">{{sh.name}}</div><div style="font-size:.62em;opacity:.9;margin-top:.15em">{{sh.sub}}</div></div>
+<sc-for list="{{sh.stats}}" as="s" hint-placeholder-count="5"><div style="padding:.35em .65em;border-right:1px solid #C9CED6"><div style="font:700 1.2em/1 'IBM Plex Sans Condensed',sans-serif;font-variant-numeric:tabular-nums">{{s.v}}</div><div style="font-size:.52em;font-weight:700;letter-spacing:.05em;color:#3D3D3D;margin-top:.25em">{{s.l}}</div></div></sc-for>
+<div style="margin-left:auto;display:flex;align-items:center;gap:1em;padding:0 .7em;font-size:.6em;font-weight:700"><span style="display:flex;align-items:center;gap:.35em"><span style="width:1em;height:1em;background:{{sh.c}}"></span>STARTER</span><span style="display:flex;align-items:center;gap:.35em"><span style="width:1em;height:1em;box-sizing:border-box;border:.16em solid {{sh.c}}"></span>BACKUP</span></div>
+</div>
+<div style="display:grid;grid-template-columns:{{sh.gridCols}};gap:.55em;padding:.55em;align-items:start">
+<div style="display:flex;flex-direction:column;gap:.55em;min-width:0">
+<div style="border:1px solid {{sh.c}}"><div style="background:{{sh.c}};color:#FFFFFF;padding:.3em .5em;font:700 .66em/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em">STORYLINES</div><ul style="list-style:none;margin:0;padding:.25em .35em;display:flex;flex-direction:column;gap:.15em"><sc-for list="{{allStories}}" as="s" hint-placeholder-count="6"><li style="display:flex;gap:.4em;padding:.2em .25em;font-size:.64em;line-height:1.33"><span style="flex:none;width:.55em;height:.55em;margin-top:.4em;background:#111111"></span><span><b>{{s.h}}.</b> {{s.s}}</span></li></sc-for></ul></div>
+<div style="border:1px solid {{sh.c}}"><div style="background:{{sh.c}};color:#FFFFFF;padding:.3em .5em;font:700 .66em/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em">SCHEDULE / RESULTS</div><div style="padding:.2em .35em;font:400 .58em/1.5 'IBM Plex Mono',monospace"><sc-for list="{{sh.sched}}" as="g" hint-placeholder-count="10"><div style="display:grid;grid-template-columns:3.2em 1fr auto;gap:.4em;border-bottom:1px solid #E3E6EA"><span>{{g.d}}</span><span>{{g.o}}</span><span style="font-weight:600;color:{{g.c}}">{{g.r}}</span></div></sc-for></div></div>
+<div style="border:1px solid {{sh.c}}"><div style="background:{{sh.c}};color:#FFFFFF;padding:.3em .5em;font:700 .66em/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em">COACHING STAFF</div><div style="padding:.35em .45em;font-size:.6em;line-height:1.4">{{sh.coach}}</div></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:.55em;min-width:0">
+<sc-for list="{{sh.rows}}" as="r" hint-placeholder-count="3"><div style="border:1px solid {{r.c}}"><div style="display:flex;justify-content:space-between;background:{{r.c}};color:#FFFFFF;padding:.3em .5em;font:700 .66em/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em"><span>{{r.name}}</span><span>{{r.n}}</span></div>
+<div style="display:grid;grid-template-columns:repeat({{r.cols}},minmax(0,1fr));gap:.3em;padding:.3em;align-items:start"><sc-for list="{{r.slots}}" as="sl" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;gap:.25em;min-width:0"><sc-if value="{{sl.hasH}}" hint-placeholder-val="{{true}}"><div style="font:700 .56em/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em;color:#3D3D3D;text-align:center">{{sl.h}}</div></sc-if><sc-for list="{{sl.players}}" as="p" hint-placeholder-count="2"><dc-import name="SBBox" p="{{p}}" fs="1em" hint-size="100%,4em"></dc-import></sc-for></div></sc-for></div></div></sc-for>
+</div>
+<sc-if value="{{sh.hasRight}}" hint-placeholder-val="{{true}}"><div style="border:1px solid {{sh.c}};min-width:0"><div style="background:{{sh.c}};color:#FFFFFF;padding:.3em .5em;font:700 .66em/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em">BY NUMBER · {{sh.rosterCount}}</div><div style="padding:.2em .25em;font-size:.6em;line-height:1.42"><sc-for list="{{sh.roster}}" as="r" hint-placeholder-count="40"><div style="display:flex;gap:.45em;padding:0 .2em"><span style="flex:none;width:1.6em;text-align:right;font-weight:700">{{r.no}}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.first}} {{r.last}}</span></div></sc-for></div></div></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["live","sheet"],"default":"live"},"sport":{"editor":"enum","options":["football","basketball","hockey"],"default":"football"},"tpl":{"editor":"enum","options":["F1","F2","F3","B1","B2","B3"],"default":"F1"},"poss":{"editor":"enum","options":["vr","hp"],"default":"vr"},"unit":{"editor":"enum","options":["vr-off","vr-def","hp-off","hp-def","bb"],"default":"vr-off"},"status":{"editor":"enum","options":["listening","idle","reconnecting"],"default":"listening"},"stories":{"editor":"boolean","default":true},"open":{"editor":"text","default":"vr22"},"order":{"editor":"enum","options":["pronunciation-first","surname-first"],"default":"pronunciation-first"},"fs":{"editor":"enum","options":["16px","18px","20px","22px"],"default":"18px"},"practice":{"editor":"enum","options":["off","on","done"],"default":"off"},"tab":{"editor":"enum","options":["board","roster","schedule","notes"],"default":"board"},"toast":{"editor":"text","default":""},"alert":{"editor":"enum","options":["","quiet","disconnected","sleep","partner-in","partner-out","roster","notlistening","fullscreen","guest"],"default":""},"onOpen":{"editor":null},"nextHref":{"editor":null},"nextLabel":{"editor":null},"onListen":{"editor":null},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.seed(); }
+  componentDidUpdate(prev) {
+    if (prev.open !== this.props.open) {
+      const ids = (this.props.open || '').split(',').map((s) => s.trim()).filter(Boolean);
+      const upd = { openIds: ids, toastOff: true };
+      if ((this.props.practice || 'off') !== 'off') { const pr = (this.state.practiced || []).slice(); ids.forEach((x) => { if (pr.indexOf(x) < 0) pr.push(x); }); upd.practiced = pr; }
+      const newest = ids[ids.length - 1]; const side = newest ? this.sideOf(newest) : '';
+      if (side) upd.poss = side;
+      this.setState(upd);
+    }
+    if (prev.poss !== this.props.poss) this.setState({ poss: this.props.poss || 'vr' });
+    if (prev.status !== this.props.status) this.setState({ listening: (this.props.status || 'listening') !== 'idle' });
+    if (prev.practice !== this.props.practice || prev.tab !== this.props.tab) this.seed();
+    if (prev.alert !== this.props.alert) this.setState({ alertOff: false });
+  }
+  sideOf(id) {
+    const D = this.data(); const U = D.units;
+    const inU = (k) => U[k].r1.concat(U[k].r2).some((s) => s.players.some((p) => p.id === id));
+    if (inU('vr-off') || inU('hp-def')) return 'vr';
+    if (inU('hp-off') || inU('vr-def')) return 'hp';
+    return '';
+  }
+  seed() {
+    const ids = (this.props.open || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const pr = this.props.practice || 'off';
+    this.setState({ openIds: ids, poss: this.props.poss || 'vr', listening: (this.props.status || 'listening') !== 'idle', tab: this.props.tab || 'board', practiced: pr === 'done' ? ['vr22', 'vr7', 'hp11'] : ids.slice(), toastOff: false });
+  }
+  data() {
+    if (this._d) return this._d;
+    const split = (pron) => { if (!pron) return ['', '', '']; const a = pron.split('|'); if (a.length === 1) return ['', a[0], '']; return [a[0], a[1], a[2] || '']; };
+    const mk = (pre, t) => (a) => { const [no, st, first, last, pron, pos, yr, ht, wt, lines, tag] = a; const [pa, ps, pz] = split(pron); return { id: pre + no, no, t, st, first, last, pa, ps, pz, pos, meta: [pos, yr, ht, wt].filter(Boolean).join(' · '), vit: [ht, wt, yr].filter(Boolean).join(' · '), lines: lines || [], tag: tag || '' }; };
+    const idx = (list) => { const m = {}; list.forEach((p) => { m[p.no] = p; }); return m; };
+    const VR = idx([
+      ['74', 1, 'Tyler', 'Brandt', 'BRANT', 'LT', 'Sr', '6-3', '268', ['21 pancakes', '2 sacks allowed']], ['64', 0, 'Luis', 'Ortega', 'or-|TAY|-gah', 'OL', 'So', '6-0', '240', ['Listed at OL + DL']],
+      ['66', 1, 'Isaiah', 'Monroe', 'mun-|ROH', 'LG', 'Jr', '6-1', '255', ['14 pancakes']], ['58', 0, 'Ben', 'Hollis', '|HOL|-iss', 'OL', 'So', '5-11', '230', ['Listed at OL']],
+      ['55', 1, 'Aaron', 'Kowalski', 'koh-|WALL|-skee', 'C', 'Sr', '6-0', '250', ['Snapped all 10 games', '11 pancakes']], ['52', 0, 'Jae', 'Park', 'PARK', 'LS', 'Jr', '5-10', '225', ['Long snapper']],
+      ['62', 1, 'Dominic', 'Ferraro', 'fuh-|RAR|-oh', 'RG', 'Sr', '6-2', '262', ['17 pancakes']], ['68', 0, 'Kyle', 'Draper', '|DRAY|-per', 'OL', 'Jr', '6-0', '238', ['Listed at OL + DL']],
+      ['77', 1, 'Malik', 'Ogunleye', 'oh-goon-|LAY|-yay', 'RT', 'Sr', '6-4', '285', ['23 pancakes', 'All-league 2025'], 'Line allowed 9 sacks in 10 games'], ['71', 0, 'Evan', 'Short', '', 'OL', 'So', '6-1', '245', ['Listed at OL']],
+      ['88', 1, 'Hunter', 'Reece', 'REES', 'TE', 'Sr', '6-4', '225', ['17 rec, 204 yds, 3 TD', '12.0 avg · Lng 38'], 'Third-down target'], ['89', 0, 'Sam', 'Okafor', 'oh-|KAH|-for', 'TE', 'So', '6-2', '220', ['Listed at TE + DE']],
+      ['85', 1, 'Drew', 'Lindell', 'lin-|DELL', 'TE', 'Jr', '6-2', '210', ['6 rec, 61 yds', 'Blocking TE']],
+      ['22', 1, 'Marco', 'Castellano', 'kass-teh-|YAH|-no', 'RB', 'Sr', '5-10', '185', ['146 car, 943 yds, 11 TD', '6.5 avg · Lng 64 · 4x 100-yd', '182 yds vs Pinecrest 10/3', 'Rec: 12-118, 1 TD'], '57 yds from 1,000'],
+      ['30', 0, 'Devin', 'Ashby', '|ASH|-bee', 'RB', 'Jr', '5-9', '178', ['48 car, 251 yds, 3 TD', '5.2 avg · Lng 31']], ['33', 0, 'Tunde', 'Osei', 'oh-|SAY', 'FB', 'Sr', '6-0', '215', ['11 car, 38 yds, 2 TD', 'Goal-line back']],
+      ['7', 1, 'Theo', 'Whitford', '|WIT|-ferd', 'QB', 'Sr', '6-2', '190', ['142-221, 1,884 yds', '19 TD · 4 INT · 112.6 rate', 'Rush: 41-166, 3 TD', 'TD pass in 9 straight games'], 'TD pass in 9 straight'],
+      ['12', 0, 'Owen', 'Bracco', '|BRAH|-koh', 'QB', 'So', '6-0', '170', ['9-15, 96 yds, 1 TD', '3 GP']],
+      ['3', 1, 'Nico', 'Abara', 'ah-|BAR|-ah', 'WR', 'So', '5-9', '160', ['23 rec, 301 yds, 2 TD', 'KR: 11-254 (23.1), 1 TD', '89-yd KR TD vs Lakeview'], 'Opening-kick TD vs Lakeview'], ['17', 0, 'Leo', 'Marchand', 'mar-|SHAHN', 'WR', 'Jr', '5-10', '165', ['Listed at WR + DB']],
+      ['14', 1, 'Jalen', 'Pemberton', '|PEM|-ber-tun', 'WR', 'Jr', '6-0', '172', ['41 rec, 688 yds, 7 TD', '16.8 avg · Lng 72', '7-142 vs HP last year'], '7-142 in last year’s meeting'], ['81', 0, 'Sam', 'Kowalczyk', 'koh-|WALL|-chick', 'WR', 'Sr', '6-3', '195', ['9 rec, 118 yds, 1 TD']],
+      ['5', 1, 'Elijah', 'Banks', 'BANKS', 'WR', 'Sr', '6-1', '175', ['29 rec, 402 yds, 4 TD', '13.9 avg · Lng 51', 'PR: 9-88']], ['19', 0, 'Kai', 'Tanaka', 'tah-|NAH|-kah', 'WR', 'So', '5-11', '168', ['Listed at WR + DB']],
+      ['40', 1, 'Mateo', 'Reyes', '|RAY|-ess', 'K/P', 'Jr', '5-11', '170', ['PAT 38/40 · FG 7/10, Lng 41', '31 punts, 36.2 avg']],
+      ['90', 1, 'Trey', 'Holloway', '|HOL|-oh-way', 'DE', 'Sr', '6-3', '240', ['38 tkl · 11 TFL · 7 sacks']], ['54', 0, 'Andre', 'Wilkes', 'WILKS', 'DL', 'So', '6-1', '235', ['10 tkl · 1 sack']],
+      ['95', 1, 'Luis', 'Becerra', 'beh-|SEH|-rah', 'DT', 'Jr', '6-0', '270', ['29 tkl · 6 TFL · 2 sacks']], ['70', 1, 'Hector', 'Quintana', 'keen-|TAH|-nah', 'DT', 'Sr', '6-2', '275', ['24 tkl · 4 TFL']],
+      ['75', 0, 'Owen', 'Pratt', 'PRAT', 'DL', 'Jr', '6-0', '255', ['7 tkl']], ['99', 1, 'Jamal', 'Rhodes', 'ROHDZ', 'DE', 'Sr', '6-2', '230', ['41 tkl · 9 TFL · 6 sacks · 2 PBU']],
+      ['34', 1, 'Javi', 'Mendez', '|MEN|-dez', 'OLB', 'Jr', '5-11', '205', ['52 tkl · 5 TFL · 1 sack']], ['56', 0, 'Joel', 'Barrera', 'bah-|REH|-rah', 'LB', 'So', '5-10', '195', ['12 tkl']],
+      ['44', 1, 'Brandon', 'Yates', 'YAYTS', 'MLB', 'Sr', '6-1', '220', ['88 tkl · 8 TFL · 2 sacks', '1 FF · 1 FR'], 'Leads VR with 88 tackles'], ['45', 1, 'Pete', 'Sorensen', '|SOR|-en-sen', 'OLB', 'So', '6-0', '200', ['37 tkl · 1 INT · 2 PBU']],
+      ['2', 1, 'Marcus', 'Hale', 'HAYL', 'CB', 'Sr', '6-0', '175', ['27 tkl · 5 INT · 11 PBU'], 'League-high 5 INT'], ['25', 0, 'Dylan', 'Moss', 'MOSS', 'DB', 'So', '5-10', '165', ['6 tkl · 1 PBU']],
+      ['21', 1, 'Brody', 'Kern', 'KURN', 'CB', 'Jr', '5-11', '170', ['22 tkl · 2 INT · 7 PBU']], ['23', 1, 'Xavier', 'Lowe', 'LOH', 'FS', 'Sr', '6-1', '185', ['49 tkl · 3 INT · 4 PBU']],
+      ['24', 1, 'Sean', 'Fitzgerald', 'fits-|JER|-uld', 'SS', 'Jr', '6-0', '190', ['58 tkl · 3 TFL · 1 INT · 4 PBU']], ['26', 0, 'Ty', 'Abbott', '|AB|-ut', 'S', 'So', '5-11', '175', ['9 tkl']],
+      ['9', 1, 'Nate', 'Pruitt', '|PROO|-it', 'NB', 'So', '5-9', '160', ['19 tkl · 3 PBU']]
+    ].map(mk('vr', 'vr')));
+    const HP = idx([
+      ['72', 1, 'Gus', 'Petrakis', 'peh-|TRAH|-kis', 'LT', 'Sr', '6-3', '270', ['19 pancakes']], ['65', 0, 'Theo', 'Banner', '|BAN|-er', 'OL', 'So', '6-1', '240', ['Listed at OL']],
+      ['63', 1, 'Noah', 'Lindgren', '|LIND|-gren', 'LG', 'Jr', '6-2', '258', ['12 pancakes']], ['50', 1, 'Isaac', 'Teo', '|TAY|-oh', 'C', 'Sr', '6-0', '248', ['Snapped all 10 games']],
+      ['61', 0, 'Jamal', 'Okoye', 'oh-|KOY|-yay', 'OL', 'Jr', '6-0', '245', ['Listed at OL + DL']], ['67', 1, 'Ray', 'Baptiste', 'bap-|TEEST', 'RG', 'Sr', '6-2', '265', ['15 pancakes']],
+      ['79', 1, 'Owen', 'McCreary', 'muh-|KREER|-ee', 'RT', 'Sr', '6-5', '290', ['21 pancakes']], ['87', 1, 'Caleb', 'Wynn', 'WIN', 'TE', 'Sr', '6-3', '220', ['22 rec, 280 yds, 4 TD']],
+      ['84', 1, 'Rafe', 'Doyle', 'DOYL', 'TE', 'Jr', '6-2', '215', ['5 rec, 48 yds']],
+      ['28', 1, 'Jordan', 'Achebe', 'ah-|CHAY|-bay', 'RB', 'Sr', '5-11', '195', ['171 car, 1,102 yds, 13 TD', '6.4 avg · Lng 71 · 6x 100-yd'], 'Already past 1,000'], ['31', 0, 'Andre', 'Pike', 'PYKE', 'RB', 'So', '5-9', '180', ['34 car, 160 yds, 1 TD']],
+      ['10', 1, 'Dante', 'Moreau', 'mor-|OH', 'QB', 'Jr', '6-1', '185', ['118-197, 1,542 yds', '14 TD · 7 INT · 94.8 rate', 'Rush: 52-210, 2 TD'], '3 INT vs Ridgeline'], ['12', 0, 'Ezra', 'Bloom', 'BLOOM', 'QB', 'So', '6-2', '180', ['6-11, 58 yds']],
+      ['8', 1, 'Luca', 'Ferrante', 'feh-|RAHN|-tay', 'WR', 'Jr', '5-11', '170', ['30 rec, 411 yds, 3 TD']],
+      ['1', 1, 'Kofi', 'Mensah', '|MEN|-sah', 'WR', 'Sr', '6-1', '180', ['48 rec, 760 yds, 8 TD', '15.8 avg · Lng 66', 'KR: 14-312 (22.3)'], 'Leads HP in every receiving stat'], ['13', 0, 'Rio', 'Bennett', '|BEN|-it', 'WR', 'So', '5-10', '160', ['Listed at WR + DB']],
+      ['4', 1, 'Tyler', 'Nakamura', 'nah-kah-|MOO|-rah', 'WR', 'So', '5-10', '165', ['19 rec, 233 yds, 1 TD']],
+      ['18', 1, 'Finn', 'Gallagher', '|GAL|-uh-ger', 'K/P', 'Sr', '6-0', '175', ['38 punts, 38.9 avg', 'PAT 27/29 · FG 6/9']],
+      ['93', 1, 'Darius', 'Webb', '', 'DE', 'Sr', '6-3', '235', ['33 tkl · 8 TFL · 5 sacks']], ['41', 0, 'Kalani', 'Akana', 'ah-|KAH|-nah', 'DE', 'So', '6-2', '225', ['9 tkl · 1 sack']],
+      ['44', 1, 'Andre', 'Vasquez', 'vass-|KEZ', 'DT', 'Sr', '6-3', '245', ['38 tkl · 9 TFL · 4 sacks', '1 blk FG'], 'Two-year starter'], ['76', 0, 'Tomasz', 'Nowak', '|NOH|-vahk', 'DT', 'Jr', '6-1', '265', ['12 tkl · 2 TFL']],
+      ['97', 1, 'Sione', 'Falo', '|FAH|-loh', 'DT', 'Sr', '6-1', '280', ['24 tkl · 4 TFL · 2 sacks', '1 blk PAT']], ['90', 1, 'Isaac', 'Mbeki', 'em-|BEK|-ee', 'DE', 'Jr', '6-2', '260', ['29 tkl · 5 TFL · 3 sacks', '2 FR']],
+      ['52', 1, 'Eli', 'Navarro', 'nuh-|VAR|-oh', 'OLB', 'So', '6-0', '198', ['41 tkl · 4 TFL · 1 INT']], ['35', 0, 'Diego', 'Serrano', 'seh-|RAH|-noh', 'LB', 'Jr', '5-11', '200', ['14 tkl']],
+      ['11', 1, 'Luis', 'Okonkwo', 'oh-|KONG|-kwoh', 'MLB', 'Sr', '6-1', '215', ['71 tkl · 14 TFL · 8.5 sacks · 1 INT', '2 FF'], '1.5 sacks from the HP record'], ['46', 0, 'Malcolm', 'Price', 'PRYSE', 'LB', 'So', '6-0', '205', ['11 tkl · 1 TFL']],
+      ['32', 1, 'Ben', 'Marchetti', 'mar-|KET|-ee', 'OLB', 'Jr', '5-11', '205', ['54 tkl · 6 TFL · 2 INT · 3 PBU'], 'Leads HP in INT'],
+      ['2', 1, 'Kai', 'Lindqvist', '|LIND|-kvist', 'CB', 'Sr', '5-10', '170', ['31 tkl · 4 INT · 9 PBU', 'PR: 12-140'], 'League-high 4 INT'], ['27', 0, 'Jonah', 'Silva', '|SIL|-vah', 'CB', 'So', '5-10', '165', ['8 tkl · 2 PBU']],
+      ['24', 1, 'Cole', 'Hensley', '|HENZ|-lee', 'CB', 'Jr', '5-9', '165', ['22 tkl · 1 INT · 6 PBU']], ['20', 1, 'Cyrus', 'Abbasi', 'ah-|BAH|-see', 'FS', 'Sr', '6-0', '180', ['44 tkl · 2 INT · 5 PBU']],
+      ['21', 1, 'Rafael', 'Duarte', '|DWAR|-teh', 'SS', 'Jr', '6-0', '185', ['47 tkl · 2 TFL · 2 INT · 3 PBU'], 'Brother Mateo plays nickel'], ['9', 0, 'Tobi', 'Adeyemi-Walsh', '', 'S', 'Jr', '5-11', '175', ['6 tkl']],
+      ['6', 1, 'Mateo', 'Duarte', '|DWAR|-teh', 'NB', 'So', '5-9', '160', ['19 tkl · 1 INT · 4 PBU'], 'Younger brother of #21 Rafael']
+    ].map(mk('hp', 'hp')));
+    const S = (team, k, h, nums) => ({ k, h, players: nums.map((n) => team[n]) });
+    const units = {
+      'vr-off': { t: 'vr', side: 'off', label: 'OFFENSE', stats: [['31.4', 'PTS/G'], ['188.2', 'RUSH/G'], ['164.0', 'PASS/G'], ['+7', 'TO MARGIN']], r1: [S(VR, 'LT', 'OL1', ['74', '64']), S(VR, 'LG', 'OL2', ['66', '58']), S(VR, 'C', 'OL3', ['55', '52']), S(VR, 'RG', 'OL4', ['62', '68']), S(VR, 'RT', 'OL5', ['77', '71']), S(VR, 'TE1', 'TE1', ['88', '89']), S(VR, 'TE2', 'TE2', ['85'])], r2: [S(VR, 'RB', 'RB', ['22', '30', '33']), S(VR, 'QB', 'QB', ['7', '12']), S(VR, 'H', 'WR-H', ['3', '17']), S(VR, 'X', 'WR-X', ['14', '81']), S(VR, 'Z', 'WR-Z', ['5', '19'])], spec: [['K/P', VR['40']], ['KR', VR['3']], ['PR', VR['5']], ['LS', VR['52']]] },
+      'hp-def': { t: 'hp', side: 'def', label: 'DEFENSE', stats: [['17.9', 'ALLOWED/G'], ['31', 'SACKS'], ['24', 'TAKEAWAYS']], r1: [S(HP, 'DE1', 'DE', ['93', '41']), S(HP, 'DT1', 'DT', ['44', '76']), S(HP, 'DT2', 'DT', ['97']), S(HP, 'DE2', 'DE', ['90']), S(HP, 'OLB1', 'OLB', ['52', '35']), S(HP, 'MLB', 'MLB', ['11', '46']), S(HP, 'OLB2', 'OLB', ['32'])], r2: [S(HP, 'CB1', 'CB', ['2', '27']), S(HP, 'CB2', 'CB', ['24']), S(HP, 'FS', 'FS', ['20']), S(HP, 'SS', 'SS', ['21', '9']), S(HP, 'NB', 'NICKEL', ['6'])], spec: [['P', HP['18']], ['KR', HP['1']], ['PR', HP['2']]] },
+      'hp-off': { t: 'hp', side: 'off', label: 'OFFENSE', stats: [['27.6', 'PTS/G'], ['201.4', 'RUSH/G'], ['154.2', 'PASS/G'], ['+5', 'TO MARGIN']], r1: [S(HP, 'LT', 'OL1', ['72', '65']), S(HP, 'LG', 'OL2', ['63']), S(HP, 'C', 'OL3', ['50', '61']), S(HP, 'RG', 'OL4', ['67']), S(HP, 'RT', 'OL5', ['79']), S(HP, 'TE1', 'TE1', ['87']), S(HP, 'TE2', 'TE2', ['84'])], r2: [S(HP, 'RB', 'RB', ['28', '31']), S(HP, 'QB', 'QB', ['10', '12']), S(HP, 'H', 'WR-H', ['8']), S(HP, 'X', 'WR-X', ['1', '13']), S(HP, 'Z', 'WR-Z', ['4'])], spec: [['K/P', HP['18']], ['KR', HP['1']], ['PR', HP['2']]] },
+      'vr-def': { t: 'vr', side: 'def', label: 'DEFENSE', stats: [['15.2', 'ALLOWED/G'], ['27', 'SACKS'], ['21', 'TAKEAWAYS']], r1: [S(VR, 'DE1', 'DE', ['90', '54']), S(VR, 'DT1', 'DT', ['95']), S(VR, 'DT2', 'DT', ['70', '75']), S(VR, 'DE2', 'DE', ['99']), S(VR, 'OLB1', 'OLB', ['34', '56']), S(VR, 'MLB', 'MLB', ['44']), S(VR, 'OLB2', 'OLB', ['45'])], r2: [S(VR, 'CB1', 'CB', ['2', '25']), S(VR, 'CB2', 'CB', ['21']), S(VR, 'FS', 'FS', ['23']), S(VR, 'SS', 'SS', ['24', '26']), S(VR, 'NB', 'NICKEL', ['9'])], spec: [['P', VR['40']], ['KR', VR['3']], ['PR', VR['5']]] }
+    };
+    const F2 = { off: { cols: 8, at: { H: '1/2', QB: '1/4', RB: '1/5', TE2: '1/7', X: '2/1', LT: '2/2', LG: '2/3', C: '2/4', RG: '2/5', RT: '2/6', TE1: '2/7', Z: '2/8' } }, def: { cols: 8, at: { DE1: '1/2', DT1: '1/4', DT2: '1/5', DE2: '1/7', NB: '2/1', OLB1: '2/2', MLB: '2/4', OLB2: '2/7', CB1: '3/1', SS: '3/4', FS: '3/5', CB2: '3/8' } } };
+    const B = (pre, t) => (a) => { const [no, st, first, last, pron, pos, yr, ht, ppg, rpg, apg, tpm, ft, hi, tag] = a; const [pa, ps, pz] = split(pron); return { id: pre + no, no, t, st, first, last, pa, ps, pz, pos, meta: [pos, yr, ht].join(' · '), vit: [ht, yr].join(' · '), lines: [ppg + ' PPG · ' + rpg + ' RPG · ' + apg + ' APG', tpm + ' 3PM · ' + ft + '% FT · High ' + hi], tag: tag || '' }; };
+    const BVR = [['00', 1, 'Jalen', 'Pemberton', '|PEM|-ber-tun', 'G', 'Jr', '6-0', '14.6', '3.1', '4.8', 38, 81, 27, 'Leads VR in assists'], ['0', 1, 'Nico', 'Abara', 'ah-|BAR|-ah', 'G', 'So', '5-9', '11.2', '2.4', '3.0', 29, 74, 22], ['1', 0, 'Jordan', 'Ellis', '|EL|-iss', 'G', 'Sr', '6-1', '4.1', '1.2', '1.4', 8, 70, 12], ['2', 0, 'Marcus', 'Hale', 'HAYL', 'G', 'Sr', '6-0', '3.0', '1.6', '0.9', 5, 64, 9], ['4', 0, 'Ryan', 'Choi', 'CHOY', 'G', 'So', '5-10', '2.2', '0.8', '1.1', 4, 75, 8], ['5', 1, 'Elijah', 'Banks', 'BANKS', 'F', 'Sr', '6-3', '16.9', '7.2', '1.8', 22, 69, 33, '33 vs Lakeview, season high'], ['10', 0, 'Gavin', 'Shore', 'SHOR', 'G', 'Jr', '6-1', '3.8', '1.5', '1.0', 9, 72, 11], ['11', 0, 'Mason', 'Doyle', 'DOYL', 'F', 'Jr', '6-4', '4.4', '3.9', '0.5', 1, 58, 12], ['13', 1, 'Tyrese', 'Grant', 'GRANT', 'F', 'Sr', '6-5', '12.3', '8.9', '1.1', 4, 63, 21, '5 double-doubles'], ['15', 0, 'Luca', 'Romano', 'roh-|MAH|-noh', 'G', 'So', '6-0', '1.9', '0.7', '0.6', 3, 67, 7], ['20', 0, 'Omar', 'Haddad', 'hah-|DAHD', 'F', 'Jr', '6-3', '2.7', '2.2', '0.3', 0, 55, 8], ['22', 0, 'Marco', 'Castellano', 'kass-teh-|YAH|-no', 'G', 'Sr', '5-10', '3.3', '1.0', '1.7', 6, 80, 10], ['24', 0, 'Sean', 'Fitzgerald', 'fits-|JER|-uld', 'F', 'Jr', '6-2', '1.4', '1.9', '0.2', 0, 50, 6], ['32', 1, 'Elias', 'Ward', 'WARD', 'C', 'Sr', '6-7', '9.8', '9.4', '0.9', 0, 58, 19, '2.6 blocks a game, league best'], ['44', 0, 'Brandon', 'Yates', 'YAYTS', 'C', 'Sr', '6-6', '2.9', '3.4', '0.2', 0, 52, 9]].map(B('bvr', 'vr'));
+    const BMV = [['00', 1, 'Mateo', 'Villanueva', 'vee-yah-|NWAY|-vah', 'G', 'Sr', '6-1', '21.3', '4.2', '5.1', 52, 86, 38, '38 vs Pinecrest'], ['0', 0, 'Kenji', 'Watanabe', 'wah-tah-|NAH|-beh', 'G', 'Jr', '5-11', '5.6', '1.4', '2.2', 14, 79, 15], ['2', 1, 'Isaiah', 'Adeyemi', 'ah-|DAY|-yeh-mee', 'F', 'Sr', '6-4', '13.5', '7.8', '2.0', 11, 71, 24], ['3', 0, 'Cole', 'Brennan', '|BREN|-un', 'G', 'So', '6-0', '2.4', '0.9', '1.0', 5, 68, 9], ['5', 1, 'Diego', 'Fuentes', '|FWEN|-tess', 'G', 'Jr', '6-2', '10.1', '3.3', '3.9', 33, 80, 20], ['10', 0, 'Amari', 'Booker', '|BOOK|-er', 'F', 'Jr', '6-3', '4.0', '3.1', '0.6', 2, 61, 11], ['11', 1, 'Nikolai', 'Petrov', '|PEH|-trov', 'F', 'Sr', '6-5', '8.7', '5.5', '1.3', 7, 66, 17], ['12', 0, 'Jace', 'Holloway', '|HOL|-oh-way', 'G', 'So', '5-10', '1.8', '0.6', '0.8', 3, 70, 6], ['14', 0, 'Samir', 'Nasser', '|NAS|-er', 'F', 'Jr', '6-4', '2.6', '2.4', '0.4', 1, 57, 8], ['20', 0, 'Ty', 'Bell', 'BEL', 'G', 'Fr', '5-9', '1.1', '0.3', '0.5', 2, 75, 5], ['21', 1, 'Ezekiel', 'Mbatha', 'em-|BAH|-tah', 'C', 'Sr', '6-8', '11.7', '10.6', '1.2', 0, 61, 23, 'League-best 10.6 rebounds'], ['23', 0, 'Cruz', 'Delgado', 'del-|GAH|-doh', 'F', 'So', '6-2', '2.0', '1.7', '0.3', 0, 60, 7], ['24', 0, 'Owen', 'Hartley', '|HART|-lee', 'G', 'Jr', '6-0', '3.1', '1.1', '1.2', 7, 73, 10], ['30', 0, 'Felix', 'Ortega', 'or-|TAY|-gah', 'F', 'Jr', '6-5', '2.2', '2.6', '0.2', 0, 54, 8], ['33', 0, 'Grant', 'Sato', '|SAH|-toh', 'C', 'Jr', '6-6', '3.4', '4.1', '0.3', 0, 49, 10]].map(B('bmv', 'mv'));
+    const K = (pre, t) => (a) => { const [no, st, first, last, pron, pos, yr, g, as, pm, pim, gl] = a; const [pa, ps, pz] = split(pron); return { id: pre + no, no, t, st, first, last, pa, ps, pz, pos, meta: [pos, yr].join(' · '), vit: yr, lines: gl ? gl : [g + ' G · ' + as + ' A · ' + (g + as) + ' PTS', (pm > 0 ? '+' : '') + pm + ' · ' + pim + ' PIM'], tag: '' }; };
+    const KVR = [['1', 1, 'Jordan', 'Ellis', '|EL|-iss', 'G', 'Sr', 0, 0, 0, 0, ['.914 SV% · 2.38 GAA', '12-5-1 · 2 SO']], ['2', 1, 'Marcus', 'Hale', 'HAYL', 'D', 'Sr', 3, 14, 11, 18], ['4', 1, 'Caleb', 'Ortiz', 'or-|TEEZ', 'D', 'Jr', 2, 9, 6, 12], ['6', 0, 'Ryan', 'Choi', 'CHOY', 'D', 'So', 1, 5, 2, 8], ['8', 0, 'Isaac', 'Ford', 'FORD', 'D', 'Jr', 0, 4, -1, 10], ['9', 1, 'Nate', 'Pruitt', '|PROO|-it', 'F', 'So', 9, 11, 7, 6], ['10', 0, 'Mason', 'Doyle', 'DOYL', 'F', 'Jr', 5, 6, 1, 14], ['11', 0, 'Tyrese', 'Grant', 'GRANT', 'F', 'Sr', 6, 4, 3, 22], ['12', 0, 'Luca', 'Romano', 'roh-|MAH|-noh', 'F', 'So', 3, 7, 0, 4], ['14', 1, 'Jalen', 'Pemberton', '|PEM|-ber-tun', 'F', 'Jr', 17, 12, 13, 8], ['16', 0, 'Ethan', 'Brooks', 'BROOKS', 'F', 'Jr', 4, 3, -2, 6], ['19', 0, 'Kai', 'Tanaka', 'tah-|NAH|-kah', 'F', 'So', 2, 5, 1, 2], ['22', 1, 'Marco', 'Castellano', 'kass-teh-|YAH|-no', 'F', 'Sr', 12, 15, 9, 10], ['27', 0, 'Ruben', 'Solis', 'soh-|LEES', 'F', 'Sr', 3, 2, -3, 16], ['30', 0, 'Gavin', 'Shore', 'SHOR', 'G', 'Jr', 0, 0, 0, 0, ['.887 SV% · 3.10 GAA', '3-2-0']]].map(K('kvr', 'vr'));
+    const KHP = [['2', 1, 'Kai', 'Lindqvist', '|LIND|-kvist', 'D', 'Sr', 5, 13, 8, 12], ['3', 0, 'Tomasz', 'Nowak', '|NOH|-vahk', 'D', 'Jr', 1, 6, 2, 20], ['5', 1, 'Diego', 'Serrano', 'seh-|RAH|-noh', 'D', 'Jr', 2, 8, 4, 10], ['7', 0, 'Jonah', 'Silva', '|SIL|-vah', 'D', 'So', 0, 3, -1, 6], ['8', 1, 'Luca', 'Ferrante', 'feh-|RAHN|-tay', 'F', 'Jr', 10, 9, 5, 8], ['9', 0, 'Rio', 'Bennett', '|BEN|-it', 'F', 'So', 3, 4, 0, 4], ['10', 0, 'Dante', 'Moreau', 'mor-|OH', 'F', 'Jr', 6, 8, 2, 12], ['11', 1, 'Luis', 'Okonkwo', 'oh-|KONG|-kwoh', 'F', 'Sr', 11, 13, 10, 18], ['13', 0, 'Gus', 'Petrakis', 'peh-|TRAH|-kis', 'F', 'Sr', 4, 6, 1, 26], ['16', 1, 'Kofi', 'Mensah', '|MEN|-sah', 'F', 'Sr', 14, 7, 6, 6], ['18', 0, 'Malcolm', 'Price', 'PRYSE', 'F', 'So', 2, 2, -2, 4], ['21', 0, 'Rafael', 'Duarte', '|DWAR|-teh', 'F', 'Jr', 5, 5, 0, 10], ['24', 0, 'Cole', 'Hensley', '|HENZ|-lee', 'F', 'Jr', 1, 4, -1, 2], ['31', 1, 'Finn', 'Gallagher', '|GAL|-uh-ger', 'G', 'Sr', 0, 0, 0, 0, ['.905 SV% · 2.66 GAA', '9-6-2']], ['35', 0, 'Wes', 'Harlan', '|HAR|-lun', 'G', 'So', 0, 0, 0, 0, ['.871 SV% · 3.42 GAA', '2-3-0']]].map(K('khp', 'hp'));
+    const sched = (rows) => rows.map(([d, o, r]) => ({ d, o, r, c: r[0] === 'L' ? '#B3261E' : '#111111' }));
+    const schedVR = sched([['8/29', 'at Cedar Hollow', 'W 35-14'], ['9/5', 'Lakeview', 'W 28-21'], ['9/12', 'Northfield', 'L 17-24'], ['9/19', 'at Westbrook', 'W 42-7'], ['9/26', 'Eastgate', 'W 31-20'], ['10/3', 'at Pinecrest', 'W 38-17'], ['10/10', 'San Lucas', 'W 24-21'], ['10/17', 'at Ridgeline', 'L 14-27'], ['10/24', 'Mesa Verde', 'W 34-10'], ['10/31', 'at Oak Terrace', 'W 41-13'], ['11/7', 'at Harbor Prep', 'TONIGHT']]);
+    const schedHP = sched([['8/29', 'Eastgate', 'W 21-14'], ['9/5', 'at Ridgeline', 'L 10-17'], ['9/12', 'Westbrook', 'W 35-6'], ['9/19', 'at Lakeview', 'W 24-23'], ['9/26', 'Oak Terrace', 'W 28-10'], ['10/3', 'at Northfield', 'L 13-20'], ['10/10', 'Pinecrest', 'W 31-28'], ['10/17', 'at San Lucas', 'L 17-21'], ['10/24', 'Cedar Hollow', 'W 27-3'], ['10/31', 'at Mesa Verde', 'L 20-24'], ['11/7', 'Valley Ridge', 'TONIGHT']]);
+    const extraVR = [['1', 'Jordan', 'Ellis'], ['4', 'Caleb', 'Ortiz'], ['6', 'Ryan', 'Choi'], ['8', 'Isaac', 'Ford'], ['10', 'Gavin', 'Shore'], ['11', 'Mason', 'Doyle'], ['13', 'Tyrese', 'Grant'], ['15', 'Luca', 'Romano'], ['16', 'Ethan', 'Brooks'], ['18', 'Miles', 'Carter'], ['20', 'Omar', 'Haddad'], ['27', 'Ruben', 'Solis'], ['28', 'Nolan', 'Pierce'], ['29', 'Chase', 'Avery'], ['31', 'Grant', 'Ivey'], ['32', 'Elias', 'Ward'], ['35', 'Cole', 'Rider'], ['50', 'Ray', 'Delgado'], ['51', 'Max', 'Feld'], ['60', 'Victor', 'Lam']];
+    const extraHP = [['3', 'Jace', 'Morrow'], ['5', 'Theo', 'Lang'], ['7', 'Ari', 'Cohen'], ['14', 'Nico', 'Bassi'], ['15', 'Will', 'Tate'], ['16', 'Drew', 'Kapoor'], ['17', 'Luke', 'Arden'], ['19', 'Eric', 'Holm'], ['22', 'Sam', 'Ito'], ['23', 'Ben', 'Oyelaran'], ['25', 'Max', 'Ruiz'], ['26', 'Jon', 'Kirby'], ['29', 'Cal', 'Moore'], ['30', 'Ian', 'Frey'], ['33', 'Reed', 'Wolfe'], ['36', 'Abe', 'Lund'], ['42', 'Hal', 'Brooks'], ['53', 'Ty', 'Garza'], ['55', 'Rob', 'Pham'], ['58', 'Lee', 'Ortiz'], ['60', 'Zeke', 'Hall'], ['70', 'Mo', 'Saleh'], ['74', 'Jake', 'Fry'], ['77', 'Nate', 'Vos']];
+    const ST = {
+      vr: [{ p: 'vr22', h: 'Castellano 57 yards from 1,000', d: 'Four 100-yard games, 182 vs Pinecrest 10/3.', s: 'Castellano needs 57 yards to reach 1,000 for the season, with four 100-yard games including 182 vs Pinecrest on 10/3.', src: 'VR_season_stats.pdf' }, { p: 'vr7', h: 'Whitford: TD pass in 9 straight', d: 'Every game since the opener at Cedar Hollow.', s: 'Whitford has thrown a touchdown pass in 9 straight games, every game since the opener at Cedar Hollow.', src: 'VR game logs' }, { p: 'hp11', h: 'Okonkwo 1.5 sacks from the record', d: '8.5 sacks. The Harbor Prep record is 10.', s: 'Okonkwo has 8.5 sacks, 1.5 shy of the Harbor Prep single-season record of 10.', src: 'HP_stats.csv, record book' }, { p: 'vr14', h: 'Pemberton torched Harbor Prep last year', d: '7 catches, 142 yards in a 31-28 loss.', s: 'Pemberton had 7 catches for 142 yards in last year’s meeting, a 31-28 Harbor Prep win.', src: 'VR game logs' }, { p: '', h: 'Harbor Prep won the last three', d: 'All by a touchdown or less.', s: 'Harbor Prep has won the last three meetings, all by a touchdown or less.', src: 'Your notes' }, { p: 'hp2', h: 'Lindqvist leads league with 4 INT', d: 'Usually follows the top receiver.', s: 'Lindqvist leads the league with 4 interceptions and usually follows the other team’s top receiver.', src: 'HP_stats.csv' }, { p: 'vr77', h: 'Line has allowed just 9 sacks', d: 'Fewest in the league. Ogunleye anchors it.', s: 'Valley Ridge’s line has allowed 9 sacks in 10 games, fewest in the league, with Ogunleye at right tackle.', src: 'VR_season_stats.pdf' }, { p: 'vr3', h: 'Abara took a kickoff back 89 yards', d: 'The opening kick vs Lakeview.', s: 'Abara returned the opening kickoff 89 yards for a touchdown against Lakeview.', src: 'VR game logs' }],
+      hp: [{ p: 'hp28', h: 'Achebe already past 1,000 yards', d: '1,102 yards and 13 TD in 10 games.', s: 'Achebe already has 1,102 rushing yards and 13 touchdowns in 10 games.', src: 'HP_stats.csv' }, { p: 'vr44', h: 'Yates leads Valley Ridge with 88 tackles', d: '8 TFL and 2 sacks from the middle.', s: 'Yates leads Valley Ridge with 88 tackles, plus 8 tackles for loss and 2 sacks at middle linebacker.', src: 'VR_season_stats.pdf' }, { p: 'hp10', h: 'Moreau: 14 TD, 7 INT', d: 'Threw 3 picks in the loss at Ridgeline.', s: 'Moreau has 14 touchdown passes and 7 interceptions, including 3 in the loss at Ridgeline.', src: 'HP game logs' }, { p: 'vr2', h: 'Hale has a league-high 5 INT', d: '11 pass breakups this season.', s: 'Hale leads the league with 5 interceptions and has 11 pass breakups.', src: 'VR_season_stats.pdf' }, { p: 'hp1', h: 'Mensah leads HP in every receiving stat', d: '48 catches, 760 yards, 8 TD.', s: 'Mensah leads Harbor Prep in every receiving category: 48 catches, 760 yards and 8 touchdowns.', src: 'HP_stats.csv' }, { p: 'vr90', h: 'Holloway has 7 sacks off the edge', d: '11 TFL, both team highs.', s: 'Holloway has 7 sacks and 11 tackles for loss, both team highs.', src: 'VR_season_stats.pdf' }, { p: '', h: 'Harbor Prep won the last three', d: 'All by a touchdown or less.', s: 'Harbor Prep has won the last three meetings, all by a touchdown or less.', src: 'Your notes' }],
+      bb: [{ p: 'bvr5', h: 'Banks scored 33 vs Lakeview', d: 'Season high. He averages 16.9.', s: 'Banks scored a season-high 33 against Lakeview and averages 16.9 points.', src: 'VR_bb_stats.pdf' }, { p: 'bmv00', h: 'Villanueva averages 21.3 points', d: 'Scored 38 vs Pinecrest. 86% at the line.', s: 'Villanueva averages 21.3 points, scored 38 against Pinecrest and shoots 86% at the line.', src: 'MV_stats.csv' }, { p: 'bmv21', h: 'Mbatha leads league in rebounds', d: '10.6 a game.', s: 'Mbatha leads the league with 10.6 rebounds a game.', src: 'MV_stats.csv' }, { p: 'bvr32', h: 'Ward blocks 2.6 shots a game', d: 'Best in the league.', s: 'Ward blocks 2.6 shots a game, best in the league.', src: 'VR_bb_stats.pdf' }, { p: '', h: 'Mesa Verde won the first meeting', d: '61-58 on Dec. 12.', s: 'Mesa Verde won the first meeting 61-58 on Dec. 12.', src: 'Your notes' }],
+      hk: [{ p: 'kvr14', h: 'Pemberton: goals in 6 straight', d: '17 goals, 29 points.', s: 'Pemberton has a goal in 6 straight games and leads Valley Ridge with 17 goals.', src: 'VR_hockey.csv' }, { p: 'khp11', h: 'Okonkwo leads Harbor Prep in points', d: '11 goals, 13 assists.', s: 'Okonkwo leads Harbor Prep with 24 points.', src: 'HP_hockey.pdf' }, { p: 'kvr1', h: 'Ellis stopping .914 of shots', d: 'Two shutouts this season.', s: 'Ellis has a .914 save percentage and two shutouts.', src: 'VR_hockey.csv' }, { p: '', h: 'Season series tied 1-1', d: 'Both games went to overtime.', s: 'The season series is tied 1-1 and both games went to overtime.', src: 'Your notes' }]
+    };
+    this._d = { VR, HP, units, F2, BVR, BMV, KVR, KHP, schedVR, schedHP, extraVR, extraHP, ST };
+    return this._d;
+  }
+  renderVals() {
+    const D = this.data();
+    const st = this.state || {};
+    const mode = this.props.mode || 'live';
+    const sport = this.props.sport || 'football';
+    const TM = { vr: { name: 'VALLEY RIDGE', c: '#1B2A4A', rec: '8-2', coach: 'HC Dana Whitlock (2nd year, 11-9). OC Marcus Lee calls plays from the box. DC Andre Pierce.' }, hp: { name: 'HARBOR PREP', c: '#6E1A2B', rec: '6-4', coach: 'HC Ray Ostrowski (9th year). OC Jen Alvarez. DC Mike Tran, a former Harbor Prep linebacker.' }, mv: { name: 'MESA VERDE', c: '#1F5B3A', rec: '9-2', coach: 'HC Carla Reyes (4th year).' } };
+    const order = this.props.order || 'pronunciation-first';
+    const sortNo = (a, b) => { const k = (n) => (n === '00' ? -1 : Number(n)); return k(a.no) - k(b.no); };
+
+    if (mode === 'sheet') {
+      const u = this.props.unit || 'vr-off';
+      const SB = (p) => ({ ...p });
+      if (u === 'bb') {
+        const teamRow = (list, t, label) => ({ name: TM[t].name + ' · ' + label, n: String(list.length), c: TM[t].c, cols: 5, slots: list.slice().sort(sortNo).map((p) => ({ h: '', hasH: false, players: [SB(p)] })) });
+        return { live: false, sheet: true, fs: this.props.fs || '13px', rootSize: '', allStories: D.ST.bb,
+          sh: { c: TM.vr.c, name: 'MESA VERDE AT VALLEY RIDGE', sub: 'Basketball · Tue 12/16 · 7:00 PM · Valley Ridge home', stats: [{ v: '9-2', l: 'VR RECORD' }, { v: '9-2', l: 'MV RECORD' }, { v: '68.4', l: 'VR PTS/G' }, { v: '64.9', l: 'MV PTS/G' }], gridCols: '15em minmax(0,1fr)', hasRight: false, sched: D.schedVR.slice(0, 0).concat([{ d: '12/2', o: 'Lakeview', r: 'W 71-60', c: '#111111' }, { d: '12/5', o: 'at Northfield', r: 'W 66-59', c: '#111111' }, { d: '12/9', o: 'Pinecrest', r: 'L 55-62', c: '#B3261E' }, { d: '12/12', o: 'at Mesa Verde', r: 'L 58-61', c: '#B3261E' }, { d: '12/16', o: 'Mesa Verde', r: 'TONIGHT', c: '#111111' }]), coach: 'VR: ' + 'HC Tom Becker (6th year). MV: ' + TM.mv.coach, rows: [teamRow(D.BVR, 'vr', 'HOME'), teamRow(D.BMV, 'mv', 'AWAY')], roster: [], rosterCount: '0' } };
+      }
+      const U = D.units[u];
+      const t = U.t; const team = t === 'vr' ? D.VR : D.HP;
+      const off = U.side === 'off';
+      const rows = [
+        { name: off ? 'OFFENSIVE LINE · TIGHT ENDS' : 'DEFENSIVE LINE · LINEBACKERS', c: TM[t].c, cols: U.r1.length, slots: U.r1.map((s) => ({ h: s.h, hasH: true, players: s.players.map(SB) })) },
+        { name: off ? 'SKILL POSITIONS' : 'SECONDARY', c: TM[t].c, cols: U.r2.length, slots: U.r2.map((s) => ({ h: s.h, hasH: true, players: s.players.map(SB) })) },
+        { name: 'SPECIALISTS · RETURNS', c: TM[t].c, cols: U.spec.length, slots: U.spec.map(([h, p]) => ({ h, hasH: true, players: [SB(p)] })) }
+      ];
+      rows.forEach((r) => { let n = 0; r.slots.forEach((s) => { n += s.players.length; }); r.n = String(n); });
+      const extra = (t === 'vr' ? D.extraVR : D.extraHP).map(([no, first, last]) => ({ no, first, last }));
+      const seen = {}; const roster = [];
+      Object.keys(team).forEach((k) => { const p = team[k]; if (!seen[p.no]) { seen[p.no] = 1; roster.push({ no: p.no, first: p.first, last: p.last }); } });
+      extra.forEach((p) => { if (!seen[p.no]) { seen[p.no] = 1; roster.push(p); } });
+      roster.sort(sortNo);
+      return { live: false, sheet: true, fs: this.props.fs || '13px', rootSize: '', allStories: D.ST[t === 'vr' && off ? 'vr' : (t === 'hp' && off ? 'hp' : (t === 'hp' ? 'vr' : 'hp'))],
+        sh: { c: TM[t].c, name: TM[t].name + ' ' + U.label, sub: TM[t].rec + ' · ' + (t === 'vr' ? 'at Harbor Prep' : 'vs Valley Ridge') + ' · Fri 11/7 · 7:00 PM', stats: U.stats.map(([v, l]) => ({ v, l })), gridCols: '15em minmax(0,1fr) 10.5em', hasRight: true, sched: t === 'vr' ? D.schedVR : D.schedHP, coach: TM[t].coach, rows, roster, rosterCount: String(roster.length) } };
+    }
+
+    const openIds = st.openIds || [];
+    const newestId = openIds[openIds.length - 1];
+    const lastCount = {};
+    const lookupAll = {};
+    const reg = (p) => { lookupAll[p.id] = p; };
+    Object.keys(D.VR).forEach((k) => reg(D.VR[k])); Object.keys(D.HP).forEach((k) => reg(D.HP[k]));
+    D.BVR.forEach(reg); D.BMV.forEach(reg); D.KVR.forEach(reg); D.KHP.forEach(reg);
+    openIds.forEach((id) => { const p = lookupAll[id]; if (p) lastCount[p.last] = (lastCount[p.last] || 0) + 1; });
+    const cell = (p, opts) => {
+      const open = openIds.indexOf(p.id) >= 0 && !opts.dup;
+      const pp = open && lastCount[p.last] > 1 ? { ...p, dupe: true } : p;
+      return { p: pp, open, newest: open && p.id === newestId, dir: opts.dir, z: open ? 40 + openIds.indexOf(p.id) * 10 : 'auto', row: opts.row || 'auto', col: opts.col || 'auto', role: opts.role || '' };
+    };
+    const tpl = this.props.tpl || (sport === 'football' ? 'F1' : 'B1');
+    let halves = [], halfDir = 'column', title = '', storyKey = 'vr', canFlip = false, storyW = '22%', storySize = '1.35em';
+    if (sport === 'football') {
+      canFlip = true;
+      const poss = st.poss || this.props.poss || 'vr';
+      const offU = D.units[poss + '-off'], defU = D.units[(poss === 'vr' ? 'hp' : 'vr') + '-def'];
+      title = 'Valley Ridge at Harbor Prep'; storyKey = poss;
+      const mkHalf = (U, hi) => {
+        const t = U.t; const vd = hi === 0 ? 'd' : 'u';
+        const hz = (i, n) => (i + 1 > n / 2 ? 'l' : 'r');
+        let grids = [], bench = [];
+        const specChips = U.spec.map(([role, p], i) => ({ role, p }));
+        if (tpl === 'F2') {
+          const F = D.F2[U.side]; const cells = [];
+          U.r1.concat(U.r2).forEach((s) => { const at = (F.at[s.k] || 'auto/auto').split('/'); const col = Number(at[1]); cells.push(cell(s.players[0], { dir: vd + hz(col - 1, F.cols), row: at[0], col: at[1] })); s.players.slice(1).forEach((p) => bench.push({ p })); });
+          grids = [{ cols: F.cols, showPos: false, cells }];
+        } else if (tpl === 'F3') {
+          const seen = {}; const all = [];
+          U.r1.concat(U.r2).forEach((s) => s.players.forEach((p) => { if (!seen[p.id]) { seen[p.id] = 1; all.push(p); } }));
+          U.spec.forEach(([r, p]) => { if (!seen[p.id] && p.t === t) { seen[p.id] = 1; all.push(p); } });
+          all.sort(sortNo);
+          const cols = 8;
+          grids = [{ cols, showPos: true, cells: all.map((p, i) => cell(p, { dir: vd + hz(i % cols, cols) })) }];
+        } else {
+          grids = [U.r1, U.r2].map((row) => ({ cols: row.length, showPos: false, cells: row.map((s, i) => cell(s.players[0], { dir: vd + hz(i, row.length) })) }));
+          U.r1.concat(U.r2).forEach((s) => s.players.slice(1).forEach((p) => bench.push({ p })));
+        }
+        if (tpl !== 'F3') specChips.forEach((c) => bench.push(c));
+        const seenB = {};
+        const benchCells = bench.filter((b) => { if (seenB[b.p.id + b.role]) return false; seenB[b.p.id + b.role] = 1; return true; }).map((b, i) => {
+          const inGrid = grids.some((g) => g.cells.some((c) => c.p.id === b.p.id));
+          return cell(b.p, { dir: vd + (i % 8 >= 4 ? 'l' : 'r'), role: b.role, dup: inGrid });
+        });
+        return { flex: '0 1 auto', aria: TM[t].name + ' ' + U.label, c: TM[t].c, name: TM[t].name + ' · ' + U.label, ball: U.side === 'off', sub: TM[t].rec + ' · ' + U.stats.map(([v, l]) => v + ' ' + l).join(' · '), grids, bench: benchCells, hasBench: benchCells.length > 0, benchLabel: 'BENCH + SPECIALISTS' };
+      };
+      halves = [mkHalf(offU, 0), mkHalf(defU, 1)];
+    } else {
+      const isB = sport === 'basketball';
+      const L = isB ? D.BVR : D.KVR, R = isB ? D.BMV : D.KHP;
+      const rt = isB ? 'mv' : 'hp';
+      title = isB ? 'Mesa Verde at Valley Ridge' : 'Harbor Prep at Valley Ridge'; storyKey = isB ? 'bb' : 'hk';
+      halfDir = 'row';
+      if (tpl === 'B3') { storyW = '20%'; storySize = '1.2em'; }
+      const mkSide = (list, t, side) => {
+        const sorted = list.slice().sort(sortNo);
+        const hzd = side === 0 ? 'r' : 'l';
+        let grids, bench = [];
+        if (tpl === 'B2') {
+          const starters = sorted.filter((p) => p.st);
+          grids = [{ cols: 3, showPos: false, cells: starters.map((p, i) => cell(p, { dir: 'd' + hzd })) }];
+          bench = sorted.filter((p) => !p.st).map((p, i) => cell(p, { dir: 'u' + hzd }));
+        } else {
+          const cols = tpl === 'B3' ? 4 : 3; const rows = Math.ceil(sorted.length / cols);
+          grids = [{ cols, showPos: tpl === 'B3' ? false : false, cells: sorted.map((p, i) => cell(p, { dir: (Math.floor(i / cols) + 1 > rows / 2 ? 'u' : 'd') + hzd })) }];
+        }
+        return { flex: '1 1 0', aria: TM[t].name, c: TM[t].c, name: TM[t].name + (side === 0 ? ' · HOME' : ' · AWAY'), ball: false, sub: TM[t].rec, grids, bench, hasBench: bench.length > 0, benchLabel: 'BENCH' };
+      };
+      halves = [mkSide(L, 'vr', 0), mkSide(R, rt, 1)];
+    }
+    const practiceMode = this.props.practice || 'off';
+    const isPractice = practiceMode !== 'off';
+    const practiced = st.practiced || [];
+    const pNames = (this.props.sport === 'basketball') ? [['bmv00', 'Villanueva'], ['bmv21', 'Mbatha'], ['bvr00', 'Pemberton'], ['bvr0', 'Abara'], ['bmv5', 'Fuentes']] : [['vr22', 'Castellano'], ['vr7', 'Whitford'], ['hp11', 'Okonkwo'], ['hp2', 'Lindqvist'], ['vr14', 'Pemberton']];
+    const pCount = Math.min(3, pNames.filter(([id]) => practiced.indexOf(id) >= 0).length);
+    const pick = (id) => {
+      const cur = (this.state.openIds || []).filter((x) => x !== id); cur.push(id); while (cur.length > 3) cur.shift();
+      const pr = (this.state.practiced || []).slice(); if (pr.indexOf(id) < 0) pr.push(id);
+      this.setState({ openIds: cur, practiced: pr, toastOff: true });
+      if (this.props.onOpen) this.props.onOpen(cur.slice());
+    };
+    const close = (id) => { const p = lookupAll[id]; const left = (this.state.openIds || []).filter((x) => x !== id); if (this.props.onOpen) this.props.onOpen(left.slice()); this.setState({ openIds: left, toastMsg: p ? 'Closed #' + p.no + ' ' + p.last.toUpperCase() + '. X always closes the newest box.' : '', toastOff: false }); };
+    const allStories = D.ST[storyKey] || [];
+    const showSt = this.props.stories !== false;
+    const storiesShown = allStories.map((s) => ({ ...s, bg: s.p && s.p === newestId ? '#FFE97A' : 'transparent' }));
+    const teamOf = (pid) => { if (!pid) return 'game'; const m = pid.match(/^(b|k)?(vr|hp|mv)/); return m ? m[2] : 'game'; };
+    const gOrder = sport === 'basketball' ? ['vr', 'mv', 'game'] : ['vr', 'hp', 'game'];
+    const storyGroups = gOrder.map((k) => { const items = storiesShown.filter((s) => teamOf(s.p) === k); return { name: k === 'game' ? 'THE GAME' : TM[k].name, c: k === 'game' ? '#3B372F' : TM[k].c, n: String(items.length), items }; }).filter((x) => x.items.length > 0);
+    const status = (this.props.status || 'listening');
+    const listening = !!st.listening;
+    const reconnecting = status === 'reconnecting';
+    const tab = st.tab || 'board';
+    const tabs = [['board', 'Board'], ['roster', 'Roster'], ['schedule', 'Schedule'], ['notes', 'Notes']].map(([k, label]) => ({ label, on: k === tab, line: k === tab ? '#B3261E' : 'transparent', w: k === tab ? 700 : 500, go: () => this.setState({ tab: k }) }));
+    const rosterTeams = sport === 'football' ? ['vr', 'hp'].map((t) => {
+      const team = t === 'vr' ? D.VR : D.HP; const seen = {}; const rows = [];
+      Object.keys(team).forEach((k) => { const p = team[k]; if (!seen[p.no]) { seen[p.no] = 1; rows.push({ no: p.no, pa: p.pa, ps: p.ps, pz: p.pz, first: p.first, lastU: p.last.toUpperCase(), pos: p.pos }); } });
+      (t === 'vr' ? D.extraVR : D.extraHP).forEach(([no, first, last]) => { if (!seen[no]) { seen[no] = 1; rows.push({ no, pa: '', ps: '', pz: '', first, lastU: last.toUpperCase(), pos: '' }); } });
+      rows.sort(sortNo); return { name: TM[t].name, c: TM[t].c, rows, count: String(rows.length) };
+    }) : halves.map((h, i) => { const list = i === 0 ? (sport === 'basketball' ? D.BVR : D.KVR) : (sport === 'basketball' ? D.BMV : D.KHP); return { name: h.name, c: h.c, count: String(list.length), rows: list.slice().sort(sortNo).map((p) => ({ no: p.no, pa: p.pa, ps: p.ps, pz: p.pz, first: p.first, lastU: p.last.toUpperCase(), pos: p.pos })) }; });
+    const scheds = sport === 'football' ? [{ name: 'VALLEY RIDGE', c: TM.vr.c, rec: '8-2', rows: D.schedVR, coach: TM.vr.coach }, { name: 'HARBOR PREP', c: TM.hp.c, rec: '6-4', rows: D.schedHP, coach: TM.hp.coach }] : [{ name: halves[0].name, c: halves[0].c, rec: halves[0].sub, rows: [{ d: '[PLACEHOLDER]', o: 'Upload a schedule in Prep', r: '', c: '#111111' }], coach: '[PLACEHOLDER]' }, { name: halves[1].name, c: halves[1].c, rec: halves[1].sub, rows: [{ d: '[PLACEHOLDER]', o: 'Upload a schedule in Prep', r: '', c: '#111111' }], coach: '[PLACEHOLDER]' }];
+    const toastMsg = this.props.toast && !st.toastOff ? this.props.toast : (st.toastMsg && !st.toastOff ? st.toastMsg : '');
+    return {
+      live: true, sheet: false, fs: this.props.fs || '18px', rootSize: 'width:100%;height:100%;overflow:hidden;',
+      title: isPractice ? 'Practice game · Valley Ridge at Harbor Prep' : title, practice: isPractice, order,
+      dot: reconnecting ? '#D98E04' : (listening ? '#E0342B' : '#8A8F98'), statusText: reconnecting ? 'Reconnecting' : (listening ? 'Listening' : 'Not listening'),
+      listenLabel: listening ? 'Stop listening' : 'Start listening', listenBg: listening ? '#1A1917' : '#B3261E', listening,
+      toggleListen: () => { if (this.props.onListen) this.props.onListen(); else this.setState({ listening: !this.state.listening }); },
+      canFlip, flip: () => this.setState({ poss: (this.state.poss || 'vr') === 'vr' ? 'hp' : 'vr', openIds: [] }),
+      tabs, tabBoard: tab === 'board', tabRoster: tab === 'roster', tabSchedule: tab === 'schedule', tabNotes: tab === 'notes',
+      reconnecting, isFull: !!st.full, fullLabel: st.full ? 'Exit full screen' : 'Full screen', fullBg: st.full ? '#FFFFFF' : '#FFE97A', fullInk: '#1A1917',
+      goFull: () => { const on = !this.state.full; this.setState({ full: on }); try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {} },
+      ...(() => {
+        const A = {
+          quiet: ['!', 'Too quiet to hear names.', 'Move the laptop closer to the TV or turn up the mic input volume.', 'Mic settings', 'amber', false],
+          disconnected: ['!', 'Mic disconnected.', 'Plug it back in or pick another mic. Tapping a name still opens his box.', 'Choose mic', 'amber', false],
+          sleep: ['i', 'Screen may sleep.', 'Set this computer to never sleep while you call.', '', 'amber', true],
+          'partner-in': ['+', 'Dana Ortiz joined the booth.', 'Both mics are on. Either voice opens boxes on both screens.', '', 'ink', true],
+          'partner-out': ['−', 'Dana Ortiz left the booth.', 'Your mic keeps calling on its own.', '', 'ink', true],
+          roster: ['i', 'Harbor Prep roster updated.', 'Added #44 Reyes and #45 Lam. They\u2019re on the bench and in the Roster tab.', '', 'ink', true],
+          notlistening: ['■', 'Not listening.', 'Press Start listening so names open boxes. Tapping still works.', 'Start listening', 'ink', false],
+          fullscreen: ['i', 'You left full screen.', 'Your tabs and address bar are showing.', 'Go full screen', 'ink', true],
+          guest: ['+', 'Joined Jed\u2019s game · both mics on.', 'Your voice and Jed\u2019s both open boxes.', 'Leave booth', 'ink', false]
+        };
+        const a = A[this.props.alert || ''];
+        const on = !!a && !st.alertOff && !(this.props.alert === 'notlistening' && listening);
+        const amber = a && a[4] === 'amber';
+        return { hasAlert: on, alertIcon: a ? a[0] : '', alertHead: a ? a[1] : '', alertBody: a ? a[2] : '', alertAct: a ? a[3] : '', alertHasAct: !!(a && a[3]), alertCanHide: !!(a && a[5]), alertBg: amber ? '#FFF4DB' : '#F3EFE6', alertLine: amber ? '#B54708' : '#1A1917', alertDo: () => { if (this.props.alert === 'fullscreen') { this.setState({ full: true, alertOff: true }); try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); } catch (e) {} return; } if (this.props.alert === 'notlistening') { if (this.props.onListen) this.props.onListen(); else this.setState({ listening: true }); } }, hideAlert: () => this.setState({ alertOff: true }) };
+      })(),
+      storyW: isPractice ? '24%' : storyW, storySize,
+      showStories: !isPractice, hasStories: showSt && allStories.length > 0, noStories: !showSt, storyGroups, stories: storiesShown, storyCount: showSt ? String(allStories.length) : '0',
+      hasMore: showSt && allStories.length > storiesShown.length, moreCount: String(allStories.length - storiesShown.length), allStories,
+      halves, halfDir, pick, close,
+      practiceNames: pNames.map(([id, name]) => { const done = practiced.indexOf(id) >= 0; return { name, go: () => pick(id), bg: done ? '#FFE97A' : '#FFFFFF', box: done ? '#1A1917' : '#FFFFFF', tick: done ? '✓' : '' }; }),
+      practiceCount: String(pCount), practicePct: Math.round(pCount / 3 * 100) + '%', practiceDone: isPractice && pCount >= 3, practiceGoing: isPractice && pCount < 3,
+      resetPractice: () => this.setState({ practiced: [], openIds: [] }),
+      nextHref: this.props.nextHref || '#new-game', nextLabel: this.props.nextLabel || 'Set up your real game',
+      rosterTeams, scheds, hasToast: !!toastMsg, toast: toastMsg
+    };
+  }
+}
+</script>
+</body>
+</html>

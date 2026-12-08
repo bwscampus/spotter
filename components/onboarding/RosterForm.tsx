@@ -1,0 +1,360 @@
+"use client";
+
+import { sendFeedback } from "@/app/actions/feedback";
+import { OneQuestion } from "@/components/feedback/OneQuestion";
+import { TriangleAlert } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState, type FormEvent } from "react";
+import { BoardPreview } from "@/components/board/BoardPreview";
+import { UploadRow } from "@/components/ds/Boxes";
+import { Button } from "@/components/ds/Button";
+import { ChoicePill } from "@/components/ds/ChoicePill";
+import { LineInput } from "@/components/ds/LineInput";
+import { MotionRoot } from "@/components/ds/MotionRoot";
+import { Working } from "@/components/ds/Working";
+import { cleanTeamName, MASCOT_MAX, TEAM_NAME_MAX, type FirstBoard, type TeamDraft } from "@/lib/firstBoard";
+import { presets, transitions } from "@/lib/motion/presets";
+import { SPORTS, type SportCode } from "@/lib/onboarding";
+import { useHydrated } from "@/lib/useHydrated";
+import { StepLine } from "./StepLine";
+
+export type RosterActions = {
+  /** Reads the files (or pasted text) and says what team they're about. Nothing is saved yet. */
+  read: (upload: { files: File[]; text: string | null }) => Promise<{ ok: true; draft: TeamDraft } | { ok: false; message: string }>;
+  /** Makes the team from what was read, with what the person filled in, and returns its first board. */
+  build: (team: {
+    name: string;
+    mascot: string;
+    sport: SportCode;
+    season: string;
+  }) => Promise<{ ok: true; board: FirstBoard } | { ok: false; message: string }>;
+  /** Yes ("home"), Something's off ("fix") or Not now ("skip"). ok is false only when it didn't save. */
+  finish: (how: "home" | "fix" | "skip") => Promise<{ ok: boolean }>;
+};
+
+export type RosterView =
+  | { kind: "drop" }
+  | { kind: "reading"; step: "read" | "build" }
+  | { kind: "ask"; draft: TeamDraft }
+  | { kind: "board"; board: FirstBoard }
+  | { kind: "failed"; message: string };
+
+const SPORT_LABEL = Object.fromEntries(SPORTS.map((sport) => [sport.code, sport.label])) as Record<SportCode, string>;
+const PRIVACY = "Your files are read to build your board, then deleted.";
+
+/**
+ * Onboarding screen 3 (SPEC, User Onboarding; Jed, Dec 1): drop a roster and
+ * the first board builds itself. Asks for the team's name, mascot or sport
+ * only when the file doesn't say. `initial` lets the mockup open on any view.
+ *
+ * `inTeams`: the same upload on the Teams tab before there's a team (Jed,
+ * Dec 1). Under the page's own heading, with no Not now, and no "Looks
+ * right?": once the team is made, `finish("home")` shows it in the list.
+ *
+ * `onCancel`: the same, opened by Teams' Create team once there are teams
+ * (Jed, Dec 2): no "No teams yet" line, and a Cancel under the drop box.
+ */
+export function RosterForm({
+  actions,
+  initial = { kind: "drop" },
+  inTeams = false,
+  onCancel,
+}: {
+  actions: RosterActions;
+  initial?: RosterView;
+  inTeams?: boolean;
+  onCancel?: () => void;
+}) {
+  const [view, setView] = useState<RosterView>(initial);
+  const [busy, setBusy] = useState<"home" | "fix" | "skip" | null>(null);
+  const [problem, setProblem] = useState<string | undefined>();
+  const hydrated = useHydrated();
+  const waiting = view.kind === "drop" || view.kind === "failed";
+
+  async function build(draft: TeamDraft) {
+    if (!draft.name || !draft.mascot || !draft.sport) {
+      setView({ kind: "ask", draft });
+      return;
+    }
+    setView({ kind: "reading", step: "build" });
+    const built = await actions.build({ name: draft.name, mascot: draft.mascot, sport: draft.sport, season: draft.season });
+    if (built.ok && inTeams) {
+      // Stays on "Building your board" until the list shows the new team.
+      if (!(await actions.finish("home")).ok) setView({ kind: "failed", message: "That didn't save. Try again in a moment." });
+      return;
+    }
+    setView(built.ok ? { kind: "board", board: built.board } : { kind: "failed", message: built.message });
+  }
+
+  async function upload(files: File[], text: string | null) {
+    setView({ kind: "reading", step: "read" });
+    const read = await actions.read({ files, text });
+    if (!read.ok) setView({ kind: "failed", message: read.message });
+    else await build(read.draft);
+  }
+
+  // A roster pasted anywhere on the screen counts as an upload.
+  useEffect(() => {
+    if (!waiting || !hydrated) return;
+    const onPaste = (event: ClipboardEvent) => {
+      if (event.target instanceof HTMLInputElement) return;
+      const files = [...(event.clipboardData?.files ?? [])];
+      const text = event.clipboardData?.getData("text/plain")?.trim() ?? "";
+      if (files.length === 0 && text === "") return;
+      event.preventDefault();
+      void upload(files, files.length === 0 ? text : null);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  });
+
+  async function finish(how: "home" | "fix" | "skip") {
+    setBusy(how);
+    setProblem(undefined);
+    const result = await actions.finish(how);
+    // On success the page moves on, so everything stays busy.
+    if (!result.ok) {
+      setBusy(null);
+      setProblem("That didn't save. Try again in a moment.");
+    }
+  }
+
+  if (view.kind === "board") return <Board board={view.board} busy={busy} problem={problem} onFinish={finish} />;
+
+  const panel = (
+    <AnimatePresence mode="wait" initial={false}>
+      {view.kind === "reading" ? (
+        <motion.div key="reading" variants={presets.fade} initial="hidden" animate="shown" exit="exit">
+          <Working
+            key={view.step}
+            label={view.step === "read" ? "Reading your roster" : "Building your board"}
+            hint={view.step === "read" ? "This may take a few moments." : "Almost there."}
+          />
+        </motion.div>
+      ) : view.kind === "ask" ? (
+        <motion.div key="ask" variants={presets.rise} initial="hidden" animate="shown" exit="exit">
+          <AskTeam
+            draft={view.draft}
+            onDone={(draft) => void build(draft)}
+            skipping={busy === "skip"}
+            onSkip={() => (inTeams ? setView({ kind: "drop" }) : void finish("skip"))}
+            skipLabel={inTeams ? "Cancel" : "Not now"}
+          />
+        </motion.div>
+      ) : (
+        <motion.div key="drop" variants={presets.fade} initial="hidden" animate="shown" exit="exit">
+          {view.kind === "failed" ? (
+            <>
+              <p role="alert" className="mb-5 flex items-start gap-2 text-danger">
+                <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0" />
+                {view.message}
+              </p>
+              <OneQuestion className="mb-6" question="What were you trying to upload?" onSend={(answer) => sendFeedback("upload", answer)} />
+            </>
+          ) : null}
+          <UploadRow
+            title={view.kind === "failed" ? "Try another file" : "Drop your roster here"}
+            hint="A PDF, photo or spreadsheet. Or paste it."
+            onFiles={(files) => void upload(files, null)}
+            disabled={!hydrated}
+          />
+          <div className="mt-3 flex items-center justify-between gap-6">
+            <p className="text-slate">{PRIVACY}</p>
+            {inTeams && onCancel ? (
+              <Button variant="quiet" onClick={onCancel}>
+                Cancel
+              </Button>
+            ) : null}
+          </div>
+          {inTeams ? null : (
+            <div className="mt-8">
+              <Button variant="quiet" disabled={busy !== null || !hydrated} working={busy === "skip"} onClick={() => void finish("skip")}>
+                Not now
+              </Button>
+            </div>
+          )}
+          {problem ? (
+            <p role="alert" className="mt-4 text-danger">
+              {problem}
+            </p>
+          ) : null}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  if (inTeams) {
+    return (
+      <MotionRoot>
+        {onCancel ? null : <p className="mb-6 text-lead text-slate">No teams yet. Drop a roster and the team is made for you.</p>}
+        <div className="max-w-[44rem]">{panel}</div>
+      </MotionRoot>
+    );
+  }
+
+  return (
+    <MotionRoot>
+      <div className="grid w-full max-w-[1120px] items-center gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div>
+          <StepLine step="roster" />
+          <h1 className="mt-2 text-hero font-light text-balance">Upload Your First Roster to Get Started</h1>
+          <p className="mt-4 max-w-[34rem] text-lead text-slate">
+            Drop in the roster of any team you call. StatCast reads it and makes that team&apos;s board, ready for your first game.
+          </p>
+        </div>
+        <div className="min-h-[19rem] content-center">{panel}</div>
+      </div>
+    </MotionRoot>
+  );
+}
+
+/** "The roster didn't say the team's name or its mascot." */
+function missingLine(draft: TeamDraft): string {
+  const missing = [draft.name ? null : "the team's name", draft.mascot ? null : "its mascot", draft.sport ? null : "the sport"].filter(
+    (part): part is string => part !== null,
+  );
+  const list = missing.length > 1 ? `${missing.slice(0, -1).join(", ")} or ${missing[missing.length - 1]}` : missing[0];
+  return `The roster didn't say ${list}.`;
+}
+
+/** Only what the file didn't say: the team's name, its mascot, its sport. */
+function AskTeam({
+  draft,
+  onDone,
+  skipping,
+  onSkip,
+  skipLabel = "Not now",
+}: {
+  draft: TeamDraft;
+  onDone: (draft: TeamDraft) => void;
+  skipping: boolean;
+  onSkip: () => void;
+  /** "Not now" on screen 3; on Teams it only goes back to the drop box, so "Cancel". */
+  skipLabel?: string;
+}) {
+  const [name, setName] = useState(draft.name ?? "");
+  const [mascot, setMascot] = useState(draft.mascot ?? "");
+  const [sport, setSport] = useState<SportCode | null>(draft.sport);
+  const ready = cleanTeamName(name) !== "" && mascot.trim() !== "" && sport !== null;
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (ready) onDone({ ...draft, name: cleanTeamName(name), mascot: mascot.trim(), sport });
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+      <div>
+        {draft.name ? <p className="text-title">{draft.name}</p> : null}
+        <p className={draft.name ? "mt-1 text-slate" : "text-title"}>{missingLine(draft)}</p>
+      </div>
+      {draft.name ? null : (
+        <LineInput
+          label="Team name"
+          hint={'Like "Lakeview" or "Saint Brendan Prep"'}
+          maxLength={TEAM_NAME_MAX}
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      )}
+      {draft.mascot ? null : (
+        <LineInput
+          label="Mascot"
+          hint={'Like "Lakers"'}
+          maxLength={MASCOT_MAX}
+          autoFocus={Boolean(draft.name)}
+          value={mascot}
+          onChange={(e) => setMascot(e.target.value)}
+        />
+      )}
+      {draft.sport ? null : (
+        <fieldset>
+          <legend className="text-slate">Sport</legend>
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            {SPORTS.filter((option) => !option.soon).map((option) => (
+              <ChoicePill key={option.code} selected={sport === option.code} onClick={() => setSport(option.code)}>
+                {option.label}
+              </ChoicePill>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" className="min-w-48" disabled={!ready || skipping}>
+          Build my board
+        </Button>
+        {/* SPEC: "For each thing, there is a not now button." */}
+        <Button variant="quiet" working={skipping} onClick={onSkip}>
+          {skipLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** The first board, with the "Looks right?" check above it and any problems quietly under it. */
+function Board({
+  board,
+  busy,
+  problem,
+  onFinish,
+}: {
+  board: FirstBoard;
+  busy: "home" | "fix" | "skip" | null;
+  problem?: string;
+  onFinish: (how: "home" | "fix") => void;
+}) {
+  return (
+    <MotionRoot>
+      <motion.section
+        variants={presets.fade}
+        initial="hidden"
+        animate="shown"
+        transition={transitions.gentle}
+        className="w-full max-w-[1200px]"
+        aria-labelledby="board-title"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+          <div>
+            <StepLine step="roster" />
+            <h1 id="board-title" className="text-display font-light">
+              {board.name} {board.mascot}
+            </h1>
+            <p className="mt-2 text-lead text-slate">
+              {SPORT_LABEL[board.sport]}, {board.season}. {board.players.length} players.
+            </p>
+            <p className="mt-2 max-w-[38rem] text-lead">Your team is saved. If this looks right, next is Home, where you create a game.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <p className="text-title">Looks right?</p>
+            <Button className="min-w-28" disabled={busy !== null} working={busy === "home"} onClick={() => onFinish("home")}>
+              Yes
+            </Button>
+            <Button variant="glass" disabled={busy !== null} working={busy === "fix"} onClick={() => onFinish("fix")}>
+              Something&apos;s off
+            </Button>
+          </div>
+        </div>
+        {problem ? (
+          <p role="alert" className="mt-4 text-danger">
+            {problem}
+          </p>
+        ) : null}
+
+        <BoardPreview players={board.players} className="mt-10" />
+
+        {board.notes.length > 0 ? (
+          <ul className="mt-10 flex flex-col gap-2" aria-label="Worth a look">
+            {board.notes.map((note) => (
+              <li key={note} className="flex items-start gap-2 text-slate">
+                <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0 text-warning" />
+                {note}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </motion.section>
+    </MotionRoot>
+  );
+}

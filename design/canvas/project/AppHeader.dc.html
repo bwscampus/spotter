@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>App header</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<header style="height:60px;box-sizing:border-box;display:flex;align-items:stretch;gap:28px;padding:0 28px;background:#FFFFFF;border-bottom:2px solid #1A1917;font-family:'IBM Plex Sans',sans-serif;color:#1A1917">
+<a href="A-Home.dc.html" style="align-self:center;font:700 22px/1 'IBM Plex Sans Condensed',sans-serif;color:#1A1917;text-decoration:none;letter-spacing:.01em">STATCAST</a>
+<nav aria-label="App" style="display:flex;align-items:stretch">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="4"><a href="{{n.href}}" aria-current="{{n.cur}}" style="display:flex;align-items:center;padding:0 14px;font:{{n.w}} 15px 'IBM Plex Sans',sans-serif;color:#1A1917;text-decoration:none;border-bottom:3px solid {{n.line}};margin-bottom:-2px">{{n.label}}</a></sc-for>
+</nav>
+<span style="flex:1"></span>
+<sc-if value="{{showNew}}" hint-placeholder-val="{{true}}"><a href="G-New.dc.html" style="align-self:center;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;background:#B3261E;color:#FFFFFF;font:600 15px 'IBM Plex Sans',sans-serif;text-decoration:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New game</a></sc-if>
+<button type="button" aria-label="Account: {{user}}" style="align-self:center;width:40px;height:40px;border:1px solid #1A1917;background:#F3EFE6;font:600 14px 'IBM Plex Mono',monospace;color:#1A1917;cursor:pointer">{{initials}}</button>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","teams","games","settings","none"],"default":"home"},"showNew":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":60}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active || 'home';
+    const nav = [['home', 'Home'], ['teams', 'Teams'], ['games', 'Games'], ['settings', 'Settings']].map(([k, label]) => ({ label, href: { home: 'A-Home.dc.html', teams: 'T-List.dc.html', games: 'G-List.dc.html', settings: 'S-Settings.dc.html' }[k], cur: k === a ? 'page' : 'false', w: k === a ? 700 : 500, line: k === a ? '#B3261E' : 'transparent' }));
+    return { nav, showNew: this.props.showNew !== false, user: '[PLACEHOLDER: name]', initials: 'YOU' };
+  }
+}
+</script>
+</body>
+</html>

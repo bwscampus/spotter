@@ -1,0 +1,168 @@
+import { expect, test } from "@playwright/test";
+import pg from "pg";
+import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } from "./helpers";
+
+// The Games tab (SPEC, Home Screen "Games" and "Scheduled Games"; Jed, Dec 2)
+// against the test database: the Create game button, scheduled games above
+// completed ones, the reminder switch, the row's four buttons, a click on a
+// row to change the game, search, and Delete with its undo line. Every name is
+// made up.
+
+async function withDb<T>(fn: (db: pg.Client) => Promise<T>): Promise<T> {
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  try {
+    return await fn(db);
+  } finally {
+    await db.end();
+  }
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Two basketball teams, a scheduled game between them in `days` days at 7:00 PM local, and one completed game. */
+async function seed(email: string, days = 2): Promise<{ scheduled: string; ended: string; home: string; away: string }> {
+  return withDb(async (db) => {
+    const {
+      rows: [{ id: owner }],
+    } = await db.query("select id from users where email = $1", [email]);
+    const team = async (school: string, mascot: string) =>
+      (
+        await db.query(
+          "insert into rosters (owner_id, school, mascot, sport, season, roster_key) values ($1, $2, $3, 'basketball', '2026-27', $4) returning id",
+          [owner, school, mascot, `${school.toLowerCase()}|basketball`],
+        )
+      ).rows[0].id as string;
+    const home = await team("Harbor Point", "Mariners");
+    const away = await team("Linden Grove", "Lions");
+    const at = new Date(Date.now() + days * DAY);
+    at.setHours(19, 0, 0, 0);
+    const {
+      rows: [{ id: scheduled }],
+    } = await db.query(
+      `insert into called_games (owner_id, status, started_at, game_date, home_roster_id, away_roster_id, sport, starts_at, time_zone)
+       values ($1, 'draft', null, $2::date, $3, $4, 'basketball', $5, 'America/Chicago') returning id`,
+      [owner, at.toISOString().slice(0, 10), home, away, at],
+    );
+    const {
+      rows: [{ id: ended }],
+    } = await db.query(
+      `insert into called_games (owner_id, status, started_at, ended_at, game_date, home_school, away_school, home_score, away_score)
+       values ($1, 'ended', now() - interval '5 days', now() - interval '5 days', current_date - 5, 'Mesa Grande Coyotes', 'Harbor Point Mariners', 58, 51)
+       returning id`,
+      [owner],
+    );
+    return { scheduled, ended, home, away };
+  });
+}
+
+const gameRow = (id: string) =>
+  withDb(async (db) => (await db.query("select reminders from called_games where id = $1", [id])).rows[0] as { reminders: boolean } | undefined);
+
+test.describe("the Games tab", () => {
+  test.skip(!hasDatabase(), NO_DATABASE);
+
+  test("scheduled above completed, the reminder switch, the row's buttons, and search", async ({ page }) => {
+    const email = await signIn(page, testEmail("games"));
+    const ids = await seed(email);
+    await page.getByRole("banner").getByRole("link", { name: "Games", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Games" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: "Create game" })).toHaveAttribute("href", "/games/new");
+
+    const scheduled = page.getByRole("table", { name: /scheduled games/ });
+    const completed = page.getByRole("table", { name: /completed games/ });
+    await expect(scheduled).toContainText("Linden Grove Lions at Harbor Point Mariners");
+    await expect(scheduled).toContainText("7:00 PM");
+    await expect(completed).toContainText("Harbor Point Mariners at Mesa Grande Coyotes");
+    await expect(completed).toContainText("51-58");
+
+    // Reminder emails: on by default, and the switch saves.
+    const reminders = scheduled.getByRole("switch", { name: /Reminder emails/ });
+    await expect(reminders).toHaveAttribute("aria-checked", "true");
+    await reminders.click();
+    await expect(reminders).toHaveAttribute("aria-checked", "false");
+    await expect.poll(async () => (await gameRow(ids.scheduled))?.reminders).toBe(false);
+
+    // The four buttons, Print among them, and no Mic check (Jed, Dec 6).
+    await expect(scheduled.getByRole("link", { name: "Mic check" })).toHaveCount(0);
+    for (const [name, path] of [
+      ["Test board", `/games/${ids.scheduled}/test-board`],
+      ["Invite", `/games/${ids.scheduled}/invite`],
+      ["Print", `/games/${ids.scheduled}/print`],
+      ["Start game", `/games/start?game=${ids.scheduled}`],
+    ] as const) {
+      await expect(scheduled.getByRole("link", { name, exact: true })).toHaveAttribute("href", path);
+    }
+    // The test board is the game's real board (Jed, Dec 6): its sport's board picker comes first.
+    await scheduled.getByRole("link", { name: "Test board", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
+    await expect(page.getByRole("heading", { level: 1, name: /^Pick your .+ board$/ })).toBeVisible();
+    // An old Mic check link or bookmark lands on the test board too.
+    await page.goto(`/games/${ids.scheduled}/mic-check`);
+    await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
+
+    await page.goto("/games");
+    await page.getByRole("searchbox", { name: "Search games" }).fill("coyotes");
+    await expect(page.getByText("No scheduled game matches “coyotes”.")).toBeVisible();
+    await expect(page.getByRole("table", { name: /completed games/ })).toContainText("Mesa Grande Coyotes");
+  });
+
+  test("a click on a scheduled row opens it in Create Game, and Schedule saves the change", async ({ page }) => {
+    const email = await signIn(page, testEmail("games-edit"));
+    const ids = await seed(email);
+    await page.goto("/games");
+    await page.getByRole("link", { name: "Linden Grove Lions at Harbor Point Mariners" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Change game" })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Home", exact: true })).toHaveValue("Harbor Point Mariners");
+    await expect(page.getByRole("combobox", { name: "Away", exact: true })).toHaveValue("Linden Grove Lions");
+
+    await page.getByRole("button", { name: "Schedule game" }).click();
+    await expect(page.getByLabel("Start time")).toHaveValue("19:00");
+    await page.getByLabel("Start time").fill("18:30");
+    await page.getByRole("button", { name: "Schedule", exact: true }).click();
+
+    await expect(page).toHaveURL(/\/games\?scheduled=/);
+    await expect(page.getByRole("table", { name: /scheduled games/ })).toContainText("6:30 PM");
+    const count = await withDb(async (db) => (await db.query("select count(*)::int as n from called_games where home_roster_id = $1", [ids.home])).rows[0].n);
+    expect(count).toBe(1);
+  });
+
+  test("Delete shows an undo line; Undo puts the game back, and otherwise it's deleted", async ({ page }) => {
+    const email = await signIn(page, testEmail("games-delete"));
+    const ids = await seed(email);
+    await page.goto("/games");
+    const name = "Linden Grove Lions at Harbor Point Mariners";
+    await page.getByRole("button", { name: `Delete ${name}` }).click();
+    await expect(page.getByRole("cell", { name: `${name} deleted. Undo` })).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("link", { name })).toBeVisible();
+
+    await page.getByRole("button", { name: `Delete ${name}` }).click();
+    // Leaving the page deletes what's waiting at once.
+    await page.goto("/home");
+    await expect.poll(async () => await gameRow(ids.scheduled)).toBeUndefined();
+  });
+
+  test("no games: the empty lines, and Create game", async ({ page }) => {
+    await signIn(page, testEmail("games-empty"));
+    await page.goto("/games");
+    await expect(page.getByText("No games scheduled.")).toBeVisible();
+    await expect(page.getByText("No games called yet.")).toBeVisible();
+    await expect(page.getByRole("searchbox")).toHaveCount(0);
+  });
+
+  for (const [width, height] of [
+    [1280, 800],
+    [1440, 900],
+  ] as const) {
+    test(`no text under 18px and no side scroll at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const email = await signIn(page, testEmail(`games-size-${width}`));
+      await seed(email);
+      await page.goto("/games");
+      await expect(page.getByRole("table", { name: /scheduled games/ })).toBeVisible();
+      expect(await smallText(page)).toEqual([]);
+      expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    });
+  }
+});

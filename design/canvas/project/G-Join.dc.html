@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Join a booth</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.bt.dk{background:#1A1917}.bt.dk:hover{background:#3B372F}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.gh.dg{color:#B3261E;border-color:#B3261E}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.band{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.box{border:2px solid #1A1917;background:#FFFFFF}
+.tbar{flex:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 32px;box-sizing:border-box;border-bottom:2px solid #1A1917;background:#FBF8F1}
+.h1{margin:0;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.crumb{font:500 13px 'IBM Plex Mono',monospace;color:#5C564B}
+.tb{width:100%;border-collapse:collapse;font:400 15px 'IBM Plex Sans',sans-serif}
+.tb th{text-align:left;font:600 12px 'IBM Plex Mono',monospace;padding:8px 10px;border-bottom:2px solid #1A1917;white-space:nowrap;background:#FFFFFF;position:sticky;top:0}
+.tb td{padding:0 10px;height:44px;border-bottom:1px solid #D9D4C7;vertical-align:middle}
+.tb .n{font-family:'IBM Plex Mono',monospace;text-align:right}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px 'IBM Plex Mono',monospace;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:44px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus,.cell:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.err{margin:6px 0 0;font:600 14px 'IBM Plex Sans',sans-serif;color:#B3261E}
+.hint{margin:6px 0 0;font:400 14px 'IBM Plex Sans',sans-serif;color:#5C564B}
+.cell{width:100%;height:36px;box-sizing:border-box;border:1px solid transparent;background:transparent;padding:0 6px;font:400 15px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.cell:hover{border-color:#8E8A80;background:#FFFFFF}
+.seg{display:inline-flex;border:1.5px solid #1A1917}
+.seg button{min-height:40px;padding:0 14px;border:0;border-right:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"],.seg button[aria-selected="true"]{background:#1A1917;color:#FFFFFF}
+.tab{min-height:44px;padding:0 14px;border:0;border-bottom:4px solid transparent;background:none;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;background:rgba(26,25,23,.45);z-index:40}
+.modal{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);background:#FFFFFF;border:2px solid #1A1917;box-shadow:8px 8px 0 #1A1917}
+.sk{background:#E7E1D3;height:14px}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+</style>
+</helmet>
+<div style="position:relative;width:100%;height:100vh;min-height:900px;display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+<dc-import name="AppHeader" active="games" hint-size="100%,60px"></dc-import>
+<div class="tbar"><div><div class="crumb"><a href="G-List.dc.html">Games</a> / Join</div><h1 class="h1" style="margin-top:2px">Join a booth</h1></div></div>
+<main style="flex:1 1 auto;display:flex;gap:48px;justify-content:center;align-items:flex-start;padding:48px 32px;box-sizing:border-box">
+<section class="box" style="flex:0 1 560px;box-shadow:6px 6px 0 #1A1917">
+<div class="band"><span>{{band}}</span></div>
+<form onSubmit="{{find}}" novalidate="" style="padding:22px 24px">
+<label class="fl" for="gj-code" style="font-size:16px">Code from your partner</label>
+<div style="display:flex;gap:10px"><input id="gj-code" class="{{codeCls}}" value="{{code}}" onChange="{{chCode}}" autocomplete="off" spellcheck="false" placeholder="ABC-123" aria-invalid="{{bad}}" aria-describedby="gj-err" style="flex:1;height:56px;font:700 26px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase"><button type="submit" class="bt dk" style="min-height:56px">Find game</button></div>
+<sc-if value="{{hasErr}}" hint-placeholder-val="{{false}}"><div id="gj-err" role="alert" style="margin-top:12px;border:2px solid #B3261E;background:#FBEAE8;padding:10px 12px"><div style="font:700 16px 'IBM Plex Sans'">{{errHead}}</div><div style="margin-top:2px;font:400 15px/1.45 'IBM Plex Sans'">{{errBody}}</div></div></sc-if>
+<p class="hint">Or open the invite link your partner sent. It fills this in.</p>
+</form>
+<sc-if value="{{found}}" hint-placeholder-val="{{false}}">
+<div style="border-top:2px solid #1A1917">
+<div style="display:grid;grid-template-columns:1fr auto 1fr"><div style="background:#6E1A2B;color:#FFFFFF;padding:12px;font:700 20px 'IBM Plex Sans Condensed',sans-serif"><span style="display:block;font:500 11px 'IBM Plex Mono',monospace">AWAY</span>HARBOR PREP</div><div style="display:grid;place-items:center;padding:0 10px;font:700 14px 'IBM Plex Mono',monospace;background:#FFFFFF">at</div><div style="background:#1B2A4A;color:#FFFFFF;padding:12px;font:700 20px 'IBM Plex Sans Condensed',sans-serif"><span style="display:block;font:500 11px 'IBM Plex Mono',monospace">HOME</span>VALLEY RIDGE</div></div>
+<dl style="margin:0;padding:6px 24px 0;font-size:15px">
+<div style="display:grid;grid-template-columns:120px 1fr;padding:8px 0;border-bottom:1px solid #D9D4C7"><dt style="font:600 12px 'IBM Plex Mono',monospace;padding-top:2px">WHEN</dt><dd style="margin:0">Fri Dec 4 · 7:00 PM · Football</dd></div>
+<div style="display:grid;grid-template-columns:120px 1fr;padding:8px 0;border-bottom:1px solid #D9D4C7"><dt style="font:600 12px 'IBM Plex Mono',monospace;padding-top:2px">HOST</dt><dd style="margin:0">Jed</dd></div>
+<div style="display:grid;grid-template-columns:120px 1fr;padding:8px 0;border-bottom:1px solid #D9D4C7"><dt style="font:600 12px 'IBM Plex Mono',monospace;padding-top:2px">BOOTH</dt><dd style="margin:0">1 of 2 partner seats open</dd></div>
+</dl>
+<p style="margin:12px 24px 0;font:400 15px/1.5 'IBM Plex Sans';color:#3B372F">You'll see Jed's board and storylines. Your mic runs alongside his: either voice opens boxes on both screens. You can change your own board size and layout.</p>
+<div style="display:flex;gap:12px;align-items:center;padding:16px 24px 22px"><a class="bt" href="G-Join-Guest.dc.html" style="min-height:48px">Join the booth</a><button type="button" class="nn" onClick="{{reset}}">Not this game</button></div>
+</div>
+</sc-if>
+</section>
+<aside style="flex:0 1 340px;padding-top:8px"><div style="font:600 12px 'IBM Plex Mono',monospace;color:#B3261E">HOW A SHARED BOOTH WORKS</div><ul style="margin:10px 0 0;padding-left:18px;font:400 15px/1.6 'IBM Plex Sans';color:#3B372F"><li>The host sets up the game and storylines.</li><li>Up to 2 partners join with a code or link.</li><li>Each of you uses your own laptop and mic.</li><li>Audio is never stored, for anyone in the booth.</li></ul></aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["enter","found","wrong","ended","full"],"default":"enter"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.seed(); }
+  componentDidUpdate(prev) { if (prev.state !== this.props.state) this.seed(); }
+  seed() { const st = this.props.state || 'enter'; this.setState({ st, code: { enter: '', found: '7KQ-4MD', wrong: '7KQ-4MB', ended: 'R2T-9PX', full: '7KQ-4MD' }[st] }); }
+  renderVals() {
+    const s = this.state || {};
+    const st = s.st || 'enter';
+    const E = { wrong: ['No game with that code.', 'Check it with your partner. Codes look like 7KQ-4MD: letters and numbers, no O or I.'], ended: ['That game is over.', 'Harbor Prep at Lark Hill ended Nov 20 at 9:42 PM. Codes stop working when the game ends.'], full: ['This booth is full.', 'Jed already has 2 partners. Ask him to remove one, then try again.'] }[st];
+    return {
+      band: st === 'found' ? 'GAME FOUND' : 'ENTER A CODE', code: s.code || '', chCode: (e) => this.setState({ code: e.target.value.toUpperCase(), st: 'enter' }),
+      hasErr: !!E, errHead: E ? E[0] : '', errBody: E ? E[1] : '', bad: E ? 'true' : 'false', codeCls: E ? 'in bad' : 'in', found: st === 'found',
+      find: (e) => { if (e && e.preventDefault) e.preventDefault(); const c = (this.state.code || '').replace(/[^A-Z0-9]/g, ''); this.setState({ st: c === '7KQ4MD' ? 'found' : 'wrong' }); },
+      reset: () => this.setState({ st: 'enter', code: '' })
+    };
+  }
+}
+</script>
+</body>
+</html>

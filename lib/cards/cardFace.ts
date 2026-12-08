@@ -2,9 +2,9 @@ import type { StatLine } from "./lines";
 
 // =============================================================================
 // What a card shows, worked out when the game is built or the rosters are
-// refreshed, never when a card goes up. docs/CARD_SPEC.md.
+// refreshed, never when a card goes up. docs/legacy/CARD_SPEC.md.
 //
-// writeCard (components/PlayerCard.tsx) only copies these strings into spans
+// The board (components/board/LBox.tsx) only copies these strings into spans
 // that are already there, so every rule about how a name looks lives here, as
 // pure functions: Title case, and the respelling and its stressed syllable.
 // =============================================================================

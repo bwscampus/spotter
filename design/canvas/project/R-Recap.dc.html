@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Recap</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.bt.dk{background:#1A1917}.bt.dk:hover{background:#3B372F}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.gh.dg{color:#B3261E;border-color:#B3261E}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.band{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.box{border:2px solid #1A1917;background:#FFFFFF}
+.tbar{flex:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 32px;box-sizing:border-box;border-bottom:2px solid #1A1917;background:#FBF8F1}
+.h1{margin:0;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.crumb{font:500 13px 'IBM Plex Mono',monospace;color:#5C564B}
+.tb{width:100%;border-collapse:collapse;font:400 15px 'IBM Plex Sans',sans-serif}
+.tb th{text-align:left;font:600 12px 'IBM Plex Mono',monospace;padding:8px 10px;border-bottom:2px solid #1A1917;white-space:nowrap;background:#FFFFFF;position:sticky;top:0}
+.tb td{padding:0 10px;height:44px;border-bottom:1px solid #D9D4C7;vertical-align:middle}
+.tb .n{font-family:'IBM Plex Mono',monospace;text-align:right}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px 'IBM Plex Mono',monospace;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:44px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus,.cell:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.err{margin:6px 0 0;font:600 14px 'IBM Plex Sans',sans-serif;color:#B3261E}
+.hint{margin:6px 0 0;font:400 14px 'IBM Plex Sans',sans-serif;color:#5C564B}
+.cell{width:100%;height:36px;box-sizing:border-box;border:1px solid transparent;background:transparent;padding:0 6px;font:400 15px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.cell:hover{border-color:#8E8A80;background:#FFFFFF}
+.seg{display:inline-flex;border:1.5px solid #1A1917}
+.seg button{min-height:40px;padding:0 14px;border:0;border-right:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"],.seg button[aria-selected="true"]{background:#1A1917;color:#FFFFFF}
+.tab{min-height:44px;padding:0 14px;border:0;border-bottom:4px solid transparent;background:none;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;background:rgba(26,25,23,.45);z-index:40}
+.modal{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);background:#FFFFFF;border:2px solid #1A1917;box-shadow:8px 8px 0 #1A1917}
+.sk{background:#E7E1D3;height:14px}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+.rt{width:52px;height:52px;border:1.5px solid #1A1917;background:#FFFFFF;font:700 20px 'IBM Plex Mono',monospace;color:#1A1917;cursor:pointer}
+.rt[aria-checked="true"]{background:#1A1917;color:#FFE97A}
+</style>
+</helmet>
+<div style="position:relative;width:100%;height:100vh;min-height:900px;display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+<dc-import name="AppHeader" active="games" hint-size="100%,60px"></dc-import>
+<div class="tbar">
+<div><div class="crumb"><a href="G-List.dc.html">Games</a> / {{crumbTail}}</div><h1 class="h1" style="margin-top:2px">Harbor Prep at Valley Ridge</h1></div>
+<span style="font:500 13px 'IBM Plex Mono',monospace;color:#5C564B;margin-left:16px">FRI DEC 4 · FOOTBALL · 2 H 41 MIN LISTENING · PARTNER: DANA ORTIZ</span>
+<span style="flex:1"></span>
+<button type="button" class="gh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Download game log</button>
+<sc-if value="{{isPast}}" hint-placeholder-val="{{false}}"><button type="button" class="gh dg" onClick="{{askDel}}">Delete game</button></sc-if>
+</div>
+<main style="flex:1 1 auto;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr) 380px;gap:20px;padding:18px 32px 24px;box-sizing:border-box">
+
+<section class="box" aria-labelledby="nm-h" style="min-height:0;overflow:auto"><div class="band"><span id="nm-h">NAMES SAID MOST</span><span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:0">TOP 10</span></div>
+<ol style="list-style:none;margin:0;padding:6px 12px 10px">
+<sc-for list="{{names}}" as="n" hint-placeholder-count="10"><li style="display:grid;grid-template-columns:22px 1fr 40px;gap:8px;align-items:center;min-height:40px;border-bottom:1px solid #D9D4C7"><span style="font:600 12px 'IBM Plex Mono',monospace;color:#5C564B">{{n.r}}</span><span style="min-width:0"><span style="display:block;font:600 15px 'IBM Plex Sans'">#{{n.no}} {{n.name}}</span><span style="display:block;height:6px;margin-top:3px;background:#E7E1D3"><span style="display:block;height:100%;width:{{n.w}};background:{{n.c}}"></span></span></span><span style="font:700 16px 'IBM Plex Mono',monospace;text-align:right">{{n.n}}</span></li></sc-for>
+</ol>
+<p class="hint" style="margin:0;padding:0 12px 12px">Counts boxes opened by voice. Taps aren't counted. 212 in all.</p>
+</section>
+
+<section class="box" aria-labelledby="st-h" style="min-height:0;overflow:auto"><div class="band"><span id="st-h">STORYLINES</span><span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:0">{{usedCount}} USED · {{unusedCount}} NOT USED</span></div>
+<div style="padding:6px 14px;font:600 12px 'IBM Plex Mono',monospace;background:#FBF8F1;border-bottom:1px solid #1A1917">USED ON AIR · HIGHLIGHTED WHEN THE PLAYER'S BOX WAS OPEN</div>
+<sc-for list="{{used}}" as="u" hint-placeholder-count="4"><div style="padding:10px 14px;border-bottom:1px solid #D9D4C7">
+<div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1;min-width:0"><div style="font:700 18px/1.15 'IBM Plex Sans Condensed',sans-serif">{{u.h}}</div><div style="margin-top:2px;font:400 14px 'IBM Plex Mono',monospace;color:#5C564B">{{u.when}} · {{u.src}}</div></div>
+<sc-if value="{{u.canFlag}}" hint-placeholder-val="{{true}}"><button type="button" class="nn" onClick="{{u.flag}}" aria-expanded="{{u.open}}" style="color:#B3261E">Wrong fact?</button></sc-if>
+<sc-if value="{{u.flagged}}" hint-placeholder-val="{{false}}"><span class="tag" style="color:#3F6B2F">SENT</span></sc-if>
+</div>
+<sc-if value="{{u.open}}" hint-placeholder-val="{{false}}"><form onSubmit="{{u.send}}" novalidate="" style="margin-top:10px;padding:12px;border:1.5px solid #1A1917;background:#FBF8F1;display:flex;flex-direction:column;gap:10px">
+<div><label class="fl" for="{{u.wid}}">What's wrong?</label><textarea id="{{u.wid}}" class="{{u.wCls}}" rows="2" style="height:auto;padding:8px 10px;resize:vertical" placeholder="e.g. He has 1,043 yards, not 943. The stat sheet was a week old." value="{{u.wv}}" onChange="{{u.chW}}"></textarea><sc-if value="{{u.wErr}}" hint-placeholder-val="{{false}}"><p class="err">Tell us what's wrong so we can fix it.</p></sc-if></div>
+<div><label class="fl" for="{{u.rid}}">Where's the right number from? <span style="font-weight:400;color:#5C564B">(optional)</span></label><input id="{{u.rid}}" class="in" placeholder="e.g. MaxPreps, the coach, the PA sheet"></div>
+<div style="display:flex;gap:10px;align-items:center"><button type="submit" class="bt dk" style="min-height:40px">Send</button><button type="button" class="nn" onClick="{{u.close}}">Cancel</button><span class="hint" style="margin:0">We fix the fact, and tell you when it's fixed.</span></div>
+</form></sc-if>
+</div></sc-for>
+<div style="padding:6px 14px;font:600 12px 'IBM Plex Mono',monospace;background:#FBF8F1;border-bottom:1px solid #1A1917;border-top:1px solid #1A1917">NOT USED</div>
+<sc-for list="{{unused}}" as="u" hint-placeholder-count="3"><div style="display:flex;gap:12px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid #D9D4C7;color:#3B372F"><div style="flex:1;min-width:0"><div style="font:700 18px/1.15 'IBM Plex Sans Condensed',sans-serif">{{u.h}}</div><div style="margin-top:2px;font:400 14px 'IBM Plex Mono',monospace;color:#5C564B">{{u.src}}</div></div><sc-if value="{{canEdit}}" hint-placeholder-val="{{true}}"><button type="button" class="nn" style="color:#B3261E">Wrong fact?</button></sc-if></div></sc-for>
+</section>
+
+<section style="min-height:0;overflow:auto;display:flex;flex-direction:column;gap:16px">
+<div class="box"><div class="band"><span>HOW DID IT GO?</span></div>
+<div style="padding:14px 16px">
+<sc-if value="{{canEdit}}" hint-placeholder-val="{{true}}"><div role="radiogroup" aria-label="Rate this game, 1 to 5" style="display:flex;gap:8px"><sc-for list="{{rates}}" as="r" hint-placeholder-count="5"><button type="button" role="radio" class="rt" aria-checked="{{r.on}}" onClick="{{r.go}}">{{r.n}}</button></sc-for></div><div style="display:flex;justify-content:space-between;margin-top:6px;font:500 12px 'IBM Plex Mono',monospace;color:#5C564B"><span>GOT IN THE WAY</span><span>COULDN'T CALL WITHOUT IT</span></div>
+<label class="fl" for="rc-fb" style="margin-top:14px">Anything else? <span style="font-weight:400;color:#5C564B">(optional)</span></label><textarea id="rc-fb" class="in" rows="4" style="height:auto;padding:8px 10px;resize:vertical" placeholder="A name it kept missing, a box that got in the way, what you wished it showed."></textarea>
+<button type="button" class="bt dk" onClick="{{sendFb}}" style="margin-top:10px">{{fbLabel}}</button></sc-if>
+<sc-if value="{{isPast}}" hint-placeholder-val="{{false}}"><div style="font:700 36px 'IBM Plex Sans Condensed',sans-serif">4 / 5</div><p style="margin:6px 0 0;font:400 15px/1.5 'IBM Plex Sans';color:#3B372F">"Missed Kowalczyk twice. Otherwise great."</p><p class="hint">Sent Dec 4, 10:05 PM.</p></sc-if>
+</div></div>
+<div class="box" style="padding:14px 16px">
+<div style="display:flex;gap:12px;align-items:flex-start"><input id="rc-share" type="checkbox" checked="{{share}}" onChange="{{chShare}}" disabled="{{isPast}}" style="flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:#1A1917"><label for="rc-share" style="font:600 16px/1.35 'IBM Plex Sans';cursor:pointer">Share a scrubbed game log</label></div>
+<p style="margin:6px 0 0 34px;font:400 14px/1.5 'IBM Plex Sans';color:#3B372F">Sends which boxes opened and when, with player names replaced by numbers, so we can catch names it missed. Off unless you check it.</p>
+</div>
+<div class="box" style="padding:14px 16px"><div style="font:600 12px 'IBM Plex Mono',monospace">GAME LOG</div><p style="margin:6px 0 0;font:400 14px/1.5 'IBM Plex Sans';color:#3B372F">A spreadsheet of every box opened, with times, for your own notes. It stays on your computer. No audio: we never stored any.</p></div>
+</section>
+</main>
+
+<sc-if value="{{del}}" hint-placeholder-val="{{false}}">
+<div class="scrim"></div>
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="rd-h"><div class="band" style="background:#B3261E"><span>DELETE GAME</span></div><div style="padding:20px 22px"><h2 id="rd-h" style="margin:0;font:700 26px/1.1 'IBM Plex Sans Condensed',sans-serif">Delete this game?</h2><p style="margin:10px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">The recap, rating and storylines for Harbor Prep at Valley Ridge go away. The teams stay. You can't undo it.</p><div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px"><button type="button" class="gh" onClick="{{noDel}}">Cancel</button><a class="bt" href="G-List-Past.dc.html">Delete game</a></div></div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["recap","past"],"default":"recap"},"wrong":{"editor":"boolean","default":false},"confirm":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.seed(); }
+  componentDidUpdate(prev) { if (prev.mode !== this.props.mode || prev.wrong !== this.props.wrong || prev.confirm !== this.props.confirm) this.seed(); }
+  seed() { this.setState({ rating: this.props.mode === 'past' ? 4 : 0, open: this.props.wrong ? 'u1' : '', sent: {}, wv: {}, tried: {}, share: false, del: !!this.props.confirm, fbSent: false }); }
+  renderVals() {
+    const s = this.state || {};
+    const past = this.props.mode === 'past';
+    const N = [['22', 'Castellano', 31, '#1B2A4A'], ['7', 'Whitford', 28, '#1B2A4A'], ['28', 'Achebe', 24, '#6E1A2B'], ['10', 'Moreau', 22, '#6E1A2B'], ['11', 'Okonkwo', 17, '#6E1A2B'], ['88', 'Reece', 14, '#1B2A4A'], ['1', 'Mensah', 13, '#6E1A2B'], ['44', 'Yates', 11, '#1B2A4A'], ['5', 'Banks', 9, '#1B2A4A'], ['46', 'Price', 8, '#6E1A2B']];
+    const names = N.map(([no, name, n, c], i) => ({ r: String(i + 1), no, name, n: String(n), c, w: Math.round(n / 31 * 100) + '%' }));
+    const U = [['u1', 'Castellano 57 yards from 1,000', '1ST Q 9:12', 'from Valley Ridge stats, uploaded Nov 28'], ['u2', 'Whitford: TD pass in 9 straight', '2ND Q 4:40', 'from Valley Ridge game logs, uploaded Nov 28'], ['u3', 'Achebe already past 1,000 yards', '1ST Q 6:03', 'from Harbor Prep stats, uploaded Nov 29'], ['u4', 'Harbor Prep won the last three', 'PREGAME', 'from both schedules']];
+    const sent = s.sent || {}; const wv = s.wv || {}; const tried = s.tried || {};
+    const used = U.map(([id, h, when, src]) => { const open = s.open === id && !sent[id]; const err = !!tried[id] && !(wv[id] || '').trim(); return { h, when, src, open, canFlag: !past && !sent[id] && !open, flagged: !!sent[id] || (past && id === 'u1'), wid: 'rc-w-' + id, rid: 'rc-r-' + id, wv: wv[id] || '', chW: (e) => this.setState({ wv: { ...(this.state.wv || {}), [id]: e.target.value } }), wErr: err, wCls: err ? 'in bad' : 'in', flag: () => this.setState({ open: id }), close: () => this.setState({ open: '' }), send: (e) => { if (e && e.preventDefault) e.preventDefault(); if (!((this.state.wv || {})[id] || '').trim()) { this.setState({ tried: { ...(this.state.tried || {}), [id]: true } }); return; } this.setState({ sent: { ...(this.state.sent || {}), [id]: true }, open: '' }); } }; });
+    const unused = [['Okonkwo has 10.5 sacks', 'from Harbor Prep stats, uploaded Nov 29'], ['Valley Ridge has won six straight', 'from Valley Ridge schedule, uploaded Nov 28'], ['Winner hosts the semifinal', 'Your note']].map(([h, src]) => ({ h, src }));
+    return {
+      isPast: past, canEdit: !past, crumbTail: past ? 'Past' : 'Recap',
+      names, used, unused, usedCount: String(U.length), unusedCount: String(unused.length),
+      rates: [1, 2, 3, 4, 5].map((n) => ({ n: String(n), on: s.rating === n ? 'true' : 'false', go: () => this.setState({ rating: n }) })),
+      sendFb: () => this.setState({ fbSent: true }), fbLabel: s.fbSent ? 'Sent. Thanks.' : 'Send',
+      share: !!s.share, chShare: (e) => this.setState({ share: e.target.checked }),
+      del: !!s.del, askDel: () => this.setState({ del: true }), noDel: () => this.setState({ del: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

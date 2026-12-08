@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Demo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:0;background:#B3261E;color:#FFFFFF;font:600 16px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.chip:hover{background:#FFE97A}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+</style>
+</helmet>
+<div style="background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;min-height:100vh;display:flex;flex-direction:column">
+<dc-import name="SiteHeader" active="demo" hint-size="100%,67px"></dc-import>
+<section style="padding:18px clamp(16px,3vw,32px) 14px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid #1A1917">
+<div style="min-width:0;flex:1 1 420px"><h1 style="margin:0;font:700 clamp(28px,2.6vw,38px)/1.02 'IBM Plex Sans Condensed',sans-serif">Valley Ridge vs. Harbor Prep. You're on the call.</h1><p style="margin:6px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">Tap any player, or press <b>Start listening</b> on the board and say a name. Press <b>Flip possession</b> when the ball changes hands. Uses your browser's speech recognition.</p></div>
+<a href="W-How.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font:500 15px 'IBM Plex Sans'">How the real thing gets built</a>
+</section>
+<div style="padding:8px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border-bottom:1px solid #1A1917;background:#FBF8F1">
+<span style="font:600 13px 'IBM Plex Mono',monospace">TRY SAYING:</span>
+<sc-for list="{{names}}" as="nm" hint-placeholder-count="8"><button type="button" class="chip" onClick="{{nm.go}}">{{nm.last}}</button></sc-for>
+<span role="status" style="margin-left:auto;font:500 14px 'IBM Plex Mono',monospace;color:#3B372F">{{micMsg}}</span>
+</div>
+<div style="flex:1 1 auto;overflow-x:auto;background:#FFFFFF"><div style="min-width:1100px;height:calc(100vh - 67px - 92px - 62px - 72px);min-height:640px;font-size:clamp(14px,1.1vw,17px)"><dc-import name="GameBoard" sport="football" tpl="F1" poss="vr" open="{{openStr}}" status="{{status}}" on-open="{{onOpen}}" on-listen="{{listen}}" fs="clamp(14px, 1.1vw, 17px)" hint-size="100%,700px"></dc-import></div></div>
+<div style="position:sticky;bottom:0;z-index:20;background:#1A1917;color:#F3EFE6;padding:12px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between">
+<span style="font:600 17px/1.3 'IBM Plex Sans'">Like it? Build this board for your next game in about 15 minutes. <span style="font-weight:400;color:#D9D3C4">Free while we launch.</span></span>
+<span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><a class="bt" href="W-SignUp.dc.html">Try it free</a></span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.setState({ openList: [], poss: 'vr', listening: false, micMsg: '' }); }
+  componentWillUnmount() { if (this.rec) try { this.rec.abort(); } catch (e) {} }
+  open(id) { const cur = (this.state.openList || []).filter((x) => x !== id); cur.push(id); while (cur.length > 3) cur.shift(); this.setState({ openList: cur }); }
+  listen() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { this.setState({ micMsg: 'This browser has no speech recognition. Tap a name.' }); return; }
+    if (this.state.listening) { try { this.rec.stop(); } catch (e) {} return; }
+    const names = { whitford: 'vr7', banks: 'vr5', reece: 'vr88', castellano: 'vr22', pemberton: 'vr14', abara: 'vr3', webb: 'hp93', price: 'hp46', okonkwo: 'hp11', lindqvist: 'hp2', mensah: 'hp1', moreau: 'hp10', achebe: 'hp28', hale: 'vr2', yates: 'vr44', rhodes: 'vr99', silva: 'hp27', lowe: 'vr23', kern: 'vr21' };
+    const rec = new SR(); this.rec = rec; rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
+    rec.onresult = (ev) => { const r = ev.results[ev.results.length - 1]; const t = r[0].transcript; const low = t.toLowerCase(); let hit = ''; Object.keys(names).forEach((k) => { if (low.indexOf(k) >= 0) hit = names[k]; }); if (hit) { this.open(hit); this.setState({ micMsg: 'Heard: "' + t.trim() + '"' }); } else this.setState({ micMsg: 'Heard: "' + t.trim() + '"' }); };
+    rec.onerror = () => this.setState({ listening: false, micMsg: 'Mic unavailable. Tap a name.' });
+    rec.onend = () => this.setState({ listening: false });
+    try { rec.start(); this.setState({ listening: true, micMsg: 'Listening…' }); } catch (e) { this.setState({ micMsg: 'Mic unavailable. Tap a name.' }); }
+  }
+  renderVals() {
+    const s = this.state || {};
+    const list = [['vr7', 'Whitford'], ['vr22', 'Castellano'], ['vr5', 'Banks'], ['vr88', 'Reece'], ['hp93', 'Webb'], ['hp46', 'Price'], ['hp11', 'Okonkwo'], ['hp1', 'Mensah']];
+    return {
+      names: list.map(([id, last]) => ({ last, go: () => this.open(id) })),
+      openStr: (s.openList || []).join(','), status: s.listening ? 'listening' : 'idle', onOpen: (ids) => this.setState({ openList: ids }),
+      micMsg: s.micMsg || 'Mic off. Tap a name, or press Start listening.',
+      listen: () => this.listen()
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,57 +1,48 @@
-import { isLocalHost } from "@/lib/analytics/localHost";
+import { connection } from "next/server";
 import { parseBatch } from "@/lib/analytics/events";
-import { requireUser } from "@/lib/server/auth";
-import { insertEvents } from "@/lib/server/repo/events";
-import { forbidden, isSameOrigin, NO_STORE } from "@/lib/server/request";
+import { readSession } from "@/lib/server/auth";
+import { takeToken } from "@/lib/server/rateLimit";
+import { eventEnv, insertEvents } from "@/lib/server/repo/events";
+import { NO_STORE, clientIp, forbidden, isSameOrigin } from "@/lib/server/request";
 import { readJsonBody } from "@/lib/usage/body";
 
 // =============================================================================
-// Receives a batch of analytics events from lib/analytics/track.ts and writes
-// them to app_events for the signed-in account only.
+// The browser's analytics batches (SPEC, Usage Analytics; lib/analytics/track.ts).
+// Same-origin only. A signed-in account's events carry its id from the session,
+// never from the body. A visitor who isn't signed in may send only the four
+// visitor events, which are kept with no account (0055).
 //
-// Open to every signed-in account: recording what someone did costs nothing.
-// The database caps how many one account records a day (app_events_daily_cap).
-//
-// Logs error codes only, never props, so nothing an event carried can reach
-// Railway's logs.
+// It always answers 204 once the request is same-origin and readable: a browser
+// has nothing to do with a failure, and nothing waits on this.
 // =============================================================================
 
-/** Far past MAX_EVENTS_PER_REQUEST events at their largest. */
-const MAX_BODY_BYTES = 128 * 1024;
-
-function nothing(status = 204) {
-  return new Response(null, { status, headers: NO_STORE });
-}
+const MAX_BODY_BYTES = 64 * 1024;
+const done = () => new Response(null, { status: 204, headers: NO_STORE });
 
 export async function POST(request: Request) {
-  // Only Spotter's own pages may record events.
+  await connection();
   if (!isSameOrigin(request)) return forbidden();
+  const env = eventEnv();
+  if (!env) return done();
 
-  // A development machine is not usage. The browser already drops these; this
-  // catches anything that got past it.
-  if (isLocalHost(request.headers.get("host"))) return nothing();
-
-  // Where this server runs, not what the page says. Only production counts: a
-  // local run records nothing (lib/deployEnv.ts).
-  if (process.env.RAILWAY_ENVIRONMENT_NAME !== "production") return nothing();
-
-  const gate = await requireUser();
-  if (!gate.ok) return gate.response;
-
-  // Counted as it arrives, so a body without a content-length is held to the same limit.
   const body = await readJsonBody(request, MAX_BODY_BYTES);
-  if (body.kind === "too_large") return nothing(413);
-  if (body.kind !== "ok") return nothing(400);
+  if (body.kind !== "ok") return Response.json({ ok: false, code: "unreadable" }, { status: 400, headers: NO_STORE });
 
-  const batch = parseBatch(body.value, new Date());
-  if (!batch) return nothing(400);
-  if (batch.events.length === 0) return nothing();
-
+  let ownerId: string | null = null;
   try {
-    await insertEvents(gate.user.id, { env: "production", appVersion: batch.appVersion, sessionId: batch.sessionId }, batch.events);
-  } catch (error) {
-    console.error(`[Spotter] Could not record ${batch.events.length} analytics events (${(error as { code?: string }).code ?? "unknown"}).`);
-    return nothing(502);
+    ownerId = (await readSession(request.headers))?.id ?? null;
+  } catch {
+    return done();
   }
-  return nothing();
+  if (!ownerId && !takeToken("visitorEvents", clientIp(request))) return done();
+
+  const batch = parseBatch(body.value, new Date(), ownerId !== null);
+  if (!batch) return Response.json({ ok: false, code: "unreadable" }, { status: 400, headers: NO_STORE });
+  try {
+    await insertEvents(ownerId, batch.sessionId, batch.events, env);
+  } catch (error) {
+    // The daily caps (0055) end up here too. A code only, never the events.
+    console.warn(`[events] batch not kept (${(error as { code?: string })?.code ?? "threw"})`);
+  }
+  return done();
 }

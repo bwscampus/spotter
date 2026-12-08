@@ -1,16 +1,40 @@
-import { insertGame } from "@/lib/server/repo/games";
-import { badRequest, failure, forUser, json, readJson } from "@/lib/server/route";
-import { isStartedGameBody } from "@/lib/server/validate";
+import { requireApprovedUser } from "@/lib/server/auth";
+import { recordLater } from "@/lib/server/events";
+import { scheduleGame } from "@/lib/server/repo/games";
+import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
+import { cleanSchedule, SCHEDULE_ERRORS } from "@/lib/scheduleGame";
+import { readJsonBody } from "@/lib/usage/body";
 
-// POST: records a game on Start (lib/game/calledGames.ts beginGame). The id is
-// made in the browser. Both rosters must be this account's, or it is a 404.
-export function POST(request: Request) {
-  return forUser(request, async ({ user }) => {
-    const read = await readJson(request, 8 * 1024);
-    if (!read.ok) return read.response;
-    if (!isStartedGameBody(read.body)) return badRequest();
-    // An id that is already a row (a draft started elsewhere, Nov 3) is not this game's to end.
-    if (!(await insertGame(user.id, read.body))) return failure(409, "conflict", "That game is recorded already.");
-    return json({ ok: true }, 201);
-  });
+// =============================================================================
+// Create Game's Schedule (SPEC, Create Game; Jed, Dec 2): saves the game as a
+// draft with its start time. Both teams must be the signed-in account's;
+// anyone else's id is a 404 (TECH_RULES 7).
+// =============================================================================
+
+// The storyline setup can run to 24,000 characters (0051).
+const MAX_BODY_BYTES = 64 * 1024;
+
+const fail = (status: number, code: string, error: string) => Response.json({ ok: false, code, error }, { status, headers: NO_STORE });
+
+export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return forbidden();
+  const gate = await requireApprovedUser();
+  if (!gate.ok) return gate.response;
+
+  const body = await readJsonBody(request, MAX_BODY_BYTES);
+  if (body.kind !== "ok") return fail(400, "unreadable", SCHEDULE_ERRORS.unreadable);
+  const clean = cleanSchedule(body.value, Date.now());
+  if (!clean.ok) return fail(400, clean.code, SCHEDULE_ERRORS[clean.code]);
+
+  try {
+    const saved = await scheduleGame(gate.user.id, clean.game);
+    if (!saved) return fail(404, "not_found", "One of those teams is gone.");
+    recordLater(gate.user.id, "game_created", {}, saved.id);
+    recordLater(gate.user.id, "game_scheduled", {}, saved.id);
+    return Response.json({ ok: true, id: saved.id }, { status: 201, headers: NO_STORE });
+  } catch (error) {
+    // Codes only in the log (TECH_RULES 4).
+    console.error(`[StatCast] Game not scheduled (${(error as { code?: string })?.code ?? "threw"}).`);
+    return fail(500, "not_saved", SCHEDULE_ERRORS.unreadable);
+  }
 }

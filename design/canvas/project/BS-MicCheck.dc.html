@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mic check</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mb{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 24px;font:600 17px 'IBM Plex Sans',sans-serif;cursor:pointer;transition:background-color 150ms ease-out,transform 150ms ease-out}
+.mb:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.mb{transition:none}.mb:active{transform:none}}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#FBF8F1;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;display:flex;flex-direction:column">
+<dc-import name="AppHeader" active="games" show-new="{{false}}" hint-size="1440px,60px"></dc-import>
+<div style="flex:none;display:flex;align-items:center;gap:16px;height:52px;padding:0 28px;border-bottom:1px solid #1A1917;background:#FFFFFF;font-size:15px">
+<a href="#prep" style="color:#1A1917">Games</a><span aria-hidden="true">/</span><span>Valley Ridge at Harbor Prep</span><span aria-hidden="true">/</span><b>Mic check</b>
+<span style="flex:1"></span><span style="font:500 13px 'IBM Plex Mono',monospace;color:#5C564B">STEP 1 OF 2 · THEN THE LIVE BOARD</span>
+</div>
+<main style="flex:1;display:flex;gap:56px;padding:48px 72px;min-height:0">
+<section style="flex:1 1 760px;display:flex;flex-direction:column;min-width:0">
+<h1 style="margin:0;font:700 44px/1.02 'IBM Plex Sans Condensed',sans-serif">Mic check</h1>
+<p style="margin:10px 0 0;font:400 19px/1.5 'IBM Plex Sans';color:#3B372F">Talk at your normal on-air volume. We'll only move on when you press Next.</p>
+<div style="margin-top:28px;display:flex;align-items:center;gap:14px">
+<label for="mc-dev" style="font:600 13px 'IBM Plex Mono',monospace">MICROPHONE</label>
+<select id="mc-dev" style="height:44px;min-width:340px;border:1px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans';color:#1A1917"><option>Headset microphone (USB)</option><option>Built-in microphone</option></select>
+</div>
+<div style="margin-top:26px;border:2px solid #1A1917;background:#FFFFFF">
+<div style="display:flex;justify-content:space-between;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em"><span>INPUT LEVEL</span><span>{{levelText}}</span></div>
+<div aria-hidden="true" style="display:flex;align-items:flex-end;gap:5px;height:120px;padding:14px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="32"><span style="flex:1;height:{{b.h}};background:{{b.c}};transition:height 120ms ease-out"></span></sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;padding:0 14px 10px;font:500 12px 'IBM Plex Mono',monospace;color:#5C564B"><span>TOO QUIET</span><span>GOOD</span><span>TOO LOUD</span></div>
+</div>
+<div style="margin-top:auto;display:flex;align-items:center;gap:16px;padding-top:24px">
+<button type="button" class="mb" onClick="{{retry}}" style="border:1px solid #1A1917;background:#FFFFFF;color:#1A1917">Retry</button>
+<a href="BS-Live-VR.dc.html" class="mb" style="border:0;background:#B3261E;color:#FFFFFF;text-decoration:none;display:inline-flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>Go full screen and start</a>
+<a href="BS-Live-VR.dc.html" class="mb" style="border:0;background:none;color:#1A1917;text-decoration:underline">Start in this window</a>
+</div>
+<p style="margin:10px 0 0;font:500 14px/1.5 'IBM Plex Mono',monospace;color:#3B372F">Full screen hides your tabs and address bar. Press Esc to leave it.</p>
+</section>
+<aside style="flex:0 0 440px;align-self:flex-start;border:2px solid #1A1917;background:#FFFFFF;box-shadow:8px 8px 0 #1A1917">
+<div style="background:#B3261E;color:#FFFFFF;padding:9px 16px;font:700 14px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em">SAY THIS NAME</div>
+<div style="padding:22px 22px 24px;font-family:'Atkinson Hyperlegible Next',sans-serif">
+<div style="font:700 56px/1 'IBM Plex Sans Condensed',sans-serif">Castellano</div>
+<div style="margin-top:10px;font-size:30px;color:#B3261E">kass-teh-<b style="font-weight:800">YAH</b>-no</div>
+<div style="margin-top:22px;border-top:1px solid #1A1917;padding-top:16px" role="status">
+<sc-if value="{{waiting}}" hint-placeholder-val="{{false}}"><div style="font-size:20px;font-weight:700">Listening…</div><div style="margin-top:6px;font-size:18px;color:#3D3D3D">Say "Castellano" now.</div></sc-if>
+<sc-if value="{{heard}}" hint-placeholder-val="{{true}}"><div style="display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700"><span style="width:28px;height:28px;background:#1A1917;color:#FFFFFF;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" aria-hidden="true"><path d="M4 13l5 5L20 6"></path></svg></span>Heard it</div><div style="margin-top:8px;font-size:18px;line-height:1.45;color:#2A2721">We heard "castellano" and matched <b>#22 Marco Castellano</b>. Press Next when you're ready.</div></sc-if>
+<sc-if value="{{missed}}" hint-placeholder-val="{{false}}"><div style="font-size:20px;font-weight:700;color:#B3261E">Didn't catch that</div><div style="margin-top:8px;font-size:18px;line-height:1.45;color:#2A2721">Try a little closer to the mic, then press Retry. Nothing moves on until you start.</div></sc-if>
+</div>
+</div>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"result":{"editor":"enum","options":["waiting","heard","missed"],"default":"heard"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this.setState({ r: this.props.result || 'heard', t: 0 });
+    const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!rm) this.tm = setInterval(() => this.setState({ t: (this.state.t || 0) + 1 }), 140);
+  }
+  componentWillUnmount() { clearInterval(this.tm); }
+  renderVals() {
+    const s = this.state || {};
+    const r = s.r || this.props.result || 'heard';
+    const t = s.t || 0;
+    const bars = Array.from({ length: 32 }, (_, i) => {
+      const base = r === 'missed' ? 0.12 : 0.45;
+      const v = Math.max(0.05, Math.min(1, base + 0.3 * Math.sin(i * 0.55 + t * 0.9) * Math.cos(i * 0.21 - t * 0.4)));
+      const pct = Math.round(v * 100);
+      return { h: pct + '%', c: i > 26 ? '#B3261E' : (i < 6 ? '#B9B2A3' : '#1A1917') };
+    });
+    return { bars, levelText: r === 'missed' ? 'TOO QUIET' : 'GOOD', waiting: r === 'waiting', heard: r === 'heard', missed: r === 'missed', retry: () => this.setState({ r: 'waiting' }) };
+  }
+}
+</script>
+</body>
+</html>

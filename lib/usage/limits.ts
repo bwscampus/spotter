@@ -1,3 +1,5 @@
+import { APP_NAME } from "@/lib/brand";
+
 // =============================================================================
 // What public.usage_begin answers, and the response a paid route sends when it
 // says no (supabase/migrations/20261007043948_v3_usage_limits.sql). Pure: no
@@ -6,7 +8,7 @@
 // =============================================================================
 
 /** The paid routes, as usage.route names them. */
-export const USAGE_ROUTES = ["deepgram_token", "deepgram_keyterms", "livestats", "roster_import", "stats_import"] as const;
+export const USAGE_ROUTES = ["deepgram_token", "deepgram_keyterms", "livestats", "roster_import", "stats_import", "upload"] as const;
 export type UsageRoute = (typeof USAGE_ROUTES)[number];
 
 /** Why usage_begin refused a call it could have made. */
@@ -20,7 +22,7 @@ export type UsageCode = LimitCode | "usage_unavailable";
 export const USAGE_MESSAGES: Record<UsageCode, string> = {
   rate_limited: "Slow down a moment and try again.",
   daily_cap: "You've hit today's limit. It resets at midnight UTC.",
-  global_cap: "StatCast has hit its daily limit for everyone. Try again tomorrow.",
+  global_cap: `${APP_NAME} has hit its daily limit for everyone. Try again tomorrow.`,
   usage_unavailable: "Could not check your usage just now. Try again in a moment.",
 };
 
@@ -72,22 +74,16 @@ const NO_STORE = { "Cache-Control": "no-store" };
 /** 429 with a stable code, the sentence to show, and when to try again. */
 export function limitResponse(code: LimitCode, retryAfterS: number): Response {
   const seconds = retryAfter(retryAfterS);
-  return Response.json(
-    { code, error: USAGE_MESSAGES[code], retryAfterS: seconds },
-    { status: 429, headers: { ...NO_STORE, "Retry-After": String(seconds) } },
-  );
+  return Response.json({ code, error: USAGE_MESSAGES[code], retryAfterS: seconds }, { status: 429, headers: { ...NO_STORE, "Retry-After": String(seconds) } });
 }
 
 /** 503 when the usage check itself could not run. Paid routes fail closed on it, except a Deepgram token. */
 export function usageUnavailableResponse(): Response {
-  return Response.json(
-    { code: "usage_unavailable", error: USAGE_MESSAGES.usage_unavailable },
-    { status: 503, headers: NO_STORE },
-  );
+  return Response.json({ code: "usage_unavailable", error: USAGE_MESSAGES.usage_unavailable }, { status: 503, headers: NO_STORE });
 }
 
 /** The function's own account refusals. */
-export const SWITCHED_OFF_NOTE = "This account can't use StatCast right now. Contact us.";
+export const SWITCHED_OFF_NOTE = `This account can't use ${APP_NAME} right now. Contact us.`;
 
 export function accountRefusalResponse(code: "signed_out" | "not_approved"): Response {
   return code === "signed_out"

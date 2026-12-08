@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · System pieces</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.bt.dk{background:#1A1917}.bt.dk:hover{background:#3B372F}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.gh.dg{color:#B3261E;border-color:#B3261E}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.band{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.box{border:2px solid #1A1917;background:#FFFFFF}
+.tbar{flex:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 32px;box-sizing:border-box;border-bottom:2px solid #1A1917;background:#FBF8F1}
+.h1{margin:0;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.crumb{font:500 13px 'IBM Plex Mono',monospace;color:#5C564B}
+.tb{width:100%;border-collapse:collapse;font:400 15px 'IBM Plex Sans',sans-serif}
+.tb th{text-align:left;font:600 12px 'IBM Plex Mono',monospace;padding:8px 10px;border-bottom:2px solid #1A1917;white-space:nowrap;background:#FFFFFF;position:sticky;top:0}
+.tb td{padding:0 10px;height:44px;border-bottom:1px solid #D9D4C7;vertical-align:middle}
+.tb .n{font-family:'IBM Plex Mono',monospace;text-align:right}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px 'IBM Plex Mono',monospace;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:44px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus,.cell:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.err{margin:6px 0 0;font:600 14px 'IBM Plex Sans',sans-serif;color:#B3261E}
+.hint{margin:6px 0 0;font:400 14px 'IBM Plex Sans',sans-serif;color:#5C564B}
+.cell{width:100%;height:36px;box-sizing:border-box;border:1px solid transparent;background:transparent;padding:0 6px;font:400 15px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.cell:hover{border-color:#8E8A80;background:#FFFFFF}
+.seg{display:inline-flex;border:1.5px solid #1A1917}
+.seg button{min-height:40px;padding:0 14px;border:0;border-right:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"],.seg button[aria-selected="true"]{background:#1A1917;color:#FFFFFF}
+.tab{min-height:44px;padding:0 14px;border:0;border-bottom:4px solid transparent;background:none;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;background:rgba(26,25,23,.45);z-index:40}
+.modal{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);background:#FFFFFF;border:2px solid #1A1917;box-shadow:8px 8px 0 #1A1917}
+.sk{background:#E7E1D3;height:14px}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+.lbl{font:600 12px 'IBM Plex Mono',monospace;color:#5C564B;margin:0 0 8px}
+.toast{display:flex;align-items:center;gap:12px;width:420px;box-sizing:border-box;padding:12px 14px;background:#1A1917;color:#FFFFFF;box-shadow:4px 4px 0 rgba(26,25,23,.3);font:500 15px/1.4 'IBM Plex Sans',sans-serif}
+.toast .ic{flex:none;width:24px;height:24px;display:grid;place-items:center;font:700 14px 'IBM Plex Mono',monospace}
+.toast button{min-height:36px;padding:0 10px;border:1px solid #FFFFFF;background:none;color:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.toast .x{border:0;width:36px;padding:0;font-size:18px}
+</style>
+</helmet>
+<div style="position:relative;width:100%;height:100vh;min-height:900px;display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+<div class="tbar" style="background:#1A1917;color:#F3EFE6;border-color:#1A1917"><span style="font:700 22px 'IBM Plex Sans Condensed',sans-serif">SYSTEM · {{titleU}}</span><span style="flex:1"></span><span style="font:500 13px 'IBM Plex Mono',monospace">{{sub}}</span></div>
+
+<sc-if value="{{isToasts}}" hint-placeholder-val="{{true}}">
+<main style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:32px 40px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:22px">
+<div><p class="lbl">SUCCESS · 4 SECONDS · ACTION OPTIONAL</p><div class="toast" role="status"><span class="ic" style="background:#3F6B2F">✓</span><span style="flex:1">Harbor Prep football saved.</span><button type="button">View team</button><button type="button" class="x" aria-label="Dismiss">×</button></div></div>
+<div><p class="lbl">ERROR · STAYS UNTIL DISMISSED · ALWAYS SAYS WHAT TO DO</p><div class="toast" role="alert" style="background:#FFFFFF;color:#1A1917;border:2px solid #B3261E"><span class="ic" style="background:#B3261E;color:#FFFFFF">!</span><span style="flex:1">Couldn't save your changes. Check your connection, then try again.</span><button type="button" style="border-color:#1A1917;color:#1A1917">Retry</button><button type="button" class="x" aria-label="Dismiss" style="color:#1A1917">×</button></div></div>
+<div><p class="lbl">INFO · 4 SECONDS</p><div class="toast" role="status"><span class="ic" style="border:1.5px solid #FFFFFF">i</span><span style="flex:1">Draft saved. Find it under Games, Drafts.</span><button type="button" class="x" aria-label="Dismiss">×</button></div></div>
+<div><p class="lbl">UNDO · 6 SECONDS</p><div class="toast" role="status"><span class="ic" style="border:1.5px solid #FFFFFF">−</span><span style="flex:1">Storyline hidden.</span><button type="button">Undo</button><button type="button" class="x" aria-label="Dismiss">×</button></div></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:22px">
+<div><p class="lbl">ON THE LIVE BOARD · BOTTOM CENTER · NEVER OVER AN OPEN BOX · 3 SECONDS</p>
+<div style="position:relative;height:200px;background:#FFFFFF;border:2px solid #1A1917;font:400 18px 'Atkinson Hyperlegible Next',sans-serif"><div role="status" style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:.6em;padding:.5em .9em;background:#1A1917;color:#FFFFFF;white-space:nowrap"><kbd style="font:700 .85em 'IBM Plex Mono',monospace;border:1px solid #FFFFFF;padding:0 .35em">X</kbd>Closed #22 CASTELLANO. X always closes the newest box.</div></div></div>
+<div class="box" style="padding:14px 16px"><p class="lbl" style="margin:0">RULES</p><ul style="margin:8px 0 0;padding-left:18px;font:400 15px/1.6 'IBM Plex Sans'"><li>Bottom right on pages, bottom center on the board. One at a time; a new one replaces the old.</li><li>Fades in over 200 ms. With reduced motion, it just appears.</li><li>Errors never auto-dismiss.</li><li>Success copy says what happened. Error copy says what to do.</li></ul></div>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{isModal}}" hint-placeholder-val="{{false}}">
+<main style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:32px 40px;box-sizing:border-box;align-items:start">
+<div><p class="lbl">DESTRUCTIVE · RED BAND · CONFIRM BUTTON NAMES THE ACTION</p><div class="box" role="dialog" aria-labelledby="xm1" style="box-shadow:8px 8px 0 #1A1917"><div class="band" style="background:#B3261E"><span>DELETE TEAM</span></div><div style="padding:20px 22px"><h2 id="xm1" style="margin:0;font:700 26px/1.1 'IBM Plex Sans Condensed',sans-serif">Delete Harbor Prep football?</h2><p style="margin:10px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">This removes 48 players, their pronunciations, stats and schedule. You can't undo it.</p><div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px"><button type="button" class="gh">Cancel</button><button type="button" class="bt">Delete team</button></div></div></div></div>
+<div><p class="lbl">NEUTRAL · BLACK BAND</p><div class="box" role="dialog" aria-labelledby="xm2" style="box-shadow:8px 8px 0 #1A1917"><div class="band"><span>UNSAVED CHANGES</span></div><div style="padding:20px 22px"><h2 id="xm2" style="margin:0;font:700 26px/1.1 'IBM Plex Sans Condensed',sans-serif">Leave without saving?</h2><p style="margin:10px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">Your storyline edits haven't been saved.</p><div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px"><button type="button" class="gh">Stay</button><button type="button" class="bt dk">Leave</button></div></div></div>
+<div class="box" style="margin-top:22px;padding:14px 16px"><p class="lbl" style="margin:0">RULES</p><ul style="margin:8px 0 0;padding-left:18px;font:400 15px/1.6 'IBM Plex Sans'"><li>Focus goes to Cancel. Esc closes. Focus returns to the button that opened it.</li><li>Backdrop is ink at 45%. Clicking it does nothing, so a stray click can't confirm or cancel.</li><li>Typed confirmation (DELETE) only for deleting the account.</li></ul></div></div>
+</main>
+</sc-if>
+
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{false}}">
+<main style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:28px 40px;box-sizing:border-box;align-content:start">
+<sc-for list="{{empties}}" as="e" hint-placeholder-count="4"><div><p class="lbl">{{e.where}}</p><div class="box" style="display:flex;gap:22px;align-items:center;padding:26px 28px;min-height:170px;box-sizing:border-box"><span aria-hidden="true" style="flex:none;width:64px;height:64px;border:3px solid #1A1917;background:#FFE97A;display:grid;place-items:center;font:700 26px 'IBM Plex Mono',monospace">{{e.glyph}}</span><div><h2 style="margin:0;font:700 24px/1.05 'IBM Plex Sans Condensed',sans-serif">{{e.h}}</h2><p style="margin:6px 0 0;font:400 15px/1.5 'IBM Plex Sans';color:#3B372F">{{e.b}}</p><sc-if value="{{e.hasCta}}" hint-placeholder-val="{{true}}"><a class="bt" href="{{e.href}}" style="margin-top:12px">{{e.cta}}</a></sc-if></div></div></div></sc-for>
+</main>
+</sc-if>
+
+<sc-if value="{{isSkel}}" hint-placeholder-val="{{false}}">
+<main style="flex:1;display:grid;grid-template-columns:1fr 1.2fr;gap:32px;padding:28px 40px;box-sizing:border-box;align-content:start">
+<div><p class="lbl">TABLE · SAME COLUMNS AS THE REAL TABLE · NO SHIMMER</p><div class="box" aria-busy="true" aria-label="Loading"><table class="tb"><thead><tr><th>TEAM</th><th>SPORT</th><th>PLAYERS</th><th>UPDATED</th></tr></thead><tbody><sc-for list="{{skRows}}" as="r" hint-placeholder-count="7"><tr><td><div class="sk" style="width:{{r}}"></div></td><td><div class="sk" style="width:70px"></div></td><td><div class="sk" style="width:28px"></div></td><td><div class="sk" style="width:70px"></div></td></tr></sc-for></tbody></table></div><p class="hint">Shown after 300 ms. If it loads faster, nothing flashes.</p></div>
+<div><p class="lbl">LIVE BOARD · LAYOUT HOLDS SO NOTHING JUMPS WHEN NAMES LOAD</p><div aria-busy="true" aria-label="Loading board" style="border:2px solid #1A1917;background:#FFFFFF;height:520px;display:flex;flex-direction:column">
+<div style="height:46px;border-bottom:2px solid #1A1917;display:flex;align-items:center;gap:12px;padding:0 12px"><div class="sk" style="width:90px"></div><div class="sk" style="width:220px;height:18px"></div><span style="flex:1"></span><div class="sk" style="width:120px;height:30px"></div><div class="sk" style="width:110px;height:30px;background:#E9C9C6"></div></div>
+<div style="flex:1;display:grid;grid-template-columns:22% 1fr;gap:8px;padding:8px"><div style="border:2px solid #E7E1D3;display:flex;flex-direction:column;gap:10px;padding:10px"><div class="sk" style="height:20px;background:#C9C3B6"></div><div class="sk" style="width:90%"></div><div class="sk" style="width:70%"></div><div class="sk" style="width:85%"></div><div class="sk" style="width:60%"></div></div>
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:62px;gap:6px"><sc-for list="{{skBoxes}}" as="b" hint-placeholder-count="24"><div style="border:2px solid #E7E1D3;padding:8px;display:flex;flex-direction:column;gap:6px"><div class="sk" style="width:30%;height:16px"></div><div class="sk" style="width:{{b}}"></div></div></sc-for></div></div>
+<div style="padding:8px 12px;border-top:1px solid #E7E1D3;font:500 13px 'IBM Plex Mono',monospace;color:#5C564B">Loading Valley Ridge and Harbor Prep…</div>
+</div></div>
+</main>
+</sc-if>
+
+<sc-if value="{{isOffline}}" hint-placeholder-val="{{false}}">
+<main style="flex:1;display:flex;flex-direction:column;gap:28px;padding:28px 40px;box-sizing:border-box">
+<div><p class="lbl">ON PAGES · UNDER THE HEADER · STAYS UNTIL BACK ONLINE</p><div style="border:2px solid #1A1917;background:#FFFFFF"><div style="height:60px;border-bottom:3px solid #1A1917;display:flex;align-items:center;padding:0 24px;background:#F3EFE6;font:700 22px 'IBM Plex Sans Condensed',sans-serif">STATCAST</div><div role="status" style="display:flex;align-items:center;gap:14px;padding:10px 24px;background:#1A1917;color:#FFFFFF;font:500 15px 'IBM Plex Sans'"><span aria-hidden="true" style="width:12px;height:12px;border:2px solid #FFE97A"></span><b>You're offline.</b><span>Changes you make now won't save until you're back. We'll keep trying.</span></div><div style="height:120px"></div></div></div>
+<div><p class="lbl">ON THE LIVE BOARD · CALM, NO MOTION · TAPS STILL WORK</p><div style="border:2px solid #1A1917;background:#FFFFFF;font:400 18px 'Atkinson Hyperlegible Next',sans-serif"><div style="height:52px;border-bottom:2px solid #1A1917;display:flex;align-items:center;gap:12px;padding:0 14px"><span style="display:flex;align-items:center;gap:8px;font-weight:700"><span style="width:12px;height:12px;border-radius:50%;background:#8A8F98"></span>Not listening</span><b style="font-family:'IBM Plex Sans Condensed',sans-serif">VALLEY RIDGE vs HARBOR PREP</b></div><div role="status" style="display:flex;align-items:center;gap:12px;padding:8px 14px;background:#FFF4DB;border-bottom:1px solid #B54708"><span aria-hidden="true" style="width:26px;height:26px;display:grid;place-items:center;border:2px solid #B54708;color:#B54708;font:700 14px 'IBM Plex Mono',monospace">!</span><b>No internet.</b><span>Voice is paused. Tap any name to open his box. Voice comes back on its own.</span></div><div style="height:120px"></div></div></div>
+</main>
+</sc-if>
+
+<sc-if value="{{isFields}}" hint-placeholder-val="{{false}}">
+<main style="flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 36px;padding:28px 40px;box-sizing:border-box;align-content:start">
+<div><p class="lbl">DEFAULT</p><label class="fl" for="xf1">School</label><input id="xf1" class="in" placeholder="e.g. Harbor Prep"></div>
+<div><p class="lbl">FILLED</p><label class="fl" for="xf2">School</label><input id="xf2" class="in" value="Harbor Prep" readonly=""></div>
+<div><p class="lbl">WITH HINT</p><label class="fl" for="xf3">Pronunciation</label><input id="xf3" class="in" value="kass-teh-YAH-no" readonly="" aria-describedby="xf3h" style="color:#B3261E;font-weight:600"><p id="xf3h" class="hint">Stressed syllable in caps.</p></div>
+<div><p class="lbl">ERROR · REQUIRED</p><label class="fl" for="xf4">Home team</label><select id="xf4" class="in bad" aria-invalid="true" aria-describedby="xf4e"><option>Pick a team</option></select><p id="xf4e" class="err">Pick a home team.</p></div>
+<div><p class="lbl">ERROR · FORMAT</p><label class="fl" for="xf5">Email</label><input id="xf5" class="in bad" value="coach.jed@example" readonly="" aria-invalid="true" aria-describedby="xf5e"><p id="xf5e" class="err">That email is missing something. Check the part after the @.</p></div>
+<div><p class="lbl">ERROR · LIMIT</p><label class="fl" for="xf6">Headline</label><input id="xf6" class="in bad" value="Castellano needs just 57 more rushing yards for 1,000" readonly="" aria-invalid="true" aria-describedby="xf6e"><p id="xf6e" class="err">10 of 8 words. Shorten it so it fits on the board.</p></div>
+<div><p class="lbl">DISABLED</p><label class="fl" for="xf7">Email</label><input id="xf7" class="in" value="coach.jed@example.com" disabled="" style="background:#E7E1D3;color:#3B372F;border-color:#8E8A80"><p class="hint">Managed by your Google account.</p></div>
+<div style="grid-column:span 2"><p class="lbl">ERROR SUMMARY · TOP OF FORM · LINKS TO EACH FIELD · GETS FOCUS ON SUBMIT</p><div role="alert" style="border:2px solid #B3261E;background:#FBEAE8;padding:12px 14px;font:400 15px/1.6 'IBM Plex Sans'"><b>Fix 2 things to continue:</b><ul style="margin:4px 0 0;padding-left:18px"><li><a href="#xf4">Pick a home team.</a></li><li><a href="#xf6">Shorten the headline to 8 words.</a></li></ul></div></div>
+<div style="grid-column:1/-1" class="box"><div style="padding:12px 16px;font:400 15px/1.6 'IBM Plex Sans'"><b>Rules:</b> Validate when the person leaves a field or submits, never on every keystroke. Error text is #B3261E on paper (5.9:1), always with the field's red border, never color alone. Each message says what to do.</div></div>
+</main>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"piece":{"editor":"enum","options":["toasts","modal","empty","skeleton","offline","fields"],"default":"toasts"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props.piece || 'toasts';
+    const T = { toasts: ['TOASTS', 'Short messages after an action'], modal: ['CONFIRM MODAL', 'For actions you can’t undo'], empty: ['EMPTY STATES', 'Teams, Games, Drafts, Past games'], skeleton: ['LOADING', 'Skeletons for tables and the board'], offline: ['OFFLINE', 'Banner on pages and on the board'], fields: ['FIELDS', 'Validation and errors'] }[p];
+    return {
+      titleU: T[0], sub: T[1],
+      isToasts: p === 'toasts', isModal: p === 'modal', isEmpty: p === 'empty', isSkel: p === 'skeleton', isOffline: p === 'offline', isFields: p === 'fields',
+      empties: [['TEAMS', '+', 'No teams yet', 'Upload a roster to add your first team. A PDF, a phone photo, a spreadsheet or pasted text all work.', 'Add team', 'T-Upload-Drop.dc.html'], ['GAMES · UPCOMING', '▦', 'No games coming up', 'Set up your next game: pick two teams, review storylines, and your board is ready.', 'New game', 'G-New.dc.html'], ['GAMES · DRAFTS', '…', 'No drafts', 'Games you save before finishing setup show up here, with what’s still missing.', '', ''], ['GAMES · PAST', '✓', 'No past games yet', 'After you call a game, its recap lands here: who you named most, which storylines you used, and your rating.', '', '']].map(([where, glyph, h, b, cta, href]) => ({ where, glyph, h, b, cta, href, hasCta: !!cta })),
+      skRows: ['44%', '36%', '52%', '30%', '40%', '48%', '34%'], skBoxes: Array.from({ length: 24 }, (_, i) => ['70%', '55%', '80%', '62%'][i % 4])
+    };
+  }
+}
+</script>
+</body>
+</html>

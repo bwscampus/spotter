@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Teams</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.bt.dk{background:#1A1917}.bt.dk:hover{background:#3B372F}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.gh.dg{color:#B3261E;border-color:#B3261E}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.band{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.box{border:2px solid #1A1917;background:#FFFFFF}
+.tbar{flex:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 32px;box-sizing:border-box;border-bottom:2px solid #1A1917;background:#FBF8F1}
+.h1{margin:0;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.crumb{font:500 13px 'IBM Plex Mono',monospace;color:#5C564B}
+.tb{width:100%;border-collapse:collapse;font:400 15px 'IBM Plex Sans',sans-serif}
+.tb th{text-align:left;font:600 12px 'IBM Plex Mono',monospace;padding:8px 10px;border-bottom:2px solid #1A1917;white-space:nowrap;background:#FFFFFF;position:sticky;top:0}
+.tb td{padding:0 10px;height:44px;border-bottom:1px solid #D9D4C7;vertical-align:middle}
+.tb .n{font-family:'IBM Plex Mono',monospace;text-align:right}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px 'IBM Plex Mono',monospace;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:44px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus,.cell:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.err{margin:6px 0 0;font:600 14px 'IBM Plex Sans',sans-serif;color:#B3261E}
+.hint{margin:6px 0 0;font:400 14px 'IBM Plex Sans',sans-serif;color:#5C564B}
+.cell{width:100%;height:36px;box-sizing:border-box;border:1px solid transparent;background:transparent;padding:0 6px;font:400 15px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.cell:hover{border-color:#8E8A80;background:#FFFFFF}
+.seg{display:inline-flex;border:1.5px solid #1A1917}
+.seg button{min-height:40px;padding:0 14px;border:0;border-right:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"],.seg button[aria-selected="true"]{background:#1A1917;color:#FFFFFF}
+.tab{min-height:44px;padding:0 14px;border:0;border-bottom:4px solid transparent;background:none;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;background:rgba(26,25,23,.45);z-index:40}
+.modal{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);background:#FFFFFF;border:2px solid #1A1917;box-shadow:8px 8px 0 #1A1917}
+.sk{background:#E7E1D3;height:14px}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+</style>
+</helmet>
+<div style="position:relative;width:100%;height:100vh;min-height:900px;display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+<dc-import name="AppHeader" active="teams" hint-size="100%,60px"></dc-import>
+<div class="tbar">
+<h1 class="h1">Teams <span style="font:500 15px 'IBM Plex Mono',monospace;color:#5C564B">{{countText}}</span></h1>
+<div style="margin-left:24px;position:relative;width:320px"><label for="tl-q" class="sr">Search teams</label><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A1917" stroke-width="2" aria-hidden="true" style="position:absolute;left:10px;top:13px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input id="tl-q" class="in" type="search" placeholder="Search by school" value="{{q}}" onInput="{{onQ}}" style="padding-left:36px"></div>
+<div style="width:200px"><label for="tl-sport" class="sr">Sport</label><select id="tl-sport" class="in" value="{{sportVal}}" onChange="{{onSport}}" style="padding-right:8px"><sc-for list="{{sportOpts}}" as="o" hint-placeholder-count="4"><option value="{{o.v}}">{{o.label}}</option></sc-for></select></div>
+<span style="flex:1"></span>
+<a class="bt" href="T-Upload-Drop.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add team</a>
+</div>
+<main style="flex:1 1 auto;min-height:0;padding:20px 32px 28px;box-sizing:border-box;display:flex;flex-direction:column">
+
+<sc-if value="{{isLoading}}" hint-placeholder-val="{{false}}">
+<div class="box" aria-busy="true" aria-label="Loading teams"><table class="tb"><thead><tr><th style="width:34%">TEAM</th><th>SPORT</th><th>PLAYERS</th><th>LAST UPDATED</th><th>USED IN</th><th>NEEDS A LOOK</th><th></th></tr></thead><tbody>
+<sc-for list="{{skRows}}" as="r" hint-placeholder-count="6"><tr><td><div class="sk" style="width:{{r.w}}"></div></td><td><div class="sk" style="width:70px"></div></td><td><div class="sk" style="width:30px"></div></td><td><div class="sk" style="width:80px"></div></td><td><div class="sk" style="width:60px"></div></td><td><div class="sk" style="width:110px"></div></td><td></td></tr></sc-for>
+</tbody></table></div>
+</sc-if>
+
+<sc-if value="{{hasRows}}" hint-placeholder-val="{{true}}">
+<div class="box" style="min-height:0;overflow:auto"><table class="tb"><thead><tr><th style="width:34%">TEAM</th><th>SPORT</th><th class="n" style="text-align:right">PLAYERS</th><th>LAST UPDATED</th><th>USED IN</th><th>NEEDS A LOOK</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr>
+<td><a href="T-Detail.dc.html" style="display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:600;text-decoration:none"><span aria-hidden="true" style="width:14px;height:14px;background:{{r.c}}"></span>{{r.team}}</a></td>
+<td>{{r.sport}}</td><td class="n">{{r.players}}</td><td style="font-family:'IBM Plex Mono',monospace">{{r.updated}}</td><td>{{r.games}}</td>
+<td><span class="tag" style="color:{{r.flagC}};border-color:{{r.flagLine}}">{{r.flag}}</span></td>
+<td style="text-align:right;white-space:nowrap"><a href="T-Upload-Drop.dc.html" style="display:inline-flex;align-items:center;min-height:44px;margin-right:14px">Update</a><a href="T-Detail.dc.html" style="display:inline-flex;align-items:center;min-height:44px">Open</a></td>
+</tr></sc-for>
+</tbody></table></div>
+<p class="hint" style="margin-top:10px">A team is one school in one sport. Valley Ridge football and Valley Ridge basketball are two teams.</p>
+</sc-if>
+
+<sc-if value="{{noMatch}}" hint-placeholder-val="{{false}}">
+<div class="box" style="padding:40px;text-align:center"><div style="font:700 22px 'IBM Plex Sans Condensed',sans-serif">No teams match "{{q}}"</div><p class="hint" style="font-size:15px">Check the spelling, or add it as a new team.</p><div style="display:flex;gap:12px;justify-content:center;margin-top:16px"><button type="button" class="gh" onClick="{{clear}}">Clear search</button><a class="bt" href="T-Upload-Drop.dc.html">Add team</a></div></div>
+</sc-if>
+
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{false}}">
+<div class="box" style="display:flex;gap:40px;align-items:center;padding:44px 48px">
+<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><rect x="10" y="14" width="80" height="96" fill="#FFFFFF" stroke="#1A1917" stroke-width="3"></rect><rect x="10" y="14" width="80" height="18" fill="#1A1917"></rect><path d="M22 46h56M22 60h56M22 74h40M22 88h48" stroke="#8E8A80" stroke-width="3"></path><rect x="66" y="66" width="44" height="44" fill="#FFE97A" stroke="#1A1917" stroke-width="3"></rect><path d="M88 78v20M78 88h20" stroke="#1A1917" stroke-width="4"></path></svg>
+<div><h2 style="margin:0;font:700 30px/1.05 'IBM Plex Sans Condensed',sans-serif">No teams yet</h2><p style="margin:8px 0 0;max-width:520px;font:400 17px/1.5 'IBM Plex Sans';color:#3B372F">Upload a roster to add your first team. A PDF, a phone photo, a spreadsheet or pasted text all work.</p><div style="display:flex;gap:16px;align-items:center;margin-top:18px"><a class="bt" href="T-Upload-Drop.dc.html">Add team</a><span class="hint" style="margin:0">Files are read, then deleted. We never store them.</span></div></div>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["list","empty","loading","nomatch"],"default":"list"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.seed(); }
+  componentDidUpdate(prev) { if (prev.state !== this.props.state) this.seed(); }
+  seed() { this.setState({ q: this.props.state === 'nomatch' ? 'Ridgecrest' : '', sport: 'all' }); }
+  renderVals() {
+    const s = this.state || {};
+    const st = this.props.state || 'list';
+    const NV = '#1B2A4A', MR = '#6E1A2B', GR = '#1F5B3A';
+    const all = st === 'empty' ? [] : [
+      ['Valley Ridge', NV, 'Football', 52, 'Nov 28', '3 games', 'OK', 0],
+      ['Harbor Prep', MR, 'Football', 48, 'Nov 29', '2 games', '2 pronunciations', 2],
+      ['Mesa Verde', GR, 'Football', 44, 'Nov 20', '1 game', 'OK', 0],
+      ['Valley Ridge', NV, 'Basketball', 15, 'Nov 24', '1 game', 'OK', 0],
+      ['Harbor Prep', MR, 'Basketball', 15, 'Nov 25', '1 game', 'No stats yet', 1],
+      ['Mesa Verde', GR, 'Basketball', 15, 'Nov 26', 'Not used yet', '1 unmatched name', 1]
+    ];
+    const q = (s.q || '').toLowerCase();
+    const sp = s.sport || 'all';
+    const rows = all.filter((r) => (!q || r[0].toLowerCase().indexOf(q) >= 0) && (sp === 'all' || r[2].toLowerCase() === sp)).map(([team, c, sport, players, updated, games, flag, n]) => ({ team, c, sport, players: String(players), updated, games, flag, flagC: n ? '#8A3B05' : '#3F6B2F', flagLine: n ? '#8A3B05' : '#3F6B2F' }));
+    const loading = st === 'loading';
+    return {
+      q: s.q || '', onQ: (e) => this.setState({ q: e.target.value }), onSport: (e) => this.setState({ sport: e.target.value }), clear: () => this.setState({ q: '' }),
+      sportOpts: [['all', 'All sports'], ['football', 'Football'], ['basketball', 'Basketball'], ['hockey', 'Ice hockey']].map(([v, label]) => ({ v, label, on: v === sp })),
+      sportVal: sp, countText: loading ? '' : String(all.length), isLoading: loading, skRows: ['42%', '36%', '48%', '30%', '40%', '34%'].map((w) => ({ w })),
+      rows, hasRows: !loading && rows.length > 0, noMatch: !loading && all.length > 0 && rows.length === 0, isEmpty: !loading && all.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

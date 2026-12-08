@@ -1,117 +1,55 @@
 import { NO_STORE } from "./request";
 
-// In-memory token buckets (Production Standard AUTH-3, API4), from papaspuzzles.
-// Enough for one Railway replica; they reset on deploy and are not shared across
-// replicas (docs/SECURITY-GAPS.md). Memory is bounded: idle buckets are swept and
-// the table never grows past MAX_BUCKETS.
+// =============================================================================
+// A small in-memory limiter for the two routes anyone may call without signing
+// in: the Contact form and a visitor's analytics events. One Railway instance
+// runs the app, so memory is enough (docs/DECISIONS.md, Dec 6); a restart
+// forgets the counts, which only ever lets a few more through.
+// =============================================================================
 
-/** Every limit in one place. `per` is the window in milliseconds. */
-export const RATE_LIMITS = {
-  // Credential endpoint, keyed by client IP.
-  googleSignIn: { limit: 10, per: 60_000 },
-  // Email and password (AUTH-3, AUTH-7). Keyed by client IP, and the ones that
-  // name an address by that address too, so neither one network nor many
-  // networks can hammer one account or one inbox. An address bucket refuses the
-  // same way whether or not the account exists.
-  passwordSignInIp: { limit: 20, per: 15 * 60_000 },
-  passwordSignInEmail: { limit: 10, per: 15 * 60_000 },
-  signUpIp: { limit: 5, per: 60 * 60_000 },
-  // At most this many "you already have an account" emails to one inbox; past
-  // it sign-up still answers the same, it just sends nothing.
-  signUpNoticeEmail: { limit: 2, per: 60 * 60_000 },
-  forgotPasswordIp: { limit: 10, per: 60 * 60_000 },
-  forgotPasswordEmail: { limit: 3, per: 60 * 60_000 },
-  resetPasswordIp: { limit: 10, per: 15 * 60_000 },
-  verifyEmailIp: { limit: 20, per: 60 * 60_000 },
-  resendVerificationIp: { limit: 10, per: 60 * 60_000 },
-  resendVerificationEmail: { limit: 3, per: 60 * 60_000 },
-  // Deleting a password account checks the password (AUTH-5): limited so a
-  // session left open cannot be used to guess it, nor to tie up scrypt.
-  deleteAccountUser: { limit: 5, per: 15 * 60_000 },
-  deleteAccountIp: { limit: 20, per: 15 * 60_000 },
-  // Draft games (Nov 3): no cap on how many an account keeps, but a script cannot make thousands an hour.
-  createDraftUser: { limit: 60, per: 60 * 60_000 },
-  // Booth partners (Nov 15). A wrong join code costs a token, by account and
-  // by network, so 31^4 codes cannot be walked; a right one costs nothing.
-  boothCodeUser: { limit: 10, per: 15 * 60_000 },
-  boothCodeIp: { limit: 30, per: 15 * 60_000 },
-  // Joining by a link (an unguessable token), opening the live connection,
-  // and the card events a laptop relays: generous, so no real game meets them.
-  boothJoinUser: { limit: 30, per: 60 * 60_000 },
-  boothConnectUser: { limit: 120, per: 10 * 60_000 },
-  boothCardsUser: { limit: 600, per: 10 * 60_000 },
-  // A saved-partner invite sends an email: a few a day, so it is no way to mail strangers.
-  boothPartnerInviteUser: { limit: 10, per: 24 * 60 * 60_000 },
-  // Paid routes are limited by the spend ledger in the database instead
-  // (public.usage_begin through lib/server/usage.ts), shared by every replica.
+type Bucket = { count: number; resetAt: number };
+
+// TUNING: how many requests one network may make, and in how long.
+export const LIMITS = {
+  /** Contact messages: 5 an hour (SPEC, Contact). */
+  contact: { max: 5, windowMs: 60 * 60 * 1000 },
+  /** Event batches from a visitor who isn't signed in (8 events each at most): a page sends one every few seconds at most. */
+  visitorEvents: { max: 20, windowMs: 60 * 1000 },
+  /** Card codes typed on /join: 10 tries an hour from one network (Jed, Dec 7). */
+  joinCodes: { max: 10, windowMs: 60 * 60 * 1000 },
 } as const;
 
-export type RateLimitName = keyof typeof RATE_LIMITS;
+export type LimitName = keyof typeof LIMITS;
 
-type Bucket = { tokens: number; updatedAt: number };
+/** Past this many tracked networks per limit, the oldest are forgotten. */
+const MAX_KEYS = 10_000;
 
-const MAX_BUCKETS = 10_000;
-const SWEEP_EVERY = 1000;
-/** Where a flood is evicted down to: room for a tenth of the table before the next sweep. */
-const EVICT_TO = Math.floor(MAX_BUCKETS * 0.9);
-const buckets = new Map<string, Bucket>();
-let opsSinceSweep = 0;
+const buckets = new Map<LimitName, Map<string, Bucket>>();
 
-function sweep(now: number) {
-  for (const [key, bucket] of buckets) {
-    const [name] = key.split(":", 1) as [RateLimitName];
-    if (now - bucket.updatedAt > (RATE_LIMITS[name]?.per ?? 0)) buckets.delete(key);
-  }
-}
-
-/** Takes one token for `subject` (an IP or a user id). False when the bucket is empty. */
-export function takeToken(name: RateLimitName, subject: string, now = Date.now()): boolean {
-  const { limit, per } = RATE_LIMITS[name];
-  if (++opsSinceSweep >= SWEEP_EVERY || buckets.size >= MAX_BUCKETS) {
-    opsSinceSweep = 0;
-    sweep(now);
-    // Still full after a sweep means a flood of distinct keys: drop the oldest
-    // down to EVICT_TO, so the next calls do not each sweep the whole table again.
-    if (buckets.size >= MAX_BUCKETS) {
-      for (const key of buckets.keys()) {
-        if (buckets.size <= EVICT_TO) break;
-        buckets.delete(key);
-      }
+/** True when this network may go ahead (and counts it); false when it has used its share. */
+export function takeToken(limit: LimitName, key: string, now = Date.now()): boolean {
+  const { max, windowMs } = LIMITS[limit];
+  let map = buckets.get(limit);
+  if (!map) buckets.set(limit, (map = new Map()));
+  const bucket = map.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    if (map.size >= MAX_KEYS) {
+      for (const [k, b] of map) if (b.resetAt <= now) map.delete(k);
+      if (map.size >= MAX_KEYS) map.delete(map.keys().next().value as string);
     }
+    map.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
   }
-
-  const key = `${name}:${subject}`;
-  const bucket = buckets.get(key) ?? { tokens: limit, updatedAt: now };
-  bucket.tokens = Math.min(limit, bucket.tokens + ((now - bucket.updatedAt) * limit) / per);
-  bucket.updatedAt = now;
-  // Re-insert so Map order tracks recency for the eviction above.
-  buckets.delete(key);
-  buckets.set(key, bucket);
-  if (bucket.tokens < 1) return false;
-  bucket.tokens -= 1;
+  if (bucket.count >= max) return false;
+  bucket.count += 1;
   return true;
 }
 
-/**
- * Whether `subject` has a token left, without taking one: for a limit that
- * only a failure spends (a wrong join code), checked before the attempt.
- */
-export function hasToken(name: RateLimitName, subject: string, now = Date.now()): boolean {
-  const { limit, per } = RATE_LIMITS[name];
-  const bucket = buckets.get(`${name}:${subject}`);
-  if (!bucket) return true;
-  return Math.min(limit, bucket.tokens + ((now - bucket.updatedAt) * limit) / per) >= 1;
-}
-
-export function tooManyRequests(): Response {
-  return Response.json(
-    { code: "rate_limited", error: "Too many tries. Wait a moment and try again." },
-    { status: 429, headers: { ...NO_STORE, "Retry-After": "60" } },
-  );
-}
-
-/** Test hook. */
+/** For tests: forget every count. */
 export function resetRateLimits(): void {
   buckets.clear();
-  opsSinceSweep = 0;
+}
+
+export function tooManyRequests(error = "Too many tries. Wait a while and try again."): Response {
+  return Response.json({ ok: false, code: "rate_limited", error }, { status: 429, headers: NO_STORE });
 }

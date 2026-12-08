@@ -103,4 +103,6 @@ export interface WatchlistPlayer {
    * with and a refresh. Absent on a game built before booth partners.
    */
   rosterId?: string;
+  /** Ticked as a starter when the team was uploaded (0038). The board marks him and lists him first. */
+  starter?: boolean;
 }

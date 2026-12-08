@@ -1,13 +1,93 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  push:
+    branches: [testrun2, main]
+
+# A newer push to a pull request cancels the run it replaces. Runs on testrun2
+# and main are never cancelled: Railway deploys a commit only once its run passes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
+  # "ci" runs everything, in order, and the first failure fails the job.
+  # "check" and "db" below run parts of it again under the names the "protect
+  # main" ruleset requires: nobody on the project has the admin access to change
+  # the ruleset (Dec 7). Delete them once it requires "ci".
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: spotter
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      # The owner runs migrations and test:db's throwaway databases; the app
+      # runs as the least-privilege role migrate.mjs creates (app_rw_login).
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/spotter
+      APP_DB_PASSWORD: ci-app-password
+      APP_DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
+      DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Better Auth's secret for CI's own throwaway accounts only: not a real secret.
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-not-used-anywhere-else
+      # For the recorded-call browser tests (TECH_RULES rule 10). Server side only;
+      # empty on pull requests from forks, where those tests skip.
+      DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      # Production Standard OPS-1/OPS-2: no known high-severity vulnerability in shipped packages.
+      - run: npm audit --omit=dev --audit-level=high
+
+      - run: npm run check
+      - run: npm run test
+
+      # Production Standard DB-2/DB-6: migrations apply cleanly on Postgres 18,
+      # twice (the second run changes nothing), and the app's role can read and
+      # write rows but run no DDL.
+      - run: npm run db:migrate
+      - run: npm run db:migrate
+      - run: node scripts/check-app-role.mjs
+      - run: npm run test:db
+
+      - run: npm run build
+
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  # Required by "protect main": types, lint, unit tests and the build.
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-not-used-anywhere-else
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -15,19 +95,15 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Production Standard OPS-1/OPS-2: fail on known high-severity vulnerabilities in shipped deps.
       - run: npm audit --omit=dev --audit-level=high
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
+      - run: npm run check
+      - run: npm run test
       - run: npm run build
 
-  # Production Standard DB-2/DB-6: migrations apply cleanly on the Postgres that
-  # Railway runs, twice (the second run is a no-op), and the least-privilege app
-  # role can run the app's queries but no DDL, cannot make an admin, and cannot
-  # write across owners.
+  # Required by "protect main": the migrations, the app's role and the database tests.
   db:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:18
@@ -40,8 +116,10 @@ jobs:
           --health-timeout 5s --health-retries 10
     env:
       MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/spotter
-      APP_DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
       APP_DB_PASSWORD: ci-app-password
+      APP_DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
+      DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-not-used-anywhere-else
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -49,10 +127,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run migrate
-      - run: npm run migrate
+      - run: npm run db:migrate
+      - run: npm run db:migrate
       - run: node scripts/check-app-role.mjs
-      # API-1: every route that takes an id, as another account, against the real database.
       - run: npm run test:db
-        env:
-          DATABASE_URL: postgresql://app_rw_login:ci-app-password@localhost:5432/spotter

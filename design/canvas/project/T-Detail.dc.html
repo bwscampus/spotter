@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StatCast · Team</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFE6}
+a{color:#1A1917}a:hover{color:#B3261E}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;background:#B3261E;color:#FFFFFF;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease-out}
+.bt:hover{background:#951C15;color:#FFFFFF}
+.bt.dk{background:#1A1917}.bt.dk:hover{background:#3B372F}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid #1A1917;background:#FFFFFF;color:#1A1917;font:600 15px/1 'IBM Plex Sans',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.gh:hover{background:#FBF8F1;color:#1A1917}
+.gh.dg{color:#B3261E;border-color:#B3261E}
+.nn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:#1A1917;font:500 15px 'IBM Plex Sans',sans-serif;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.band{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1A1917;color:#F3EFE6;padding:8px 14px;font:700 14px/1 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em}
+.box{border:2px solid #1A1917;background:#FFFFFF}
+.tbar{flex:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 32px;box-sizing:border-box;border-bottom:2px solid #1A1917;background:#FBF8F1}
+.h1{margin:0;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.crumb{font:500 13px 'IBM Plex Mono',monospace;color:#5C564B}
+.tb{width:100%;border-collapse:collapse;font:400 15px 'IBM Plex Sans',sans-serif}
+.tb th{text-align:left;font:600 12px 'IBM Plex Mono',monospace;padding:8px 10px;border-bottom:2px solid #1A1917;white-space:nowrap;background:#FFFFFF;position:sticky;top:0}
+.tb td{padding:0 10px;height:44px;border-bottom:1px solid #D9D4C7;vertical-align:middle}
+.tb .n{font-family:'IBM Plex Mono',monospace;text-align:right}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px 'IBM Plex Mono',monospace;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.fl{display:block;font:600 14px 'IBM Plex Sans',sans-serif;margin:0 0 6px}
+.in{display:block;width:100%;height:44px;box-sizing:border-box;border:2px solid #1A1917;background:#FFFFFF;padding:0 10px;font:400 16px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.in:focus,.cell:focus{outline:3px solid #FFE97A;outline-offset:0}
+.in.bad{border-color:#B3261E}
+.err{margin:6px 0 0;font:600 14px 'IBM Plex Sans',sans-serif;color:#B3261E}
+.hint{margin:6px 0 0;font:400 14px 'IBM Plex Sans',sans-serif;color:#5C564B}
+.cell{width:100%;height:36px;box-sizing:border-box;border:1px solid transparent;background:transparent;padding:0 6px;font:400 15px 'IBM Plex Sans',sans-serif;color:#1A1917}
+.cell:hover{border-color:#8E8A80;background:#FFFFFF}
+.seg{display:inline-flex;border:1.5px solid #1A1917}
+.seg button{min-height:40px;padding:0 14px;border:0;border-right:1px solid #1A1917;background:#FFFFFF;font:600 14px 'IBM Plex Sans',sans-serif;color:#1A1917;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"],.seg button[aria-selected="true"]{background:#1A1917;color:#FFFFFF}
+.tab{min-height:44px;padding:0 14px;border:0;border-bottom:4px solid transparent;background:none;font:700 15px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:#1A1917;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-selected="true"]{border-bottom-color:#B3261E}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;background:rgba(26,25,23,.45);z-index:40}
+.modal{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100% - 32px);background:#FFFFFF;border:2px solid #1A1917;box-shadow:8px 8px 0 #1A1917}
+.sk{background:#E7E1D3;height:14px}
+@media (prefers-reduced-motion:reduce){.bt{transition:none}}
+</style>
+</helmet>
+<div style="position:relative;width:100%;height:100vh;min-height:900px;display:flex;flex-direction:column;background:#F3EFE6;color:#1A1917;font-family:'IBM Plex Sans',sans-serif;overflow:hidden">
+<dc-import name="AppHeader" active="teams" hint-size="100%,60px"></dc-import>
+<div style="flex:none;display:flex;align-items:stretch;border-bottom:2px solid #1A1917;background:#FBF8F1">
+<div style="flex:none;background:{{tc}};color:#FFFFFF;padding:10px 24px 10px 32px;display:flex;flex-direction:column;justify-content:center;min-width:300px;box-sizing:border-box"><div style="font:500 12px 'IBM Plex Mono',monospace;opacity:.9"><a href="T-List.dc.html" style="color:#FFFFFF">Teams</a> / {{sportLabel}}</div><h1 style="margin:2px 0 0;font:700 30px/1 'IBM Plex Sans Condensed',sans-serif">{{teamU}}</h1></div>
+<div style="flex:1;display:flex;align-items:center;gap:14px;padding:0 32px 0 20px;min-width:0">
+<div role="tablist" aria-label="Team sections" style="display:flex;align-self:stretch;align-items:flex-end"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" class="tab" aria-selected="{{t.on}}" onClick="{{t.go}}" style="min-height:62px">{{t.label}}</button></sc-for></div>
+<span style="flex:1"></span>
+<span style="font:500 13px 'IBM Plex Mono',monospace;color:#5C564B;white-space:nowrap">{{meta}}</span>
+<a class="gh" href="T-Upload-Drop.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"></path></svg>Upload new files</a>
+<button type="button" class="gh dg" onClick="{{askDelete}}">Delete team</button>
+</div>
+</div>
+
+<main style="flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px;padding:16px 32px 24px;box-sizing:border-box">
+<sc-if value="{{isRoster}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+<div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="{{fAll}}" onClick="{{showAll}}">All 48</button><button type="button" aria-pressed="{{fMiss}}" onClick="{{showMiss}}">Missing pronunciation {{missCount}}</button><button type="button" aria-pressed="{{fStart}}" onClick="{{showStart}}">Starters</button></div>
+<span style="font:400 15px 'IBM Plex Sans';color:#3B372F">Write it how it sounds: <b style="color:#B3261E">kass-teh-YAH-no</b> (stressed syllable in caps)</span>
+<span style="flex:1"></span><span class="hint" style="margin:0">Changes save as you type.</span>
+</div>
+<div class="box" style="flex:1 1 auto;min-height:0;overflow:auto">
+<table class="tb"><thead><tr><th style="width:60px">#</th><th>FIRST</th><th>LAST</th><th style="width:30%">PRONUNCIATION</th><th>POS</th><th>GRADE</th><th>HT</th><th>WT</th><th style="text-align:center">STARTER</th></tr></thead><tbody>
+<sc-for list="{{roster}}" as="r" hint-placeholder-count="14"><tr style="background:{{r.bg}}">
+<td style="font:700 15px 'IBM Plex Mono',monospace">{{r.no}}</td><td>{{r.first}}</td><td style="font-weight:600">{{r.last}}</td>
+<td><div><label class="sr" for="{{r.id}}">Pronunciation for {{r.first}} {{r.last}}</label><input id="{{r.id}}" class="cell" value="{{r.pron}}" onChange="{{r.ch}}" placeholder="Add pronunciation" style="color:#B3261E;font-weight:600;border-color:{{r.line}};background:{{r.inBg}}"></div></td>
+<td>{{r.pos}}</td><td>{{r.gr}}</td><td style="font-family:'IBM Plex Mono',monospace">{{r.ht}}</td><td style="font-family:'IBM Plex Mono',monospace">{{r.wt}}</td><td style="text-align:center;font:600 13px 'IBM Plex Mono',monospace">{{r.st}}</td>
+</tr></sc-for>
+</tbody></table></div>
+</sc-if>
+
+<sc-if value="{{isStats}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+<sc-if value="{{hasCats}}" hint-placeholder-val="{{true}}"><div class="seg" role="tablist" aria-label="Stat category"><sc-for list="{{cats}}" as="c" hint-placeholder-count="6"><button type="button" role="tab" aria-selected="{{c.on}}" onClick="{{c.go}}">{{c.label}}</button></sc-for></div></sc-if>
+<span style="flex:1"></span><span class="hint" style="margin:0">{{statSource}}</span>
+</div>
+<div class="box" style="flex:1 1 auto;min-height:0;overflow:auto">
+<table class="tb"><thead><tr><th style="width:60px">#</th><th>PLAYER</th><sc-for list="{{cols}}" as="c" hint-placeholder-count="6"><th style="text-align:right">{{c}}</th></sc-for></tr></thead><tbody>
+<sc-for list="{{statRows}}" as="r" hint-placeholder-count="8"><tr><td style="font:700 15px 'IBM Plex Mono',monospace">{{r.no}}</td><td style="font-weight:600">{{r.name}}</td><sc-for list="{{r.vals}}" as="v" hint-placeholder-count="6"><td class="n">{{v}}</td></sc-for></tr></sc-for>
+</tbody></table></div>
+<p class="hint" style="margin:0">Blank means the upload didn't have it. We never fill in a number.</p>
+</sc-if>
+
+<sc-if value="{{isSched}}" hint-placeholder-val="{{false}}">
+<div class="box" style="flex:1 1 auto;min-height:0;overflow:auto"><table class="tb"><thead><tr><th>DATE</th><th>OPPONENT</th><th>WHERE</th><th>RESULT</th><th class="n" style="text-align:right">SCORE</th><th>NOTE</th></tr></thead><tbody>
+<sc-for list="{{sched}}" as="g" hint-placeholder-count="11"><tr><td style="font-family:'IBM Plex Mono',monospace">{{g.d}}</td><td style="font-weight:600">{{g.opp}}</td><td>{{g.ha}}</td><td><span class="tag" style="color:{{g.c}}">{{g.r}}</span></td><td class="n">{{g.sc}}</td><td style="color:#3B372F">{{g.note}}</td></tr></sc-for>
+</tbody></table></div>
+<p class="hint" style="margin:0">From HP_schedule.jpg, uploaded Nov 29. Record: 9-2.</p>
+</sc-if>
+
+<sc-if value="{{isGames}}" hint-placeholder-val="{{false}}">
+<div class="box"><table class="tb"><thead><tr><th>DATE</th><th>GAME</th><th>STATUS</th><th>TEMPLATE</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+<tr><td style="font-family:'IBM Plex Mono',monospace">Fri Dec 4</td><td style="font-weight:600">Valley Ridge vs. Harbor Prep</td><td><span class="tag" style="color:#8A3B05">UPCOMING · 2 TO FIX</span></td><td>F1 Position boxes</td><td style="text-align:right"><a href="G-Storylines.dc.html" style="display:inline-flex;align-items:center;min-height:44px">Open</a></td></tr>
+<tr><td style="font-family:'IBM Plex Mono',monospace">Fri Nov 20</td><td style="font-weight:600">Harbor Prep at Lark Hill</td><td><span class="tag" style="color:#3F6B2F">CALLED · RATED 4</span></td><td>F1 Position boxes</td><td style="text-align:right"><a href="R-Past.dc.html" style="display:inline-flex;align-items:center;min-height:44px">Recap</a></td></tr>
+</tbody></table></div>
+<p class="hint" style="margin:0">Games you set up in StatCast that use this team.</p>
+</sc-if>
+</main>
+
+<sc-if value="{{confirm}}" hint-placeholder-val="{{false}}">
+<div class="scrim"></div>
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="del-h">
+<div class="band" style="background:#B3261E"><span>DELETE TEAM</span></div>
+<div style="padding:20px 22px">
+<h2 id="del-h" style="margin:0;font:700 26px/1.1 'IBM Plex Sans Condensed',sans-serif">Delete {{teamName}}?</h2>
+<p style="margin:10px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">This removes 48 players, their pronunciations, stats and schedule. You can't undo it.</p>
+<p style="margin:8px 0 0;font:400 16px/1.5 'IBM Plex Sans';color:#3B372F">It's used in 2 games. Past recaps keep their names. The upcoming game will need a new team.</p>
+<div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px"><button type="button" class="gh" onClick="{{cancelDelete}}">Cancel</button><a class="bt" href="T-List.dc.html">Delete team</a></div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["roster","stats","schedule","games"],"default":"roster"},"sport":{"editor":"enum","options":["football","basketball","hockey","volleyball","baseball"],"default":"football"},"confirm":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.seed(); }
+  componentDidUpdate(prev) { if (prev.tab !== this.props.tab || prev.sport !== this.props.sport || prev.confirm !== this.props.confirm) this.seed(); }
+  seed() { this.setState({ tab: this.props.tab || 'roster', confirm: !!this.props.confirm, cat: 'Passing', f: 'all', v: {} }); }
+  renderVals() {
+    const s = this.state || {};
+    const sport = this.props.sport || 'football';
+    const T = { football: ['Harbor Prep', '#6E1A2B', 'Football'], basketball: ['Mesa Verde', '#1F5B3A', 'Basketball'], hockey: ['Harbor Prep', '#6E1A2B', 'Ice hockey'], volleyball: ['Valley Ridge', '#1B2A4A', 'Girls volleyball'], baseball: ['Mesa Verde', '#1F5B3A', 'Baseball'] }[sport];
+    const tab = s.tab || 'roster';
+    const tabs = [['roster', 'ROSTER'], ['stats', 'STATS'], ['schedule', 'SCHEDULE'], ['games', 'GAMES']].map(([k, label]) => ({ label, on: k === tab ? 'true' : 'false', go: () => this.setState({ tab: k }) }));
+    const R = [['0', 'Jaylen', 'Cross', 'KROSS', 'WR', '10', '5-10', '165', ''], ['00', 'Devin', 'Cross', 'KROSS', 'K', '12', '6-0', '180', 'K'], ['1', 'Kofi', 'Mensah', 'MEN-sah', 'WR', '12', '5-11', '175', 'O'], ['2', 'Erik', 'Lindqvist', 'LIND-kvist', 'CB', '11', '6-0', '170', 'D'], ['9', 'Tobi', 'Adeyemi-Walsh', '', 'WR', '11', '5-11', '168', ''], ['10', 'Julien', 'Moreau', 'mor-OH', 'QB', '12', '6-2', '195', 'O'], ['11', 'Luis', 'Okonkwo', 'oh-KONG-kwoh', 'DE', '12', '6-3', '230', 'D'], ['21', 'Marcus', 'Lee', 'LEE', 'RB', '10', '5-9', '172', ''], ['22', 'Andre', 'Lee', 'LEE', 'LB', '11', '6-0', '205', 'D'], ['27', 'Rafael', 'Silva', 'SIL-vah', 'S', '11', '5-11', '180', 'D'], ['28', 'Daniel', 'Achebe', 'ah-CHAY-bay', 'RB', '12', '5-10', '190', 'O'], ['44', 'Diego', 'Ferreira', 'feh-RAY-rah', 'DE', '11', '6-1', '215', ''], ['46', 'Caleb', 'Price', 'PRYSS', 'LB', '12', '6-1', '220', 'D'], ['55', 'Owen', 'Brandt', 'BRANT', 'OL', '11', '6-3', '265', 'O'], ['72', 'Sam', 'Kowalczyk', '', 'OL', '12', '6-4', '280', 'O'], ['93', 'Isaiah', 'Webb', 'WEB', 'DT', '12', '6-2', '255', 'D']];
+    const v = s.v || {};
+    const f = s.f || 'all';
+    const roster = R.map(([no, first, last, pron, pos, gr, ht, wt, st], i) => { const pv = v['p' + i] !== undefined ? v['p' + i] : pron; return { no, first, last, pron: pv, pos, gr, ht, wt, st: st ? 'STARTER' : '', id: 'td-p' + i, miss: !pv, isSt: !!st, ch: (e) => this.setState({ v: { ...(this.state.v || {}), ['p' + i]: e.target.value } }), bg: !pv ? '#FFFBE6' : '#FFFFFF', line: !pv ? '#B54708' : 'transparent', inBg: !pv ? '#FFFFFF' : 'transparent' }; }).filter((r) => f === 'all' || (f === 'miss' && r.miss) || (f === 'start' && r.isSt));
+    const missCount = R.filter((r, i) => !(v['p' + i] !== undefined ? v['p' + i] : r[3])).length;
+    const FB = {
+      Passing: [['CMP', 'ATT', 'PCT', 'YDS', 'TD', 'INT', 'LNG'], [['10', 'Julien Moreau', '158', '262', '60.3', '2,104', '14', '7', '71'], ['28', 'Daniel Achebe', '1', '1', '100.0', '22', '1', '0', '22']]],
+      Rushing: [['CAR', 'YDS', 'AVG', 'TD', 'LNG'], [['28', 'Daniel Achebe', '171', '1,102', '6.4', '13', '68'], ['21', 'Marcus Lee', '44', '231', '5.3', '2', '29'], ['10', 'Julien Moreau', '38', '96', '2.5', '1', '14'], ['1', 'Kofi Mensah', '6', '41', '6.8', '0', '18']]],
+      Receiving: [['REC', 'YDS', 'AVG', 'TD', 'LNG'], [['1', 'Kofi Mensah', '48', '760', '15.8', '8', '71'], ['0', 'Jaylen Cross', '22', '301', '13.7', '2', '44'], ['9', 'Tobi Adeyemi-Walsh', '19', '254', '13.4', '3', '38'], ['28', 'Daniel Achebe', '14', '98', '7.0', '0', '19'], ['21', 'Marcus Lee', '6', '40', '6.7', '0', '12']]],
+      Defense: [['TKL', 'TFL', 'SACK', 'INT', 'PBU', 'FF'], [['46', 'Caleb Price', '81', '9', '3', '1', '4', '1'], ['22', 'Andre Lee', '64', '5', '1', '0', '2', '0'], ['27', 'Rafael Silva', '52', '2', '0', '3', '6', '1'], ['11', 'Luis Okonkwo', '49', '14', '10.5', '0', '1', '2'], ['93', 'Isaiah Webb', '38', '7', '4', '0', '', '0'], ['2', 'Erik Lindqvist', '33', '1', '0', '2', '9', '0'], ['44', 'Diego Ferreira', '14', '3', '2', '', '', '']]],
+      Kicking: [['FGM', 'FGA', 'LNG', 'XPM', 'XPA', 'PTS'], [['00', 'Devin Cross', '9', '12', '44', '31', '33', '58']]],
+      Returns: [['KR', 'KR YDS', 'PR', 'PR YDS', 'TD'], [['1', 'Kofi Mensah', '8', '214', '9', '86', '1'], ['0', 'Jaylen Cross', '12', '248', '', '', '0']]]
+    };
+    const OTHER = {
+      basketball: [['PPG', 'RPG', 'APG', '3PM', 'FT%', 'FG%', 'HIGH'], [['00', 'Mateo Villanueva', '21.3', '4.2', '5.1', '52', '86', '', '38'], ['21', 'Ezekiel Mbatha', '11.7', '10.6', '1.2', '0', '61', '', '23'], ['2', 'Isaiah Adeyemi', '13.5', '7.8', '2.0', '11', '71', '', '24'], ['5', 'Diego Fuentes', '10.1', '3.3', '3.9', '33', '80', '', '20'], ['11', 'Nikolai Petrov', '8.7', '5.5', '1.3', '7', '66', '', '17'], ['0', 'Kenji Watanabe', '5.6', '1.4', '2.2', '14', '79', '', '15'], ['10', 'Amari Booker', '4.0', '3.1', '0.6', '2', '61', '', '11'], ['33', 'Grant Sato', '3.4', '4.1', '0.3', '0', '49', '', '10'], ['24', 'Owen Hartley', '3.1', '1.1', '1.2', '7', '73', '', '10'], ['3', 'Cole Brennan', '2.4', '0.9', '1.0', '5', '68', '', '9']]],
+      hockey: [['G', 'A', 'PTS', '+/-', 'SV%'], [['17', 'Anders Holm', '14', '11', '25', '+9', ''], ['9', 'Luca Ferrante', '8', '15', '23', '+6', ''], ['4', 'Will Thibault', '3', '12', '15', '+11', ''], ['22', 'Ronan Byrne', '9', '4', '13', '-2', ''], ['6', 'Tomas Novak', '1', '7', '8', '+4', ''], ['31', 'Jonah Pryor', '', '', '', '', '.918']]],
+      volleyball: [['K', 'A', 'D', 'B', 'ACE'], [['12', 'Maya Okafor', '288', '14', '102', '41', '29'], ['4', 'Sofia Reyes', '31', '612', '140', '8', '37'], ['7', 'Hannah Lindgren', '201', '9', '88', '56', '18'], ['15', 'Ava Chen', '12', '28', '311', '', '22'], ['9', 'Priya Nair', '167', '11', '95', '19', '14']]],
+      baseball: [['AVG', 'HR', 'RBI', 'ERA', 'K'], [['8', 'Nolan Vasquez', '.412', '6', '31', '', ''], ['14', 'Eli Brooks', '.355', '9', '38', '', ''], ['3', 'Kai Tanaka', '.318', '1', '14', '', ''], ['21', 'Ruben Ortiz', '.289', '3', '22', '2.41', '64'], ['19', 'Wes Callahan', '', '', '', '1.87', '81']]]
+    };
+    const cat = s.cat || 'Passing';
+    const src = sport === 'football' ? FB[cat] : OTHER[sport];
+    const statRows = src[1].map(([no, name, ...vals]) => ({ no, name, vals }));
+    const sched = [['Fri Aug 28', 'Pinecrest', 'Home', 'W', '35-14', ''], ['Fri Sep 4', 'Ridgeline', 'Away', 'L', '17-24', 'Moreau 3 INT'], ['Fri Sep 11', 'Coastview', 'Home', 'W', '28-7', ''], ['Fri Sep 18', 'Mesa Verde', 'Away', 'W', '21-20', 'OT'], ['Fri Sep 25', 'Sandpoint', 'Home', 'W', '42-10', ''], ['Fri Oct 2', 'Oak Hollow', 'Away', 'W', '24-21', ''], ['Fri Oct 9', 'Lark Hill', 'Home', 'L', '14-17', ''], ['Fri Oct 23', 'Valley Ridge', 'Home', 'W', '31-28', 'Third straight over VR'], ['Fri Oct 30', 'Pinecrest', 'Away', 'W', '38-17', ''], ['Fri Nov 13', 'Coastview', 'Home', 'W', '27-13', 'CIF first round'], ['Fri Nov 20', 'Lark Hill', 'Away', 'W', '20-17', 'CIF second round'], ['Fri Dec 4', 'Valley Ridge', 'Away', '', '', 'CIF quarterfinal']].map(([d, opp, ha, r, sc, note]) => ({ d, opp, ha, r: r || 'NEXT', sc, note, c: r === 'W' ? '#3F6B2F' : (r === 'L' ? '#B3261E' : '#5C564B') }));
+    return {
+      tc: T[1], teamU: T[0].toUpperCase(), teamName: T[0] + ' ' + T[2].toLowerCase(), sportLabel: T[2], tabs,
+      meta: sport === 'football' ? '48 PLAYERS · UPDATED NOV 29 · 3 UPLOADS' : 'UPDATED NOV 26',
+      isRoster: tab === 'roster', isStats: tab === 'stats', isSched: tab === 'schedule', isGames: tab === 'games',
+      roster, missCount: String(missCount), fAll: f === 'all', fMiss: f === 'miss', fStart: f === 'start',
+      showAll: () => this.setState({ f: 'all' }), showMiss: () => this.setState({ f: 'miss' }), showStart: () => this.setState({ f: 'start' }),
+      hasCats: sport === 'football', cats: Object.keys(FB).map((k) => ({ label: k, on: k === cat ? 'true' : 'false', go: () => this.setState({ cat: k }) })),
+      cols: src[0], statRows, statSource: sport === 'football' ? 'Season totals from HP_stats.xlsx, uploaded Nov 29' : 'Season totals from your upload, Nov 26',
+      sched, confirm: !!s.confirm, askDelete: () => this.setState({ confirm: true }), cancelDelete: () => this.setState({ confirm: false })
+    };
+  }
+}
+</script>
+</body>
+</html>
