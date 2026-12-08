@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { camera, IMAGE_H, IMAGE_W, LAPTOP_QUAD, project, quadMatrix } from "@/lib/landing/camera";
 import data from "@/lib/practice/basketball.json";
-import { PRACTICE_BOARD, PRACTICE_CALLS } from "@/lib/practice/liveTeams";
+import { PRACTICE_BOARD, PRACTICE_CALLS, PRACTICE_STEP, PRACTICE_VOICE } from "@/lib/practice/liveTeams";
 
 // The landing page (Jed, Dec 3): the practice teams drawn as the real live
 // board, the names its boards "hear", and the press-box camera's math.
@@ -96,5 +96,26 @@ describe("the press-box camera", () => {
     const c = camera(1280, 720, 0.5, 0.5, 1.62);
     expect(c.tx + 0.5 * IMAGE_W * c.s).toBeCloseTo(640, 6);
     expect(c.ty + 0.5 * IMAGE_H * c.s).toBeCloseTo(360, 6);
+  });
+});
+
+describe("the onboarding practice step's teams (Jed, Dec 7)", () => {
+  const teams = [PRACTICE_STEP.board.away, PRACTICE_STEP.board.home];
+
+  it("shows ten a side with no pronunciations, the named players among them", () => {
+    for (const team of teams) {
+      expect(team.players).toHaveLength(10);
+      expect(team.players.every((p) => p.respelling === null && p.lead.length > 0)).toBe(true);
+    }
+    expect(teams.flatMap((t) => t.players.map((p) => p.last))).toEqual(expect.arrayContaining(["Pruitt", "Hargrove"]));
+    // Everywhere else keeps them.
+    expect(PRACTICE_BOARD.home.players.some((p) => p.respelling)).toBe(true);
+  });
+
+  it("listens for exactly the players it shows, hard names by how they're said", () => {
+    const { home, away } = PRACTICE_STEP.voice.voice;
+    expect([...home, ...away].map((p) => p.rosterId).sort()).toEqual(teams.flatMap((t) => t.players.map((p) => p.id)).sort());
+    const all = [...PRACTICE_VOICE.voice.home, ...PRACTICE_VOICE.voice.away];
+    for (const p of [...home, ...away]) expect(all).toContainEqual(p);
   });
 });

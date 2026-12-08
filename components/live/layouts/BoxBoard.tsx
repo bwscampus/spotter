@@ -16,7 +16,9 @@ import { Bio, CloseTile, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace
 // Opening is CSS only (TECH_RULES rules 1 and 2): the tile spans two columns
 // and --open-span rows on data-open; with a box open the grid drops its row
 // template and makes equal rows, as many as the boxes need (grid-auto-rows),
-// and the other boxes go compact under the same `has` test.
+// and the other boxes go compact under the same `has` test: no first name, and
+// the stat line only where it still fits (it wraps out of sight whole). A team
+// of ten or fewer opens a box over five rows, which leaves that room.
 
 const COLS = 2;
 
@@ -54,7 +56,10 @@ function TeamBoxes({ team }: { team: LiveTeam }) {
       <TeamBar team={team} />
       {players.length ? (
         <div
-          className="group/boxes grid min-h-0 flex-1 grid-cols-2 gap-1 pt-1 [--open-span:6] [grid-auto-flow:row_dense] [grid-auto-rows:minmax(0,1fr)] [grid-template-rows:var(--rows-rest)] has-[[data-open]]:[grid-template-rows:none] has-[[data-open]~[data-open]]:[--open-span:5] has-[[data-open]~[data-open]~[data-open]]:[--open-span:4]"
+          className={cn(
+            "group/boxes grid min-h-0 flex-1 grid-cols-2 gap-1 pt-1 [grid-auto-flow:row_dense] [grid-auto-rows:minmax(0,1fr)] [grid-template-rows:var(--rows-rest)] has-[[data-open]]:[grid-template-rows:none] has-[[data-open]~[data-open]]:[--open-span:5] has-[[data-open]~[data-open]~[data-open]]:[--open-span:4]",
+            players.length <= 10 ? "[--open-span:5]" : "[--open-span:6]",
+          )}
           style={{ "--rows-rest": `repeat(${rows}, minmax(0, 1fr))` } as CSSProperties}
         >
           {players.map((p) => (
@@ -112,10 +117,13 @@ function Box({ team, player }: { team: LiveTeam; player: LivePlayer }) {
         <LastName player={player} max={30} className={cn("min-w-0 flex-1", compactHidden)} />
         <LastName player={player} max={26} className="hidden min-w-0 flex-1 group-has-[[data-open]]/boxes:block" />
       </span>
-      {player.lead.length ? <StatCells stats={player.lead.slice(0, 3)} className={cn("h-[1.25em] gap-x-2 overflow-hidden", compactHidden)} /> : null}
+      {player.lead.length ? <StatCells stats={player.lead.slice(0, 3)} className="h-[1.25em] gap-x-2 overflow-hidden" /> : null}
     </RestFace>
   );
 }
+
+const rowsOf = <T,>(items: readonly T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 
 function OpenBox({ team, player }: { team: LiveTeam; player: LivePlayer }) {
   const stats = [...player.lead, ...player.more];
@@ -145,18 +153,19 @@ function OpenBox({ team, player }: { team: LiveTeam; player: LivePlayer }) {
           ) : null}
         </div>
       </div>
-      {stats.length ? (
-        <dl className="grid shrink-0 grid-cols-4 border-y border-rule px-2 py-0.5">
-          {stats.map((s, i) => (
+      {/* Each row of four is its own block, so a short tile drops its last rows whole and keeps the first (a two-tile team once lost every stat). */}
+      {rowsOf(stats, 4).map((row, r) => (
+        <dl key={r} className={cn("grid shrink-0 grid-cols-4 px-2", r === 0 && "border-t border-rule pt-0.5")}>
+          {row.map((s, i) => (
             <div key={`${s.label}-${i}`} className="flex min-w-0 items-baseline gap-1 text-body leading-snug">
-              <dd className="text-lead font-medium tabular-nums">{s.value}</dd>
+              <dd className="text-lead leading-snug font-medium tabular-nums">{s.value}</dd>
               <dt className="truncate text-slate">{s.label}</dt>
             </div>
           ))}
         </dl>
-      ) : null}
+      ))}
       {player.facts.length ? (
-        <ul className={cn(wholeLines, "py-0.5 text-body leading-snug [&>li]:px-2")}>
+        <ul className={cn(wholeLines, "border-t border-rule py-0.5 text-body leading-snug [&>li]:px-2")}>
           {player.facts.map((f, i) => (
             <li key={i} className="truncate">
               * {f}

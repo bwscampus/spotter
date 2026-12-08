@@ -109,3 +109,24 @@ test("the header sits at the top of the page and scrolls away with it (Jed, Dec 
   await page.evaluate(() => window.scrollTo(0, 800));
   await expect.poll(async () => (await header.boundingBox())!.y + (await header.boundingBox())!.height).toBeLessThan(0);
 });
+
+for (const [width, height] of [
+  [1280, 800],
+  [1440, 900],
+]) {
+  test(`the practice board keeps its stats, with tiles open too, at ${width}x${height} (Jed, Dec 7)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/dev/styleguide/practice?state=one");
+    const tile = (id: string) => page.locator(`[data-player="${id}"]`);
+    const board = page.getByRole("main", { name: "Practice board" });
+    await expect(tile("falcons-0")).toHaveAttribute("data-open", "");
+    // One open: its stats, and the other boxes', are inside their boxes.
+    for (const id of ["comets-3", "falcons-11"]) await expect(tile(id).locator("[data-face=rest]").getByText("PPG")).toBeInViewport({ ratio: 1 });
+    await expect(board.getByText("nwah-CHOO-koo")).toHaveCount(0);
+    // Three open on one team, the most there can be: each still shows its first stats, where every one was blank before.
+    for (const id of ["comets-3", "comets-13", "comets-1"]) await tile(id).locator("[data-face=rest]").dispatchEvent("click");
+    for (const id of ["comets-3", "comets-13", "comets-1"]) {
+      await expect(tile(id).locator("[data-face=open]").getByText("PPG", { exact: true })).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
