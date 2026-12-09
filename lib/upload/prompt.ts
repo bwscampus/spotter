@@ -41,7 +41,7 @@ PLAYERS (only when the file is a roster)
 - first and last: split the name the way it's printed ("Smith, John" is first "John", last "Smith"). Keep suffixes such as "Jr." with the last name. Keep accents and hyphens.
 - position, grade (grade or class, such as "12", "Sr", "R-Fr"), height, weight: as printed, or "".
 - pronunciation: only when the file itself gives one (a phonetic spelling such as "joe-VAH-nee"). Otherwise "". Never write your own.
-- high_school: only on a college or university roster that gives each player's high school (a "High School" or "Hometown / High School" column), the school as printed, such as "Lincoln" or "Lincoln HS". "" for a high school team, when the file gives only a hometown or a previous college, or when it isn't printed. Never guess one.
+- high_school: only on a college or university roster that gives each player's high school (a "High School" or "Hometown / High School" column), the school name only (not the hometown) as printed, such as "Lincoln" or "Lincoln HS". "" for a high school team, when the file gives only a hometown or a previous college, or when it isn't printed. Never guess one.
 - unsure: true when you can't read the name clearly (blurry, cut off, handwriting, garbled), otherwise false.
 
 STATS (only when the file has player statistics)
