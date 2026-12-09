@@ -137,6 +137,15 @@ describe("a college roster's high schools (Jed, Dec 8)", () => {
     expect(again.plan.players![0].facts).toEqual(["Team captain", "Lincoln HS"]);
   });
 
+  it("a school named Prep or Academy isn't added twice by a second upload", () => {
+    const files = cleanReadFiles([file(0, ["roster"], { players: [read("7", "Owen", "Harrow", { high_school: "St. Mary's Prep" })] })]);
+    const first = planTeamUpdate({ ...team, color: "#000000" }, [harrow], files, "add");
+    if (!first.ok) throw new Error(first.code);
+    const second = planTeamUpdate({ ...team, color: "#000000" }, first.plan.players!, files, "add");
+    if (!second.ok) throw new Error(second.code);
+    expect(second.plan.players![0].facts).toEqual(["Team captain", "St. Mary's Prep"]);
+  });
+
   it("a roster that gives none leaves the facts as they were", () => {
     const files = cleanReadFiles([file(0, ["roster"], { players: [read("7", "Owen", "Harrow")] })]);
     const planned = planTeamUpdate({ ...team, color: "#000000" }, [harrow], files, "add");

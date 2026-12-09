@@ -16,6 +16,12 @@ import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
 
 export type TeamChoice = { name: string; mascot: string; sport: SportCode; season: string };
 
+/** { facts } for a player whose file gave a high school, else nothing (the key stays absent). */
+function highSchoolFacts(name: string | null): { facts?: string[] } {
+  const fact = highSchoolFact(name);
+  return fact ? { facts: [fact] } : {};
+}
+
 /** A player as save_roster takes them (db/migrations/0038). */
 export interface RosterPlayerRow {
   jersey: string | null;
@@ -192,7 +198,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
     height: player.height,
     weight: player.weight,
     pronunciations: player.pronunciation ? [player.pronunciation] : [],
-    ...(highSchoolFact(player.highSchool) ? { facts: [highSchoolFact(player.highSchool)!] } : {}),
+    ...highSchoolFacts(player.highSchool),
     ...lines[i],
   }));
 

@@ -145,7 +145,7 @@ function updated(saved: SavedPlayer, read: Player): SavedPlayer {
     weight: read.weight ?? saved.weight,
     pronunciations: saved.pronunciations.length > 0 ? saved.pronunciations : name.pronunciations,
     // A high school the file gives joins the facts once, never over one the announcer wrote.
-    facts: saved.facts.length < 5 && name.facts.length > 0 && !saved.facts.some((f) => /\b(hs|high school)\b/i.test(f)) ? [...saved.facts, ...name.facts] : saved.facts,
+    facts: saved.facts.length < 5 && name.facts.length > 0 && !saved.facts.some((f) => /\b(hs|high school)\b/i.test(f) || name.facts.some((n) => n.toLowerCase() === f.toLowerCase())) ? [...saved.facts, ...name.facts] : saved.facts,
   };
 }
 
