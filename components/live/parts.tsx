@@ -90,6 +90,7 @@ export function StatCells({ stats, className }: { stats: LiveStat[]; className?:
       {stats.map((s, i) => (
         <div
           key={`${s.label}-${i}`}
+          data-check="stat"
           data-scoring-stat={s.scoring ? "" : undefined}
           className={cn("flex items-baseline gap-1", scoringFirst, s.extra && extraHidden)}
         >
@@ -196,7 +197,7 @@ export function Facts({ player, className }: { player: LivePlayer; className?: s
   return (
     <ul className={cn(wholeLines, "text-body leading-snug", className)}>
       {player.facts.map((f, i) => (
-        <li key={i} className="truncate">
+        <li key={i} data-check="fact" className="truncate">
           {f}
         </li>
       ))}

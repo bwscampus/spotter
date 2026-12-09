@@ -322,3 +322,12 @@
     break-after: page;
   }
 }
+
+/* Checked off (Jed, Dec 8): a storyline, or a fact or stat on an open tile, goes light gray. No transition: the live board has no animation (TECH_RULES rule 2). */
+[data-live-board] [data-check]:not([data-face="rest"] *) {
+  cursor: pointer;
+}
+[data-live-board] [data-check][data-done],
+[data-live-board] [data-check][data-done] * {
+  color: var(--sc-edge);
+}

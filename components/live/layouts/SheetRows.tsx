@@ -198,6 +198,7 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
           {(open ? player.facts : name.respelled ? [] : player.facts.slice(0, 1)).map((fact, i) => (
             <span
               key={i}
+              data-check={open ? "fact" : undefined}
               className={cn(
                 "block pb-px text-body leading-[17px]",
                 !open && "line-clamp-2 [@container_(max-height:33px)]:block [@container_(max-height:33px)]:truncate",

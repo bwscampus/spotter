@@ -355,3 +355,4 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Founding Announcer: where codes are typed (Dec 7) | Only on /join; no "Have a card code?" link in Profile |
 | + | Founding Announcer: when a code works (Dec 7) | Only once it has a Date dropped (set on /admin/codes); until then it answers "We don't recognize that code" |
 | + | Founding Announcer: the look (Dec 7) | Mockups approved: centered glass panel, one field, Continue; confirmation on Home after onboarding |
+| + | Check things off (Dec 8) | "Add in announcers being able to check off any storyline, stat, or individual storyline/info by clicking it (it just goes light gray)": left-column storylines, facts and stats on an open tile; lasts the whole game even after a reload; a second click undoes it; not shared with a partner. Not on the practice step |
