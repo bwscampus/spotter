@@ -355,3 +355,4 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Founding Announcer: where codes are typed (Dec 7) | Only on /join; no "Have a card code?" link in Profile |
 | + | Founding Announcer: when a code works (Dec 7) | Only once it has a Date dropped (set on /admin/codes); until then it answers "We don't recognize that code" |
 | + | Founding Announcer: the look (Dec 7) | Mockups approved: centered glass panel, one field, Continue; confirmation on Home after onboarding |
+| + | Players' high schools (Dec 8) | "For college games, have it keep high schools if that is given": on a college roster that gives each player's high school, the upload keeps it, shown on the open tile only, as one fact ("Lincoln HS") |
