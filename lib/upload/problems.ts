@@ -136,7 +136,25 @@ export function sameSchool(a: string, b: string): boolean {
     const core = initials(school, (word) => FILLER.has(word));
     return [all, core, `${core}c`, `${core}hs`, `${core}u`];
   };
-  return forms(b).includes(squash(a)) || forms(a).includes(squash(b));
+  return forms(b).includes(squash(a)) || forms(a).includes(squash(b)) || spellsOut(squash(a), b) || spellsOut(squash(b), a);
+}
+
+/**
+ * A short form that mixes whole words and first letters: "LAMC" for "LA Mission"
+ * (la + m, and the C for College). The short form is one word of at least
+ * three letters, and every word of the school must supply the start of it.
+ */
+function spellsOut(short: string, school: string): boolean {
+  const words = plain(school).split(" ").filter((word) => word !== "" && !FILLER.has(word));
+  if (words.length < 2 || short.length < 3 || plain(school).includes(short)) return false;
+  const reads = (rest: string, from: number): boolean => {
+    if (from === words.length) return rest === "";
+    for (let len = Math.min(rest.length, words[from].length); len >= 1; len--) {
+      if (words[from].startsWith(rest.slice(0, len)) && reads(rest.slice(len), from + 1)) return true;
+    }
+    return false;
+  };
+  return [short, ...["hs", "cc", "c", "u"].filter((end) => short.endsWith(end)).map((end) => short.slice(0, -end.length))].some((form) => form.length >= 3 && reads(form, 0));
 }
 
 /** Two sports are the same unless neither name holds the other ("Basketball" and "Women's Basketball" agree). */

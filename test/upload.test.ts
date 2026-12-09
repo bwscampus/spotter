@@ -442,6 +442,10 @@ describe("problems", () => {
   it("the same school by another name", () => {
     expect(sameSchool("Los Angeles Mission", "LA Mission")).toBe(true);
     expect(sameSchool("Orange Coast", "OCC")).toBe(true);
+    // A team page that prints "LA Mission" and its short name "LAMC" (Jed's upload, Dec 8) is one school.
+    expect(sameSchool("LA Mission", "LAMC")).toBe(true);
+    expect(sameSchool("Santa Ana", "SAC")).toBe(true);
+    expect(sameSchool("Santa Monica", "SAC")).toBe(false);
     expect(sameSchool("Roosevelt", "Crescenta Valley")).toBe(false);
     expect(sameSchool("St. Brendan", "Saint Brendan Prep")).toBe(true);
     expect(sameSchool("Lakeview", "Lakeview High School")).toBe(true);
