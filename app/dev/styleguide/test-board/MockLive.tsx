@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { LeftColumn, TopBar, TranscriptBar } from "@/components/live/Frame";
 import { createBoardWriter } from "@/components/live/boardWriter";
+import { attachCheckOff } from "@/components/live/checkOff";
 import { lightStories } from "@/components/live/lightStories";
 import { BOARDS } from "@/components/live/layouts";
 import type { BoardProps } from "@/components/live/parts";
@@ -53,6 +54,13 @@ export function MockLive({
     if (open) writer.openPlayer(open);
     return () => writer.destroy();
   }, [arrange, open]);
+  // Click a storyline, or a fact or stat on an open tile, to check it off (Jed, Dec 8).
+  useEffect(() => {
+    const board = main.current?.closest<HTMLElement>("[data-live-board]");
+    if (!board) return;
+    const checks = attachCheckOff(board);
+    return () => checks.destroy();
+  }, []);
   useEffect(() => {
     const bar = main.current?.closest("[data-live-board]")?.querySelector<HTMLElement>("[data-heard]");
     if (!bar || !heard) return;

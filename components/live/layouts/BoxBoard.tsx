@@ -157,7 +157,7 @@ function OpenBox({ team, player }: { team: LiveTeam; player: LivePlayer }) {
       {rowsOf(stats, 4).map((row, r) => (
         <dl key={r} className={cn("grid shrink-0 grid-cols-4 px-2", r === 0 && "border-t border-rule pt-0.5")}>
           {row.map((s, i) => (
-            <div key={`${s.label}-${i}`} className="flex min-w-0 items-baseline gap-1 text-body leading-snug">
+            <div key={`${s.label}-${i}`} data-check="stat" className="flex min-w-0 items-baseline gap-1 text-body leading-snug">
               <dd className="text-lead leading-snug font-medium tabular-nums">{s.value}</dd>
               <dt className="truncate text-slate">{s.label}</dt>
             </div>
@@ -167,7 +167,7 @@ function OpenBox({ team, player }: { team: LiveTeam; player: LivePlayer }) {
       {player.facts.length ? (
         <ul className={cn(wholeLines, "border-t border-rule py-0.5 text-body leading-snug [&>li]:px-2")}>
           {player.facts.map((f, i) => (
-            <li key={i} className="truncate">
+            <li key={i} data-check="fact" className="truncate">
               * {f}
             </li>
           ))}

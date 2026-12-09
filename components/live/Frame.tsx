@@ -178,6 +178,7 @@ function Stories({ stories }: { stories: readonly LiveStory[] }) {
         <li
           key={story.key}
           data-story
+          data-check="story"
           data-story-player={story.playerId ?? undefined}
           style={{ order: i * 2 }}
           className="w-full shrink-0 px-2 py-1 text-lead leading-snug font-medium data-lit:bg-azure-50 data-lit:font-semibold data-lit:shadow-[inset_0.3rem_0_0_var(--sc-signal)]"

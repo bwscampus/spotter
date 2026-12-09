@@ -125,8 +125,19 @@ test.describe("Live screen", () => {
     await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
     await expect(pruitt).toBeVisible();
 
+    // Check a storyline off (Jed, Dec 8): it goes gray, a second click brings it back, and a reload keeps it.
+    const story = page.locator("[data-story]").first();
+    await story.click();
+    await expect(story).toHaveAttribute("data-done", "");
+    await expect(story).toHaveCSS("color", "rgb(125, 135, 151)");
+    await story.click();
+    await expect(story).not.toHaveAttribute("data-done", "");
+    await story.click();
+    await expect(story).toHaveAttribute("data-done", "");
+
     // The board stays picked: back on the page, no picker.
     await page.reload();
+    await expect(page.locator("[data-story]").first()).toHaveAttribute("data-done", "");
     await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Pick your basketball board" })).toHaveCount(0);
 
