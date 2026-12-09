@@ -2,7 +2,7 @@ import { currentSeason, MASCOT_MAX, TEAM_NAME_MAX, cleanTeamName, type BoardPlay
 import { SPORTS, type SportCode } from "./onboarding";
 import { MAX_STAT_LINE_CHARS, MAX_STAT_LINES } from "./players";
 import { MAX_TEAM_STORYLINES } from "./teamNotes";
-import { normalizeAnswer, type FileAnswer } from "./upload/normalize";
+import { highSchoolFact, normalizeAnswer, type FileAnswer } from "./upload/normalize";
 import { findProblems, statRowIsPlayer, type ReadFile } from "./upload/problems";
 import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
 
@@ -16,6 +16,12 @@ import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
 
 export type TeamChoice = { name: string; mascot: string; sport: SportCode; season: string };
 
+/** { facts } for a player whose file gave a high school, else nothing (the key stays absent). */
+function highSchoolFacts(name: string | null): { facts?: string[] } {
+  const fact = highSchoolFact(name);
+  return fact ? { facts: [fact] } : {};
+}
+
 /** A player as save_roster takes them (db/migrations/0038). */
 export interface RosterPlayerRow {
   jersey: string | null;
@@ -26,6 +32,8 @@ export interface RosterPlayerRow {
   height: string | null;
   weight: string | null;
   pronunciations: string[];
+  /** Only when the file gave a high school (a college roster); absent leaves the facts alone. */
+  facts?: string[];
   season_lines: string[];
   career_lines: string[];
   game_lines: GameLine[];
@@ -190,6 +198,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
     height: player.height,
     weight: player.weight,
     pronunciations: player.pronunciation ? [player.pronunciation] : [],
+    ...highSchoolFacts(player.highSchool),
     ...lines[i],
   }));
 

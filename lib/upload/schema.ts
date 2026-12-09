@@ -46,6 +46,7 @@ export const UPLOAD_SCHEMA = closed({
       height: text,
       weight: text,
       pronunciation: text,
+      high_school: text,
       unsure: { type: "boolean" },
     }),
   },

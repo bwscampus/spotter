@@ -87,6 +87,14 @@ describe("planFirstTeam", () => {
     expect(board.notes).toEqual([]);
   });
 
+  it("keeps a college roster's high school as a fact, and adds none when the file gives none (Jed, Dec 8)", () => {
+    const files = cleanReadFiles([rosterFile(0, [player("3", "Jo", "Ruiz", { high_school: "Lincoln" }), player("4", "Al", "Wu")])]);
+    const planned = planFirstTeam(choice, files);
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.players[0].facts).toEqual(["Lincoln HS"]);
+    expect("facts" in planned.plan.players[1]).toBe(false);
+  });
+
   it("marks shared numbers and hard-to-read names, and says what's off underneath", () => {
     const files = cleanReadFiles([
       rosterFile(0, [player("7", "Owen", "Harrow"), player("7", "Wesley", "Harrow"), player("44", "Theo", "Marchand", { unsure: true })]),
