@@ -353,3 +353,4 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Founding Announcer: where codes are typed (Dec 7) | Only on /join; no "Have a card code?" link in Profile |
 | + | Founding Announcer: when a code works (Dec 7) | Only once it has a Date dropped (set on /admin/codes); until then it answers "We don't recognize that code" |
 | + | Founding Announcer: the look (Dec 7) | Mockups approved: centered glass panel, one field, Continue; confirmation on Home after onboarding |
+| + | Landing: shorter opening (Dec 9) | The press box pull-back, headset and words run 0.6x as long (about 3 s instead of 5). |
