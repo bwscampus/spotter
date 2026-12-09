@@ -153,8 +153,7 @@ export function ProfileWindow({
               <Panel title="Subscription">
                 {data.founding ? (
                   <>
-                    <p className="text-lead">Founding Announcer</p>
-                    <p className="mt-2 text-slate">StatCast is free for you, for good.</p>
+                    <p className="text-lead">Free for life</p>
                   </>
                 ) : (
                   <>
