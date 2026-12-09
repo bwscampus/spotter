@@ -357,3 +357,4 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Founding Announcer: the look (Dec 7) | Mockups approved: centered glass panel, one field, Continue; confirmation on Home after onboarding |
 | + | Check things off (Dec 8) | "Add in announcers being able to check off any storyline, stat, or individual storyline/info by clicking it (it just goes light gray)": left-column storylines, facts and stats on an open tile; lasts the whole game even after a reload; a second click undoes it; not shared with a partner. Not on the practice step |
 | + | Players' high schools (Dec 8) | "For college games, have it keep high schools if that is given": on a college roster that gives each player's high school, the upload keeps it, shown on the open tile only, as one fact ("Lincoln HS") |
+| + | Landing: shorter opening (Dec 9) | The press box pull-back, headset and words run 0.6x as long (about 3 s instead of 5). |
