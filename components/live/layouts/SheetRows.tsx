@@ -216,6 +216,7 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
           {look.labels.map((label, i) => (
             <span
               key={label}
+              data-check={open && stats[i] ? "stat" : undefined}
               className={cn(
                 "grid place-items-center overflow-hidden font-medium tabular-nums",
                 (i > 0 || look.blank) && "border-l border-ink",
@@ -223,6 +224,7 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
               )}
             >
               {stats[i]?.value ?? ""}
+              {open && stats[i] ? <dt hidden>{label}</dt> : null}
             </span>
           ))}
         </span>

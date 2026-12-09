@@ -17,11 +17,19 @@ const ITEM = "[data-check]";
 /** A checkable item's key, or null when it holds no words. */
 export function checkKey(item: HTMLElement): string | null {
   const kind = item.dataset.check;
-  const words = (kind === "stat" ? item.querySelector("dt")?.textContent : item.textContent)?.replace(/^\*\s*/, "").replace(/\s+/g, " ").trim();
+  const words = wordsOf(item);
   if (!kind || !words) return null;
-  const player = kind === "story" ? "" : (item.closest<HTMLElement>("[data-player]")?.dataset.player ?? "");
-  return `${kind}|${player}|${words}`;
+  const tile = kind === "story" ? null : item.closest<HTMLElement>("[data-player]");
+  const base = `${kind}|${tile?.dataset.player ?? ""}|${words}`;
+  // The same words twice in one place (a season's and a career's PPG) are two items: later ones are numbered.
+  const scope = tile ?? item.closest("[data-stories]");
+  const twins = scope ? [...scope.querySelectorAll<HTMLElement>(ITEM)].filter((other) => other.dataset.check === kind && checkable(other) && wordsOf(other) === words) : [item];
+  const n = twins.indexOf(item);
+  return n > 0 ? `${base}#${n}` : base;
 }
+
+const wordsOf = (item: HTMLElement) =>
+  (item.dataset.check === "stat" ? item.querySelector("dt")?.textContent : item.textContent)?.replace(/^\*\s*/, "").replace(/\s+/g, " ").trim();
 
 /** A resting tile's own stat line isn't checkable: a tap there opens the tile. */
 const checkable = (item: Element) => !item.closest("[data-face='rest']");
@@ -59,6 +67,11 @@ export function attachCheckOff(root: HTMLElement, onChange?: (keys: string[]) =>
     onChange?.([...checked]);
   };
   root.addEventListener("click", onClick);
+  // A storyline or tile drawn again by React (the game's pinned storylines changing) is marked again. Opening a tile only flips attributes, so this is quiet on the voice path.
+  const redraw = new MutationObserver(() => {
+    if (checked.size > 0) paint();
+  });
+  redraw.observe(root, { childList: true, subtree: true });
   return {
     set(keys) {
       checked.clear();
@@ -66,6 +79,9 @@ export function attachCheckOff(root: HTMLElement, onChange?: (keys: string[]) =>
       paint();
     },
     keys: () => [...checked],
-    destroy: () => root.removeEventListener("click", onClick),
+    destroy: () => {
+      root.removeEventListener("click", onClick);
+      redraw.disconnect();
+    },
   };
 }

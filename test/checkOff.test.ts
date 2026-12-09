@@ -51,6 +51,21 @@ describe("checking things off", () => {
     expect(checkKey(get("story"))).toBe("story||Hargrove leads the league");
   });
 
+  it("the same words twice in one tile are two items, and a redrawn item is marked again", async () => {
+    root.querySelector("[data-tile='away:p1'] article")!.insertAdjacentHTML("beforeend", `<dl><div id="ppg-career" data-check="stat"><dd>11.0</dd><dt>PPG</dt></div></dl>`);
+    const checks = attachCheckOff(root);
+    get("ppg-career").click();
+    expect(get("ppg-career").hasAttribute("data-done")).toBe(true);
+    expect(get("ppg").hasAttribute("data-done")).toBe(false);
+    expect(checkKey(get("ppg-career"))).toBe("stat|p1|PPG#1");
+    get("story").click();
+    const list = root.querySelector("[data-stories]")!;
+    list.innerHTML = `<li id="story" data-story data-check="story">Hargrove leads the league</li>`;
+    await Promise.resolve();
+    expect(get("story").hasAttribute("data-done")).toBe(true);
+    checks.destroy();
+  });
+
   it("tells the screen what is checked after each click, and set() brings a saved list back after the board is drawn again", () => {
     const heard = vi.fn();
     const checks = attachCheckOff(root, heard);
