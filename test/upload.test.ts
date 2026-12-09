@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatBody, createOpenRouterClient, PROVIDER_POLICY, UPLOAD_MODEL } from "@/lib/ai/openrouter";
 import { decodeText, detectType } from "@/lib/upload/detect";
-import { colorOf, normalizeAnswer, seasonOf, withoutMascot, type FileAnswer } from "@/lib/upload/normalize";
+import { colorOf, highSchoolFact, normalizeAnswer, seasonOf, withoutMascot, type FileAnswer } from "@/lib/upload/normalize";
 import { cleanTeamName, currentSeason } from "@/lib/firstBoard";
 import { MAX_FILE_TEXT_CHARS, prepare, spreadsheetText } from "@/lib/upload/prepare";
 import { findProblems, sameSchool, sameSport } from "@/lib/upload/problems";
@@ -497,5 +497,22 @@ describe("the team's coach and storylines in an answer (Jed, Dec 3)", () => {
   it("gives null and an empty list when the file has neither, or the model sends the wrong types", () => {
     expect(answer({ ...base, team: { coach: "", storylines: [] } }).team).toMatchObject({ coach: null, storylines: [] });
     expect(answer({ ...base, team: { coach: 7, storylines: "Won 9" } }).team).toMatchObject({ coach: "7", storylines: [] });
+  });
+});
+
+describe("a player's high school (Jed, Dec 8)", () => {
+  it("is read when the file gives one, and null when it doesn't", () => {
+    const players = answer({ players: [{ first: "Jo", last: "Ruiz", high_school: " Lincoln " }, { first: "Al", last: "Wu", high_school: "" }] }).players;
+    expect(players.map((p) => p.highSchool)).toEqual(["Lincoln", null]);
+  });
+
+  it("becomes a tile fact: HS added unless the name already says school", () => {
+    expect(highSchoolFact("Lincoln")).toBe("Lincoln HS");
+    expect(highSchoolFact("Lincoln HS")).toBe("Lincoln HS");
+    expect(highSchoolFact("Central High School")).toBe("Central High School");
+    expect(highSchoolFact("St. Mary's Prep")).toBe("St. Mary's Prep");
+    expect(highSchoolFact("  ")).toBeNull();
+    expect(highSchoolFact(null)).toBeNull();
+    expect(highSchoolFact("x".repeat(200))).toHaveLength(80);
   });
 });

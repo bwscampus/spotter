@@ -1,5 +1,6 @@
 import { currentSeason } from "./firstBoard";
 import { addStatLine, mergeGameLines, noLines, playerFor, scheduleRow, teamNotes, type GameLine, type PlayerLines, type ScheduleRow } from "./firstTeam";
+import { highSchoolFact } from "./upload/normalize";
 import { plain, sameSchool, type ReadFile } from "./upload/problems";
 import type { Player, StatRow } from "./upload/types";
 
@@ -81,6 +82,7 @@ const asPlayer = (player: SavedPlayer): Player => ({
   height: player.height,
   weight: player.weight,
   pronunciation: player.pronunciations[0] ?? null,
+  highSchool: null,
   unsure: false,
 });
 
@@ -122,7 +124,7 @@ function fresh(read: Player): SavedPlayer {
     season_lines: [],
     stats_as_of: null,
     heard_as: [],
-    facts: [],
+    facts: [highSchoolFact(read.highSchool)].filter((f): f is string => f !== null),
     starter: false,
     career_lines: [],
     game_lines: [],
@@ -142,6 +144,8 @@ function updated(saved: SavedPlayer, read: Player): SavedPlayer {
     height: read.height ?? saved.height,
     weight: read.weight ?? saved.weight,
     pronunciations: saved.pronunciations.length > 0 ? saved.pronunciations : name.pronunciations,
+    // A high school the file gives joins the facts once, never over one the announcer wrote.
+    facts: saved.facts.length < 5 && name.facts.length > 0 && !saved.facts.some((f) => /\b(hs|high school)\b/i.test(f)) ? [...saved.facts, ...name.facts] : saved.facts,
   };
 }
 

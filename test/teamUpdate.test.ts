@@ -123,6 +123,28 @@ describe("a roster on a team that has players", () => {
   });
 });
 
+describe("a college roster's high schools (Jed, Dec 8)", () => {
+  it("joins a new player's facts, and a saved player's once, never over a fact the announcer wrote", () => {
+    const files = cleanReadFiles([
+      file(0, ["roster"], { players: [read("7", "Owen", "Harrow", { high_school: "Lincoln" }), read("44", "Theo", "Marchand", { high_school: "Central High School" })] }),
+    ]);
+    const planned = planTeamUpdate({ ...team, color: "#000000" }, [harrow], files, "add");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.players![0].facts).toEqual(["Team captain", "Lincoln HS"]);
+    expect(planned.plan.players![1].facts).toEqual(["Central High School"]);
+    const again = planTeamUpdate({ ...team, color: "#000000" }, planned.plan.players!, files, "add");
+    if (!again.ok) throw new Error(again.code);
+    expect(again.plan.players![0].facts).toEqual(["Team captain", "Lincoln HS"]);
+  });
+
+  it("a roster that gives none leaves the facts as they were", () => {
+    const files = cleanReadFiles([file(0, ["roster"], { players: [read("7", "Owen", "Harrow")] })]);
+    const planned = planTeamUpdate({ ...team, color: "#000000" }, [harrow], files, "add");
+    if (!planned.ok) throw new Error(planned.code);
+    expect(planned.plan.players![0].facts).toEqual(["Team captain"]);
+  });
+});
+
 describe("stats and schedules", () => {
   it("stats go on their players and replace only those players' lines; a name not on the team is noted", () => {
     const files = cleanReadFiles([

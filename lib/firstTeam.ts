@@ -2,7 +2,7 @@ import { currentSeason, MASCOT_MAX, TEAM_NAME_MAX, cleanTeamName, type BoardPlay
 import { SPORTS, type SportCode } from "./onboarding";
 import { MAX_STAT_LINE_CHARS, MAX_STAT_LINES } from "./players";
 import { MAX_TEAM_STORYLINES } from "./teamNotes";
-import { normalizeAnswer, type FileAnswer } from "./upload/normalize";
+import { highSchoolFact, normalizeAnswer, type FileAnswer } from "./upload/normalize";
 import { findProblems, statRowIsPlayer, type ReadFile } from "./upload/problems";
 import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
 
@@ -26,6 +26,8 @@ export interface RosterPlayerRow {
   height: string | null;
   weight: string | null;
   pronunciations: string[];
+  /** Only when the file gave a high school (a college roster); absent leaves the facts alone. */
+  facts?: string[];
   season_lines: string[];
   career_lines: string[];
   game_lines: GameLine[];
@@ -190,6 +192,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
     height: player.height,
     weight: player.weight,
     pronunciations: player.pronunciation ? [player.pronunciation] : [],
+    ...(highSchoolFact(player.highSchool) ? { facts: [highSchoolFact(player.highSchool)!] } : {}),
     ...lines[i],
   }));
 
