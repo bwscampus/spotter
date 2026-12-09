@@ -99,7 +99,8 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
       height: field(item.height),
       weight: field(item.weight),
       pronunciation: field(item.pronunciation),
-      highSchool: field(item.high_school),
+      // The model's answer says high_school; a result already read and sent back by the browser says highSchool.
+      highSchool: field(item.high_school ?? item.highSchool),
       unsure: item.unsure === true,
     });
   }

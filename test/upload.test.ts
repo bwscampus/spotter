@@ -510,6 +510,11 @@ describe("a player's high school (Jed, Dec 8)", () => {
     expect(players.map((p) => p.highSchool)).toEqual(["Lincoln", null]);
   });
 
+  it("survives the round trip: a read result sent back and cleaned again keeps it", () => {
+    const read = answer({ players: [{ first: "Jo", last: "Ruiz", high_school: "Lincoln" }] });
+    expect(answer(JSON.parse(JSON.stringify(read))).players[0].highSchool).toBe("Lincoln");
+  });
+
   it("becomes a tile fact: HS added unless the name already says school", () => {
     expect(highSchoolFact("Lincoln")).toBe("Lincoln HS");
     expect(highSchoolFact("Lincoln HS")).toBe("Lincoln HS");
