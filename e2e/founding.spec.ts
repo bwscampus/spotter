@@ -49,10 +49,10 @@ async function typeCode(page: Page, text: string): Promise<void> {
 test.describe("/join", () => {
   test.skip(!hasDatabase(), NO_DATABASE);
 
-  test("says only Founding Announcer, one field and one button, and nothing else", async ({ page }) => {
+  test("says only Redeem your free lifetime code, one field and one button, and nothing else", async ({ page }) => {
     await ownNetwork(page);
     await page.goto("/join");
-    await expect(page.getByRole("heading", { level: 1, name: "Founding Announcer" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Redeem your free lifetime code" })).toBeVisible();
     await expect(page.getByLabel("Card code", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
     await expect(page.locator("main input")).toHaveCount(1);
@@ -90,9 +90,9 @@ test.describe("/join", () => {
     await page.goto(await requestLink(page, email));
     await passWelcome(page);
     await expect(page).toHaveURL(/\/home/);
-    await expect(page.getByText("You're a Founding Announcer. StatCast is free for you, for good.")).toBeVisible();
+    await expect(page.getByText("You're in. StatCast is free for you, for life.")).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByText("You're a Founding Announcer.")).toHaveCount(0);
+    await expect(page.getByText("You're in.")).toHaveCount(0);
 
     const row = await owner(async (db) => (await db.query("select founding_announcer, free_forever from users where email = $1", [email])).rows[0]);
     expect(row).toEqual({ founding_announcer: true, free_forever: true });
@@ -101,7 +101,7 @@ test.describe("/join", () => {
     const dialog = page.getByRole("dialog", { name: "Your profile" });
     await dialog.getByRole("button", { name: "Subscription" }).click();
     // Profile loads its data when it opens: on a slow database that can take longer than the 5-second default.
-    await expect(dialog.getByText("Founding Announcer", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(dialog.getByText("Free for life", { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(dialog.getByText(/Have a card code/)).toHaveCount(0);
 
     // The same card again, from someone else, is used.
@@ -119,7 +119,7 @@ test.describe("/join", () => {
     const code = await card();
     await page.goto("/join?next=/teams");
     await typeCode(page, code);
-    await expect(page.getByText("You're a Founding Announcer. StatCast is free for you, for good.")).toBeVisible();
+    await expect(page.getByText("You're in. StatCast is free for you, for life.")).toBeVisible();
     expect(await owner(async (db) => (await db.query("select founding_announcer from users where email = $1", [email])).rows[0])).toEqual({
       founding_announcer: true,
     });
@@ -132,11 +132,11 @@ test.describe("/join", () => {
     await signIn(page, testEmail("twocodes"));
     await page.goto("/join");
     await typeCode(page, await card());
-    await expect(page.getByText("You're a Founding Announcer.")).toBeVisible();
+    await expect(page.getByText("You're in.")).toBeVisible();
     await page.goto("/join");
     await typeCode(page, await card());
     // Already a Founding Announcer: the same good news, and the second card stays unused.
-    await expect(page.getByText("You're a Founding Announcer.")).toBeVisible();
+    await expect(page.getByText("You're in.")).toBeVisible();
   });
 
   test("the 11th try in an hour from one network says to try again later", async ({ page }) => {
