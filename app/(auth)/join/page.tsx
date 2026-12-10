@@ -6,7 +6,7 @@ import { normalizeCode } from "@/lib/founding";
 import { safeNext } from "@/lib/nav";
 import { submitCode } from "./actions";
 
-export const metadata: Metadata = { title: "Founding Announcer", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Redeem your free lifetime code", robots: { index: false, follow: false } };
 
 // The address is request data: under Cache Components it waits inside Suspense.
 async function WithAddress({ searchParams }: { searchParams: PageProps<"/join">["searchParams"] }) {

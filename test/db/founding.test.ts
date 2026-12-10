@@ -28,6 +28,24 @@ const FILES = readdirSync(DIR)
   .filter((file) => file.endsWith(".sql"))
   .sort();
 const MIGRATION = FILES.find((file) => file.startsWith("0058_"))!;
+const REMOVE_MIGRATION = FILES.find((file) => file.startsWith("0059_"))!;
+const REMOVED = [
+  "SC-4595",
+  "SC-7521",
+  "SC-8435",
+  "SC-7249",
+  "SC-3687",
+  "SC-8670",
+  "SC-7125",
+  "SC-6163",
+  "SC-3037",
+  "SC-4136",
+  "SC-2013",
+  "SC-6328",
+  "SC-8796",
+  "SC-5229",
+  "SC-9604",
+];
 const name = `spotter_founding_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
 let admin: pg.Client;
 let db: pg.Client;
@@ -87,22 +105,38 @@ async function newUser(label = "announcer"): Promise<string> {
 const flags = async (id: string) => (await db.query("select founding_announcer, free_forever from users where id = $1", [id])).rows[0];
 
 describe("migration 0058", () => {
-  it("seeds exactly Jed's 40 codes, unused and not yet dropped", async () => {
-    const { rows } = await db.query(
-      "select code, dropped_on, redeemed_at, redeemed_by from promo_codes where code !~ '^SC-9[0-9]{3}$' or code in ('SC-9289','SC-9604') order by code",
-    );
-    expect(rows).toHaveLength(40);
+  it("leaves the 25 printed codes, unused and not yet dropped (0059 removed the other 15)", async () => {
+    const { rows } = await db.query("select code, dropped_on, redeemed_at, redeemed_by from promo_codes order by code");
+    expect(rows).toHaveLength(25);
     expect(rows.every((r) => r.dropped_on === null && r.redeemed_at === null && r.redeemed_by === null)).toBe(true);
-    expect(rows.map((r) => r.code)).toContain("SC-2774");
-    expect(rows.map((r) => r.code)).toContain("SC-9604");
+    const codes = rows.map((r) => r.code);
+    expect(codes).toContain("SC-2774");
+    expect(codes).toContain("SC-6670");
+    for (const gone of REMOVED) expect(codes).not.toContain(gone);
   });
 
   it("is safe to run twice", async () => {
     await db.query("begin");
     await db.query(readFileSync(new URL(MIGRATION, DIR), "utf8"));
+    await db.query(readFileSync(new URL(REMOVE_MIGRATION, DIR), "utf8"));
     await db.query("commit");
-    const { rows } = await db.query("select count(*)::int as n from promo_codes where code in ('SC-2774','SC-8603','SC-9604')");
+    const { rows } = await db.query("select count(*)::int as n from promo_codes where code in ('SC-2774','SC-8603','SC-6670')");
     expect(rows[0].n).toBe(3);
+    expect((await db.query("select count(*)::int as n from promo_codes")).rows[0].n).toBe(25);
+  });
+
+  it("0059 leaves a code that was already used alone, and removes it once unused", async () => {
+    const user = await newUser("early");
+    // 0058 again puts the 15 back; one of them is then used (the owner's connection skips the app-role guards).
+    await db.query(readFileSync(new URL(MIGRATION, DIR), "utf8"));
+    await db.query("update promo_codes set dropped_on = '2026-12-04', redeemed_by = $1, redeemed_at = now() where code = 'SC-4595'", [user]);
+    await db.query(readFileSync(new URL(REMOVE_MIGRATION, DIR), "utf8"));
+    const { rows } = await db.query("select code from promo_codes where code = any($1)", [REMOVED]);
+    expect(rows).toEqual([{ code: "SC-4595" }]);
+    expect((await db.query("select count(*)::int as n from promo_codes")).rows[0].n).toBe(26);
+    await db.query("update promo_codes set redeemed_by = null, redeemed_at = null where code = 'SC-4595'");
+    await db.query(readFileSync(new URL(REMOVE_MIGRATION, DIR), "utf8"));
+    expect((await db.query("select count(*)::int as n from promo_codes")).rows[0].n).toBe(25);
   });
 
   it("refuses a code that isn't SC-####", async () => {

@@ -23,7 +23,7 @@ export type CodeAnswer =
   | { ok: true; used: true; goTo: string }
   | { ok: false; problem: CodeProblem };
 
-export const FOUNDING_LINE = "You're a Founding Announcer. StatCast is free for you, for good.";
+export const FOUNDING_LINE = "You're in. StatCast is free for you, for life.";
 
 export function CodePanel({
   submit,
@@ -76,8 +76,7 @@ export function CodePanel({
         <GlassPanel className="w-full max-w-[520px] px-8 py-14 sm:px-14 sm:py-16">
           {done ? (
             <div role="status" aria-live="polite">
-              <h1 className="text-heading font-light">Founding Announcer</h1>
-              <p className="mt-4 text-lead text-slate">{FOUNDING_LINE}</p>
+              <h1 className="text-heading font-light">{FOUNDING_LINE}</h1>
               <Button
                 className="mt-10 w-full"
                 onClick={() => {
@@ -91,7 +90,7 @@ export function CodePanel({
           ) : (
             // method="post": a button pressed before the page is ready never puts the code in the address bar.
             <form method="post" onSubmit={onSubmit} noValidate>
-              <h1 className="text-heading font-light">Founding Announcer</h1>
+              <h1 className="text-heading font-light">Redeem your free lifetime code</h1>
               <LineInput
                 className="mt-10"
                 label="Card code"
