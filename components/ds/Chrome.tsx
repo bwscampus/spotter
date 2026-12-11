@@ -44,7 +44,7 @@ export function BottomBar() {
             ))}
           </ul>
         </nav>
-        {/* The social links' spot: kept as space until Jed sends them (Dec 1). */}
+        {/* The social links' spot: kept as space even with none (Dec 1); Instagram is in (Dec 11). */}
         <div
           data-slot="social"
           className={cn("flex min-w-40 gap-x-6", SOCIAL_LINKS.length === 0 && "max-md:hidden")}

@@ -43,13 +43,14 @@ describe("the mic screen", () => {
   });
 });
 
-describe("the bottom bar's social links (Jed, Dec 6: hidden until he sends them)", () => {
-  it("has none, and draws none", () => {
-    expect(SOCIAL_LINKS).toEqual([]);
+describe("the bottom bar's social links (Jed, Dec 11: Instagram)", () => {
+  it("has Instagram, which opens in a new tab", () => {
+    expect(SOCIAL_LINKS).toEqual([{ label: "Instagram", href: "https://www.instagram.com/stat_cast/" }]);
     const html = renderToStaticMarkup(createElement(BottomBar));
     const slot = html.match(/<div data-slot="social"[^>]*>(.*?)<\/div>/);
-    expect(slot?.[0]).toContain('aria-hidden="true"');
-    expect(slot?.[1]).toBe("");
-    expect(html).not.toMatch(/instagram|twitter|facebook|tiktok|youtube|x\.com/i);
+    expect(slot?.[0]).not.toContain("aria-hidden");
+    expect(slot?.[1]).toContain('href="https://www.instagram.com/stat_cast/"');
+    expect(slot?.[1]).toContain('rel="noopener noreferrer"');
+    expect(html).not.toMatch(/twitter|facebook|tiktok|youtube|x\.com/i);
   });
 });

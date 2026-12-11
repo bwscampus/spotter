@@ -27,8 +27,10 @@ async function expectBottomBar(page: Page) {
   const site = footer.getByRole("navigation", { name: "Site" });
   for (const name of FOOTER) await expect(site.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(footer.getByText("StatCast 2026", { exact: true })).toBeVisible();
-  // The social links' spot is kept, empty, until Jed sends them.
-  await expect(footer.locator('[data-slot="social"]')).toBeAttached();
+  // The social links' spot holds Instagram (Jed, Dec 11), opening in a new tab.
+  const instagram = footer.locator('[data-slot="social"]').getByRole("link", { name: "Instagram" });
+  await expect(instagram).toHaveAttribute("href", "https://www.instagram.com/stat_cast/");
+  await expect(instagram).toHaveAttribute("target", "_blank");
   // One line, 45px tall with its border: 9/13 of the first version's 65 (Jed, Dec 2).
   expect(Math.round((await footer.boundingBox())!.height)).toBe(45);
 }
