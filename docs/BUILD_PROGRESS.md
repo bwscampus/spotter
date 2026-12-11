@@ -104,7 +104,7 @@ Jed, Dec 1: **"Listen to spec always."** The spec wins over CLAUDE.md's product 
   - ~~a practice step before the first upload~~ Yes (Jed, Dec 6), built
   - Pro's price and game count
   - ~~whether "Upload your own template" is free~~ Free, as many as you like (Jed, Dec 6 and 7), built
-  - the video ("will input soon"); the social links stay hidden until Jed sends them (Dec 6)
+  - the video ("will input soon"); the social links: Instagram is in (Dec 11)
 - **From the contrast and spacing audit (Dec 3):**
   - Disabled blue buttons (Continue on Welcome before a name is typed) are white at half strength on azure, about 1.6:1. Accessibility rules allow faint disabled buttons. Keep them, or make a disabled button a quiet outline?
   - The short sign-in style forms (sign-in, Use Chrome, reset, verify) sit centred in the window, which leaves most of those screens empty. Keep them centred, or move them near the top?
@@ -219,7 +219,7 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Onboarding screen 2 after screen 1's Not now (Dec 2) | Skipped: Not now on screen 1 skips both |
 | + | Public pages' tab (Dec 1) | No tab underlined on Privacy, Terms, Contact and About |
 | + | Landing page header (Dec 1) | Never, signed in or not |
-| + | Social links (Dec 1) | Their space is kept empty until Jed sends them |
+| + | Social links (Dec 1) | Their space is kept empty until Jed sends them. Dec 11: Instagram (instagram.com/stat_cast) is in the bottom bar |
 | + | Placeholder pages (Dec 1) | The title and "Coming soon." |
 | + | Product name link (Dec 1) | Header and bottom bar both go to Home |
 | + | Sign-in email (Dec 1) | From StatCast <team@updates.thestatcast.com>; one button; links last 15 minutes |
