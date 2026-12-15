@@ -48,7 +48,8 @@ describe("the bottom bar's social links (Jed, Dec 11: Instagram)", () => {
     expect(SOCIAL_LINKS).toEqual([{ label: "Instagram", href: "https://www.instagram.com/stat_cast/" }]);
     const html = renderToStaticMarkup(createElement(BottomBar));
     const slot = html.match(/<div data-slot="social"[^>]*>(.*?)<\/div>/);
-    expect(slot?.[0]).not.toContain("aria-hidden");
+    expect(slot?.[0].match(/^<div[^>]*>/)?.[0]).not.toContain("aria-hidden");
+    expect(slot?.[1]).toContain('aria-label="Instagram"');
     expect(slot?.[1]).toContain('href="https://www.instagram.com/stat_cast/"');
     expect(slot?.[1]).toContain('rel="noopener noreferrer"');
     expect(html).not.toMatch(/twitter|facebook|tiktok|youtube|x\.com/i);

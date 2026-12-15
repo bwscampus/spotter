@@ -183,3 +183,33 @@ export async function sendContactMessage(inbox: string, email: { subject: string
   }
   return true;
 }
+
+/**
+ * The daily "who signed up" email to StatCast's own reader (DAILY_SIGNUPS_TO; lib/server/signupDigest.ts).
+ * True when Resend took it (or, off Railway without a key, when it was written to the outbox). The key is
+ * one per day, so Resend drops a second copy.
+ */
+export async function sendSignupDigest(to: string, email: { subject: string; html: string; text: string }, idempotencyKey: string): Promise<boolean> {
+  const production = process.env.NODE_ENV === "production";
+  const outbox = process.env.EMAIL_OUTBOX?.trim();
+  if (outbox && !production) {
+    mkdirSync(dirname(outbox), { recursive: true });
+    appendFileSync(outbox, `${JSON.stringify({ kind: "signups", to, subject: email.subject })}\n`);
+  }
+  const resendClient = client();
+  if (!resendClient) {
+    if (production) return false;
+    console.info("[StatCast] signup digest not sent (no RESEND_API_KEY).");
+    return true;
+  }
+  const { error } = await resendClient.emails.send(
+    { from: process.env.EMAIL_FROM ?? "", to, subject: email.subject, html: email.html, text: email.text },
+    { idempotencyKey },
+  );
+  // The same key with different words: an earlier try did reach Resend, so today's has gone.
+  if (error && error.name !== "invalid_idempotent_request") {
+    console.error(`[StatCast] signup digest refused by Resend (${error.name}).`);
+    return false;
+  }
+  return true;
+}

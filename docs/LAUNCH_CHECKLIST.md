@@ -77,3 +77,5 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 2. Set `EMAIL_REPLY_TO`, `MAILING_ADDRESS` and `ADMIN_EMAILS` on production. The other keys were there already and were tested Dec 7.
 3. Call a practice game in Safari on a Mac (nothing here can drive Safari), and try the blocked-mic help there.
 4. Type YES for the production wipe, then merge the launch PR.
+5. Set `DAILY_SIGNUPS_TO` on production (the daily sign-up email, Dec 14).
+6. Add the `game-emails-production` cron service on production (every 10 minutes; DEV_NOTES, Launch day).

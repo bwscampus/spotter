@@ -1,5 +1,6 @@
 import { EVENTS_KEEP_DAYS } from "@/lib/legal/keep";
 import { query } from "./db";
+import { sendDueSignupDigest } from "./signupDigest";
 
 // =============================================================================
 // The cleanup the database can't schedule for itself: Railway's Postgres has no
@@ -56,4 +57,7 @@ export function startHousekeeping(): void {
   setInterval(() => void run("Daily", DAILY), DAY_MS).unref();
   setTimeout(() => void run("Hourly", HOURLY), MINUTE_MS).unref();
   setInterval(() => void run("Hourly", HOURLY), HOUR_MS).unref();
+  // The "who signed up" email goes on the first of these ticks at or after 6 AM Pacific (lib/server/signupDigest.ts).
+  setTimeout(() => void sendDueSignupDigest(), MINUTE_MS).unref();
+  setInterval(() => void sendDueSignupDigest(), HOUR_MS).unref();
 }
