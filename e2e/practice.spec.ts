@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, signIn, testEmail } from "./helpers";
+import { NO_DATABASE, hasDatabase, signIn, testEmail, upcoming } from "./helpers";
 
 // The practice teams (lib/practice/basketball.json) as an account sees them
 // after `npm run db:seed-practice`: both teams on Teams, the Falcons' 0 and 00
-// with their stat lines on the team page, their Dec 11 game on Games and Home,
+// with their stat lines on the team page, their game (moved a week ahead here) on Games and Home,
 // and the two Carters in Create Game's "Same or similar names". Every school
 // and player is made up.
 
@@ -20,7 +20,7 @@ async function seed(email: string): Promise<{ teams: Record<string, string>; gam
     const {
       rows: [{ id }],
     } = await db.query("select id from users where email = $1", [email]);
-    return await seedPractice(db, id, data, { timeZone: ZONE });
+    return await seedPractice(db, id, upcoming(data), { timeZone: ZONE });
   } finally {
     await db.end();
   }
@@ -48,7 +48,10 @@ test.describe("Practice teams", () => {
 
     await page.goto("/games");
     await expect(page.getByText(/Kettle Creek Comets/).first()).toBeVisible();
-    await expect(page.getByText(/Dec 11/).first()).toBeVisible();
+    const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(
+      new Date(`${upcoming(data).matchup.game_date}T12:00:00Z`),
+    );
+    await expect(page.getByText(new RegExp(day)).first()).toBeVisible();
 
     await page.goto("/home");
     await expect(page.getByText(/Kettle Creek/).first()).toBeVisible();

@@ -163,3 +163,13 @@ export async function fakeDeepgram(page: Page) {
     },
   };
 }
+
+/**
+ * The practice data with its game a week from now. The real file's game has a fixed date
+ * (Dec 11, 2026), and once that passed, "before its day" and "next game" stopped being true.
+ */
+export function upcoming<T extends { matchup: { game_date: string } }>(data: T): T {
+  const day = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const game_date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(day);
+  return { ...data, matchup: { ...data.matchup, game_date } };
+}
