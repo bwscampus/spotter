@@ -354,3 +354,4 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Founding Announcer: when a code works (Dec 7) | Only once it has a Date dropped (set on /admin/codes); until then it answers "We don't recognize that code" |
 | + | Founding Announcer: the look (Dec 7) | Mockups approved: centered glass panel, one field, Continue; confirmation on Home after onboarding |
 | + | Landing: shorter opening (Dec 9) | The press box pull-back, headset and words run 0.6x as long (about 3 s instead of 5). |
+| + | Founding Announcer: free lifetime wording (Dec 9) | The card says "Your free lifetime code". /join: "Redeem your free lifetime code"; confirmation "You're in. StatCast is free for you, for life."; Profile plan "Free for life". Migration 0059 removes 15 unprinted codes (only unused ones). Waiting for Jed's YES to run on testrun2. |
