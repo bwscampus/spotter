@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } from "./helpers";
+import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, upcoming } from "./helpers";
 
 // The live screen (Phase 5, Jed, Dec 3), on the made-up practice teams:
 // Start game makes the game live, the first basketball game asks which board,
@@ -25,7 +25,7 @@ async function seed(email: string): Promise<{ teams: Record<string, string>; gam
     const {
       rows: [{ id }],
     } = await db.query("select id from users where email = $1", [email]);
-    return await seedPractice(db, id, data, { timeZone: ZONE });
+    return await seedPractice(db, id, upcoming(data), { timeZone: ZONE });
   } finally {
     await db.end();
   }

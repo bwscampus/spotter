@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { InstagramMark } from "@/components/ds/InstagramMark";
 import { APP_NAME, SOCIAL_LINKS } from "@/lib/brand";
 import { FOOTER_LINKS, HOME_PATH } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -51,8 +52,16 @@ export function BottomBar() {
           aria-hidden={SOCIAL_LINKS.length === 0 || undefined}
         >
           {SOCIAL_LINKS.map((s) => (
-            <a key={s.href} href={s.href} className="hover:text-ink" target="_blank" rel="noopener noreferrer">
-              {s.label}
+            <a
+              key={s.href}
+              href={s.href}
+              className="group flex items-center hover:text-ink"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={s.label}
+              title={s.label}
+            >
+              {s.label === "Instagram" ? <InstagramMark className="size-6" /> : s.label}
             </a>
           ))}
         </div>
