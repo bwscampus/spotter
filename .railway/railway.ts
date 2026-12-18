@@ -56,6 +56,8 @@ export default defineRailway(() => {
       ADMIN_EMAILS: preserve(),
       // Who gets the daily "who signed up" email, after 6 AM Pacific (Dec 14). Unset means none is sent.
       DAILY_SIGNUPS_TO: preserve(),
+      // The Mac widget's door (Dec 18): GET /api/stats/today with "Authorization: Bearer <STATS_TOKEN>". Counts only.
+      STATS_TOKEN: preserve(),
     },
   });
 
