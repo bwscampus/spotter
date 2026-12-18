@@ -47,11 +47,20 @@ async function newUser(createdAt: string): Promise<string> {
   return id;
 }
 
-async function newGame(owner: string, createdAt: string, booth = false): Promise<void> {
+/** A game that ended at `endedAt` (an hour after it started), or, with `ended: false`, one made then and never called. */
+async function newGame(owner: string, endedAt: string, more: { booth?: boolean; ended?: boolean } = {}): Promise<void> {
+  if (more.ended === false) {
+    await db.query(
+      `insert into called_games (owner_id, status, started_at, game_date, sport, booth_guest, created_at)
+       values ($1, 'draft', null, '2030-01-01', 'basketball', $2, $3::timestamptz)`,
+      [owner, more.booth ?? false, endedAt],
+    );
+    return;
+  }
   await db.query(
-    `insert into called_games (owner_id, status, started_at, game_date, sport, booth_guest, created_at)
-     values ($1, 'draft', null, '2030-01-01', 'basketball', $2, $3::timestamptz)`,
-    [owner, booth, createdAt],
+    `insert into called_games (owner_id, status, started_at, ended_at, game_date, sport, booth_guest, created_at, home_school, away_school)
+     values ($1, 'ended', $3::timestamptz - interval '1 hour', $3::timestamptz, ($3::timestamptz)::date, 'basketball', $2, $3::timestamptz - interval '2 hours', 'Ashford Glen', 'Kettle Creek')`,
+    [owner, more.booth ?? false, endedAt],
   );
 }
 
@@ -140,10 +149,10 @@ describe("GET /api/stats/today", () => {
 
     // Sign-ups: only the last two are today's.
     for (const at of [before, exactly, after]) await newUser(at);
-    // Games: same, with a partner's copy on each side left out as well.
+    // Games called (ended): same, with a partner's copy on each side left out as well.
     const host = await newUser(before);
     for (const at of [before, exactly, after]) await newGame(host, at);
-    for (const at of [before, exactly, after]) await newGame(host, at, true);
+    for (const at of [before, exactly, after]) await newGame(host, at, { booth: true });
     // Visitors: three sessions around the line, one of them twice, and a fourth that came back on the same session.
     const [a, b, c] = [randomUUID(), randomUUID(), randomUUID()];
     await visit(before, a);
@@ -156,21 +165,23 @@ describe("GET /api/stats/today", () => {
     expect(await response.json()).toEqual({ day, signups: 2, games: 2, visitors: 2 });
   });
 
-  it("leaves out a partner's copy of a game, other events, and anything not from production", async () => {
+  it("leaves out a partner's copy of a game, a game not called yet, other events, and anything not from production", async () => {
     const { start, day } = await laMidnight();
     const at = await around(start, 120);
     const owner = await newUser(await around(start, -3600));
-    await newGame(owner, at, true);
-    await newGame(owner, at, true);
+    await newGame(owner, at, { booth: true });
+    await newGame(owner, at, { booth: true });
+    // Made or scheduled today but not called yet: not a game called.
+    await newGame(owner, at, { ended: false });
     await visit(at, randomUUID(), { env: "preview" });
     await visit(at, randomUUID(), { event: "signup_started" });
     await visit(at, randomUUID(), { event: "demo_tried" });
 
-    // The two partner copies, the preview visit and the other two events changed nothing: still the last test's counts.
+    // The two partner copies, the uncalled game, the preview visit and the other two events changed nothing: still the last test's counts.
     expect(await (await get(`Bearer ${TOKEN}`)).json()).toEqual({ day, signups: 2, games: 2, visitors: 2 });
   });
 
-  it("counts a new account, a real game and a visitor made just now", async () => {
+  it("counts a new account, a game ended and a visitor just now", async () => {
     const { day } = await laMidnight();
     const owner = await newUser(new Date().toISOString());
     await newGame(owner, new Date().toISOString());

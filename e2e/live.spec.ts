@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } from "./helpers";
+import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, upcomingPractice } from "./helpers";
 
 // The live screen (Phase 5, Jed, Dec 3), on the made-up practice teams:
 // Start game makes the game live, the first basketball game asks which board,
@@ -14,6 +14,8 @@ import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } fr
 // is made up.
 
 const ZONE = "America/Chicago";
+// The practice game, moved two weeks ahead so it is always still to come.
+const practice = upcomingPractice(data, ZONE);
 /** components/live/Frame.tsx, SCREEN_MAY_SLEEP. */
 const SCREEN_MAY_SLEEP = "This browser can't keep the screen awake. Set your computer to never sleep during the game.";
 test.use({ timezoneId: ZONE, viewport: { width: 1280, height: 800 } });
@@ -25,7 +27,7 @@ async function seed(email: string): Promise<{ teams: Record<string, string>; gam
     const {
       rows: [{ id }],
     } = await db.query("select id from users where email = $1", [email]);
-    return await seedPractice(db, id, data, { timeZone: ZONE });
+    return await seedPractice(db, id, practice.data, { timeZone: ZONE });
   } finally {
     await db.end();
   }
@@ -69,7 +71,7 @@ test.describe("Live screen", () => {
     const email = await signIn(page, testEmail("live"));
     const { teams, gameId } = await seed(email);
 
-    // The scheduled Dec 11 game starts before its day too (Jed, Dec 7).
+    // The scheduled practice game starts before its day too (Jed, Dec 7).
     await page.goto(`/games/start?game=${gameId}`);
     await expect(page).toHaveURL(new RegExp(`/games/${gameId}/live$`));
     // Scheduled again, so it's the next game after this one's recap.

@@ -5,7 +5,8 @@ import { NO_STORE } from "@/lib/server/request";
 
 // =============================================================================
 // GET /api/stats/today: today's three numbers for Jed's Mac widget (Jed, Dec 18).
-// Today means midnight to now in America/Los_Angeles.
+// Today means midnight to now in America/Los_Angeles. Games are games called:
+// ended today, not a booth partner's copy (Jed, Dec 18).
 //
 // Door: "Authorization: Bearer <STATS_TOKEN>", checked like the cron door
 // (lib/server/cronAuth.ts). No token set, a short one, or a wrong one answers 404.
@@ -33,7 +34,8 @@ export async function GET(request: Request) {
        )
        select (now() at time zone 'America/Los_Angeles')::date::text as day,
               (select count(*)::int from users u where u.created_at >= today.start) as signups,
-              (select count(*)::int from called_games g where g.created_at >= today.start and not g.booth_guest) as games,
+              (select count(*)::int from called_games g
+                where g.status = 'ended' and g.ended_at >= today.start and not g.booth_guest) as games,
               (select count(distinct e.session_id)::int from app_events e
                 where e.env = 'production' and e.name = 'home_viewed' and e.at >= today.start) as visitors
          from today`,
