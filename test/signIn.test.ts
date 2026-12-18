@@ -67,6 +67,12 @@ describe("the startup config check on Railway", () => {
     expect(configProblems({ ...good, CRON_SECRET: "short" })).toContain("CRON_SECRET must be at least 32 characters");
   });
 
+  it("doesn't need a STATS_TOKEN, but refuses a short one", () => {
+    expect(configProblems({ ...good, STATS_TOKEN: "" })).toEqual([]);
+    expect(configProblems({ ...good, STATS_TOKEN: "s".repeat(32) })).toEqual([]);
+    expect(configProblems({ ...good, STATS_TOKEN: "short" })).toEqual(["STATS_TOKEN must be at least 32 characters"]);
+  });
+
   it("refuses a From address off updates.thestatcast.com", () => {
     expect(configProblems({ ...good, EMAIL_FROM: "StatCast <team@thestatcast.com>" })).toContain("EMAIL_FROM must be an address on updates.thestatcast.com");
     expect(configProblems({ ...good, EMAIL_FROM: "team@updates.thestatcast.com" })).toEqual([]);

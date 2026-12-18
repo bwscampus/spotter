@@ -45,6 +45,7 @@
 
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
 | Founding Announcer cards (Dec 7) | Jed's request: printed cards with codes like SC-2774, /join, free forever and a Founding Announcer badge, /admin/codes. Migration 0058, 40 codes seeded undated (a card works once Jed sets its Date dropped). Needs `ADMIN_EMAILS` set on testrun2 (Railway variable, never in the repo) |
+| Mac widget stats (Dec 18) | In review (PR "Mac widget stats", branch `feat/stats-widget`, off `testrun2`). `GET /api/stats/today` answers `{day, signups, games, visitors}` for Jed's desktop widget (`StatCastWidget.swift`, which sends `Authorization: Bearer <STATS_TOKEN>`): since midnight in America/Los_Angeles, sign-ups are accounts created, games are `called_games` created (not a booth partner's copy) and visitors are distinct production `home_viewed` sessions. No token set, a wrong one, or one under 32 characters is a bodiless 404; a database error is a 503. `STATS_TOKEN` is in `.env.example`, `config.ts` (32-character minimum, optional) and `.railway/railway.ts`; TECH_RULES rule 7 has the exception line and DECISIONS.md the two choices. Tests: `test/statsToday.test.ts` (the door) and `test/db/statsToday.test.ts` (the counts, the LA midnight boundary, `booth_guest` left out). No UI, no migration. **Jed to do before the widget works:** set `STATS_TOKEN` (32+ random characters) on testrun2 and production in Railway, and paste the same value into the widget |
 
 ## What the clean slate is
 
@@ -354,3 +355,4 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Founding Announcer: when a code works (Dec 7) | Only once it has a Date dropped (set on /admin/codes); until then it answers "We don't recognize that code" |
 | + | Founding Announcer: the look (Dec 7) | Mockups approved: centered glass panel, one field, Continue; confirmation on Home after onboarding |
 | + | Founding Announcer: free lifetime wording (Dec 9) | The card says "Your free lifetime code". /join: "Redeem your free lifetime code"; confirmation "You're in. StatCast is free for you, for life."; Profile plan "Free for life". Migration 0059 removes 15 unprinted codes (only unused ones). Waiting for Jed's YES to run on testrun2. |
+| + | Widget numbers (Dec 18) | "Today" starts at midnight America/Los_Angeles. Sign-ups = users created today. Games = `called_games` created today, not `booth_guest`. Visitors = distinct `session_id`s that sent `home_viewed` in production today. No UI |
