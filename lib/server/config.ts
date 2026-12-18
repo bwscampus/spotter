@@ -37,6 +37,9 @@ export function configProblems(env: Record<string, string | undefined>): string[
   // Only Railway's scheduled service knows it: long and random (lib/server/cronAuth.ts).
   if (env.CRON_SECRET && env.CRON_SECRET.trim().length < MIN_CRON_SECRET) problems.push(`CRON_SECRET must be at least ${MIN_CRON_SECRET} characters`);
 
+  // The Mac widget's token (app/api/stats/today, Dec 18). Optional: unset, the route answers 404. Set, it must be long and random.
+  if (env.STATS_TOKEN && env.STATS_TOKEN.trim().length < MIN_CRON_SECRET) problems.push(`STATS_TOKEN must be at least ${MIN_CRON_SECRET} characters`);
+
   // Jed, Dec 1: sign-in emails come from an address on updates.thestatcast.com.
   if (env.EMAIL_FROM && !/@updates\.thestatcast\.com>?\s*$/i.test(env.EMAIL_FROM)) problems.push("EMAIL_FROM must be an address on updates.thestatcast.com");
 
