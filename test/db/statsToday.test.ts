@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import pg from "pg";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { getPool } from "@/lib/server/db";
 
 // GET /api/stats/today against a real Postgres (Jed's Mac widget, Dec 18): the
@@ -104,13 +104,16 @@ afterAll(async () => {
 });
 
 describe("GET /api/stats/today", () => {
+  afterEach(() => {
+    process.env.STATS_TOKEN = TOKEN;
+  });
+
   it("answers 404 with no token, a wrong one or a short one, however much data there is", async () => {
     expect((await get()).status).toBe(404);
     expect((await get(`Bearer ${TOKEN}x`)).status).toBe(404);
     expect((await get("Bearer short")).status).toBe(404);
     process.env.STATS_TOKEN = "short";
     expect((await get("Bearer short")).status).toBe(404);
-    process.env.STATS_TOKEN = TOKEN;
   });
 
   it("counts zero on an empty day, with today's date in Los Angeles", async () => {
