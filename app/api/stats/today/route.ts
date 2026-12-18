@@ -39,7 +39,8 @@ export async function GET(request: Request) {
          from today`,
     );
     return Response.json(row, { headers: NO_STORE });
-  } catch {
+  } catch (error) {
+    console.error(`[StatCast] stats widget query failed (${(error as { code?: string })?.code ?? (error instanceof Error ? error.name : "threw")}).`);
     return Response.json({ ok: false }, { status: 503, headers: NO_STORE });
   }
 }
