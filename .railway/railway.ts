@@ -54,6 +54,8 @@ export default defineRailway(() => {
       MAILING_ADDRESS: preserve(),
       // Who may open /admin/codes (Dec 7): comma-separated verified emails. Set in Railway, never in the repo.
       ADMIN_EMAILS: preserve(),
+      // The Mac widget's door (Dec 18): GET /api/stats/today with "Authorization: Bearer <STATS_TOKEN>". Counts only.
+      STATS_TOKEN: preserve(),
     },
   });
 

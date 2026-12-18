@@ -163,3 +163,14 @@ export async function fakeDeepgram(page: Page) {
     },
   };
 }
+
+/**
+ * The practice data with its game moved to `days` from today in `timeZone`, and the date as Games shows it ("Dec 25").
+ * The file's own game is on 2026-12-11; specs that need it still to come would fail once that day passed.
+ */
+export function upcomingPractice<T extends { matchup: { game_date: string } }>(data: T, timeZone: string, days = 14): { data: T; label: string } {
+  const when = new Date(Date.now() + days * 86_400_000);
+  const date = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(when);
+  const label = new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric" }).format(when);
+  return { data: { ...data, matchup: { ...data.matchup, game_date: date } }, label };
+}
