@@ -27,8 +27,10 @@ async function expectBottomBar(page: Page) {
   const site = footer.getByRole("navigation", { name: "Site" });
   for (const name of FOOTER) await expect(site.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(footer.getByText("StatCast 2026", { exact: true })).toBeVisible();
-  // The social links' spot is kept, empty, until Jed sends them.
-  await expect(footer.locator('[data-slot="social"]')).toBeAttached();
+  // The social links' spot holds Instagram (Jed, Dec 11), opening in a new tab.
+  const instagram = footer.locator('[data-slot="social"]').getByRole("link", { name: "Instagram" });
+  await expect(instagram).toHaveAttribute("href", "https://www.instagram.com/stat_cast/");
+  await expect(instagram).toHaveAttribute("target", "_blank");
   // One line, 45px tall with its border: 9/13 of the first version's 65 (Jed, Dec 2).
   expect(Math.round((await footer.boundingBox())!.height)).toBe(45);
 }
@@ -64,9 +66,10 @@ test.describe("signed in", () => {
   test("only the current tab has a visible underline", async ({ page }) => {
     await page.goto("/teams");
     const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
-    const border = (name: string) => nav.getByRole("link", { name, exact: true }).evaluate((el) => getComputedStyle(el).borderBottomColor);
-    expect(await border("Teams")).not.toBe("rgba(0, 0, 0, 0)");
-    expect(await border("Home")).toBe("rgba(0, 0, 0, 0)");
+    // toHaveCSS waits: the page can swap the links out as it loads, and a link that's gone has no color at all.
+    const link = (name: string) => nav.getByRole("link", { name, exact: true });
+    await expect(link("Home")).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+    await expect(link("Teams")).toHaveCSS("border-bottom-color", /^(?!rgba\(0, 0, 0, 0\)$).+/);
   });
 
   test("clicking through: tabs, Create game, the name and the bottom bar's links", async ({ page }) => {

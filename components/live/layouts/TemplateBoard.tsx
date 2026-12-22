@@ -198,7 +198,7 @@ function NotesBox({ notes, size, lines }: { notes: string[] | ""; size: BoardTem
       {notes === ""
         ? null
         : notes.map((n, i) => (
-            <span key={i} className="block truncate">
+            <span key={i} data-check="fact" className="block truncate">
               {n}
             </span>
           ))}

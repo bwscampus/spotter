@@ -48,6 +48,7 @@ export function SheetStories({ team, stories, sheet }: { team: LiveTeam; stories
           <li
             key={story.key}
             data-story
+            data-check="story"
             data-story-player={story.playerId ?? undefined}
             style={{ order: i * 2 }}
             className="w-full shrink-0 data-lit:bg-azure-50 data-lit:shadow-[inset_0.3rem_0_0_var(--sc-signal)]"

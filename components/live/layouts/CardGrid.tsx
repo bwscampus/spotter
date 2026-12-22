@@ -170,7 +170,7 @@ function OpenCard({ team, player }: { team: LiveTeam; player: LivePlayer }) {
       {player.facts.length ? (
         <ul className={cn(wholeLines, "text-body leading-snug [&>li]:px-1.5")}>
           {player.facts.map((f, i) => (
-            <li key={i} className="truncate">
+            <li key={i} data-check="fact" className="truncate">
               {f}
             </li>
           ))}

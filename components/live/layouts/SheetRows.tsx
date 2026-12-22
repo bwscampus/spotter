@@ -198,6 +198,7 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
           {(open ? player.facts : name.respelled ? [] : player.facts.slice(0, 1)).map((fact, i) => (
             <span
               key={i}
+              data-check={open ? "fact" : undefined}
               className={cn(
                 "block pb-px text-body leading-[17px]",
                 !open && "line-clamp-2 [@container_(max-height:33px)]:block [@container_(max-height:33px)]:truncate",
@@ -215,6 +216,7 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
           {look.labels.map((label, i) => (
             <span
               key={label}
+              data-check={open && stats[i] ? "stat" : undefined}
               className={cn(
                 "grid place-items-center overflow-hidden font-medium tabular-nums",
                 (i > 0 || look.blank) && "border-l border-ink",
@@ -222,6 +224,7 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
               )}
             >
               {stats[i]?.value ?? ""}
+              {open && stats[i] ? <dt hidden>{label}</dt> : null}
             </span>
           ))}
         </span>

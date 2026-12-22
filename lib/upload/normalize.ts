@@ -99,6 +99,8 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
       height: field(item.height),
       weight: field(item.weight),
       pronunciation: field(item.pronunciation),
+      // The model's answer says high_school; a result already read and sent back by the browser says highSchool.
+      highSchool: field(item.high_school ?? item.highSchool),
       unsure: item.unsure === true,
     });
   }
@@ -155,4 +157,11 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
     stats,
     schedule,
   };
+}
+
+/** A player's high school as a tile fact: "Lincoln" is "Lincoln HS", "Lincoln High School" stays. At most 80 characters (db player_facts_fit). */
+export function highSchoolFact(name: string | null): string | null {
+  const school = name?.replace(/\s+/g, " ").trim();
+  if (!school) return null;
+  return (/\b(hs|high|prep|academy|school)\b/i.test(school) ? school : `${school} HS`).slice(0, 80);
 }

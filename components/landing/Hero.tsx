@@ -25,6 +25,10 @@ const ZOOM_FROM = 1.62;
 const BLUR_FROM = 3.8;
 const BLUR_TO = 7.6;
 const HEADSET_FROM = -620;
+/** The opening's length against the demo's (Jed, Dec 9: 0.6x as long). Scales its tweens and delays, not the sport loop. */
+const INTRO_PACE = 0.6;
+/** How long the demo's opening took, in ms, before INTRO_PACE. */
+const DEMO_INTRO_MS = 4800;
 
 type Bezier = [number, number, number, number];
 // The demo's GSAP curves as cubic Béziers.
@@ -113,8 +117,8 @@ export function Hero({ children }: { children: ReactNode }) {
 
     const tween = (key: keyof typeof st, to: number, duration: number, delay: number, ease: Bezier) =>
       animate(st[key], to, {
-        duration,
-        delay,
+        duration: duration * INTRO_PACE,
+        delay: delay * INTRO_PACE,
         ease,
         onUpdate: (v) => {
           st[key] = v;
@@ -129,8 +133,10 @@ export function Hero({ children }: { children: ReactNode }) {
     ];
     // The words: the glass first, then each line a little after the one before.
     const [glass, ...lines] = words;
-    if (glass) runs.push(animate(glass, { opacity: [0, 1], y: [16, 0] }, { duration: 0.9, delay: 3.65, ease: power3Out }));
-    lines.forEach((el, i) => runs.push(animate(el, { opacity: [0, 1], y: [14, 0] }, { duration: 0.8, delay: 3.85 + i * 0.22, ease: power3Out })));
+    if (glass) runs.push(animate(glass, { opacity: [0, 1], y: [16, 0] }, { duration: 0.9 * INTRO_PACE, delay: 3.65 * INTRO_PACE, ease: power3Out }));
+    lines.forEach((el, i) =>
+      runs.push(animate(el, { opacity: [0, 1], y: [14, 0] }, { duration: 0.8 * INTRO_PACE, delay: (3.85 + i * 0.22) * INTRO_PACE, ease: power3Out })),
+    );
     // Done when the tweens are, not by the clock: in a hidden tab they pause.
     let alive = true;
     void Promise.all(runs).then(() => {
@@ -173,7 +179,7 @@ export function Hero({ children }: { children: ReactNode }) {
       timer = window.setTimeout(next, SPORT_S * 1000);
     };
     // The first swap waits for the intro to finish.
-    const wait = introDone.current ? SPORT_S * 1000 : 4800 + (SPORT_S - SWAP_S + 0.6) * 1000;
+    const wait = introDone.current ? SPORT_S * 1000 : DEMO_INTRO_MS * INTRO_PACE + (SPORT_S - SWAP_S + 0.6) * 1000;
     timer = window.setTimeout(next, wait);
     return () => window.clearTimeout(timer);
   }, [looping]);

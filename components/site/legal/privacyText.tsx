@@ -92,7 +92,7 @@ export function privacySections(contact: string | null): LegalSection[] {
         "Railway hosts the website and its database in the United States. Like any web host, it logs each request's address (IP) and page.",
         "Deepgram turns mic audio into text while the mic is on.",
         "OpenRouter, and through it Anthropic's Claude, reads what you upload.",
-        "Resend sends our emails: sign-in links, game reminders, the recap email (which names your players and how often they were said), a booth partner invite you send, and Contact messages to us.",
+        "Resend sends our emails: sign-in links, game reminders, the recap email (which names your players and how often they were said), a booth partner invite you send, Contact messages to us, and a daily note to us of who made an account (the time, your name and how you signed up).",
         "Google, if you sign in with Google.",
       ],
     },

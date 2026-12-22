@@ -54,14 +54,18 @@ export default defineRailway(() => {
       MAILING_ADDRESS: preserve(),
       // Who may open /admin/codes (Dec 7): comma-separated verified emails. Set in Railway, never in the repo.
       ADMIN_EMAILS: preserve(),
+      // Who gets the daily "who signed up" email, after 6 AM Pacific (Dec 14). Unset means none is sent.
+      DAILY_SIGNUPS_TO: preserve(),
       // The Mac widget's door (Dec 18): GET /api/stats/today with "Authorization: Bearer <STATS_TOKEN>". Counts only.
       STATS_TOKEN: preserve(),
     },
   });
 
   // Every 10 minutes, posts to /api/cron/emails with the shared secret (app/api/cron/emails, lib/server/cronAuth.ts),
-  // as on testrun2. A container that runs one curl and exits: a tenth of a vCPU, 100 MB, never restarted.
-  const emails = service("game-emails", {
+  // as testrun2's "game-emails" does. A container that runs one curl and exits: a tenth of a vCPU, 100 MB,
+  // never restarted. Production's is its own service (Dec 14): "game-emails" already names testrun2's.
+  // Its two variables point at the app's own, so they can't drift apart and no secret is copied.
+  const emails = service("game-emails-production", {
     source: image("curlimages/curl:8.11.1"),
     deploy: {
       startCommand: `sh -c 'curl -fsS -m 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/emails"'`,
@@ -70,7 +74,7 @@ export default defineRailway(() => {
       limitOverride: { containers: { cpu: 0.1, memoryBytes: 100_000_000 } },
     },
     replicas: { "us-west2": 1 },
-    env: { APP_URL: preserve(), CRON_SECRET: preserve() },
+    env: { APP_URL: app.env.APP_URL, CRON_SECRET: app.env.CRON_SECRET },
   });
 
   return project("spotter", { resources: [db, app, emails] });

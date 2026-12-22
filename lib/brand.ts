@@ -8,7 +8,8 @@
 export const APP_NAME = "StatCast";
 
 /**
- * The bottom bar's social links. Empty until Jed sends them; the bottom bar
- * keeps their space either way (SPEC, Bottom Bar).
+ * The bottom bar's social links (SPEC, Bottom Bar). Instagram came from Jed on
+ * Dec 11, without the "?hl=en" language tail of the address he pasted. The bar
+ * keeps the space whether or not there are any.
  */
-export const SOCIAL_LINKS: readonly { label: string; href: string }[] = [];
+export const SOCIAL_LINKS: readonly { label: string; href: string }[] = [{ label: "Instagram", href: "https://www.instagram.com/stat_cast/" }];
