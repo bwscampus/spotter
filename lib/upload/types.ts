@@ -41,6 +41,8 @@ export interface Player {
   weight: string | null;
   /** Only when the file gives one. */
   pronunciation: string | null;
+  /** A college roster's high school for the player, when it prints one (Jed, Dec 8). */
+  highSchool: string | null;
   /** The model couldn't read the name clearly. */
   unsure: boolean;
 }

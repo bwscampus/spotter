@@ -13,9 +13,8 @@ import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
 import { layoutId } from "@/lib/live/layouts";
 import { buildVoice, hear, keyClose, SETTLED, step, type Opening, type Waiting } from "@/lib/live/voice";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
-import { PRACTICE_BOARD, PRACTICE_VOICE } from "@/lib/practice/liveTeams";
-import { cn } from "@/lib/utils";
-import { StepLine } from "./StepLine";
+import { PRACTICE_STEP } from "@/lib/practice/liveTeams";
+import { PracticeBar } from "./PracticeBar";
 
 // =============================================================================
 // The practice step (Jed, Dec 6), before the first roster: the real board with
@@ -36,7 +35,7 @@ export type FinishPractice = (next: string, skipped: boolean, said: number) => P
 export function Practice({ next, finish }: { next: string; finish: FinishPractice }) {
   const mic = useMicrophone();
   const micGate = useMicGate(mic);
-  const voice = useMemo(() => buildVoice(PRACTICE_VOICE), []);
+  const voice = useMemo(() => buildVoice(PRACTICE_STEP.voice), []);
   const shown = useRef<string[]>([]);
   const waiting = useRef<Omit<Waiting, "final">>(SETTLED);
   const picks = useRef<ReadonlySet<string>>(new Set());
@@ -136,48 +135,24 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
 
   return (
     <div data-live-board data-practice-board className="relative grid h-dvh w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-ink">
-      <header className="relative z-30 flex items-center gap-8 border-b border-rule bg-surface px-gutter py-4">
-        <div className="min-w-0">
-          <StepLine step="practice" />
-          <h1 className="text-heading font-light">{done ? "That's how it works" : "Say three names"}</h1>
-          <p className="mt-1 text-lead text-slate">
-            {done
-              ? "You say a name, the tile opens. Next, upload a roster to make your own board."
-              : "In a game, saying a name opens that player’s tile. Try it on these made-up teams: say “Pruitt” or “Hargrove”."}
-          </p>
-          {error ? (
-            <p role="alert" className="mt-1 text-danger">
-              That didn&apos;t save. Check your connection and try again.
-            </p>
-          ) : null}
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-6">
-          <div className="flex items-center gap-3" role="status" aria-label={`${Math.min(said, PRACTICE_GOAL)} of ${PRACTICE_GOAL} names`}>
-            {Array.from({ length: PRACTICE_GOAL }, (_, i) => (
-              <span key={i} className={cn("size-5 rounded-full border-2", i < said ? "border-signal bg-signal" : "border-edge bg-surface")} aria-hidden />
-            ))}
-            <span className="text-lead whitespace-nowrap tabular-nums">
-              {Math.min(said, PRACTICE_GOAL)} of {PRACTICE_GOAL}
-            </span>
-          </div>
-          {!done && !micOn && !micGate.panel ? (
-            <Button variant="glass" onClick={micGate.onMic}>
-              Turn on mic
-            </Button>
-          ) : null}
-          {done ? (
-            <Button className="min-h-14 px-8 text-lead" disabled={leaving} onClick={() => void leave(false)}>
-              Continue
-            </Button>
-          ) : (
-            <Button variant="quiet" className="text-lead" disabled={leaving} onClick={() => void leave(true)}>
-              Skip
-            </Button>
-          )}
-        </div>
-      </header>
+      <PracticeBar said={said} goal={PRACTICE_GOAL} error={error}>
+        {!done && !micOn && !micGate.panel ? (
+          <Button variant="glass" onClick={micGate.onMic}>
+            Turn on mic
+          </Button>
+        ) : null}
+        {done ? (
+          <Button disabled={leaving} onClick={() => void leave(false)}>
+            Continue
+          </Button>
+        ) : (
+          <Button variant="quiet" disabled={leaving} onClick={() => void leave(true)}>
+            Skip
+          </Button>
+        )}
+      </PracticeBar>
       <main ref={boardRoot} className="min-h-0 min-w-0 p-2" aria-label="Practice board">
-        <Board away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} />
+        <Board away={PRACTICE_STEP.board.away} home={PRACTICE_STEP.board.home} />
       </main>
       <TranscriptBar error={micGate.error} micOn={mic.status === "on"} />
       {micGate.panel ? <MicGatePanel {...micGate.panel} /> : null}

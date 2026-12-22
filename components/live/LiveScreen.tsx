@@ -13,6 +13,7 @@ import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
 import { appendLogRows, type LogRow } from "@/lib/matching/matchLog";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { layoutsFor, mineFor, type LayoutKey } from "@/lib/live/layouts";
+import { readChecked, writeChecked } from "@/lib/live/checkedStore";
 import { storiesBelow } from "@/lib/live/template";
 import { GAME_LINKS } from "@/lib/gameLinks";
 import { MY_BOARD_PATH } from "@/lib/nav";
@@ -25,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { BoothNotice, type BoothNoticeKind } from "./BoothNotice";
 import { createBoardWriter, type BoardWriter, type CloseHow, type OpenHow } from "./boardWriter";
 import { bordered, LeftColumn, MoreMenu, TopBar, TranscriptBar } from "./Frame";
+import { attachCheckOff } from "./checkOff";
 import { lightStories } from "./lightStories";
 import { createNotice } from "./notice";
 import { LayoutPicker } from "./LayoutPicker";
@@ -320,6 +322,20 @@ function Live({
       writer.current = null;
     };
   }, [arrange, layout]);
+
+  const checked = useRef<string[]>([]);
+  // Check things off (Jed, Dec 8): click a storyline, or a fact or stat on an open tile, to turn it gray. A live game keeps the list in this
+  // browser, read once as the board is drawn and written on the click; a test board keeps it for this visit only.
+  useEffect(() => {
+    const root = boardRoot.current?.closest<HTMLElement>("[data-live-board]");
+    if (!root) return;
+    const checks = attachCheckOff(root, (keys) => {
+      checked.current = keys;
+      if (!testing) writeChecked(game.id, keys);
+    });
+    checks.set(testing ? checked.current : readChecked(game.id));
+    return () => checks.destroy();
+  }, [arrange, layout, game.id, testing]);
 
   // Two × presses on one of two players who opened together mean "not this one" (Jed, Dec 3).
   useEffect(() => {

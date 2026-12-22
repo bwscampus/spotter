@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { InstagramMark } from "@/components/ds/InstagramMark";
 import { APP_NAME, SOCIAL_LINKS } from "@/lib/brand";
 import { FOOTER_LINKS, HOME_PATH } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -44,15 +45,23 @@ export function BottomBar() {
             ))}
           </ul>
         </nav>
-        {/* The social links' spot: kept as space until Jed sends them (Dec 1). */}
+        {/* The social links' spot: kept as space even with none (Dec 1); Instagram is in (Dec 11). */}
         <div
           data-slot="social"
           className={cn("flex min-w-40 gap-x-6", SOCIAL_LINKS.length === 0 && "max-md:hidden")}
           aria-hidden={SOCIAL_LINKS.length === 0 || undefined}
         >
           {SOCIAL_LINKS.map((s) => (
-            <a key={s.href} href={s.href} className="hover:text-ink" target="_blank" rel="noopener noreferrer">
-              {s.label}
+            <a
+              key={s.href}
+              href={s.href}
+              className="group flex items-center hover:text-ink"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={s.label}
+              title={s.label}
+            >
+              {s.label === "Instagram" ? <InstagramMark className="size-6" /> : s.label}
             </a>
           ))}
         </div>
