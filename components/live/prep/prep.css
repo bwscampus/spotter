@@ -465,6 +465,11 @@
   white-space: nowrap;
   font: 800 clamp(21px, var(--r) * 0.58, 33px) / 1 var(--barlow);
 }
+.pb-row > b small {
+  margin-left: 2px;
+  color: var(--soft);
+  font: 600 13px / 1 var(--font-sans);
+}
 .pb-row .pb-who {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

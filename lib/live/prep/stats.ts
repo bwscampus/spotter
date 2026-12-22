@@ -1,4 +1,5 @@
-import type { LivePlayer, LiveStat } from "@/lib/live/board";
+import { statItems, type LivePlayer, type LiveStat } from "@/lib/live/board";
+import { footballRoles } from "@/lib/live/football";
 import { isScoringStat } from "@/lib/live/scoringWords";
 
 // =============================================================================
@@ -12,7 +13,8 @@ import { isScoringStat } from "@/lib/live/scoringWords";
 
 export type StatKind = "hoops" | "bat" | "pitch" | "qb" | "rush" | "rec" | "front" | "back" | "kick" | "punt" | "volley" | "libero" | "skater" | "goalie";
 
-export type Cell = { label: string; value: string };
+/** `total`: a season total where the sport's boards show an average (the upload gave no games played). */
+export type Cell = { label: string; value: string; total?: boolean };
 export type StatRow = { name: string; cells: (string | null)[] };
 export type StatTable = { cols: { label: string; scoring: boolean }[]; rows: StatRow[] };
 export type PlayerNumbers = {
@@ -78,9 +80,9 @@ const SPECS: Record<StatKind, Spec> = {
     recent: 5,
     group: "hoops",
     cols: [
-      { label: "PTS", rest: "PPG", from: ["PTS", "POINTS", "TP"], avg: ["PPG", "PTS/G", "AVG"] },
-      { label: "REB", rest: "RPG", from: ["REB", "TRB", "TOT", "REBOUNDS"], avg: ["RPG", "REB/G"] },
-      { label: "AST", rest: "APG", from: ["AST", "ASSISTS", "A"], avg: ["APG", "AST/G"] },
+      { label: "PTS", rest: "PPG", from: ["PTS", "POINTS", "TP"], avg: ["PPG", "PTS/G", "PTS AVG", "TP AVG"] },
+      { label: "REB", rest: "RPG", from: ["REB", "TRB", "TOT", "REBOUNDS"], avg: ["RPG", "REB/G", "REB AVG", "TRB AVG", "TOT AVG"] },
+      { label: "AST", rest: "APG", from: ["AST", "ASSISTS", "A"], avg: ["APG", "AST/G", "AST AVG"] },
       { label: "STL", from: ["STL", "ST", "STEALS"], avg: ["SPG", "STL/G"] },
       { label: "BLK", from: ["BLK", "BS", "BLOCKS"], avg: ["BPG", "BLK/G"] },
       rate("FG%", ["FG%"], FGM, FGA),
@@ -283,7 +285,7 @@ const KINDS: Record<string, readonly StatKind[]> = {
   basketball: ["hoops"],
   baseball: ["bat", "pitch"],
   softball: ["bat", "pitch"],
-  football: ["qb", "rush", "rec", "front", "kick", "punt"],
+  football: ["qb", "rush", "rec", "front", "back", "kick", "punt"],
   volleyball: ["volley"],
   ice_hockey: ["skater", "goalie"],
 };
@@ -301,21 +303,34 @@ type Line = { table: string | null; cells: Map<string, string> };
 
 /** "Rushing: ATT 88, YDS 455" as its table and cells. Plus-minus is read too, which the older tile's parser leaves out. */
 export function readLine(text: string): Line {
-  const named = text.match(/^([A-Za-z][A-Za-z /&-]{0,30}):\s*(.*)$/);
+  // Any heading an upload prints: "Rushing", "2026-27 Season", "Batting (League)".
+  const named = text.match(/^([^:,]{1,60}):\s+(.*)$/) ?? text.match(/^([A-Za-z][A-Za-z /&-]{0,30}):(.*)$/);
   const cells = new Map<string, string>();
-  for (const raw of (named ? named[2] : text).split(/,\s*|\s+·\s+/)) {
+  let before = "";
+  for (const raw of statItems(named ? named[2] : text)) {
     const item = raw.trim();
     const labelFirst = item.match(/^(\S.*?)\s+([+-]?\.?\d[\d.,:%/-]*)$/);
     const valueFirst = item.match(/^([+-]?\.?\d[\d.,:%/-]*)\s+(\S.*)$/);
     const [label, value] = labelFirst ? [labelFirst[1], labelFirst[2]] : valueFirst ? [valueFirst[2], valueFirst[1]] : ["", ""];
     const key = label.toUpperCase();
-    if (key && !cells.has(key)) cells.set(key, value);
+    if (!key) continue;
+    if (!cells.has(key)) cells.set(key, value);
+    // College sheets print an AVG after minutes, after rebounds and after points: each is the average of the column before it.
+    if (key === "AVG") cells.set(`${before} AVG`, value);
+    before = key;
   }
   return { table: named ? named[1].trim() : null, cells };
 }
 
-function belongs(line: Line, spec: Spec): boolean {
-  if (line.table && spec.table) return spec.table.test(line.table);
+/** Tables that are nobody's section: their columns share labels with ones that are (a receiver's PTS, a returner's YDS). */
+const NOBODYS = /scor|return|purpose|fielding|penalt/i;
+
+function belongs(line: Line, spec: Spec, sport: string): boolean {
+  if (line.table && spec.table) {
+    if (spec.table.test(line.table)) return true;
+    // Another section's table, by name. A general one ("Season Stats") says nothing, so its columns decide.
+    if (NOBODYS.test(line.table) || (KINDS[sport] ?? []).some((kind) => SPECS[kind].table?.test(line.table!))) return false;
+  }
   if (spec.not?.some((label) => line.cells.has(label))) return false;
   if (line.table && !spec.table) return true;
   return !spec.signs || spec.signs.some((label) => line.cells.has(label));
@@ -388,19 +403,21 @@ function over(games: readonly Line[][], col: Col, averaged: boolean): string | n
 // A player's numbers
 // -----------------------------------------------------------------------------
 
-type Source = Pick<LivePlayer, "season" | "games" | "lead" | "more">;
+type Source = Pick<LivePlayer, "season" | "games" | "lead" | "more"> & { position?: string };
 type Built = { rest: (Cell | null)[]; recent: PlayerNumbers["recent"]; table: StatTable | null };
 
-const GAMES_PLAYED: Labels = ["GP", "MP", "GAMES", "G"];
+const GAMES_PLAYED: Labels = ["GP", "GAMES", "G"];
+/** MP is matches in volleyball, and minutes in basketball. */
+const MATCHES_PLAYED: Labels = ["GP", "MP", "GAMES", "G"];
 
 function build(kind: StatKind, player: Source, sport: string): Built {
   const spec = SPECS[kind];
-  const season = (player.season ?? []).map(readLine).filter((line) => belongs(line, spec));
+  const season = (player.season ?? []).map(readLine).filter((line) => belongs(line, spec, sport));
   // One game can be several lines (rushing, then receiving). Newest first; a game with no date has no place in the order.
   const byGame = new Map<string, { date: string; lines: Line[] }>();
   for (const game of player.games ?? []) {
     const line = readLine(game.line);
-    if (!game.date || !belongs(line, spec)) continue;
+    if (!game.date || !belongs(line, spec, sport)) continue;
     const key = `${game.date}|${game.opponent.toLowerCase()}`;
     const had = byGame.get(key);
     if (had) had.lines.push(line);
@@ -411,17 +428,20 @@ function build(kind: StatKind, player: Source, sport: string): Built {
     .map((game) => game.lines)
     .filter((lines) => spec.cols.some((col) => one(lines, col) !== null));
 
-  const played = spec.averaged ? count(season, GAMES_PLAYED) : null;
+  const played = spec.averaged ? count(season, sport === "volleyball" ? MATCHES_PLAYED : GAMES_PLAYED) : null;
+  // Points, rebounds, kills and digs are whole numbers, so a line with a decimal in one is printed per game. (Blocks aren't: volleyball counts halves.)
+  const perGame = season.filter((line) => spec.cols.some((col) => col.avg && col.label !== "BLK" && /\.\d/.test(printed([line], col.from) ?? "")));
+  const counted = season.filter((line) => !perGame.includes(line));
   const average = (col: Col): string | null => {
-    const said = printed(season, col.avg);
+    const said = printed(season, col.avg) ?? printed(perGame, col.from);
     if (said !== null) return said;
-    const total = count(season, col.from);
+    const total = count(counted, col.from);
     return total !== null && played ? (total / played).toFixed(1) : null;
   };
   const averages = spec.averaged ? spec.cols.map((col) => (col.avg ? average(col) : one(season, col))) : [];
   // An upload with totals and no games played: the season is its totals, and an average beside them would mislead.
   const averaged = Boolean(spec.averaged) && spec.cols.some((col, i) => col.avg && averages[i] !== null);
-  const totals = spec.cols.map((col) => (spec.averaged && !col.avg ? null : one(season, col)));
+  const totals = spec.cols.map((col) => (spec.averaged && !col.avg ? null : one(counted, col)));
   const seasonCells = averaged ? averages : spec.cols.map((col) => one(season, col));
 
   const last = games.slice(0, spec.recent);
@@ -443,7 +463,7 @@ function build(kind: StatKind, player: Source, sport: string): Built {
 
   const rest = spec.cols.slice(0, 3).map((col, i): Cell | null => {
     const value = seasonCells[i];
-    return value === null ? null : { label: averaged ? (col.rest ?? col.label) : col.label, value };
+    return value === null ? null : { label: averaged ? (col.rest ?? col.label) : col.label, value, ...(spec.averaged && !averaged ? { total: true } : {}) };
   });
   return { rest, recent: recent(kind, spec, lastCells, last.length, games), table };
 }
@@ -493,7 +513,10 @@ function recent(kind: StatKind, spec: Spec, cells: (string | null)[], n: number,
 export function playerNumbers(player: Source, kind: StatKind | null, sport: string): PlayerNumbers {
   const here = kind ? build(kind, player, sport) : null;
   const tables = here?.table ? [here.table] : [];
+  // A defensive back's tackles come with the passes they broke up, whichever of their jobs opened.
+  const covers = footballRoles(player.position).some((role) => role.group === "DB");
   for (const other of KINDS[sport] ?? []) {
+    if (other === (covers ? "front" : "back")) continue;
     if (kind && (other === kind || SPECS[other].group === SPECS[kind].group)) continue;
     const built = build(other, player, sport).table;
     if (built) tables.push(built);
@@ -524,13 +547,15 @@ export function playerNumbers(player: Source, kind: StatKind | null, sport: stri
 /** The team's best in the stats a sport leads with: "Points", "Bell 21.0". */
 export function leaders(players: readonly LivePlayer[], sport: string): [string, string][] {
   return (LEADERS[sport] ?? []).flatMap(([name, kind, i]) => {
-    const ranked = players
+    const all = players
       .map((player) => ({ player, cell: build(kind, player, sport).rest[i] }))
       .flatMap(({ player, cell }) => {
         const n = number(cell?.value ?? null);
-        return n ? [{ last: player.last, value: cell!.value, n }] : [];
-      })
-      .sort((a, b) => b.n - a.n);
+        return n ? [{ last: player.last, value: cell!.value, n, total: Boolean(cell!.total) }] : [];
+      });
+    // A total and an average can't be ranked together: whichever most of the team has.
+    const totals = all.filter((row) => row.total).length * 2 > all.length;
+    const ranked = all.filter((row) => row.total === totals).sort((a, b) => b.n - a.n);
     // A lead needs someone to lead, and a tie isn't one.
     return ranked.length > 1 && ranked[0].n > ranked[1].n ? [[name, `${ranked[0].last} ${ranked[0].value}`] as [string, string]] : [];
   });

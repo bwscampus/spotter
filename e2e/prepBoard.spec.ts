@@ -151,6 +151,17 @@ test("keys pick up, move, drop and put back", async ({ page }) => {
   await expect(page.locator("[data-lifted]")).toHaveCount(0);
 });
 
+test("an order that didn't save is said beside the bottom bar's own line, for the team it was", async ({ page }) => {
+  await openDemo(page, "sport=basketball&view=rows&save=no");
+  const before = await order(page);
+  await drag(page, before[2], before[0]);
+  const bar = page.getByRole("contentinfo", { name: "What the mic hears" });
+  const team = (await page.locator(".pb-team[data-side=away]").getAttribute("aria-label"))!;
+  await expect(bar.getByRole("alert")).toContainText("Order not saved");
+  expect(team).toContain((await bar.getByRole("alert").textContent())!.match(/saved: (.+?)\./)![1]);
+  await expect(bar).toContainText("Turn on the mic");
+});
+
 test("a board of your own is offered after the built-in one", async ({ page }) => {
   await page.goto(`${DEMO}?sport=basketball&own=1`);
   await expect(page.getByRole("heading", { level: 1, name: "Pick your basketball board" })).toBeVisible();

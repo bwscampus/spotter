@@ -10,6 +10,8 @@ import { chipText } from "@/components/live/prep/numbers";
 import { StoryRail } from "@/components/live/prep/StoryRail";
 import { cleanOrder } from "@/lib/live/prep/order";
 import { matchup } from "@/lib/live/prep/info";
+import type { LivePlayer } from "@/lib/live/board";
+import { leaders, playerNumbers, readLine, type StatKind } from "@/lib/live/prep/stats";
 import { inOrder, moved, orderOf, startingSections, type Section } from "@/lib/live/prep/sections";
 
 // The prep board (Jed, Dec 22): the sections, the saved order, what each box,
@@ -193,4 +195,137 @@ describe("missing numbers", () => {
     expect(panel.querySelector(".pb-stats, .pb-recent, .pb-chip, .pb-body table")).toBeNull();
     expect(matchup(bare, { ...home, record: null, streak: null, numbers: [], results: [] })).toEqual([]);
   });
+});
+
+/** A made-up player with these season lines. */
+const made = (id: string, last: string, jersey: string, position = "", more: Partial<LivePlayer> = {}): LivePlayer => ({
+  ...fakeGame("basketball").away.players[0],
+  id,
+  last,
+  jersey,
+  position,
+  who: `${last.toLowerCase()}|${jersey}`,
+  starter: false,
+  season: [],
+  games: [],
+  lead: [],
+  more: [],
+  facts: [],
+  ...more,
+});
+const rested = (line: string, kind: StatKind, sport: string) =>
+  playerNumbers(made("p", "Vance", "4", "", { season: [line] }), kind, sport).rest.map((cell) => cell && `${cell.value} ${cell.label}`);
+
+describe("a saved order and a roster that isn't tidy", () => {
+  it("keeps two players who share a surname and have no numbers", () => {
+    const start = startingSections([made("1", "Quill", ""), made("2", "Quill", ""), made("3", "Vance", "4")], "basketball");
+    const saved = orderOf(moved(start, "3:bench", { section: "start", index: 0 }));
+    expect(inOrder(start, saved).map(ids)).toEqual([["3"], ["1", "2"]]);
+  });
+
+  it("keeps hockey's lines when another starter is marked or a forward is added", () => {
+    const forwards = Array.from({ length: 12 }, (_, i) => made(`f${i}`, `Fwd${"abcdefghijkl"[i]}`, String(i + 1), "F"));
+    const start = startingSections(forwards, "ice_hockey");
+    const next = moved(start, "f0:line1", { section: "line3", index: 0 });
+    const lines = (players: LivePlayer[]) => inOrder(startingSections(players, "ice_hockey"), orderOf(next)).slice(0, 4).map(ids);
+    expect(lines(forwards.map((p, i) => (i === 11 ? { ...p, starter: true } : p)))).toEqual(next.slice(0, 4).map(ids));
+    const added = lines([made("new", "Newman", "99", "F"), ...forwards]);
+    expect(added.map((line) => line.filter((id) => id !== "new"))).toEqual(next.slice(0, 4).map(ids));
+    expect(added.flat()).toContain("new");
+  });
+
+  it("moves a player nobody dragged when their position is corrected", () => {
+    const team = (position: string) => startingSections([made("1", "Vance", "4", position), made("2", "Quill", "8", "WR")], "football");
+    const now = inOrder(team("DB"), orderOf(team("WR")));
+    expect(ids(now.find((s) => s.key === "wr")!)).toEqual(["2"]);
+    expect(ids(now.find((s) => s.key === "back")!)).toEqual(["1"]);
+  });
+
+  it("shows the stats of the section a player was dragged to", () => {
+    const kind = (sport: string, player: LivePlayer, from: string, to: string) =>
+      moved(startingSections([player], sport), `${player.id}:${from}`, { section: to, index: 0 }).find((s) => s.key === to)!.players[0].kind;
+    expect(kind("volleyball", made("1", "Vance", "4", "L"), "libero", "bench")).toBe("volley");
+    expect(kind("baseball", made("1", "Vance", "4", "P"), "pitch", "bench")).toBe("bat");
+    expect(kind("ice_hockey", made("1", "Vance", "4", "G"), "goalies", "line2")).toBe("skater");
+  });
+});
+
+describe("reading what uploads print", () => {
+  it("doesn't divide per-game averages by games again, or call them totals", () => {
+    const line = "GP 17, MIN 28.1, PTS 16.9, REB 5.1, AST 2.6";
+    expect(rested(line, "hoops", "basketball")).toEqual(["16.9 PPG", "5.1 RPG", "2.6 APG"]);
+    const { tables } = playerNumbers(made("p", "Vance", "4", "", { season: [line] }), "hoops", "basketball");
+    expect(tables[0].rows.map((row) => row.name)).toEqual(["Season"]);
+    // Volleyball counts half a block, so a decimal there is still a total.
+    expect(rested("MP 10, K 120, D 80, TB 12.5", "volley", "volleyball")).toEqual(["12.0 K", "8.0 DIG", "1.3 BLK"]);
+  });
+
+  it("reads MP as minutes in basketball", () => {
+    expect(rested("G 17, GS 17, MP 480, PTS 287, TRB 86, AST 44", "hoops", "basketball")).toEqual(["16.9 PPG", "5.1 RPG", "2.6 APG"]);
+  });
+
+  it("ties each AVG to the column before it", () => {
+    expect(rested("GP 17, MIN 480, AVG 28.2, TOT 86, AVG 5.1, AST 34, PTS 287, AVG 16.9", "hoops", "basketball")).toEqual(["16.9 PPG", "5.1 RPG", "2.0 APG"]);
+    expect(rested("Rushing: CAR 143, YDS 1204, AVG 8.4", "rush", "football")).toEqual(["143 CAR", "1204 YDS", null]);
+  });
+
+  it("keeps a thousands comma in its number", () => {
+    expect(rested("Rushing: CAR 143, YDS 1,204, TD 9", "rush", "football")).toEqual(["143 CAR", "1,204 YDS", "9 TD"]);
+    expect(rested("CAR 143,YDS 1,204,TD 9", "rush", "football")).toEqual(["143 CAR", "1,204 YDS", "9 TD"]);
+  });
+
+  it("reads a table with a general heading by its columns, and leaves scoring and return tables alone", () => {
+    expect(rested("Season Stats: AVG .350, AB 80, HR 7, RBI 22", "bat", "baseball")).toEqual([".350 AVG", "7 HR", "22 RBI"]);
+    expect(rested("Season Stats: AVG .350, AB 80, HR 7, RBI 22", "pitch", "baseball")).toEqual([null, null, null]);
+    expect(rested("Scoring: TD 4, PAT 0, FG 0, PTS 24", "kick", "football")).toEqual([null, null, null]);
+    expect(rested("Kick Returns: REC 3, YDS 88", "rec", "football")).toEqual([null, null, null]);
+  });
+
+  it("reads a heading with a year or parentheses in it", () => {
+    expect(readLine("2026-27 Season (League): GP 17, PTS 287")).toEqual({
+      table: "2026-27 Season (League)",
+      cells: new Map([
+        ["GP", "17"],
+        ["PTS", "287"],
+      ]),
+    });
+  });
+
+  it("shows a two-way receiver's pass breakups", () => {
+    for (const line of ["Defense: TKL 30, INT 3, PBU 8", "INT 3, PBU 8"]) {
+      const player = made("p", "Vance", "4", "WR/CB", { season: ["Receiving: REC 20, YDS 300", line] });
+      const labels = playerNumbers(player, "rec", "football").tables.map((table) => table.cols.map((col) => col.label));
+      expect(labels, line).toHaveLength(2);
+      expect(labels[1], line).toContain("PBU");
+    }
+  });
+});
+
+describe("totals among averages", () => {
+  const team = [
+    made("1", "Total", "1", "G", { season: ["PTS 200"] }),
+    made("2", "Vance", "2", "G", { season: ["GP 10, PTS 250"] }),
+    made("3", "Quill", "3", "G", { season: ["GP 10, PTS 150"] }),
+  ];
+
+  it("never ranks a total against an average", () => {
+    expect(leaders(team, "basketball")).toEqual([["Points", "Vance 25.0"]]);
+  });
+
+  it("says what it is in its Rows column", () => {
+    const { away } = fakeGame("basketball");
+    draw("basketball", { view: "rows", away: { ...away, players: team }, rail: [] });
+    expect(text(host.querySelector("[data-side=away] .pb-band"))).toContain("PPG");
+    expect(["1", "2"].map((id) => text(tile(id).querySelector(".pb-row > b")))).toEqual(["200PTS", "25.0"]);
+  });
+});
+
+it("a team whose players arrive with Refresh info can be dragged too", () => {
+  const { away } = fakeGame("basketball");
+  const onOrder = () => undefined;
+  draw("basketball", { away: { ...away, players: [] }, onOrder });
+  draw("basketball", { onOrder });
+  const face = tile(away.players[0].id).querySelector<HTMLElement>("[data-face=rest]")!;
+  act(() => void face.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true })));
+  expect(host.querySelectorAll("[data-lifted]")).toHaveLength(1);
 });

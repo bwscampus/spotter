@@ -70,7 +70,8 @@ const PARTNER_EXIT = "/games";
  */
 export type TestSide = { gameDay: boolean };
 
-const ORDER_LOST = "The new player order didn't save. Check your connection, then move anyone to save it again.";
+/** Beside what the mic hears, never in its place. */
+const orderLostLine = (teams: string[]) => `Order not saved: ${teams.join(", ")}. Move a player to try again.`;
 
 /** The test board's note along the bottom. */
 export const TEST_NOTE = "Test board: nothing is counted";
@@ -177,14 +178,15 @@ function Live({
   const view = viewOf(layout);
   // The order players were dragged into. Drawn at once, saved behind it; a partner's is never saved.
   const [orders, setOrders] = useState(game.orders);
-  const [orderLost, setOrderLost] = useState(false);
+  const [orderLost, setOrderLost] = useState({ home: false, away: false });
   const onOrder = (side: "home" | "away", order: BoardOrder) => {
     setOrders((had) => ({ ...had, [side]: order }));
     if (saveOrder)
       void saveOrder(game.id, side, order)
         .catch(() => false)
-        .then((saved) => setOrderLost(!saved));
+        .then((saved) => setOrderLost((had) => ({ ...had, [side]: !saved })));
   };
+  const lost = (["away", "home"] as const).filter((side) => orderLost[side]).map((side) => game[side].mascot || game[side].school);
   // Your own sheet with its storylines along the bottom takes the whole width (Jed, Dec 7).
   const below = storiesBelow(mineFor(layout, game.boards)?.template ?? null);
 
@@ -585,9 +587,8 @@ function Live({
         </main>
       </div>
       <TranscriptBar
-        error={
-          mic.status === "error" ? micGate.error : mic.status === "on" && connection.status === "failed" ? connection.reason : orderLost ? ORDER_LOST : null
-        }
+        error={mic.status === "error" ? micGate.error : mic.status === "on" && connection.status === "failed" ? connection.reason : null}
+        warning={lost.length ? orderLostLine(lost) : null}
         micOn={mic.status === "on"}
         maySleep={maySleep}
         partner={boothLine}

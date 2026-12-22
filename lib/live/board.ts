@@ -146,6 +146,9 @@ const SKIPPED = new Set(["GP", "G"]);
 /** In hockey G is goals, the first scoring stat (Jed, Dec 3), so only games played is skipped. */
 const SKIPPED_HOCKEY = new Set(["GP"]);
 
+/** A stat line's items. The comma in "YDS 1,204" is part of the number. */
+export const statItems = (body: string): string[] => body.split(/,(?!\d{3}(?!\d))\s*|\s+·\s+/);
+
 /**
  * One saved stat line as cells: "Rushing: ATT 88, YDS 455, TD 9" (the way
  * uploads save them, lib/firstTeam.ts statLine) or "19.0 PPG". A named
@@ -159,7 +162,7 @@ export function statCells(line: string, prefix = false, sport?: string): LiveSta
   const body = named ? named[2] : line;
   const short = table ? (TABLE_SHORT[table.toLowerCase()] ?? table.split(/\s+/)[0]) : null;
   const cells: LiveStat[] = [];
-  for (const raw of body.split(/,\s*|\s+·\s+/)) {
+  for (const raw of statItems(body)) {
     const item = raw.trim();
     if (!item) continue;
     // "PPG 19.0" (label first) or "19.0 PPG" (value first).

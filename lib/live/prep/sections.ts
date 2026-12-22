@@ -29,6 +29,8 @@ export type Placed = {
 export type Section = {
   key: string;
   name: string;
+  /** The stats this section shows, for anyone in it. Null: each player keeps their own. */
+  kind: StatKind | null;
   /** The black band's stat labels in Rows. */
   labels: string[];
   recent: string;
@@ -49,6 +51,7 @@ function section(draft: Draft, players: readonly LivePlayer[], more: (player: Li
   return {
     key: draft.key,
     name: draft.name,
+    kind: draft.kind,
     labels: draft.kind ? restLabels(draft.kind) : [],
     recent: draft.kind ? recentName(draft.kind) : "",
     ordered: Boolean(draft.ordered),
@@ -177,43 +180,61 @@ export const hasPrepBoard = (sport: string): boolean => Object.hasOwn(SPORTS, sp
 /** A team's sections as they start, before anyone is dragged. Empty ones are kept: a player can be dragged into one. */
 export const startingSections = (players: readonly LivePlayer[], sport: string): Section[] => SPORTS[sport]?.(players) ?? [];
 
+/**
+ * Sections filled from the starters marked and the roster's order, not from a position: which of them a player starts in
+ * changes when someone else is added or marked a starter, so a saved entry from one still means the player in another.
+ */
+const FILLED: Record<string, string> = {
+  start: "team",
+  bench: "team",
+  order: "team",
+  six: "team",
+  line1: "line",
+  line2: "line",
+  line3: "line",
+  line4: "line",
+  extra: "line",
+};
+
+/** An entry's two halves: the section the player started in, and who they are. */
+const halves = (entry: string): [string, string] => [entry.slice(0, entry.indexOf(":")), entry.slice(entry.indexOf(":") + 1)];
+
+/** Whether a saved entry can mean this place, when no place has that very entry. `at`: the section it was saved in. */
+function means(entry: string, at: string, place: Placed): boolean {
+  const [[was, name], [now, who]] = [halves(entry), halves(place.entry)];
+  // Dragged there: they stay, wherever they'd start now. Else only between sections that are filled the same way, so a corrected position still moves a player.
+  return name === who && (was !== at || (FILLED[was] !== undefined && FILLED[was] === FILLED[now]));
+}
+
 /** The sections in the announcer's saved order. Anyone the order doesn't know (a new player) goes to the end of the section they start in. */
 export function inOrder(sections: Section[], order: BoardOrder | null): Section[] {
   if (!order) return sections;
-  const free = new Map(sections.filter((s) => !s.hidden).flatMap((s) => s.players.map((p) => [p.entry, p] as const)));
-  const placed = new Map<string, Placed[]>();
-  for (const s of sections) {
-    const list: Placed[] = [];
-    for (const entry of order[s.key] ?? []) {
-      const found = free.get(entry);
+  // A list, not a map: brothers with one surname and no numbers share an entry, and both have to land.
+  const free = sections.filter((s) => !s.hidden).flatMap((s) => s.players);
+  const slots = sections
+    .filter((s) => !s.hidden)
+    .flatMap((s) => (order[s.key] ?? []).map((entry) => ({ entry, at: s.key, placed: undefined as Placed | undefined })));
+  const fill = (matches: (slot: (typeof slots)[number], place: Placed) => boolean) => {
+    for (const slot of slots) {
+      if (slot.placed) continue;
       // Never the same player twice in one section.
-      if (!found || s.hidden || list.some((p) => p.player.id === found.player.id)) continue;
-      free.delete(entry);
-      list.push(found);
+      const here = new Set(slots.flatMap((s) => (s.at === slot.at && s.placed ? [s.placed.player.id] : [])));
+      const i = free.findIndex((place) => matches(slot, place) && !here.has(place.player.id));
+      if (i >= 0) [slot.placed] = free.splice(i, 1);
     }
-    placed.set(s.key, list);
-  }
+  };
+  fill((slot, place) => slot.entry === place.entry);
+  fill((slot, place) => means(slot.entry, slot.at, place));
   return sections.map((s) => {
     if (s.hidden) return s;
-    const list = placed.get(s.key)!;
-    return { ...s, players: [...list, ...s.players.filter((p) => free.has(p.entry))].map((p) => ({ ...p, kind: kindIn(s, p) })) };
+    const kept = slots.flatMap((slot) => (slot.at === s.key && slot.placed ? [slot.placed] : []));
+    const added = s.players.filter((p) => free.includes(p) && !kept.some((k) => k.player.id === p.player.id));
+    return { ...s, players: [...kept, ...added].map((p) => ({ ...p, kind: kindIn(s, p) })) };
   });
 }
 
 /** A player shows the stats of the section they're in now. */
-function kindIn(s: Section, p: Placed): StatKind | null {
-  return p.entry.startsWith(`${s.key}:`) ? p.own : (SECTION_KINDS[s.key] ?? p.own);
-}
-const SECTION_KINDS: Record<string, StatKind> = {
-  start: "hoops",
-  order: "bat",
-  pitch: "pitch",
-  ...Object.fromEntries(FOOTBALL.map((s) => [s.key, s.kind!])),
-  six: "volley",
-  libero: "libero",
-  goalies: "goalie",
-  pairs: "skater",
-};
+const kindIn = (s: Section, p: Placed): StatKind | null => (halves(p.entry)[0] === s.key ? p.own : (s.kind ?? p.own));
 
 /** What to save for these sections. */
 export const orderOf = (sections: readonly Section[]): BoardOrder =>

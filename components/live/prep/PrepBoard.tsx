@@ -7,7 +7,7 @@ import { teamInfo } from "@/lib/live/prep/info";
 import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
 import { layOut, place, type Child, type View } from "@/lib/live/prep/place";
 import { inOrder, moved, orderOf, startingSections, type Placed, type Section } from "@/lib/live/prep/sections";
-import type { PlayerNumbers, StatTable } from "@/lib/live/prep/stats";
+import type { Cell, PlayerNumbers, StatTable } from "@/lib/live/prep/stats";
 import type { RailStory } from "@/lib/storylines/types";
 import { NoPlayers } from "../parts";
 import { arrangePrep } from "./arrange";
@@ -108,7 +108,8 @@ function TeamPanel({
     const section = now.find((s) => s.players.some((p) => p.id === id));
     return section ? { now, section, index: section.players.findIndex((p) => p.id === id) } : null;
   };
-  useDrag(grid, Boolean(onOrder), {
+  // With no players there's no grid yet: it listens once Refresh info brings some.
+  useDrag(grid, Boolean(onOrder) && team.players.length > 0, {
     start: () => change(saved),
     over: (id, target) => {
       const { now } = find(id) ?? {};
@@ -220,7 +221,7 @@ function TeamPanel({
                     {view === "boxes" ? (
                       <BoxFace placed={placed} numbers={numbers} story={stories[0]?.headline} spot={spotNumber} />
                     ) : (
-                      <RowFace placed={placed} numbers={numbers} story={stories[0]?.headline} spot={spotNumber} labels={section.labels} />
+                      <RowFace placed={placed} numbers={numbers} story={stories[0]?.headline} spot={spotNumber} band={bandOf(section, sport)} />
                     )}
                   </button>
                   <OpenFace placed={placed} numbers={numbers} stories={stories} />
@@ -269,6 +270,17 @@ function stepped(sections: Section[], id: string, section: Section, index: numbe
 // The pieces
 // -----------------------------------------------------------------------------
 
+/** The stat columns in Rows: what the section's numbers are ("" for a column nobody has one for), and whether all of them are season totals. */
+function bandOf(section: Section, sport: string): { labels: string[]; totals: boolean } {
+  const all = section.players.map((p) => numbersOf(p, sport).rest);
+  const labels = section.labels.map((label, i) => {
+    const used = new Set(all.flatMap((rest) => (rest[i] ? [rest[i].label] : [])));
+    // An upload with totals, not averages: the band says what the numbers are.
+    return used.size === 0 ? "" : used.size === 1 ? [...used][0] : label;
+  });
+  return { labels, totals: all.every((rest) => rest.every((cell) => !cell || cell.total)) };
+}
+
 type ItemProps = { style: CSSProperties; "data-item": string };
 
 function Band({ section, view, sport, ...rest }: ItemProps & { section: Section; view: View; sport: string }) {
@@ -278,13 +290,8 @@ function Band({ section, view, sport, ...rest }: ItemProps & { section: Section;
         {section.name}
       </h3>
     );
-  // A label nobody in the section has a number for is left off.
-  const all = section.players.map((p) => numbersOf(p, sport));
-  const labels = section.labels.map((label, i) => {
-    const used = new Set(all.flatMap((n) => (n.rest[i] ? [n.rest[i].label] : [])));
-    // An upload with totals, not averages: the band says what the numbers are.
-    return used.size === 0 ? "" : used.size === 1 ? [...used][0] : label;
-  });
+  const recent = section.players.some((p) => numbersOf(p, sport).recent);
+  const { labels } = bandOf(section, sport);
   return (
     <h3 {...rest} data-key={section.key} className="pb-band pb-line">
       <span />
@@ -292,7 +299,7 @@ function Band({ section, view, sport, ...rest }: ItemProps & { section: Section;
       {[0, 1, 2].map((i) => (
         <span key={i}>{labels[i] ?? ""}</span>
       ))}
-      <span>{all.some((n) => n.recent) ? section.recent : ""}</span>
+      <span>{recent ? section.recent : ""}</span>
     </h3>
   );
 }
@@ -364,7 +371,7 @@ function BoxFace({ placed, numbers, story, spot }: FaceProps) {
   );
 }
 
-function RowFace({ placed, numbers, story, spot, labels }: FaceProps & { labels: string[] }) {
+function RowFace({ placed, numbers, story, spot, band }: FaceProps & { band: ReturnType<typeof bandOf> }) {
   const { player } = placed;
   return (
     <>
@@ -379,10 +386,22 @@ function RowFace({ placed, numbers, story, spot, labels }: FaceProps & { labels:
         {story ? <span className="pb-chip">{chipText(story, player.last)}</span> : null}
       </span>
       {[0, 1, 2].map((i) => (
-        <b key={i}>{labels[i] ? (numbers.rest[i]?.value ?? "") : ""}</b>
+        <RowStat key={i} cell={numbers.rest[i]} label={band.labels[i]} totals={band.totals} />
       ))}
       <span className="pb-recent">{numbers.recent?.text ?? numbers.other}</span>
     </>
+  );
+}
+
+/** A number in its column. One the band doesn't name (a season total among averages) says what it is itself. */
+function RowStat({ cell, label = "", totals }: { cell: Cell | null | undefined; label?: string; totals: boolean }) {
+  if (!cell) return <b />;
+  const own = !label.split("/").includes(cell.label) ? cell.label : cell.total && !totals ? "total" : null;
+  return (
+    <b>
+      {cell.value}
+      {own ? <small>{own}</small> : null}
+    </b>
   );
 }
 

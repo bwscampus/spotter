@@ -197,6 +197,7 @@ export function TranscriptBar({
   maySleep = false,
   partner = null,
   note = null,
+  warning = null,
 }: {
   error: string | null;
   micOn?: boolean;
@@ -205,6 +206,8 @@ export function TranscriptBar({
   partner?: { line: string; on: boolean } | null;
   /** A still line at the right end: the test board's "Test board: nothing is counted" (Jed, Dec 6). */
   note?: string | null;
+  /** Something that didn't save, beside the heard words so they stay readable. */
+  warning?: string | null;
 }) {
   return (
     <footer className="flex h-11 items-center gap-3 border-t border-rule bg-surface px-3" aria-label="What the mic hears">
@@ -226,6 +229,11 @@ export function TranscriptBar({
       ) : (
         <p className="min-w-0 truncate text-body text-slate">{TRANSCRIPT_OFF}</p>
       )}
+      {warning ? (
+        <p role="alert" className="ml-auto max-w-[60%] shrink-0 truncate text-body text-danger">
+          {warning}
+        </p>
+      ) : null}
       {maySleep ? <p className="ml-auto min-w-0 shrink truncate text-body text-ink">{SCREEN_MAY_SLEEP}</p> : null}
       {partner ? (
         <p role="status" className="ml-auto flex shrink-0 items-center gap-2 border-l border-rule pl-3 text-body font-medium whitespace-nowrap">

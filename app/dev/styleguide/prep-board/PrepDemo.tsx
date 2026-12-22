@@ -7,12 +7,14 @@ import type { BoardTemplate } from "@/lib/live/template";
 import { FAKE_SPORTS, fakeGame, OPENED } from "../fakeGames";
 
 const yes = async () => true;
+const no = async () => false;
 const stay = async () => ({ ok: false as const, message: "This is a sample game." });
 
 /**
  * The real live screen with a made-up game: nothing is saved.
  *   ?sport=basketball|baseball|football|volleyball|ice_hockey  &view=boxes|rows
  *   &open=1 (one player from each team) or player ids ("w-3,c-2")
+ *   &save=no (a dragged order fails to save)
  *   &own=1 (someone with a board of their own who never chose: the picker)
  */
 export function PrepDemo() {
@@ -33,7 +35,16 @@ export function PrepDemo() {
     query.get("own") === "1"
       ? { layout: null, boards: [{ id: "00000000-0000-4000-8000-000000000001", name: "My old board", template: ownTemplate(sport) }] }
       : {};
-  return <LiveScreen key={`${sport}-${view}`} game={{ ...game, ...own }} endGame={stay} rememberLayout={yes} pickName={yes} saveOrder={yes} />;
+  return (
+    <LiveScreen
+      key={`${sport}-${view}`}
+      game={{ ...game, ...own }}
+      endGame={stay}
+      rememberLayout={yes}
+      pickName={yes}
+      saveOrder={query.get("save") === "no" ? no : yes}
+    />
+  );
 }
 
 const ownTemplate = (sport: string): BoardTemplate => ({
