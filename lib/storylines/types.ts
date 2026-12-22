@@ -25,9 +25,9 @@ export const KIND_LABELS: Record<StoryKind, string> = {
 
 /** A headline of this many words at most (Jed). */
 export const MAX_HEADLINE_WORDS = 8;
-/** At most this many pinned for one game, and this many pinned when its list is first made (Jed's earlier answers). */
+/** At most this many pinned for one game, and this many pinned when its list is first made (Jed, Dec 21: the rail starts full). */
 export const MAX_PINNED = 8;
-export const PINNED_BY_DEFAULT = 5;
+export const PINNED_BY_DEFAULT = 8;
 /** A support line's length, as the team page's storylines (0050). */
 export const MAX_SUPPORT_CHARS = 120;
 
@@ -60,7 +60,7 @@ export interface Storyline extends StoryText {
   source: string;
 }
 
-/** The announcer's choices for one game. Null until they make one: the list's own order, the top 5 pinned. */
+/** The announcer's choices for one game. Null until they make one: the list's own order, the top 8 pinned. */
 export interface StorylineSetup {
   /** Every key in the announcer's order (keys not here follow, in the list's own order). */
   order: string[];
@@ -86,5 +86,12 @@ export interface StoryAbout {
 export interface LiveStory {
   key: string;
   headline: string;
+  /** The short line under it; "" when there's none. */
+  support?: string;
   playerId: string | null;
+}
+
+/** One storyline on the left rail, told once however many teams it's about (Jed, Dec 22). */
+export interface RailStory extends LiveStory {
+  side: StorySide | "both";
 }

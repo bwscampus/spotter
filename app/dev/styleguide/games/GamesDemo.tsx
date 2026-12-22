@@ -71,8 +71,8 @@ export function GamesDemo({ now }: { now: number }) {
             testBoard: () => "/dev/styleguide/games",
             invite: () => "/dev/styleguide/games",
             print: () => "/dev/styleguide/print",
-            start: () => "/dev/styleguide/live-board",
-            resume: () => "/dev/styleguide/live-board",
+            start: () => "/dev/styleguide/prep-board",
+            resume: () => "/dev/styleguide/prep-board",
             recap: () => "/dev/styleguide/recap",
           }}
           onDelete={() => {}}

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { cleanSetup } from "@/lib/storylines/clean";
-import { arrange, change, onAir } from "@/lib/storylines/setup";
+import { arrange, change, onAir, onRail } from "@/lib/storylines/setup";
 import type { Storyline } from "@/lib/storylines/types";
 
 // The announcer's choices on Create Game (Phase 5, Jed, Dec 4): pins (8 at
-// most, the top 5 until they choose), hide, edit, add, order, and what the
+// most, the top 8 until they choose), hide, edit, add, order, and what the
 // live screen takes. Made-up storylines.
 
 const row = (key: string, side: Storyline["side"] = "home", extra: Partial<Storyline> = {}): Storyline => ({
@@ -22,25 +22,33 @@ const row = (key: string, side: Storyline["side"] = "home", extra: Partial<Story
 const ROWS = Array.from({ length: 10 }, (_, i) => row(`k${i}`, i % 2 ? "away" : "home"));
 const keys = (rows: Storyline[]) => rows.map((r) => r.key);
 
+const TOP = ["k0", "k1", "k2", "k3", "k4", "k5", "k6", "k7"];
+/** Five pinned, so there's room to pin more. */
+const five = () => ["k5", "k6", "k7"].reduce((setup, key) => change(ROWS, setup, { kind: "unpin", key }), change(ROWS, null, { kind: "up", key: "k0" }));
+
 describe("arrange", () => {
-  it("with no choices, the top 5 are pinned in the list's order", () => {
+  it("with no choices, the top 8 are pinned in the list's order (Jed, Dec 21)", () => {
     const { pinned, unpinned, hidden } = arrange(ROWS, null);
-    expect(keys(pinned)).toEqual(["k0", "k1", "k2", "k3", "k4"]);
-    expect(keys(unpinned)).toEqual(["k5", "k6", "k7", "k8", "k9"]);
+    expect(keys(pinned)).toEqual(TOP);
+    expect(keys(unpinned)).toEqual(["k8", "k9"]);
     expect(hidden).toEqual([]);
   });
 
   it("a new storyline from a later upload follows the announcer's order, not pinned", () => {
-    const setup = change(ROWS.slice(0, 6), null, { kind: "pin", key: "k5" });
+    const setup = change(ROWS.slice(0, 6), null, { kind: "unpin", key: "k5" });
     const { pinned, unpinned } = arrange(ROWS, setup);
-    expect(keys(pinned)).toEqual(["k0", "k1", "k2", "k3", "k4", "k5"]);
-    expect(keys(unpinned)).toEqual(["k6", "k7", "k8", "k9"]);
+    expect(keys(pinned)).toEqual(["k0", "k1", "k2", "k3", "k4"]);
+    expect(keys(unpinned)).toEqual(["k5", "k6", "k7", "k8", "k9"]);
+  });
+
+  it("a game whose pins were chosen before keeps them", () => {
+    expect(keys(arrange(ROWS, five()).pinned)).toEqual(["k0", "k1", "k2", "k3", "k4"]);
   });
 });
 
 describe("change", () => {
   it("pin goes after the last pinned; a 9th pin does nothing", () => {
-    let setup = change(ROWS, null, { kind: "pin", key: "k9" });
+    let setup = change(ROWS, five(), { kind: "pin", key: "k9" });
     expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k0", "k1", "k2", "k3", "k4", "k9"]);
     setup = change(ROWS, setup, { kind: "pin", key: "k5" });
     setup = change(ROWS, setup, { kind: "pin", key: "k6" });
@@ -50,10 +58,10 @@ describe("change", () => {
 
   it("unpin, hide and show again", () => {
     let setup = change(ROWS, null, { kind: "unpin", key: "k1" });
-    expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k0", "k2", "k3", "k4"]);
+    expect(keys(arrange(ROWS, setup).pinned)).toEqual(TOP.filter((k) => k !== "k1"));
     expect(keys(arrange(ROWS, setup).unpinned)[0]).toBe("k1");
     setup = change(ROWS, setup, { kind: "hide", key: "k0" });
-    expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k2", "k3", "k4"]);
+    expect(keys(arrange(ROWS, setup).pinned)).toEqual(TOP.slice(2));
     expect(keys(arrange(ROWS, setup).hidden)).toEqual(["k0"]);
     setup = change(ROWS, setup, { kind: "show", key: "k0" });
     expect(keys(arrange(ROWS, setup).hidden)).toEqual([]);
@@ -61,9 +69,9 @@ describe("change", () => {
 
   it("moves swap within the row's own group, and stop at its ends", () => {
     const setup = change(ROWS, null, { kind: "up", key: "k2" });
-    expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k0", "k2", "k1", "k3", "k4"]);
+    expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k0", "k2", "k1", "k3", "k4", "k5", "k6", "k7"]);
     expect(change(ROWS, setup, { kind: "up", key: "k0" }).order).toEqual(setup.order);
-    expect(keys(arrange(ROWS, change(ROWS, null, { kind: "down", key: "k4" })).pinned)).toEqual(["k0", "k1", "k2", "k3", "k4"]);
+    expect(keys(arrange(ROWS, change(ROWS, null, { kind: "down", key: "k7" })).pinned)).toEqual(TOP);
   });
 
   it("an edit is the announcer's wording, and a both-teams row is then told one way", () => {
@@ -76,20 +84,33 @@ describe("change", () => {
 
   it("an added storyline is pinned when there's room", () => {
     const mine = row("yours:1", "away", { kind: "yours", source: "Your note" });
-    const setup = change(ROWS, null, { kind: "add", row: mine });
+    const setup = change(ROWS, five(), { kind: "add", row: mine });
     expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k0", "k1", "k2", "k3", "k4", "yours:1"]);
   });
 });
 
 describe("onAir", () => {
   it("each team gets its own and the both-teams ones told its way", () => {
-    const both = row("m", "both", { sides: { home: { headline: "First of two with the Comets", support: "" }, away: { headline: "First of two with the Falcons", support: "" } } });
+    const both = row("m", "both", {
+      sides: { home: { headline: "First of two with the Comets", support: "" }, away: { headline: "First of two with the Falcons", support: "" } },
+    });
     const pinned = [row("h", "home", { playerId: "p1" }), both, row("a", "away")];
     expect(onAir(pinned, "home")).toEqual([
-      { key: "h", headline: "Headline h", playerId: "p1" },
-      { key: "m", headline: "First of two with the Comets", playerId: null },
+      { key: "h", headline: "Headline h", support: "", playerId: "p1" },
+      { key: "m", headline: "First of two with the Comets", support: "", playerId: null },
     ]);
     expect(onAir(pinned, "away").map((s) => s.headline)).toEqual(["First of two with the Falcons", "Headline a"]);
+  });
+});
+
+describe("onRail", () => {
+  it("tells every pinned storyline once, in the announcer's order, with whose it is", () => {
+    const pinned = [row("h", "home", { playerId: "p1", support: "Since 2021" }), row("m", "both"), row("a", "away")];
+    expect(onRail(pinned)).toEqual([
+      { key: "h", headline: "Headline h", support: "Since 2021", playerId: "p1", side: "home" },
+      { key: "m", headline: "Headline m", support: "", playerId: null, side: "both" },
+      { key: "a", headline: "Headline a", support: "", playerId: null, side: "away" },
+    ]);
   });
 });
 

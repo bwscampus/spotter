@@ -12,7 +12,8 @@ import type { DeepgramResults } from "@/lib/deepgram/config";
 import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
 import { appendLogRows, type LogRow } from "@/lib/matching/matchLog";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
-import { layoutsFor, mineFor, type LayoutKey } from "@/lib/live/layouts";
+import { isMine, layoutsFor, mineFor, viewOf, type LayoutKey, type LayoutOption } from "@/lib/live/layouts";
+import type { BoardOrder } from "@/lib/live/prep/order";
 import { readChecked, writeChecked } from "@/lib/live/checkedStore";
 import { storiesBelow } from "@/lib/live/template";
 import { GAME_LINKS } from "@/lib/gameLinks";
@@ -25,13 +26,14 @@ import type { LiveGame } from "@/lib/server/repo/live";
 import { cn } from "@/lib/utils";
 import { BoothNotice, type BoothNoticeKind } from "./BoothNotice";
 import { createBoardWriter, type BoardWriter, type CloseHow, type OpenHow } from "./boardWriter";
-import { bordered, LeftColumn, MoreMenu, TopBar, TranscriptBar } from "./Frame";
+import { bordered, MoreMenu, TopBar, TranscriptBar } from "./Frame";
 import { attachCheckOff } from "./checkOff";
 import { lightStories } from "./lightStories";
 import { createNotice } from "./notice";
 import { LayoutPicker } from "./LayoutPicker";
 import { MicGatePanel, useMicGate } from "./MicGate";
 import { boardFor } from "./layouts";
+import { StoryRail } from "./prep/StoryRail";
 
 // =============================================================================
 // The live screen (Phase 5, Jed, Dec 3). Everything is here when it first
@@ -68,6 +70,8 @@ const PARTNER_EXIT = "/games";
  */
 export type TestSide = { gameDay: boolean };
 
+const ORDER_LOST = "The new player order didn't save. Check your connection, then move anyone to save it again.";
+
 /** The test board's note along the bottom. */
 export const TEST_NOTE = "Test board: nothing is counted";
 
@@ -76,6 +80,7 @@ export function LiveScreen({
   endGame,
   rememberLayout,
   pickName,
+  saveOrder,
   booth,
   test,
 }: {
@@ -83,15 +88,20 @@ export function LiveScreen({
   endGame: (gameId: string, tally: TallySnapshot) => Promise<EndResult>;
   rememberLayout: (sport: string, key: string) => Promise<boolean>;
   pickName: (gameId: string, keep: string[], group: string[]) => Promise<boolean>;
+  /** Keeps the order players were dragged into. A booth partner has none: their drags are theirs, for this visit (Jed, Dec 21). */
+  saveOrder?: (gameId: string, side: string, order: BoardOrder) => Promise<boolean>;
   booth?: BoothSide;
   test?: TestSide;
 }) {
   const router = useRouter();
-  const layouts = layoutsFor(game.sport, game.boards);
+  // The view the built-in board opens in: the one they're looking at, or the one this sport was last seen in.
+  const [board, setBoard] = useState<LayoutKey>(() => (game.layout && !isMine(game.layout) ? game.layout : game.builtIn));
+  const layouts = layoutsFor(game.sport, game.boards, board);
   const [layout, setLayout] = useState<LayoutKey | null>(game.layout);
   const pick = useCallback(
     (key: LayoutKey) => {
       setLayout(key);
+      if (!isMine(key)) setBoard(key);
       // The board switches either way; only the next game's starting board needs the save.
       void rememberLayout(game.sport, key).catch(() => false);
     },
@@ -106,25 +116,21 @@ export function LiveScreen({
     () => false,
   );
 
+  const myBoard = `${MY_BOARD_PATH}?back=${encodeURIComponent(`/games/${game.id}/${test ? "test-board" : "live"}`)}`;
   if (!layout) {
     const label = SPORTS.find((s) => s.code === game.sport)?.label ?? "Game";
-    return (
-      <LayoutPicker
-        sportLabel={label}
-        layouts={layouts}
-        game={game}
-        onPick={pick}
-        myBoard={`${MY_BOARD_PATH}?back=${encodeURIComponent(`/games/${game.id}/${test ? "test-board" : "live"}`)}`}
-      />
-    );
+    return <LayoutPicker sportLabel={label} layouts={layouts} game={game} onPick={pick} myBoard={myBoard} />;
   }
   return (
     <Live
       game={game}
       layout={layout}
+      layouts={layouts}
       onLayout={pick}
+      myBoard={booth?.role === "partner" ? null : myBoard}
       endGame={endGame}
       pickName={pickName}
+      saveOrder={saveOrder}
       booth={test ? undefined : booth}
       test={test}
       refresh={router.refresh}
@@ -136,9 +142,12 @@ export function LiveScreen({
 function Live({
   game,
   layout,
+  layouts,
   onLayout,
+  myBoard,
   endGame,
   pickName,
+  saveOrder,
   booth,
   test,
   refresh,
@@ -146,9 +155,13 @@ function Live({
 }: {
   game: LiveGame;
   layout: LayoutKey;
+  layouts: LayoutOption[];
   onLayout: (key: LayoutKey) => void;
+  /** Where "Upload your own board" goes, or null for a booth partner: leaving would take them out of the host's game. */
+  myBoard: string | null;
   endGame: (gameId: string, tally: TallySnapshot) => Promise<EndResult>;
   pickName: (gameId: string, keep: string[], group: string[]) => Promise<boolean>;
+  saveOrder?: (gameId: string, side: string, order: BoardOrder) => Promise<boolean>;
   booth?: BoothSide;
   test?: TestSide;
   refresh: () => void;
@@ -159,6 +172,19 @@ function Live({
   // Our own screen before the browser's mic prompt, and the blocked-mic help (SPEC, Live Screen).
   const micGate = useMicGate(mic);
   const { Board, arrange } = boardFor(game.sport, layout, game.boards);
+  // Boxes and Rows are one board: a switch keeps its tiles, so whoever is open stays open (Jed, Dec 22).
+  const drawn = isMine(layout) ? layout : "built-in";
+  const view = viewOf(layout);
+  // The order players were dragged into. Drawn at once, saved behind it; a partner's is never saved.
+  const [orders, setOrders] = useState(game.orders);
+  const [orderLost, setOrderLost] = useState(false);
+  const onOrder = (side: "home" | "away", order: BoardOrder) => {
+    setOrders((had) => ({ ...had, [side]: order }));
+    if (saveOrder)
+      void saveOrder(game.id, side, order)
+        .catch(() => false)
+        .then((saved) => setOrderLost(!saved));
+  };
   // Your own sheet with its storylines along the bottom takes the whole width (Jed, Dec 7).
   const below = storiesBelow(mineFor(layout, game.boards)?.template ?? null);
 
@@ -321,7 +347,7 @@ function Live({
       made.destroy();
       writer.current = null;
     };
-  }, [arrange, layout]);
+  }, [arrange, drawn]);
 
   const checked = useRef<string[]>([]);
   // Check things off (Jed, Dec 8): click a storyline, or a fact or stat on an open tile, to turn it gray. A live game keeps the list in this
@@ -335,7 +361,7 @@ function Live({
     });
     checks.set(testing ? checked.current : readChecked(game.id));
     return () => checks.destroy();
-  }, [arrange, layout, game.id, testing]);
+  }, [arrange, drawn, game.id, testing]);
 
   // Two × presses on one of two players who opened together mean "not this one" (Jed, Dec 3).
   useEffect(() => {
@@ -527,6 +553,8 @@ function Live({
         }}
         endLabel={test ? "Done testing" : partner ? "Leave game" : "End game"}
         menuButton={menuButton}
+        view={view}
+        onView={onLayout}
         before={
           test?.gameDay ? (
             <button type="button" onClick={() => leaveTo(GAME_LINKS.start(game))} className={buttonClass("primary", "min-h-10 px-4 whitespace-nowrap")}>
@@ -535,13 +563,8 @@ function Live({
           ) : null
         }
       />
-      <div
-        className={cn(
-          "grid min-h-0 gap-2 p-2",
-          below ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[16.75rem_minmax(0,1fr)] min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]",
-        )}
-      >
-        {below ? null : <LeftColumn teams={[game.away, game.home]} stories={game.stories} />}
+      <div className={cn("grid min-h-0 gap-2 p-2", below ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[262px_minmax(0,1fr)]")}>
+        {below ? null : <StoryRail away={game.away} home={game.home} rail={game.rail} />}
         <main
           ref={(el) => {
             boardRoot.current = el;
@@ -549,11 +572,22 @@ function Live({
           className="min-h-0 min-w-0"
           aria-label="Board"
         >
-          <Board key={layout} away={game.away} home={game.home} stories={game.stories} />
+          <Board
+            key={drawn}
+            away={game.away}
+            home={game.home}
+            stories={game.stories}
+            view={view ?? undefined}
+            rail={game.rail}
+            orders={orders}
+            onOrder={onOrder}
+          />
         </main>
       </div>
       <TranscriptBar
-        error={mic.status === "error" ? micGate.error : mic.status === "on" && connection.status === "failed" ? connection.reason : null}
+        error={
+          mic.status === "error" ? micGate.error : mic.status === "on" && connection.status === "failed" ? connection.reason : orderLost ? ORDER_LOST : null
+        }
         micOn={mic.status === "on"}
         maySleep={maySleep}
         partner={boothLine}
@@ -566,9 +600,10 @@ function Live({
           deviceId={mic.deviceId}
           onDevice={mic.selectDevice}
           onRefresh={refreshInfo}
-          layouts={layoutsFor(game.sport, game.boards)}
+          layouts={layouts}
           layout={layout}
           onLayout={onLayout}
+          myBoard={myBoard}
           onClose={closeMenu}
           anchor={menuButton}
         />

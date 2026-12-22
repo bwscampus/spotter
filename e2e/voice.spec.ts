@@ -64,7 +64,6 @@ test.describe("Voice", () => {
 
     // A live game on number rows, the board with every player in view.
     await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
-    await page.getByRole("button", { name: /Number rows/ }).click();
     await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
 
     // Every tile opening and closing, and the notice coming and going, as the DOM changes.

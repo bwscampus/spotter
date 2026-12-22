@@ -13,7 +13,9 @@ export async function smallText(page: Page): Promise<string[]> {
         if (el.closest("[data-picture]")) return false;
         const hasText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
         const rect = el.getBoundingClientRect();
-        return hasText && rect.width > 0 && rect.height > 0 && parseFloat(getComputedStyle(el).fontSize) < 18;
+        // The prep board and its rail go down to 13px (Jed, Dec 21); everything else to 18.
+        const floor = el.closest(".pb, .pb-rail") ? 13 : 18;
+        return hasText && rect.width > 0 && rect.height > 0 && parseFloat(getComputedStyle(el).fontSize) < floor;
       })
       .map((el) => `${el.tagName} ${getComputedStyle(el).fontSize} "${el.textContent?.trim().slice(0, 30)}"`),
   );

@@ -10,26 +10,26 @@ import { NavTabs } from "@/components/ds/Tabs";
 import { CreateGame, type TeamPlayer } from "@/components/game/CreateGame";
 import type { StoryAbout } from "@/components/game/StorylinesSetup";
 import { createBoardWriter } from "@/components/live/boardWriter";
-import { LeftColumn, TopBar, TranscriptBar } from "@/components/live/Frame";
-import { BOARDS } from "@/components/live/layouts";
-import { lightStories } from "@/components/live/stories";
+import { TopBar, TranscriptBar } from "@/components/live/Frame";
+import { builtInBoard } from "@/components/live/layouts";
+import { StoryRail } from "@/components/live/prep/StoryRail";
+import { lightStories } from "@/components/live/lightStories";
 import type { GameTeam } from "@/lib/createGame";
-import { layoutId } from "@/lib/live/layouts";
-import { arrange, onAir } from "@/lib/storylines/setup";
+import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
+import { arrange, onRail } from "@/lib/storylines/setup";
 import type { StorylineSetup } from "@/lib/storylines/types";
-import { fakeGame } from "../live-voice/fakeGame";
 import { sampleTabs, sampleUser } from "../sample";
 import { FAKE_NOTE, FAKE_STORIES } from "./fakeStories";
 
 // Storylines with made-up teams (Kettle Creek Comets at Ashford Glen Falcons):
 // nothing is read or saved, every name is invented.
 //   ?view=setup (Create Game's Storylines section)
-//     &state=list (as it comes: the top 5 pinned) | edit (one open to edit)
+//     &state=list (as it comes: the top 8 pinned) | edit (one open to edit)
 //           | add (the "Add your own" form) | added (a note added, one hidden)
 //           | full (8 pinned: Pin waits) | empty (nothing uploaded to work from)
-//   ?view=live (the live screen's left column)
+//   ?view=live (the live screen's left rail)
 //     &state=rest | lit (Pruitt's and Hargrove's tiles open, their storylines lit)
-//           | cut (8 pinned; Tuipulotu's storyline didn't fit, and his tile is open)
+//           | cut (8 pinned, Tuipulotu's last, and his tile is open)
 
 const team = (id: string, school: string, mascot: string, color: string): GameTeam => ({ id, school, mascot, sport: "basketball", season: "2026-27", color });
 const FALCONS = team("falcons", "Ashford Glen", "Falcons", "#7a1f2b");
@@ -60,7 +60,7 @@ const ABOUTS: StoryAbout[] = [
 
 const keys = (...k: string[]) => k;
 const ALL = FAKE_STORIES.map((r) => r.key);
-/** Eight pinned, the Comets' list longer than their half of the column, Tuipulotu's last. */
+/** Eight pinned, Tuipulotu's last. */
 const CUT = keys(
   "milestone:falcons-0:pts:1000",
   "uploaded:home:0",
@@ -135,10 +135,10 @@ function Setup({ state }: { state: string }) {
 }
 
 function Live({ state }: { state: string }) {
-  const game = fakeGame("basketball", "a");
-  const { Board, arrange: arrangeBoard } = BOARDS[layoutId(game.sport, "a")];
+  const { away, home } = PRACTICE_BOARD;
+  const { Board, arrange: arrangeBoard } = builtInBoard("basketball");
   const { pinned } = arrange(FAKE_STORIES, state === "cut" ? SETUPS.cut : null);
-  const stories = { home: onAir(pinned, "home"), away: onAir(pinned, "away") };
+  const rail = onRail(pinned);
   const root = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!root.current) return;
@@ -158,9 +158,9 @@ function Live({ state }: { state: string }) {
   return (
     <div data-live-board className="relative grid h-dvh w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-ink">
       <TopBar
-        away={game.away}
-        home={game.home}
-        neutral={game.neutral}
+        away={away}
+        home={home}
+        neutral={false}
         mic={{ status: "on", graph: null }}
         listening
         fullScreen={false}
@@ -171,8 +171,8 @@ function Live({ state }: { state: string }) {
         onEnd={() => undefined}
         menuButton={null}
       />
-      <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2 min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]">
-        <LeftColumn teams={[game.away, game.home]} stories={stories} />
+      <div className="grid min-h-0 grid-cols-[262px_minmax(0,1fr)] gap-2 p-2">
+        <StoryRail away={away} home={home} rail={rail} />
         <main
           ref={(el) => {
             root.current = el;
@@ -180,7 +180,7 @@ function Live({ state }: { state: string }) {
           className="min-h-0 min-w-0"
           aria-label="Board"
         >
-          <Board away={game.away} home={game.home} />
+          <Board away={away} home={home} rail={rail} />
         </main>
       </div>
       <TranscriptBar error={null} micOn />

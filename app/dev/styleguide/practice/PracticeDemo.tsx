@@ -6,14 +6,13 @@ import { Button } from "@/components/ds/Button";
 import { TranscriptBar } from "@/components/live/Frame";
 import { MicGatePanel } from "@/components/live/MicGate";
 import { createBoardWriter } from "@/components/live/boardWriter";
-import { BOARDS } from "@/components/live/layouts";
-import { layoutId } from "@/lib/live/layouts";
+import { builtInBoard } from "@/components/live/layouts";
 import { PRACTICE_STEP, practicePlayerId } from "@/lib/practice/liveTeams";
 import { PracticeBar } from "@/components/onboarding/PracticeBar";
 
 // Fake: nothing is heard or saved. A click on a tile counts as a name said.
 
-const { Board, arrange } = BOARDS[layoutId("basketball", "a")];
+const { Board, arrange } = builtInBoard("basketball");
 const GOAL = 3;
 const SAID = [practicePlayerId("falcons", "0"), practicePlayerId("comets", "3"), practicePlayerId("comets", "13")];
 

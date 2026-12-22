@@ -3,10 +3,9 @@ import pg from "pg";
 import { NO_DATABASE, hasDatabase, signIn, testEmail } from "./helpers";
 
 // Print (SPEC, Print and Sharing; Jed, Dec 6) against the test database: the
-// Print link on a scheduled game opens its print page, which offers the
-// announcer's own board once they've picked one, the classic board and the
-// partner sheet, on 11x17 or 8.5x11; Print opens the print window, and only the
-// pages print. Another account's game is not found. Every name is made up.
+// Print link on a scheduled game opens its print page, which offers the board in
+// the view last used (Jed, Dec 22: Letter, landscape, always one page a team)
+// and the partner sheet; Print opens the print window, and only the pages print. Another account's game is not found. Every name is made up.
 
 async function withDb<T>(fn: (db: pg.Client) => Promise<T>): Promise<T> {
   const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
@@ -63,7 +62,7 @@ async function seed(email: string): Promise<{ game: string; owner: string }> {
 test.describe("Print", () => {
   test.skip(!hasDatabase(), NO_DATABASE);
 
-  test("Games' Print opens the game's print page: the classic board, the partner sheet, and only the pages print", async ({ page }) => {
+  test("Games' Print opens the game's print page: the board, the partner sheet, and only the pages print", async ({ page }) => {
     const email = await signIn(page, testEmail("print"));
     const { game } = await seed(email);
     await page.goto("/games");
@@ -82,23 +81,18 @@ test.describe("Print", () => {
     ).toBeVisible();
     await expect(page.getByText(/^[A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, 7:00 PM$/).first()).toBeVisible();
 
-    // No board picked yet: there's no "My board", and the classic board is chosen.
-    await expect(page.getByRole("button", { name: /^My board/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Classic board" })).toHaveAttribute("aria-pressed", "true");
+    // Two choices, Letter only: the board in Boxes until they switch, a page a team.
+    await expect(page.getByRole("button", { name: "My board (Boxes)" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /Classic|11 x 17|8\.5 x 11/ })).toHaveCount(0);
     const pages = page.locator("[data-print-pages]");
-    await expect(pages.locator("[data-sheet]")).toHaveCount(1);
+    await expect(pages.locator("[data-sheet]")).toHaveCount(2);
     await expect(pages).toContainText(/okonkwo/i);
     await expect(pages).toContainText(/quintanilla/i);
     await expect(pages).toContainText("Made with StatCast · thestatcast.com");
 
-    // 8.5 x 11: one team per page.
-    await page.getByRole("button", { name: "8.5 x 11" }).click();
-    await expect(pages.locator("[data-sheet]")).toHaveCount(2);
-
-    // The partner sheet: one page, and no paper choice.
+    // The partner sheet: one page.
     await page.getByRole("button", { name: "Partner sheet" }).click();
     await expect(pages.locator("[data-sheet]")).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "11 x 17" })).toHaveCount(0);
 
     // Print opens the browser's print window, where only the pages show.
     await page.evaluate(() => {
@@ -113,18 +107,26 @@ test.describe("Print", () => {
     await expect(pages.locator("[data-sheet]")).toBeVisible();
   });
 
-  test("once a board is picked, My board prints it; another account's game is not found", async ({ page, browser }) => {
+  test("prints the view and order last used, and a removed board as Boxes; another account's game is not found", async ({ page, browser }) => {
     const email = await signIn(page, testEmail("print-mine"));
     const { game, owner } = await seed(email);
-    await withDb((db) => db.query(`update users set board_layouts = '{"basketball": "b"}' where id = $1`, [owner]));
+    const saved = (layouts: object) => withDb((db) => db.query("update users set board_layouts = $2 where id = $1", [owner, JSON.stringify(layouts)]));
+    await saved({ basketball: "b" });
     await page.goto(`/games/${game}/print`);
-    const mine = page.getByRole("button", { name: "My board (Card grid)" });
-    await expect(mine).toHaveAttribute("aria-pressed", "true");
-    const pages = page.locator("[data-print-pages]");
-    await expect(pages.locator("[data-sheet]")).toHaveCount(1);
-    await expect(pages.locator("[data-paper]")).toContainText(/okonkwo/i);
-    await page.getByRole("button", { name: "Classic board" }).click();
-    await expect(pages.locator("[data-paper]")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "My board (Boxes)" })).toHaveAttribute("aria-pressed", "true");
+
+    await saved({ basketball: "rows" });
+    await withDb((db) =>
+      db.query(
+        `insert into board_orders (game_id, roster_id, owner_id, sections)
+         select id, away_roster_id, owner_id, '{"start": [], "bench": ["bench:quintanilla|22", "bench:achterberg|3"]}' from called_games where id = $1`,
+        [game],
+      ),
+    );
+    await page.goto(`/games/${game}/print`);
+    await expect(page.getByRole("button", { name: "My board (Rows)" })).toHaveAttribute("aria-pressed", "true");
+    const away = page.locator("[data-print-pages] [data-sheet]").first().locator("[data-print-player]");
+    await expect(away).toHaveText([/quintanilla/i, /achterberg/i]);
 
     const other = await browser.newPage();
     await signIn(other, testEmail("print-other"));
@@ -135,34 +137,32 @@ test.describe("Print", () => {
   });
 });
 
-// The longest rosters still print every player (spec review, Dec 6): a page whose type
-// can't shrink enough would cut players off the bottom. Made-up teams, padded with copies.
-test("the longest rosters still fit their pages", async ({ page }) => {
-  for (const query of [
-    "sport=basketball&kind=classic&size=tabloid&roster=35",
-    "sport=basketball&kind=classic&size=letter&roster=35",
-    "sport=football&kind=classic&size=tabloid&roster=120",
-    "sport=football&kind=classic&size=letter&roster=110",
-    "sport=football&kind=partner&roster=120",
-  ]) {
+// Always one page a team (Jed, Dec 21: "No second page, but landscape"): a page whose type
+// can't shrink enough would cut players off the bottom. Made-up teams, the long ones padded with copies.
+const PAGES = [
+  ...["basketball", "baseball", "football", "volleyball", "ice_hockey"].flatMap((sport) =>
+    ["boxes", "rows"].flatMap((layout) => [`sport=${sport}&kind=mine&layout=${layout}`]),
+  ),
+  "sport=basketball&kind=mine&layout=boxes&roster=35",
+  "sport=football&kind=mine&layout=boxes&roster=110",
+  "sport=football&kind=mine&layout=rows&roster=110",
+  "sport=football&kind=partner&roster=120",
+];
+test("every sport and the longest rosters fit their pages, with every storyline", async ({ page }) => {
+  test.setTimeout(180_000);
+  for (const query of PAGES) {
     await page.goto(`/dev/styleguide/print?${query}`);
     await page.evaluate(() => document.fonts.ready);
     const boxes = page.locator("[data-sheet-content][data-fit-pt]");
     // Fitting runs once the page hydrates, which takes CI's runner several seconds for 240 players.
     await expect(boxes.first()).toBeVisible({ timeout: 20_000 });
-    const overflowing = await boxes.evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length);
+    const overflowing = await boxes.evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).length);
     expect(overflowing, query).toBe(0);
+    if (query.includes("kind=mine")) {
+      await expect(page.locator("[data-print-pages] [data-sheet]"), query).toHaveCount(2);
+      const stories = await page.locator("[data-print-pages] ol[data-print-stories]").evaluateAll((els) => els.map((el) => el.children.length));
+      expect(stories[0], query).toBeGreaterThanOrEqual(6);
+      expect(stories[1], query).toBe(stories[0]);
+    }
   }
-});
-
-// Tab on the print screen moves focus as anywhere else: the printed football board never takes it
-// for Switch (code review, Dec 6).
-test("Tab moves focus on a football My board, and the sheets keep their possession", async ({ page }) => {
-  await page.goto("/dev/styleguide/print?sport=football&kind=mine&layout=a");
-  const shown = () => page.locator("[data-paper] [data-possession]:not([hidden])").evaluateAll((els) => els.map((e) => e.getAttribute("data-possession")));
-  await expect.poll(shown).toEqual(["away", "home"]);
-  await page.getByRole("button", { name: "Classic board" }).focus();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Partner sheet" })).toBeFocused();
-  expect(await shown()).toEqual(["away", "home"]);
 });

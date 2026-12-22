@@ -31,13 +31,9 @@ async function seed(email: string): Promise<Record<string, string>> {
   }
 }
 
-/** The first basketball board asks which board: Number rows. */
-async function pickBoard(page: Page) {
-  const picker = page.getByRole("heading", { level: 1, name: "Pick your basketball board" });
-  const tile = page.getByRole("button", { name: "Open Jaylen Pruitt" });
-  await expect(picker.or(tile)).toBeVisible({ timeout: 30_000 });
-  if (await picker.isVisible()) await page.getByRole("button", { name: /Number rows/ }).click();
-  await expect(tile).toBeVisible();
+/** The board opens by itself: nobody here has one of their own to pick from. */
+async function boardOpens(page: Page) {
+  await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible({ timeout: 30_000 });
 }
 
 /** A new account follows the link: signs in by email from the Join page, gives a name, joins, and lands on their board. */
@@ -63,7 +59,7 @@ async function joinAs(browser: Browser, link: string, name: string): Promise<{ p
   await expect(page.getByText(`Signed in as ${name}.`)).toBeVisible();
   await page.getByRole("button", { name: "Join the game" }).click();
   await expect(page).toHaveURL(/\/games\/booth\/[0-9a-f-]+\/live$/, { timeout: 30_000 });
-  await pickBoard(page);
+  await boardOpens(page);
   return { page, email };
 }
 
@@ -81,7 +77,7 @@ test.describe("Booth partner", () => {
     await db.end();
     const teams = await seed(hostEmail);
     await host.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
-    await pickBoard(host);
+    await boardOpens(host);
     const gameId = new URL(host.url()).pathname.split("/")[2];
 
     // Invite: the link to copy, and "Email it" with the exact email, sent to the outbox.
@@ -102,7 +98,7 @@ test.describe("Booth partner", () => {
     await host.reload();
     await expect(host.getByText("Sam Ortiz")).toBeVisible();
     await host.goto(`/games/${gameId}/live`);
-    await pickBoard(host);
+    await boardOpens(host);
     await expect(host.getByText("Sam Ortiz joined: both mics on")).toBeVisible({ timeout: 15_000 });
     await expect(sam.page.getByText("With Dana Reyes: both mics on")).toBeVisible({ timeout: 15_000 });
     // The partner's board leaves rather than ends; the host's game is still live.
@@ -138,7 +134,7 @@ test.describe("Booth partner", () => {
     // A second partner; the host ends the game; Continue keeps their board, alone.
     const lee = await joinAs(browser, link, "Lee Park");
     await host.goto(`/games/${gameId}/live`);
-    await pickBoard(host);
+    await boardOpens(host);
     await host.getByRole("button", { name: "End game" }).click();
     await host.getByRole("dialog", { name: "End this game?" }).getByRole("button", { name: "End game" }).click();
     await expect(host).toHaveURL(/\/recap$/);

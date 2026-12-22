@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { endGame, scheduleGame, startNewGame } from "@/lib/server/repo/games";
-import { saveBoardLayout } from "@/lib/server/repo/live";
+import { saveBoardLayout, saveBoardOrder } from "@/lib/server/repo/live";
 import { canPrint, getPrintGame } from "@/lib/server/repo/print";
 
 // The Print page's read against a real Postgres (Jed, Dec 6): the owner's own
@@ -69,7 +69,7 @@ afterAll(async () => {
 });
 
 describe("getPrintGame", () => {
-  it("reads a scheduled game with its teams, the date line and no board until one is picked", async () => {
+  it("reads a scheduled game with its teams, the date line in Boxes until they switch, and in the order dragged", async () => {
     const owner = await newUser("print");
     const home = await newTeam(owner, "Harbor Point", "Smith");
     const away = await newTeam(owner, "Linden Grove", "Okafor");
@@ -83,13 +83,14 @@ describe("getPrintGame", () => {
       sport: "basketball",
       matchup: "Linden Grove Mariners at Harbor Point Mariners",
       when: "Friday, December 11, 7:00 PM",
-      layout: null,
+      layout: "boxes",
     });
     expect(game!.home.players.map((p) => p.last)).toEqual(["Smith"]);
     expect(game!.away.players.map((p) => p.last)).toEqual(["Okafor"]);
 
-    expect(await saveBoardLayout(owner, "basketball", "b", db)).toBe(true);
-    expect((await getPrintGame(owner, made!.id, db))!.layout).toBe("b");
+    expect(await saveBoardLayout(owner, "basketball", "rows", db)).toBe(true);
+    expect(await saveBoardOrder(owner, made!.id, "home", { start: ["bench:smith|4"] }, db)).toBe(true);
+    expect(await getPrintGame(owner, made!.id, db)).toMatchObject({ layout: "rows", orders: { away: null, home: { start: ["bench:smith|4"] } } });
   });
 
   it("reads a game that is over, dated by its day", async () => {

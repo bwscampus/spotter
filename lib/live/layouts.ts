@@ -1,14 +1,18 @@
+import type { View } from "./prep/place";
+import { hasPrepBoard } from "./prep/sections";
+
 // =============================================================================
-// Which boards each sport has (Phase 5, Jed, Dec 3): basketball and football
-// three each, volleyball, baseball and ice hockey one each. The first game of
-// a sport asks which (no default: "C should not be a default"); every later
-// game opens with the one used last (users.board_layouts, 0050), and the "…"
-// menu switches it. Sports without boards of their own use number rows, and
-// softball uses baseball's lineup card (DECISIONS, Dec 3).
+// Which boards each sport has (Jed, Dec 22): one built-in board, seen as Boxes
+// or Rows, and any boards of your own. Basketball, baseball, softball,
+// football, volleyball and ice hockey get the prep board; the other sports
+// keep number rows. The last one used is saved per sport (users.board_layouts,
+// 0050) and opens next time. With no board of your own there's nothing to
+// pick, so the built-in one just opens.
 // =============================================================================
 
 type Mine = `mine:${string}`;
-export type LayoutKey = "a" | "b" | "c" | Mine;
+/** The built-in board in a view ("a" in a sport with number rows, which has one), or one of your own. */
+export type LayoutKey = View | "a" | Mine;
 
 /** One of your own boards (Jed, Dec 7: several, each with a name), for its sport only (components/live/layouts/TemplateBoard.tsx): "mine:" and its id. */
 export const mineKey = (id: string): Mine => `mine:${id}`;
@@ -20,63 +24,53 @@ export function mineFor<T extends { id: string }>(key: LayoutKey | null, boards:
 }
 
 type Named = { id: string; name: string };
-export type LayoutOption = { key: LayoutKey; name: string; from: string; preview: string };
+export type LayoutOption = { key: LayoutKey; name: string; from: string };
 
-/** The board a layout draws, by component (components/live/layouts). */
-export type LayoutId =
-  "basketball-a" | "basketball-b" | "basketball-c" | "football-a" | "football-b" | "football-c" | "volleyball-a" | "baseball-a" | "hockey-a" | "rows-a";
+const VIEWS: readonly View[] = ["boxes", "rows"];
+const isView = (key: unknown): key is View => VIEWS.includes(key as View);
 
-const option = (key: LayoutKey, name: string, from: string, preview: string): LayoutOption => ({ key, name, from, preview });
+/** The view a key draws the built-in board in, or null: one of your own, or a sport with number rows. */
+export const viewOf = (key: LayoutKey | null): View | null => (isView(key) ? key : null);
 
-const BASKETBALL = [
-  option("a", "Box board", "After your college and pro boards", "basketball-a"),
-  option("b", "Card grid", "After your football board photo", "basketball-b"),
-  option("c", "Number rows", "After your basketball prep board", "basketball-c"),
-];
-const FOOTBALL = [
-  option("a", "Unit boxes", "After your spotting board: position groups, two-deep", "football-a"),
-  option("b", "Formation", "After broadcasters' formation charts: offense facing defense", "football-b"),
-  option("c", "Number rows", "After the number-order roster on two-deep boards", "football-c"),
-];
-const BASEBALL = [option("a", "Lineup card", "After the PA scorecard: batting order, pitchers, bench", "baseball-a")];
-const ROWS = [option("a", "Number rows", "Both rosters in number order", "basketball-c")];
+/** Where a sport's Boxes or Rows is kept while one of your own boards is the one used last. */
+const viewKey = (sport: string) => `${sport}:view`;
 
-const CATALOG: Record<string, { options: LayoutOption[]; ids: Partial<Record<LayoutKey, LayoutId>> }> = {
-  basketball: { options: BASKETBALL, ids: { a: "basketball-a", b: "basketball-b", c: "basketball-c" } },
-  football: { options: FOOTBALL, ids: { a: "football-a", b: "football-b", c: "football-c" } },
-  volleyball: {
-    options: [option("a", "Rotation", "After the starting lineup: serving order, libero apart", "volleyball-a")],
-    ids: { a: "volleyball-a" },
-  },
-  baseball: { options: BASEBALL, ids: { a: "baseball-a" } },
-  softball: { options: BASEBALL, ids: { a: "baseball-a" } },
-  ice_hockey: {
-    options: [option("a", "Line chart", "After the rink-side line chart: lines, pairs, goalies", "hockey-a")],
-    ids: { a: "hockey-a" },
-  },
-};
-const OTHER = { options: ROWS, ids: { a: "rows-a" } as Partial<Record<LayoutKey, LayoutId>> };
+const record = (saved: unknown): Record<string, unknown> =>
+  typeof saved === "object" && saved !== null && !Array.isArray(saved) ? (saved as Record<string, unknown>) : {};
 
-/** The boards a sport offers, in the picker's order; your own boards for this sport last. */
-export function layoutsFor(sport: string, mine: readonly Named[] = []): LayoutOption[] {
-  const options = (CATALOG[sport] ?? OTHER).options;
-  return [...options, ...mine.map((board) => option(mineKey(board.id), board.name, "Your own board", ""))];
+/** The built-in board in the view this sport was last seen in: Boxes until they switch (Jed, Dec 22). */
+export function builtIn(sport: string, saved: unknown = null): LayoutKey {
+  if (!hasPrepBoard(sport)) return "a";
+  const last = record(saved);
+  return isView(last[sport]) ? last[sport] : isView(last[viewKey(sport)]) ? (last[viewKey(sport)] as View) : "boxes";
+}
+
+/** The boards a sport offers, in the picker's order: the built-in one, then your own. */
+export function layoutsFor(sport: string, mine: readonly Named[] = [], key: LayoutKey = builtIn(sport)): LayoutOption[] {
+  const own = mine.map((board): LayoutOption => ({ key: mineKey(board.id), name: board.name, from: "Your own board" }));
+  const board: LayoutOption = hasPrepBoard(sport)
+    ? { key, name: "StatCast board", from: "Every player, their stats and storylines, in boxes or rows" }
+    : { key, name: "Number rows", from: "Both rosters in number order" };
+  return [board, ...own];
 }
 
 /** True when the sport offers this board (one of yours only while you have it). */
 export function isLayoutKey(sport: string, key: unknown, mine: readonly Named[] = []): key is LayoutKey {
-  return typeof key === "string" && layoutsFor(sport, mine).some((o) => o.key === key);
+  if (typeof key !== "string") return false;
+  return (hasPrepBoard(sport) ? isView(key) : key === "a") || mine.some((board) => mineKey(board.id) === key);
 }
 
-/** The component a sport's board key draws. */
-export function layoutId(sport: string, key: LayoutKey): LayoutId {
-  const entry = CATALOG[sport] ?? OTHER;
-  return entry.ids[key] ?? entry.ids.a!;
-}
+/** What to save when a board is opened: the board, and for the built-in one its view on its own too. */
+export const layoutPatch = (sport: string, key: LayoutKey): Record<string, string> => ({ [sport]: key, ...(isView(key) ? { [viewKey(sport)]: key } : {}) });
 
-/** The board this sport opens with: the one used last, or null (the picker asks first). One of your own only while you have it. */
+/**
+ * The board this sport opens with, or null: the picker asks first, only when
+ * they have boards of their own and never chose. A saved board that's gone
+ * from the catalog opens the built-in one in Boxes.
+ */
 export function savedLayout(saved: unknown, sport: string, mine: readonly Named[] = []): LayoutKey | null {
-  if (typeof saved !== "object" || saved === null || Array.isArray(saved)) return null;
-  const key = (saved as Record<string, unknown>)[sport];
-  return isLayoutKey(sport, key, mine) ? key : null;
+  const key = record(saved)[sport];
+  if (isLayoutKey(sport, key, mine)) return key;
+  if (mine.length > 0 && (typeof key !== "string" || isMine(key))) return null;
+  return builtIn(sport, saved);
 }

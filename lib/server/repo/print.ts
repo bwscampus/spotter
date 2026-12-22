@@ -31,7 +31,9 @@ export async function getPrintGame(ownerId: string, gameId: string, client?: Que
     when: printWhen({ startsAt: row.starts_at, timeZone: row.time_zone, date: row.game_date }),
     away: board.away,
     home: board.home,
+    rail: board.rail,
     stories: board.stories,
+    orders: board.orders,
     layout: board.layout,
     boards: board.boards,
   };

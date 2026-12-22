@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { endGame, listGames, scheduleGame, startNewGame, startScheduledGame } from "@/lib/server/repo/games";
-import { getGameMatchup, getLiveGame, getTestBoard, saveBoardLayout, saveNamePick } from "@/lib/server/repo/live";
+import { getGameMatchup, getLiveGame, getTestBoard, saveBoardLayout, saveBoardOrder, saveNamePick } from "@/lib/server/repo/live";
 import { schedulesFor } from "@/lib/server/repo/schedule";
 
 // Start game and End game against a real Postgres (Phase 5): a scheduled
@@ -203,7 +203,7 @@ describe("getLiveGame", () => {
     const made = await startNewGame(owner, { homeId: home.team, awayId: away.team, neutral: false, timeZone: "UTC" }, db);
     const game = await getLiveGame(owner, made!.id, db);
     if (!game || game === "ended") throw new Error("expected a live game");
-    expect(game).toMatchObject({ sport: "basketball", layout: null, neutral: false });
+    expect(game).toMatchObject({ sport: "basketball", layout: "boxes", neutral: false, orders: { home: null, away: null } });
     expect(game.home).toMatchObject({
       school: "Harbor Point",
       coach: "Dana Whitfield",
@@ -223,11 +223,49 @@ describe("getLiveGame", () => {
     ]);
     expect(game.away).toMatchObject({ school: "Linden Grove", storylines: [], coach: null, record: null });
 
-    expect(await saveBoardLayout(owner, "basketball", "b", db)).toBe(true);
-    expect(await saveBoardLayout(owner, "basketball", "z", db)).toBe(false);
-    expect(await getLiveGame(owner, made!.id, db)).toMatchObject({ layout: "b" });
+    expect(await saveBoardLayout(owner, "basketball", "rows", db)).toBe(true);
+    // A board that was removed can't be saved again, and one saved before opens the built-in board in Boxes (Jed, Dec 22).
+    expect(await saveBoardLayout(owner, "basketball", "b", db)).toBe(false);
+    expect(await getLiveGame(owner, made!.id, db)).toMatchObject({ layout: "rows" });
+    await db.query(`update users set board_layouts = '{"basketball":"c"}' where id = $1`, [owner]);
+    expect(await getLiveGame(owner, made!.id, db)).toMatchObject({ layout: "boxes" });
     expect(await getLiveGame(await newUser("live-other"), made!.id, db)).toBeNull();
     expect(await getLiveGame(owner, "not-an-id", db)).toBeNull();
+  });
+
+  it("keeps the announcer's order for one game and team, through a roster save, and only for the owner (Jed, Dec 22)", async () => {
+    const owner = await newUser("order");
+    const other = await newUser("order-other");
+    const home = await newTeam(owner, "Harbor Point", "Smith");
+    const away = await newTeam(owner, "Linden Grove", "Okafor");
+    const teams = { homeId: home.team, awayId: away.team, neutral: false, timeZone: "UTC" };
+    const made = await startNewGame(owner, teams, db);
+    const ordersOf = async (id: string) => {
+      const game = await getLiveGame(owner, id, db);
+      if (!game || game === "ended") throw new Error("expected a live game");
+      return game.orders;
+    };
+    expect(await saveBoardOrder(owner, made!.id, "away", { start: ["bench:okafor|4"], bench: [] }, db)).toBe(true);
+    expect(await ordersOf(made!.id)).toEqual({ home: null, away: { start: ["bench:okafor|4"], bench: [] } });
+    // A second drop replaces it: one row a game and team.
+    expect(await saveBoardOrder(owner, made!.id, "away", { start: [], bench: ["bench:okafor|4"] }, db)).toBe(true);
+    expect(await ordersOf(made!.id)).toEqual({ home: null, away: { start: [], bench: ["bench:okafor|4"] } });
+    const {
+      rows: [{ n }],
+    } = await db.query("select count(*)::int as n from board_orders where game_id = $1", [made!.id]);
+    expect(n).toBe(1);
+
+    // Nobody else's, and nothing that isn't an order or a game.
+    expect(await saveBoardOrder(other, made!.id, "away", { start: ["x"] }, db)).toBe(false);
+    expect(await saveBoardOrder(owner, "not-an-id", "away", { start: ["x"] }, db)).toBe(false);
+    expect(await saveBoardOrder(owner, made!.id, "away", {}, db)).toBe(false);
+    expect((await ordersOf(made!.id)).away).toEqual({ start: [], bench: ["bench:okafor|4"] });
+
+    // Another game with the same teams starts fresh, and an ended game's order is done changing.
+    await endGame(owner, made!.id, null, db);
+    expect(await saveBoardOrder(owner, made!.id, "away", { start: ["x"] }, db)).toBe(false);
+    const next = await startNewGame(owner, teams, db);
+    expect(await ordersOf(next!.id)).toEqual({ home: null, away: null });
   });
 
   it("reads what the voice step listens for: spoken forms, heard-as words, spotting and the game's picks", async () => {

@@ -23,13 +23,19 @@ export function checkKey(item: HTMLElement): string | null {
   const base = `${kind}|${tile?.dataset.player ?? ""}|${words}`;
   // The same words twice in one place (a season's and a career's PPG) are two items: later ones are numbered.
   const scope = tile ?? item.closest("[data-stories]");
-  const twins = scope ? [...scope.querySelectorAll<HTMLElement>(ITEM)].filter((other) => other.dataset.check === kind && checkable(other) && wordsOf(other) === words) : [item];
+  const twins = scope
+    ? [...scope.querySelectorAll<HTMLElement>(ITEM)].filter((other) => other.dataset.check === kind && checkable(other) && wordsOf(other) === words)
+    : [item];
   const n = twins.indexOf(item);
   return n > 0 ? `${base}#${n}` : base;
 }
 
+/** `data-words` says what a bare number is (a cell of an open player's stat table: "Last 5 REB"). */
 const wordsOf = (item: HTMLElement) =>
-  (item.dataset.check === "stat" ? item.querySelector("dt")?.textContent : item.textContent)?.replace(/^\*\s*/, "").replace(/\s+/g, " ").trim();
+  (item.dataset.words ?? (item.dataset.check === "stat" ? item.querySelector("dt")?.textContent : item.textContent))
+    ?.replace(/^\*\s*/, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** A resting tile's own stat line isn't checkable: a tap there opens the tile. */
 const checkable = (item: Element) => !item.closest("[data-face='rest']");

@@ -68,7 +68,15 @@ export const VISITOR_EVENTS = [
  * them once, with the game's counts, so the live board sends nothing while it's live
  * (TECH_RULES 1; Claude's call, Dec 6).
  */
-export const BROWSER_EVENTS = ["home_viewed", "demo_tried", "send_to_laptop_clicked", "signup_started", "join_viewed", "mic_prompt_result", "board_printed"] as const satisfies readonly EventName[];
+export const BROWSER_EVENTS = [
+  "home_viewed",
+  "demo_tried",
+  "send_to_laptop_clicked",
+  "signup_started",
+  "join_viewed",
+  "mic_prompt_result",
+  "board_printed",
+] as const satisfies readonly EventName[];
 
 /** The string values each event may carry, by prop key. Numbers and booleans need no entry. */
 export const ENUM_PROPS: Partial<Record<EventName, Record<string, readonly string[]>>> = {
@@ -86,7 +94,7 @@ export const ENUM_PROPS: Partial<Record<EventName, Record<string, readonly strin
   mic_prompt_result: { result: ["granted", "dismissed", "blocked"] },
   game_started: { sport: SPORTS, how: ["scheduled", "spot"] },
   tile_opened: { how: ["voice", "tap", "partner"] },
-  board_printed: { kind: ["mine", "classic", "partner"], size: ["tabloid", "letter"] },
+  board_printed: { kind: ["mine", "partner"] },
   pronunciation_fixed: { how: ["teach", "typed"] },
   partner_invited: { how: ["copy", "email"] },
 };

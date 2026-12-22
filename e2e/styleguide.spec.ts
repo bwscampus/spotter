@@ -126,7 +126,7 @@ for (const [width, height] of [
     // Three open on one team, the most there can be: each still shows its first stats, where every one was blank before.
     for (const id of ["comets-3", "comets-13", "comets-1"]) await tile(id).locator("[data-face=rest]").dispatchEvent("click");
     for (const id of ["comets-3", "comets-13", "comets-1"]) {
-      await expect(tile(id).locator("[data-face=open]").getByText("PPG", { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(tile(id).locator("[data-face=open]").getByText("PTS", { exact: true })).toBeInViewport({ ratio: 1 });
     }
   });
 }

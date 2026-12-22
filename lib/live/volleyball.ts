@@ -60,13 +60,6 @@ export function isLibero(position: string): boolean {
   return volleyballRoles(position).includes("L");
 }
 
-/** The short label a chip or bench row shows: "OH", "S/OPP", or the first role when the whole is long. */
-export function volleyballLabel(position: string): string {
-  const roles = volleyballRoles(position);
-  const all = roles.join("/");
-  return all.length <= 6 ? all : (roles[0] ?? "");
-}
-
 /**
  * Where everyone goes: up to six starters who aren't liberos on the court, the
  * liberos apart, everyone else on the bench in number order. Uploads carry no
@@ -82,13 +75,4 @@ export function volleyballChart<P extends VolleyballPlayer>(players: readonly P[
   const court = onCourt.map((player, i) => ({ player, zone: ZONES[i], ...COURT_SPOT[ZONES[i]] }));
   const bench = others.filter((p) => !onCourt.includes(p)).sort(byNumber);
   return { court, liberos, bench };
-}
-
-/** The court's tracks with a tile open at (col, row): its column wider, its row taller (the approved mockup). Null: all even. */
-export function courtTracks(open: { col: number; row: number } | null): { columns: string; rows: string } {
-  const track = (n: number, at: number, big: string) => (n === at ? `minmax(0,${big})` : "minmax(0,1fr)");
-  return {
-    columns: [1, 2, 3].map((c) => track(c, open?.col ?? 0, "1.6fr")).join(" "),
-    rows: [1, 2].map((r) => track(r, open?.row ?? 0, "1.8fr")).join(" "),
-  };
 }

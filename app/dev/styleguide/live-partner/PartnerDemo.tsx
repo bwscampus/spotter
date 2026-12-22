@@ -3,11 +3,11 @@
 import { useEffect, useRef } from "react";
 import { BoothNotice } from "@/components/live/BoothNotice";
 import { createBoardWriter } from "@/components/live/boardWriter";
-import { LeftColumn, TopBar, TranscriptBar } from "@/components/live/Frame";
-import { BOARDS } from "@/components/live/layouts";
+import { TopBar, TranscriptBar } from "@/components/live/Frame";
+import { builtInBoard } from "@/components/live/layouts";
+import { StoryRail } from "@/components/live/prep/StoryRail";
 import { byNumber, type LivePlayer } from "@/lib/live/board";
-import { layoutId } from "@/lib/live/layouts";
-import { fakeGame } from "../live-voice/fakeGame";
+import { fakeGame } from "../fakeGames";
 
 // The live board with a booth partner, drawn with made-up teams: nothing is
 // heard, sent or saved.
@@ -29,8 +29,8 @@ export function PartnerDemo({ state: asked }: { state: string | null }) {
   const state = picked && STATES.includes(picked) ? picked : "joined";
   const guest = state === "partner" || state === "ended" || state === "removed";
   const other = guest ? "Dana" : "Sam";
-  const game = fakeGame("basketball", "a");
-  const { Board, arrange } = BOARDS[layoutId(game.sport, "a")];
+  const game = fakeGame("basketball");
+  const { Board, arrange } = builtInBoard(game.sport);
 
   const root = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -70,8 +70,8 @@ export function PartnerDemo({ state: asked }: { state: string | null }) {
         endLabel={guest ? "Leave game" : "End game"}
         menuButton={null}
       />
-      <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2 min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]">
-        <LeftColumn teams={[game.away, game.home]} />
+      <div className="grid min-h-0 grid-cols-[262px_minmax(0,1fr)] gap-2 p-2">
+        <StoryRail away={game.away} home={game.home} rail={game.rail} />
         <main
           ref={(el) => {
             root.current = el;
@@ -79,7 +79,7 @@ export function PartnerDemo({ state: asked }: { state: string | null }) {
           className="min-h-0 min-w-0"
           aria-label="Board"
         >
-          <Board key={state} away={game.away} home={game.home} />
+          <Board key={state} away={game.away} home={game.home} rail={game.rail} />
         </main>
       </div>
       <TranscriptBar

@@ -90,14 +90,14 @@ describe("parseBatch", () => {
     name: "board_printed",
     at: "2026-12-12T01:59:50.000Z",
     game_id: null,
-    props: { kind: "classic" },
+    props: { kind: "mine" },
     ...overrides,
   });
 
   it("accepts a signed-in batch of browser events", () => {
     expect(parseBatch({ session_id: SESSION, events: [event({ game_id: GAME })] }, NOW, true)).toEqual({
       sessionId: SESSION,
-      events: [{ name: "board_printed", at: "2026-12-12T01:59:50.000Z", game_id: GAME, props: { kind: "classic" } }],
+      events: [{ name: "board_printed", at: "2026-12-12T01:59:50.000Z", game_id: GAME, props: { kind: "mine" } }],
     });
   });
 
@@ -125,8 +125,8 @@ describe("parseBatch", () => {
   });
 
   it("filters props again, whatever the browser sent", () => {
-    const parsed = parseBatch({ session_id: SESSION, events: [event({ props: { kind: "classic", team: "harbor point" } })] }, NOW, true);
-    expect(parsed?.events[0].props).toEqual({ kind: "classic" });
+    const parsed = parseBatch({ session_id: SESSION, events: [event({ props: { kind: "mine", team: "harbor point" } })] }, NOW, true);
+    expect(parsed?.events[0].props).toEqual({ kind: "mine" });
   });
 
   it("replaces an implausible time with the server's clock", () => {

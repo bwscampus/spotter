@@ -74,7 +74,7 @@ describe("type never goes under 18px", () => {
   // aria-hidden, and their writing is drawn to scale (DECISIONS, Dec 3).
   const PICTURES = new Set([join("components", "landing", "landing.css")]);
   // The prep board packs a whole roster on one screen, so its floor is 13px (Jed, Dec 21).
-  const PREP_BOARD = new Set([join("app", "dev", "styleguide", "prep-board", "prep.css")]);
+  const PREP_BOARD = new Set([join("components", "live", "prep", "prep.css")]);
 
   it.each(files)("%s asks for no small text", (file) => {
     // Comments may name the removed sizes; only code counts.

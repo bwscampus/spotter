@@ -491,8 +491,20 @@ try {
     await expectRefused(app, "the app adding a card", "insert into promo_codes (code) values ('SC-0001')", [], ["P0001"]);
     await expectRefused(app, "the app removing a card", "delete from promo_codes where code = 'SC-0000'", [], ["P0001"]);
     await expectRefused(app, "the app renaming a card", "update promo_codes set code = 'SC-0002' where code = 'SC-0000'", [], ["P0001"]);
-    await expectRefused(app, "the app giving itself the benefit with no card", "update users set founding_announcer = true, free_forever = true where id = $1", [otherId], ["P0001"]);
-    await expectRefused(app, "the app creating a founding account", `insert into users (google_sub, email, founding_announcer) values ('probe-f', 'f@example.com', true)`, [], ["P0001"]);
+    await expectRefused(
+      app,
+      "the app giving itself the benefit with no card",
+      "update users set founding_announcer = true, free_forever = true where id = $1",
+      [otherId],
+      ["P0001"],
+    );
+    await expectRefused(
+      app,
+      "the app creating a founding account",
+      `insert into users (google_sub, email, founding_announcer) values ('probe-f', 'f@example.com', true)`,
+      [],
+      ["P0001"],
+    );
     await expectRefused(
       app,
       "using a card with no drop date",
@@ -618,6 +630,26 @@ try {
       [userId],
       ["23514"],
     );
+
+    console.log("• the prep board's player order (0061)");
+    const saveOrder = "insert into board_orders (game_id, roster_id, owner_id, sections) values ($1, $2, $3, $4::jsonb)";
+    await app.query(`${saveOrder} on conflict (game_id, roster_id) do update set sections = excluded.sections`, [
+      gameId,
+      rosterId,
+      userId,
+      '{"start":["start:probe|1"]}',
+    ]);
+    const {
+      rows: [savedOrder],
+    } = await app.query("select sections from board_orders where game_id = $1 and owner_id = $2", [gameId, userId]);
+    expect(
+      savedOrder?.sections?.start?.[0] === "start:probe|1",
+      "the app saves and reads a board order",
+      `board order read back ${JSON.stringify(savedOrder)}`,
+    );
+    await app.query("delete from board_orders where game_id = $1", [gameId]);
+    await expectRefused(app, "a board order that crosses accounts", saveOrder, [gameId, rosterId, otherId, "{}"], ["23503"]);
+    await expectRefused(app, "a board order that isn't an object", saveOrder, [gameId, rosterId, userId, "[]"], ["23514"]);
 
     console.log("• the post-game recap (0052)");
     const {

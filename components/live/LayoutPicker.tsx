@@ -1,18 +1,14 @@
-import Image from "next/image";
 import Link from "next/link";
 import { BoardCanvas } from "@/components/landing/BoardCanvas";
-import type { LiveTeam } from "@/lib/live/board";
-import { mineFor, type LayoutKey, type LayoutOption } from "@/lib/live/layouts";
-import type { SavedBoard } from "@/lib/live/template";
-import { TemplateBoard } from "./layouts/TemplateBoard";
+import { viewOf, type LayoutKey, type LayoutOption } from "@/lib/live/layouts";
+import type { LiveGame } from "@/lib/server/repo/live";
+import { boardFor } from "./layouts";
 
-// The one-time picker (Jed, Dec 3; mockup: app/dev/styleguide/live-board/
-// board/LayoutPicker.tsx): the first time someone starts a game of a sport,
-// they choose how its board looks. After that every game of that sport opens
-// with the board they used last, and the "…" menu can switch it. No default
-// is picked for them ("C should not be a default"). The last tile uploads
-// your own old board (Jed, Dec 6): `myBoard` is
-// where. Your own boards show by name, drawn with this game's teams (Jed, Dec 7).
+// The one-time picker (Jed, Dec 3), only for someone with boards of their own
+// for the sport (Jed, Dec 22; lib/live/layouts.ts): the built-in board first,
+// then theirs by name, each drawn with this game's teams. After that every
+// game of the sport opens with the board they used last, and the "…" menu can
+// switch it. `myBoard` is where they upload another.
 
 export function LayoutPicker({
   sportLabel,
@@ -23,7 +19,7 @@ export function LayoutPicker({
 }: {
   sportLabel: string;
   layouts: LayoutOption[];
-  game: { boards: SavedBoard[]; away: LiveTeam; home: LiveTeam };
+  game: LiveGame;
   onPick: (key: LayoutKey) => void;
   /** The upload page for your own board. */
   myBoard: string;
@@ -36,7 +32,7 @@ export function LayoutPicker({
         <p className="mt-2 text-lead text-slate">You choose once for {sport}. Any game can switch it from the … menu.</p>
         <ul className="mt-block grid grid-cols-4 gap-4">
           {layouts.map((l) => {
-            const mine = mineFor(l.key, game.boards);
+            const { Board } = boardFor(game.sport, l.key, game.boards);
             return (
               <li key={l.key} className="group relative flex flex-col border border-rule bg-surface hover:border-azure">
                 {/* The button covers the whole option: a drawn board has buttons of its own, which can't sit inside one. */}
@@ -48,21 +44,11 @@ export function LayoutPicker({
                   <span className="text-title font-medium group-hover:text-azure">{l.name}</span>
                   <span className="text-body text-slate">{l.from}</span>
                 </button>
-                {l.preview ? (
-                  <Image
-                    src={`/board-previews/${l.preview}.png`}
-                    alt={`A picture of the ${l.name.toLowerCase()} layout`}
-                    width={640}
-                    height={400}
-                    className="block h-auto w-full border-b border-rule"
-                  />
-                ) : mine ? (
-                  <BoardCanvas label={`A picture of ${l.name}`} className="aspect-[640/400] w-full border-b border-rule">
-                    <div inert className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
-                      <TemplateBoard away={game.away} home={game.home} template={mine.template} />
-                    </div>
-                  </BoardCanvas>
-                ) : null}
+                <BoardCanvas label={`A picture of ${l.name}`} className="aspect-[640/400] w-full border-b border-rule">
+                  <div inert className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
+                    <Board away={game.away} home={game.home} stories={game.stories} view={viewOf(l.key) ?? undefined} rail={game.rail} orders={game.orders} />
+                  </div>
+                </BoardCanvas>
               </li>
             );
           })}
