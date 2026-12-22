@@ -221,7 +221,7 @@ const SPECS: Record<StatKind, Spec> = {
     cols: [
       { label: "AVG", from: ["AVG", "Y/P"] },
       { label: "LNG", from: LONG, max: true },
-      { label: "IN20", from: ["IN20", "I20"] },
+      { label: "IN20", from: ["IN20", "I20", "IN 20"] },
       { label: "PUNTS", from: ["PUNTS", "NO", "PUNT", "P"] },
     ],
   },

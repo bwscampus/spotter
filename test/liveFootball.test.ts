@@ -83,4 +83,10 @@ describe("reading a football position (free text from uploads)", () => {
     expect(footballRoles("WR/Slot")).toEqual([{ group: "WR", label: "WR", unit: "offense" }]);
     expect(groups("OT/DT")).toEqual(["OL", "DL"]);
   });
+
+  it("reads a spotting board's headings: one for the secondary, and one that doesn't say lineman or linebacker", () => {
+    expect(groups("WR, Secondary")).toEqual(["WR", "DB"]);
+    expect(footballRoles("Front seven")).toEqual([{ group: "LB", label: "", unit: "defense" }]);
+    expect(groups("OL, DL, Front seven")).toEqual(["OL", "DL", "LB"]);
+  });
 });

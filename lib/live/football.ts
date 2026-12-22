@@ -65,7 +65,10 @@ words("LB", "ILB", "ILB", "INSIDE LINEBACKER");
 words("LB", "MLB", "MLB", "MIKE", "MIDDLE LINEBACKER");
 words("LB", "WLB", "WLB", "WILL");
 words("LB", "SLB", "SLB", "SAM");
+// A spotting board's heading: a lineman or a linebacker, and it doesn't say which, so no label is shown.
+words("LB", "", "FRONT SEVEN", "FRONT");
 words("DB", "DB", "DB", "DEFENSIVE BACK");
+words("DB", "DB", "SECONDARY");
 words("DB", "CB", "CB", "CORNER", "CORNERBACK");
 words("DB", "S", "S", "SAF", "SAFETY", "ROVER");
 words("DB", "FS", "FS", "FREE SAFETY");

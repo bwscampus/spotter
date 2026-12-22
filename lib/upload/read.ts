@@ -120,7 +120,8 @@ async function readOne(
         schema: UPLOAD_SCHEMA,
         schemaName: UPLOAD_SCHEMA_NAME,
         maxTokens: MAX_OUTPUT_TOKENS,
-        reasoning: "low",
+        // Not "low": it read a two-page spotting board four times and stopped after 4 to 14 of its 54 players. A plain roster takes no longer.
+        reasoning: "medium",
       },
       AbortSignal.timeout(left),
       addUsage,

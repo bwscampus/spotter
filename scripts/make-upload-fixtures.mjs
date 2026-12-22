@@ -90,6 +90,38 @@ const OTHER_STATS = [
   ["12", "Simone", "Achterberg", ["6", "4", "150", "20-48", "-", "15-19", "40", "6", "4", "55", "9.2"]],
 ];
 
+/**
+ * Lakeview's varsity as a finished spotting board (Jed, Dec 22): every
+ * player's stats are printed in their box, with no stats table anywhere, and
+ * a two-way player is on both pages. Each box: number, job, stat lines, notes.
+ */
+const BOARD_OFFENSE = [
+  ["22", "RB", 9, ["151-1,106 YDS (7.3) · 12 TD · LNG 71", "REC 9-81 YDS (9.0)"], "Leads Lakeview in rushing (1,106) · 122.9 rush yds per game"],
+  ["0", "QB", 9, ["104-161 · 1,412 YDS · 14 TD · 3 INT", "RUSH 40-212 · 4 TD · 101.2 RTG"], "64.6% completions · TD:INT 14:3"],
+  ["00", "WR", 9, ["41-688 YDS (16.8) · 8 TD · LNG 62"], "Leads Lakeview in receiving (688) · Also on D: 38 tkl, 5 INT · Returns: PR 9-96"],
+  ["5", "WR", 9, ["30-402 YDS (13.4) · 4 TD"], "Also on D: 24 tkl, 1 INT"],
+  ["7", "TE", 8, ["14-166 YDS (11.9) · 2 TD"], "Also on D: 44 tkl, 9 TFL, 7.5 sk, 1 FR"],
+  // Backups with no job of their own. Carries or catches is in a note, or on the other page; #2's isn't anywhere, so it's left out.
+  ["11", "QB", 4, ["12-20 · 140 YDS · 1 TD"], ""],
+  ["34", "", 9, ["48-210 YDS (4.4) · 3 TD"], "23.3 rush yds per game"],
+  ["14", "", 9, ["12-150 YDS (12.5) · 1 TD"], ""],
+  ["2", "", 9, ["24-108 YDS (4.5) · 2 TD"], ""],
+  ["77", "OL", null, [], "No stats listed"],
+  ["14", "K", 9, ["PAT 31/34 · FG 4/6", "22 KO · 48.1 AVG"], ""],
+  ["11", "P", 4, ["24 PUNTS · 34.2 AVG · LNG 51 · 6 IN 20"], ""],
+];
+const BOARD_DEFENSE = [
+  ["34", "LB", 9, ["88 TKL · 11 TFL · 4 SK", "1 INT · 2 FF"], "Leads Lakeview in tackles (88) · 9.8 tackles per game"],
+  ["2", "LB", 9, ["71 TKL · 6 TFL"], "7.9 tackles per game"],
+  ["7", "DE", 8, ["44 TKL · 9 TFL · 7.5 SK", "1 FR"], "Also on O: 14-166 rec, 2 TD"],
+  ["52", "DL", 9, ["31 TKL · 5 TFL · 2 SK"], ""],
+  ["00", "S", 9, ["38 TKL", "5 INT"], "Leads Lakeview in INT (5) · Also on O: 41-688 rec, 8 TD"],
+  ["14", "CB", 9, ["29 TKL", "2 INT"], "Also on O: 12-150 rec, 1 TD"],
+  ["5", "DB", 9, ["24 TKL", "1 INT"], "Also on O: 30-402 rec, 4 TD"],
+  ["14", "KR", 9, ["11 KR · 243 YDS (22.1) · LNG 64"], ""],
+  ["00", "PR", 9, ["9 PR · 96 YDS (10.7) · LNG 33"], ""],
+];
+
 // =============================================================================
 // Writing PDFs: plain text at fixed columns, like the printed pages they copy
 // =============================================================================
@@ -241,15 +273,136 @@ if (process.platform === "darwin") {
   heic = existsSync(OUT + "hs-football-roster.heic");
 }
 
+// The spotting board: offense on one page, defense on the other, a box per player.
+{
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const ink = rgb(0.1, 0.1, 0.1);
+  /** Words wrapped to a width, so a stat line breaks inside its box as a real board's does. */
+  const wrap = (text, width, size, face) =>
+    text.split(" ").reduce((out, word) => {
+      const next = out.length ? `${out.at(-1)} ${word}` : word;
+      if (out.length && face.widthOfTextAtSize(next, size) <= width) out[out.length - 1] = next;
+      else out.push(word);
+      return out;
+    }, []);
+  for (const [side, boxes, stories] of [
+    ["OFFENSE", BOARD_OFFENSE, ["Hot streak: 4 straight wins since the 9/18 loss", "Isaiah Ferreira: 5 straight 100-yd games"]],
+    ["DEFENSE", BOARD_DEFENSE, ["Shutouts: Two in the last three games"]],
+  ]) {
+    const page = doc.addPage([792, 612]);
+    const put = (text, x, y, size = 8, face = font, color = ink) => page.drawText(text, { x, y, size, font: face, color });
+    const band = (text, x, y, width) => {
+      page.drawRectangle({ x, y: y - 4, width, height: 14, color: ink });
+      put(text, x + 5, y, 9, bold, rgb(1, 1, 1));
+    };
+    band(`LAKEVIEW: 7-2 · ${side}`, 20, 584, 752);
+    band(side === "OFFENSE" ? "TEAM STORYLINES" : "DEFENSIVE STORYLINES", 20, 560, 135);
+    let y = 544;
+    for (const story of stories) for (const line of wrap(`» ${story}`, 128, 8, font)) (put(line, 22, y), (y -= 11));
+    band("2026 SCHEDULE / RESULTS", 20, 400, 135);
+    FOOTBALL_SCHEDULE.forEach(([date, at, opponent, result], i) => {
+      put(`${date} ${at ? "@" : "vs"} ${opponent.replace(/ \(.*?\)/, "")}`, 22, 384 - i * 12, 8);
+      put(result.replace(/[()]/g, "").replace(/ - /, "-"), 120, 384 - i * 12, 8, bold);
+    });
+    band("LV ROSTER", 672, 560, 100);
+    FOOTBALL.forEach(([number, first, last], i) => put(`${number}  ${first} ${last}`, 675, 544 - i * 12, 8));
+    band(side === "OFFENSE" ? "SKILL POSITIONS · LINE · SPECIALISTS" : "FRONT SEVEN · SECONDARY · RETURNS", 165, 560, 497);
+    boxes.forEach(([number, job, games, stats, notes], i) => {
+      const [x, top] = [165 + (i % 4) * 125, 540 - Math.floor(i / 4) * 170];
+      const [, first, last, , grade, height, weight] = FOOTBALL.find((p) => p[0] === number);
+      page.drawRectangle({ x, y: top - 150, width: 120, height: 160, borderColor: ink, borderWidth: 0.7 });
+      put(job, x + 104, top, 7);
+      put(number, x + 5, top - 10, 15, bold);
+      put(first.toUpperCase(), x + 28, top - 2, 7);
+      put(last.toUpperCase(), x + 28, top - 13, last.length > 11 ? 8 : 11, bold);
+      put(`${height}, ${weight}, ${grade}${games ? `, ${games} GP` : ""}`, x + 5, top - 26, 7);
+      let at = top - 40;
+      for (const stat of stats) for (const line of wrap(stat, 110, 8, bold)) (put(line, x + 5, at, 8, bold), (at -= 10));
+      for (const line of wrap(notes, 110, 7, font)) (put(line, x + 5, at, 7), (at -= 9));
+    });
+  }
+  writeFileSync(OUT + "hs-football-board.pdf", await doc.save());
+}
+
 // =============================================================================
 // What each file should read as
 // =============================================================================
 
 const player = ([number, first, last, position, grade, height, weight]) => ({ number, first, last, position, grade, height, weight });
 const varsity = FOOTBALL.map(player);
+/** What the board's boxes say, one table per kind of stat. */
+const boardTable = (name, columns, rows) => ({
+  name,
+  columns,
+  rows: rows.map(([number, last, ...values]) => {
+    const [, first] = FOOTBALL.find((p) => p[0] === number && p[2] === last);
+    return { number, first, last, values };
+  }),
+});
+const BOARD_TABLES = [
+  boardTable(
+    "Passing",
+    ["GP", "CMP-ATT", "YDS", "TD", "INT"],
+    [
+      ["0", "Okafor", "9", "104-161", "1,412", "14", "3"],
+      ["11", "Quintanilla", "4", "12-20", "140", "1", null],
+    ],
+  ),
+  boardTable(
+    "Rushing",
+    ["GP", "CAR", "YDS", "AVG", "TD", "LNG"],
+    [
+      ["22", "Ferreira", "9", "151", "1,106", "7.3", "12", "71"],
+      ["0", "Okafor", "9", "40", "212", null, "4", null],
+      ["34", "Nwosu", "9", "48", "210", "4.4", "3", null],
+    ],
+  ),
+  boardTable(
+    "Receiving",
+    ["GP", "REC", "YDS", "AVG", "TD", "LNG"],
+    [
+      ["00", "Velasquez", "9", "41", "688", "16.8", "8", "62"],
+      ["5", "Brennan-Moss", "9", "30", "402", "13.4", "4", null],
+      ["7", "Harrow", "8", "14", "166", "11.9", "2", null],
+      ["14", "Albright", "9", "12", "150", "12.5", "1", null],
+      ["22", "Ferreira", "9", "9", "81", "9.0", null, null],
+    ],
+  ),
+  boardTable(
+    "Defense",
+    ["GP", "TKL", "TFL", "SK", "INT", "FF", "FR"],
+    [
+      ["34", "Nwosu", "9", "88", "11", "4", "1", "2", null],
+      ["2", "Lindqvist", "9", "71", "6", null, null, null, null],
+      ["7", "Harrow", "8", "44", "9", "7.5", null, null, "1"],
+      ["52", "Szymanski", "9", "31", "5", "2", null, null, null],
+      ["00", "Velasquez", "9", "38", null, null, "5", null, null],
+      ["14", "Albright", "9", "29", null, null, "2", null, null],
+      ["5", "Brennan-Moss", "9", "24", null, null, "1", null, null],
+    ],
+  ),
+  boardTable("Kicking", ["GP", "PAT", "FG", "KO", "AVG"], [["14", "Albright", "9", "31/34", "4/6", "22", "48.1"]]),
+  boardTable("Punting", ["GP", "PUNTS", "AVG", "LNG", "IN 20"], [["11", "Quintanilla", "4", "24", "34.2", "51", "6"]]),
+  boardTable("Kick returns", ["GP", "KR", "YDS", "AVG", "LNG"], [["14", "Albright", "9", "11", "243", "22.1", "64"]]),
+  boardTable("Punt returns", ["GP", "PR", "YDS", "AVG", "LNG"], [["00", "Velasquez", "9", "9", "96", "10.7", "33"]]),
+];
 const expected = {
+  "hs-football-board.pdf": {
+    kinds: ["roster", "stats", "schedule"],
+    // The board prints a job over each box, not a position on the roster, so positions aren't scored.
+    players: FOOTBALL.map(([number, first, last]) => ({ number, first, last })),
+    team: { school: "Lakeview", mascot: null, color: false },
+    tables: BOARD_TABLES,
+  },
   "hs-football-roster.pdf": { kinds: ["roster"], level: "varsity", players: varsity, team: { school: "Lakeview", mascot: null, color: false } },
-  "city-nickname-roster.pdf": { kinds: ["roster"], level: "varsity", players: varsity.slice(0, 6), team: { school: "Bayport", mascot: "Mariners", color: false } },
+  "city-nickname-roster.pdf": {
+    kinds: ["roster"],
+    level: "varsity",
+    players: varsity.slice(0, 6),
+    team: { school: "Bayport", mascot: "Mariners", color: false },
+  },
   "hs-football-jv-roster.pdf": { kinds: ["roster"], level: "jv", players: JV_FOOTBALL.map(player) },
   "hs-football-schedule.pdf": {
     kinds: ["schedule"],

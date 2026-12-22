@@ -271,6 +271,7 @@ describe("reading what uploads print", () => {
 
   it("keeps a thousands comma in its number", () => {
     expect(rested("Rushing: CAR 143, YDS 1,204, TD 9", "rush", "football")).toEqual(["143 CAR", "1,204 YDS", "9 TD"]);
+    expect(rested("Punting: GP 11, PUNTS 28, AVG 32.4, LNG 44, IN 20 3", "punt", "football")).toContain("3 IN20");
     expect(rested("CAR 143,YDS 1,204,TD 9", "rush", "football")).toEqual(["143 CAR", "1,204 YDS", "9 TD"]);
   });
 

@@ -11,6 +11,9 @@ import {
   scheduleRow,
   statLine,
 } from "@/lib/firstTeam";
+import type { LivePlayer } from "@/lib/live/board";
+import { playerNumbers, type StatKind } from "@/lib/live/prep/stats";
+import expected from "./fixtures/uploads/expected.json";
 
 // Onboarding screen 3's first team, planned from what the upload engine read
 // (lib/firstTeam.ts). Every name is made up.
@@ -123,6 +126,29 @@ describe("planFirstTeam", () => {
     if (!planned.ok) throw new Error("no plan");
     expect(planned.plan.players[0].season_lines).toEqual([]);
     expect(planned.plan.board.notes).toEqual(["One file looks like it's for another team, so it wasn't used.", "One file couldn't be read."]);
+  });
+
+  // The made-up spotting board (hs-football-board.pdf), as it should be read: its stats are printed in each player's box, not in a table.
+  it("gives a spotting board's players their stats, a line for each kind, with the numbers the prep board shows", () => {
+    const board = expected["hs-football-board.pdf"];
+    const read = {
+      ...rosterFile(0, board.players),
+      kinds: board.kinds,
+      stats: board.tables.map((t) => ({ ...t, rows: t.rows.map((r) => ({ ...r, date: null, opponent: null })) })),
+    };
+    const planned = planFirstTeam(choice, cleanReadFiles([read]));
+    if (!planned.ok) throw new Error("no plan");
+    expect(planned.plan.board.notes.filter((note) => note.includes("not on the roster"))).toEqual([]);
+    const { players } = planned.plan;
+    const rested = (jersey: string, kind: StatKind) => {
+      const season = players.find((p) => p.jersey === jersey)!.season_lines;
+      return playerNumbers({ season, games: [], position: null, starter: false } as unknown as LivePlayer, kind, "football").rest.map(
+        (cell) => cell && `${cell.value} ${cell.label}`,
+      );
+    };
+    expect(rested("22", "rush")).toEqual(["151 CAR", "1,106 YDS", "12 TD"]);
+    expect(rested("00", "rec")[1]).toBe("688 YDS");
+    for (const p of players) expect(p.season_lines.length).toBeLessThanOrEqual(6);
   });
 
   it("saves the team's color from the roster file, and leaves it out when there's none", () => {
