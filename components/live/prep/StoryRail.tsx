@@ -1,4 +1,6 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import type { LiveTeam } from "@/lib/live/board";
 import { matchup } from "@/lib/live/prep/info";
 import type { LiveStory, RailStory } from "@/lib/storylines/types";
@@ -8,21 +10,45 @@ import "./prep.css";
 // The live screen's left rail (Jed, Dec 22): every pinned storyline as one bold
 // sentence with its short support, then the two teams side by side. A click
 // checks a storyline off (../checkOff.ts); a player's are lit while their tile
-// is open (../lightStories.ts). It scrolls before it ever leaves one out.
+// is open (../lightStories.ts). Nothing scrolls (Jed, Dec 23) and no storyline
+// is left out: when it's all too much for the window, it tightens, then the
+// matchup gives way, then the support lines (each is still on its player).
 
 /** A storyline's words, the same on the rail, on an open player and on paper. */
 export function StoryText({ story }: { story: Pick<LiveStory, "headline" | "support"> }) {
   return (
     <>
       <b>{/[.!?]$/.test(story.headline) ? story.headline : `${story.headline}.`}</b>
-      {story.support ? ` ${story.support}` : null}
+      {story.support ? <span data-support> {story.support}</span> : null}
     </>
   );
 }
 
+/** How far down it goes (prep.css, data-fit). The last scrolls: only a window far shorter than a laptop's, where a storyline would be cut off. */
+const LAST_FIT = 7;
+function fitRail(rail: HTMLElement) {
+  for (let fit = 0; fit <= LAST_FIT; fit++) {
+    rail.dataset.fit = String(fit);
+    if (rail.scrollHeight <= rail.clientHeight + 1) return;
+  }
+}
+
 export function StoryRail({ away, home, rail }: { away: LiveTeam; home: LiveTeam; rail: readonly RailStory[] }) {
+  const root = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (root.current) fitRail(root.current);
+  });
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => fitRail(el));
+    watch.observe(el);
+    // Words measured in a stand-in font can wrap differently once ours arrives.
+    void document.fonts?.ready.then(() => fitRail(el));
+    return () => watch.disconnect();
+  }, []);
   return (
-    <aside className="pb-rail" aria-label="Storylines and matchup" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
+    <aside ref={root} className="pb-rail" aria-label="Storylines and matchup" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
       {rail.length ? (
         <>
           <h2 className="pb-band">Storylines</h2>

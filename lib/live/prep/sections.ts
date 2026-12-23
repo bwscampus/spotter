@@ -38,12 +38,18 @@ export type Section = {
   ordered: boolean;
   /** The ones who start: a filled badge. */
   first: boolean;
-  /** Off the resting board; a player shows only while open (offensive linemen, Jed Dec 21). */
+  /** Off the resting board; a player shows only while open: offensive linemen (Jed, Dec 21), and in football the other tab's side. */
   hidden: boolean;
+  /** Off it on every tab, so never arranged or saved (offensive linemen). */
+  fixed: boolean;
+  /** Football's tabs: the side these players are on. Null: on both. */
+  unit: Unit | null;
   players: Placed[];
 };
+/** What a football team is doing on the tab that's up: one team's offense faces the other's defense (Jed, Dec 23). */
+export type Unit = "offense" | "defense";
 
-type Draft = { key: string; name: string; kind: StatKind | null; ordered?: boolean; first?: boolean; hidden?: boolean };
+type Draft = { key: string; name: string; kind: StatKind | null; ordered?: boolean; first?: boolean; fixed?: boolean; unit?: Unit };
 
 const who = (player: LivePlayer) => player.who ?? `${player.last.toLowerCase()}|${player.jersey}`;
 
@@ -56,7 +62,9 @@ function section(draft: Draft, players: readonly LivePlayer[], more: (player: Li
     recent: draft.kind ? recentName(draft.kind) : "",
     ordered: Boolean(draft.ordered),
     first: Boolean(draft.first),
-    hidden: Boolean(draft.hidden),
+    hidden: Boolean(draft.fixed),
+    fixed: Boolean(draft.fixed),
+    unit: draft.unit ?? null,
     players: players.map((player) => {
       const { position = player.position, kind = draft.kind } = more(player);
       return { id: `${player.id}:${draft.key}`, entry: `${draft.key}:${who(player)}`, player, position, kind, own: kind };
@@ -97,12 +105,13 @@ function baseball(players: readonly LivePlayer[]): Section[] {
 }
 
 const FOOTBALL: (Draft & { groups: FootballGroup[] })[] = [
-  { key: "qb", name: "Quarterback", kind: "qb", groups: ["QB"] },
-  { key: "rb", name: "Running backs", kind: "rush", groups: ["RB"] },
-  { key: "wr", name: "Receivers", kind: "rec", groups: ["WR", "TE"] },
-  { key: "front", name: "Front seven", kind: "front", groups: ["DL", "LB"] },
-  { key: "back", name: "Secondary", kind: "back", groups: ["DB"] },
-  { key: "kick", name: "Kickers", kind: "kick", groups: ["K", "P", "LS"] },
+  { key: "qb", name: "Quarterback", kind: "qb", unit: "offense", groups: ["QB"] },
+  { key: "rb", name: "Running backs", kind: "rush", unit: "offense", groups: ["RB"] },
+  { key: "wr", name: "Receivers", kind: "rec", unit: "offense", groups: ["WR", "TE"] },
+  { key: "front", name: "Front seven", kind: "front", unit: "defense", groups: ["DL", "LB"] },
+  { key: "back", name: "Secondary", kind: "back", unit: "defense", groups: ["DB"] },
+  // They punt and kick field goals when their own team has the ball (Jed, Dec 23).
+  { key: "kick", name: "Kickers", kind: "kick", unit: "offense", groups: ["K", "P", "LS"] },
 ];
 
 function football(players: readonly LivePlayer[]): Section[] {
@@ -122,9 +131,9 @@ function football(players: readonly LivePlayer[]): Section[] {
   const line = left.filter((p) => roles.get(p)!.some((r) => r.group === "OL"));
   return [
     ...sections,
-    // A position the board can't read, or a returner with no other: nobody goes missing.
+    // A position the board can't read, or a returner with no other: nobody goes missing. They could play either way, so they're on both tabs.
     section({ key: "other", name: "Others", kind: null }, startersFirst(left.filter((p) => !line.includes(p)))),
-    section({ key: "line", name: "Linemen", kind: null, hidden: true }, startersFirst(line)),
+    section({ key: "line", name: "Linemen", kind: null, fixed: true }, startersFirst(line)),
   ];
 }
 
@@ -177,6 +186,16 @@ const SPORTS: Record<string, (players: readonly LivePlayer[]) => Section[]> = {
 /** The sports with the prep board. The others keep number rows. */
 export const hasPrepBoard = (sport: string): boolean => Object.hasOwn(SPORTS, sport);
 
+/** The sports whose board has two tabs, one for each team with the ball (Jed, Dec 23). */
+export const hasUnits = (sport: string): boolean => sport === "football";
+
+/** The sections with one side resting on the board. The other side's go last: called, a player shows at the bottom of the team, on the tab that's up. */
+export function onTab(sections: Section[], unit: Unit | null): Section[] {
+  if (!unit) return sections;
+  const all = sections.map((s) => ({ ...s, hidden: s.fixed || (s.unit !== null && s.unit !== unit) }));
+  return [...all.filter((s) => !s.hidden), ...all.filter((s) => s.hidden)];
+}
+
 /** A team's sections as they start, before anyone is dragged. Empty ones are kept: a player can be dragged into one. */
 export const startingSections = (players: readonly LivePlayer[], sport: string): Section[] => SPORTS[sport]?.(players) ?? [];
 
@@ -210,9 +229,9 @@ function means(entry: string, at: string, place: Placed): boolean {
 export function inOrder(sections: Section[], order: BoardOrder | null): Section[] {
   if (!order) return sections;
   // A list, not a map: brothers with one surname and no numbers share an entry, and both have to land.
-  const free = sections.filter((s) => !s.hidden).flatMap((s) => s.players);
+  const free = sections.filter((s) => !s.fixed).flatMap((s) => s.players);
   const slots = sections
-    .filter((s) => !s.hidden)
+    .filter((s) => !s.fixed)
     .flatMap((s) => (order[s.key] ?? []).map((entry) => ({ entry, at: s.key, placed: undefined as Placed | undefined })));
   const fill = (matches: (slot: (typeof slots)[number], place: Placed) => boolean) => {
     for (const slot of slots) {
@@ -226,7 +245,7 @@ export function inOrder(sections: Section[], order: BoardOrder | null): Section[
   fill((slot, place) => slot.entry === place.entry);
   fill((slot, place) => means(slot.entry, slot.at, place));
   return sections.map((s) => {
-    if (s.hidden) return s;
+    if (s.fixed) return s;
     const kept = slots.flatMap((slot) => (slot.at === s.key && slot.placed ? [slot.placed] : []));
     const added = s.players.filter((p) => free.includes(p) && !kept.some((k) => k.player.id === p.player.id));
     return { ...s, players: [...kept, ...added].map((p) => ({ ...p, kind: kindIn(s, p) })) };
@@ -238,7 +257,7 @@ const kindIn = (s: Section, p: Placed): StatKind | null => (halves(p.entry)[0] =
 
 /** What to save for these sections. */
 export const orderOf = (sections: readonly Section[]): BoardOrder =>
-  Object.fromEntries(sections.filter((s) => !s.hidden).map((s) => [s.key, s.players.map((p) => p.entry)]));
+  Object.fromEntries(sections.filter((s) => !s.fixed).map((s) => [s.key, s.players.map((p) => p.entry)]));
 
 /** The sections with one player moved to a place in a section. Unchanged (the same array) when they're already there, or it holds them already. */
 export function moved(sections: Section[], id: string, to: { section: string; index: number }): Section[] {

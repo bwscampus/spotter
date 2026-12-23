@@ -1,12 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { fullName, type LiveTeam } from "@/lib/live/board";
 import { teamInfo } from "@/lib/live/prep/info";
 import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
 import { layOut, place, type Child, type View } from "@/lib/live/prep/place";
-import { inOrder, moved, orderOf, startingSections, type Placed, type Section } from "@/lib/live/prep/sections";
+import { hasUnits, inOrder, moved, onTab, orderOf, startingSections, type Placed, type Section, type Unit } from "@/lib/live/prep/sections";
 import type { Cell, PlayerNumbers, StatTable } from "@/lib/live/prep/stats";
 import type { RailStory } from "@/lib/storylines/types";
 import { NoPlayers } from "../parts";
@@ -22,7 +22,9 @@ import "./prep.css";
 // beside home. Every player is one element with both faces, a direct child of
 // their team's grid in either view, so opening one is attribute flips and grid
 // lines written to the DOM (../boardWriter.ts, ./arrange.ts), and a player who
-// is open stays open through a view switch or a drag.
+// is open stays open through a view switch or a drag. Nothing scrolls (Jed, Dec
+// 23): everyone is fitted into their panel, whoever is open. Football has two
+// tabs, each one team's offense beside the other's defense.
 // =============================================================================
 
 export type PrepBoardProps = {
@@ -33,11 +35,13 @@ export type PrepBoardProps = {
   /** Every pinned storyline: a player's own go on their box and first on their open tile. */
   rail?: readonly RailStory[];
   orders?: TeamOrders;
+  /** Football's tab: whose offense is up, against the other's defense. */
+  ball?: "home" | "away";
   /** Called when a player is dropped. Without it nobody can be dragged. */
   onOrder?: (side: "home" | "away", order: BoardOrder) => void;
 };
 
-export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders, onOrder }: PrepBoardProps) {
+export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders, ball = "away", onOrder }: PrepBoardProps) {
   return (
     <div className="pb" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
       {[away, home].map((team) => (
@@ -49,6 +53,7 @@ export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders
           view={view}
           rail={rail}
           order={orders?.[team.side] ?? null}
+          unit={hasUnits(sport) ? (team.side === ball ? "offense" : "defense") : null}
           onOrder={onOrder}
         />
       ))}
@@ -60,8 +65,6 @@ export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders
 const firstRow = (children: readonly Child[], section: Section) => children.find((c) => c.kind === "band" && c.section.key === section.key)?.row;
 
 const vars = (values: Record<string, number>) => values as unknown as CSSProperties;
-/** Past this many resting players, Rows go to one line each. */
-const COMPACT = 17;
 
 function TeamPanel({
   sport,
@@ -70,6 +73,7 @@ function TeamPanel({
   view,
   rail,
   order,
+  unit,
   onOrder,
 }: {
   sport: string;
@@ -78,10 +82,11 @@ function TeamPanel({
   view: View;
   rail: readonly RailStory[];
   order: BoardOrder | null;
+  unit: Unit | null;
   onOrder: PrepBoardProps["onOrder"];
 }) {
   const start = useMemo(() => startingSections(team.players, sport), [team.players, sport]);
-  const saved = useMemo(() => inOrder(start, order), [start, order]);
+  const saved = useMemo(() => onTab(inOrder(start, order), unit), [start, order, unit]);
   const info = useMemo(() => teamInfo(team, them, sport), [team, them, sport]);
   // The order while someone is being dragged; dropped, it's the saved one.
   const [draft, setDraft] = useState<Section[] | null>(null);
@@ -89,15 +94,22 @@ function TeamPanel({
   const sections = draft ?? saved;
   const panel = layOut(sections, view, info, { empty: draft !== null });
   const { template, spots } = place(panel.children, panel.cols, () => false);
-  const resting = panel.children.filter((c) => c.kind === "tile" && !c.hidden).length;
 
   const root = useRef<HTMLElement | null>(null);
   const grid = useRef<HTMLDivElement | null>(null);
   const said = useRef<HTMLParagraphElement | null>(null);
-  // React drew everyone at rest: whoever is open gets their room back before the screen paints.
+  // React drew everyone at rest, sharing the panel evenly: who's open and how much room there is come in before the screen paints.
   useLayoutEffect(() => {
     if (root.current) arrangePrep(root.current);
   });
+  // A resized window, or full screen, is a new height to fit.
+  useEffect(() => {
+    const panel = root.current;
+    if (!panel || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => arrangePrep(panel));
+    watch.observe(panel);
+    return () => watch.disconnect();
+  }, []);
 
   const change = (next: Section[] | null) => {
     live.current = next;
@@ -153,6 +165,7 @@ function TeamPanel({
     >
       <header>
         <h2>{fullName(team)}</h2>
+        {unit ? <strong>{unit}</strong> : null}
         {team.record ? <b>{team.record}</b> : null}
         {league ? <span>{league} league</span> : null}
         <p>{line.filter(Boolean).join(" · ")}</p>
@@ -163,14 +176,11 @@ function TeamPanel({
             ref={grid}
             data-prep-grid
             data-view={view}
+            data-sport={sport}
             data-cols={panel.cols}
             data-drag={onOrder ? "" : undefined}
-            data-tight={(view === "boxes" && (panel.rows > 5 || panel.bands > 4)) || undefined}
-            data-full={(view === "boxes" && panel.rows > 5) || undefined}
-            data-roomy={(view === "boxes" && panel.cols === 4 && panel.rows < 5) || undefined}
-            data-compact={(view === "rows" && resting > COMPACT) || undefined}
             className="pb-grid"
-            style={{ ...vars({ "--cols": panel.cols, "--rows": Math.max(1, panel.rows), "--bands": panel.bands }), gridTemplateRows: template }}
+            style={{ gridTemplateRows: template }}
           >
             {panel.children.map((child, i) => {
               const spot = spots[i];
@@ -209,7 +219,7 @@ function TeamPanel({
                   data-team={team.side}
                   data-first={section.first || undefined}
                   className="pb-tile"
-                  style={{ ...style, ...vars({ "--len": nameRoom(player.last) }) }}
+                  style={{ ...style, ...vars({ "--len": nameRoom(player.last), "--say": player.respelling?.length ?? 0 }) }}
                 >
                   <button
                     type="button"
@@ -329,6 +339,9 @@ const First = ({ placed: { player, position } }: { placed: Placed }) => (
   </span>
 );
 
+/** Past this many letters a pronunciation can take two lines in a narrow box. */
+const LONG_RESPELLING = 15;
+
 type FaceProps = { placed: Placed; numbers: PlayerNumbers; story?: string; spot: number | null };
 
 function BoxFace({ placed, numbers, story, spot }: FaceProps) {
@@ -344,7 +357,7 @@ function BoxFace({ placed, numbers, story, spot }: FaceProps) {
           <span className="pb-last">{player.last}</span>
         </span>
       </span>
-      {player.respelling ? <em>{player.respelling}</em> : null}
+      {player.respelling ? <em data-long={player.respelling.length > LONG_RESPELLING || undefined}>{player.respelling}</em> : null}
       {cells.length ? (
         <span className="pb-stats" data-long={cells.map((cell) => cell.value).join("").length > 12 || undefined}>
           {cells.map((cell) => (
@@ -355,18 +368,22 @@ function BoxFace({ placed, numbers, story, spot }: FaceProps) {
           ))}
         </span>
       ) : null}
-      {numbers.recent || numbers.other ? (
-        <span className="pb-recent">
-          {numbers.recent ? (
-            <>
-              <b>{numbers.recent.label}</b> {numbers.recent.text}
-            </>
-          ) : (
-            numbers.other
-          )}
+      {numbers.recent || numbers.other || story ? (
+        <span className="pb-tail">
+          {numbers.recent || numbers.other ? (
+            <span className="pb-recent">
+              {numbers.recent ? (
+                <>
+                  <b>{numbers.recent.label}</b> {numbers.recent.text}
+                </>
+              ) : (
+                numbers.other
+              )}
+            </span>
+          ) : null}
+          {story ? <span className="pb-chip">{chipText(story, player.last)}</span> : null}
         </span>
       ) : null}
-      {story ? <span className="pb-chip">{chipText(story, player.last)}</span> : null}
     </>
   );
 }
@@ -398,7 +415,7 @@ function RowStat({ cell, label = "", totals }: { cell: Cell | null | undefined; 
   if (!cell) return <b />;
   const own = !label.split("/").includes(cell.label) ? cell.label : cell.total && !totals ? "total" : null;
   return (
-    <b>
+    <b style={vars({ "--n": cell.value.length + (own ? own.length * 0.7 : 0) })}>
       {cell.value}
       {own ? <small>{own}</small> : null}
     </b>

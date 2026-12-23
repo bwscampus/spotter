@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * `stories`: each team's storylines, for a board that draws them itself (an uploaded sheet with them along the bottom).
- * The rest is the built-in board's (./prep/PrepBoard.tsx): its view, every pinned storyline, and the announcer's order.
+ * The rest is the built-in board's (./prep/PrepBoard.tsx): its view, every pinned storyline, the announcer's order, and football's tab.
  */
 export type BoardProps = {
   away: LiveTeam;
@@ -23,6 +23,8 @@ export type BoardProps = {
   view?: View;
   rail?: readonly RailStory[];
   orders?: TeamOrders;
+  /** Football's tab: whose offense is up. */
+  ball?: "home" | "away";
   onOrder?: (side: "home" | "away", order: BoardOrder) => void;
 };
 

@@ -42,6 +42,8 @@ export function TopBar({
   before,
   view = null,
   onView,
+  ball = null,
+  onBall,
 }: {
   away: LiveTeam;
   home: LiveTeam;
@@ -63,6 +65,9 @@ export function TopBar({
   /** The built-in board's view, and its switch (Jed, Dec 22). Null: a board with one look. */
   view?: View | null;
   onView?: (view: View) => void;
+  /** Football's tabs (Jed, Dec 23), in the matchup's place: whose offense is up, against the other's defense. Null: a board without them. */
+  ball?: "away" | "home" | null;
+  onBall?: (side: "away" | "home") => void;
 }) {
   const on = mic.status === "on" || mic.status === "starting";
   return (
@@ -80,15 +85,41 @@ export function TopBar({
         <span className={cn("size-3.5 rounded-full border-2", listening ? "border-signal bg-signal" : "border-edge bg-surface")} aria-hidden />
         {listening ? "Listening" : "Not listening"}
       </span>
-      <p className="mx-auto min-w-0 truncate text-lead">
-        <span style={{ color: away.textColor }} className="font-medium">
-          {fullName(away)}
-        </span>{" "}
-        {neutral ? "vs." : "at"}{" "}
-        <span style={{ color: home.textColor }} className="font-medium">
-          {fullName(home)}
-        </span>
-      </p>
+      {ball && onBall ? (
+        <div
+          role="group"
+          aria-label={`${fullName(away)} ${neutral ? "vs." : "at"} ${fullName(home)}: who has the ball`}
+          className="mx-auto flex h-full min-w-0 items-stretch"
+        >
+          {[away, home].map((team) => (
+            <button
+              key={team.side}
+              type="button"
+              aria-pressed={ball === team.side}
+              aria-keyshortcuts="Tab"
+              onClick={() => onBall(team.side)}
+              style={ball === team.side ? { borderColor: team.color, color: team.textColor } : undefined}
+              className={cn(
+                "min-w-0 truncate border-b-4 px-3 pt-1 text-body font-medium",
+                ball === team.side ? "bg-page" : "border-transparent text-slate hover:bg-page hover:text-ink",
+              )}
+            >
+              {team.school || team.mascot} ball
+            </button>
+          ))}
+          <kbd className="ml-2 self-center border border-edge px-1.5 font-sans text-body text-slate">Tab</kbd>
+        </div>
+      ) : (
+        <p className="mx-auto min-w-0 truncate text-lead">
+          <span style={{ color: away.textColor }} className="font-medium">
+            {fullName(away)}
+          </span>{" "}
+          {neutral ? "vs." : "at"}{" "}
+          <span style={{ color: home.textColor }} className="font-medium">
+            {fullName(home)}
+          </span>
+        </p>
+      )}
       {view && onView ? (
         <div role="group" aria-label="Board view" className="flex shrink-0 border border-edge">
           {(["boxes", "rows"] as const).map((option) => (

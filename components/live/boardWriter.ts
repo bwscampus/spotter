@@ -114,7 +114,11 @@ export function createBoardWriter(
 
   const settle = () => {
     order = order.filter((tile) => tile.isConnected && tile.hasAttribute("data-open"));
-    order.forEach((tile, i) => tile.toggleAttribute("data-newest", i === order.length - 1));
+    order.forEach((tile, i) => {
+      tile.toggleAttribute("data-newest", i === order.length - 1);
+      // Which came first, for a board that gives a team's newest the most room.
+      tile.dataset.turn = String(i);
+    });
     options.arrange?.(root);
     options.onOpenChange?.(order.map((tile) => tile.dataset.player ?? "").reverse());
   };

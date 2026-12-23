@@ -5,7 +5,8 @@ import { seedPractice } from "../scripts/seedPractice.mjs";
 import { NO_DATABASE, hasDatabase, signIn, testEmail } from "./helpers";
 
 // The prep board (Jed, Dec 22) in a real browser: both views fit a laptop for
-// every sport, open players and the order survive a switch, and a drag moves
+// every sport however many are open (Jed, Dec 23: no scrolling), football's two
+// tabs switch, open players and the order survive a view switch, and a drag moves
 // people cleanly, is saved, and comes back in both views and on paper.
 // The rules without a browser are test/prepBoard.test.ts. Every name is made up.
 
@@ -15,7 +16,12 @@ const DEMO = "/dev/styleguide/prep-board";
 async function openDemo(page: Page, query: string) {
   await page.goto(`${DEMO}?${query}`);
   await expect(page.locator(".pb [data-tile]").first()).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+  // The board has fitted itself, so the page's code is running; the taps and keys are listened to a moment later.
+  await expect(page.locator("[data-prep-grid]").first()).toHaveAttribute("style", /--band/);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+  });
 }
 
 /** A team's players in the order they're seen: top to bottom, then left to right. */
@@ -45,6 +51,161 @@ async function drag(page: Page, from: string, to: string, hold = false) {
   for (let i = 1; i <= 10; i++) await page.mouse.move(a[0] + ((b[0] - a[0]) * i) / 10, a[1] + ((b[1] - a[1]) * i) / 10);
   if (!hold) await page.mouse.up();
 }
+
+/** What doesn't fit: a panel with more in it than it shows, a player past its edge, a name cut short, a panel drawn smaller. */
+const misfits = (page: Page) =>
+  page.evaluate(() => {
+    const seen = (el: Element) => el.getClientRects().length > 0;
+    const words = (el: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect();
+    };
+    const out: string[] = [];
+    for (const el of document.querySelectorAll(".pb-panel, .pb-rail"))
+      if (el.scrollHeight > el.clientHeight + 1) out.push(`${el.className} over by ${el.scrollHeight - el.clientHeight}`);
+    for (const panel of document.querySelectorAll(".pb-panel")) {
+      const edge = panel.getBoundingClientRect().bottom + 1;
+      for (const tile of panel.querySelectorAll<HTMLElement>("[data-tile]")) {
+        if (!seen(tile)) {
+          if (!tile.hasAttribute("data-off")) out.push(`${tile.dataset.key} is missing`);
+          continue;
+        }
+        if (tile.getBoundingClientRect().bottom > edge) out.push(`${tile.dataset.key} is past the edge`);
+        const face = [...tile.querySelectorAll("[data-face]")].find(seen)!.getBoundingClientRect();
+        for (const line of tile.querySelectorAll(".pb-last, .pb-stats, .pb-row > b, .pb-recent, .pb-chip, td, .pb-notes p"))
+          if (seen(line) && line.getBoundingClientRect().bottom > face.bottom + 1.5) out.push(`${tile.dataset.key}: ${line.textContent} is cut`);
+      }
+      const { zoom } = panel.querySelector<HTMLElement>(".pb-grid")!.style;
+      if (zoom) out.push(`drawn at ${zoom}`);
+    }
+    // In Rows, a name or how to say it running into the numbers, or recent form cut short.
+    for (const el of document.querySelectorAll(".pb-row .pb-who, .pb-row .pb-recent")) {
+      const inside = [...el.querySelectorAll("em")].filter(seen).some((em) => em.getBoundingClientRect().right > el.getBoundingClientRect().right + 1);
+      if (seen(el) && (inside || (el.matches(".pb-recent") && el.scrollWidth > el.clientWidth + 1))) out.push(`${el.textContent} doesn't fit its column`);
+    }
+    // Nor one column's numbers, or a band's names for them, into the next.
+    for (const line of document.querySelectorAll(".pb-line")) {
+      if (!seen(line)) continue;
+      const cells = [...line.children].slice(1).filter((el) => seen(el) && el.textContent);
+      const right = cells.map((el) =>
+        el.matches(".pb-who")
+          ? Math.max(...[...el.querySelectorAll(".pb-last, em")].filter(seen).map((part) => part.getBoundingClientRect().right))
+          : words(el).right,
+      );
+      cells.forEach((el, i) => {
+        if (i && words(el).left < right[i - 1] + 1.5) out.push(`${cells[i - 1].textContent} runs into ${el.textContent}`);
+      });
+    }
+    for (const el of document.querySelectorAll(".pb-last")) if (seen(el) && el.scrollWidth > el.clientWidth + 1) out.push(`${el.textContent} is cut`);
+    if (document.documentElement.scrollHeight > innerHeight) out.push("the page scrolls");
+    return out;
+  });
+/** Opens these many of the away team's players who rest on the board, spread through it. */
+const openSome = (page: Page, count: number) =>
+  page.evaluate((n) => {
+    const tiles = [...document.querySelectorAll<HTMLElement>(".pb-team[data-side=away] [data-tile]:not([data-off])")];
+    for (let i = 0; i < n; i++) tiles[Math.min(i * 4, tiles.length - 1)].querySelector<HTMLElement>("[data-face=rest]")!.click();
+  }, count);
+
+for (const sport of SPORTS)
+  test(`${sport}: nothing scrolls or is cut with up to 3 open on one team, at any laptop size`, async ({ page }) => {
+    test.setTimeout(90_000);
+    for (const view of ["boxes", "rows"]) {
+      await openDemo(page, `sport=${sport}&view=${view}`);
+      for (const tab of sport === "football" ? ["Lincoln ball", "Valley ball"] : [null]) {
+        if (tab) await page.getByRole("button", { name: tab }).click();
+        for (const open of [0, 1, 3]) {
+          await openSome(page, open);
+          await expect(page.locator("[data-tile][data-open]")).toHaveCount(open);
+          // One team's newest is the only full-size one.
+          await expect(page.locator("[data-tile][data-older]")).toHaveCount(Math.max(0, open - 1));
+          // The last is a 1440x900 screen less Chrome's own bars.
+          for (const [width, height] of [
+            [1440, 900],
+            [1280, 800],
+            [1440, 789],
+          ]) {
+            await page.setViewportSize({ width, height });
+            await expect.poll(() => misfits(page), { message: `${sport} ${view} ${tab ?? ""} ${open} open at ${width}x${height}` }).toEqual([]);
+          }
+          for (let i = 0; i < open; i++) await page.keyboard.press("Escape");
+          await expect(page.locator("[data-tile][data-open]")).toHaveCount(0);
+        }
+      }
+    }
+  });
+
+test("a 60-player football roster fits too, everyone on it, backups down to a number and a name", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 789 });
+  for (const view of ["boxes", "rows"]) {
+    await openDemo(page, `sport=football&view=${view}&size=60`);
+    await expect.poll(() => misfits(page)).toEqual([]);
+    await openSome(page, 1);
+    await expect.poll(() => misfits(page)).toEqual([]);
+    expect(await page.locator("[data-tile][data-small]").count()).toBeGreaterThan(0);
+  }
+});
+
+test("the longest storylines all fit the rail: the matchup gives way first, and none is left out", async ({ page }) => {
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 800],
+    [1366, 650],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await openDemo(page, "sport=basketball&view=boxes&long=1");
+    await expect(page.locator(".pb-rail [data-story]")).toHaveCount(8);
+    await expect.poll(() => misfits(page), { message: `${width}x${height}` }).toEqual([]);
+    const past = () =>
+      page.evaluate(() => {
+        const edge = document.querySelector(".pb-rail")!.getBoundingClientRect().bottom + 1;
+        return [...document.querySelectorAll(".pb-rail [data-story]")].filter((el) => el.getBoundingClientRect().bottom > edge).length;
+      });
+    expect(await past()).toBe(0);
+    // A long story open beside a wide stat table still leaves teammates their numbers.
+    if (height < 700) continue;
+    await openSome(page, 1);
+    await expect.poll(() => misfits(page)).toEqual([]);
+    expect(await page.locator(".pb-team[data-side=away] [data-tile][data-small]").count()).toBe(0);
+  }
+});
+
+test("football's tabs: a click or the Tab key switches, and a name from the other tab opens on this one", async ({ page }) => {
+  await openDemo(page, "sport=football&view=boxes");
+  const bands = (side: string) => page.locator(`.pb-team[data-side=${side}] .pb-band:not([data-off])`).allTextContents();
+  const [lincoln, valley] = [page.getByRole("button", { name: "Lincoln ball" }), page.getByRole("button", { name: "Valley ball" })];
+  await expect(lincoln).toHaveAttribute("aria-pressed", "true");
+  expect(await bands("away")).toContain("Quarterback");
+  expect(await bands("home")).toEqual(["Front seven", "Secondary"]);
+
+  // A defender while the offense is up: on this tab, and gone again when closed.
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-player="l-94"] [data-face=rest]')!.click());
+  await expect(page.locator('[data-player="l-94"]')).toBeVisible();
+  await expect(lincoln).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[data-player="l-94"]')).toBeHidden();
+
+  // The quarterback closes with the switch; the defender who rests on the new tab stays open.
+  await page.evaluate(() => {
+    for (const id of ["l-9", "l-94"]) document.querySelector<HTMLElement>(`[data-player="${id}"] [data-face=rest]`)!.click();
+  });
+  await page.keyboard.press("Tab");
+  await expect(valley).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-tile][data-open]")).toHaveCount(1);
+  await expect(page.locator('[data-player="l-94"]')).toHaveAttribute("data-open", "");
+  expect(await bands("away")).toEqual(["Front seven", "Secondary"]);
+  expect(await bands("home")).toContain("Quarterback");
+  await lincoln.click();
+  expect(await bands("away")).toContain("Quarterback");
+
+  // The tab stays through a view switch, and other sports have no tabs.
+  await valley.click();
+  await page.getByRole("button", { name: "Rows", exact: true }).click();
+  await expect(valley).toHaveAttribute("aria-pressed", "true");
+  await openDemo(page, "sport=basketball&view=boxes");
+  await expect(page.getByRole("button", { name: / ball$/ })).toHaveCount(0);
+});
 
 for (const sport of SPORTS)
   test(`${sport} fits 1440x900 in Boxes and Rows with no scrolling, nothing under 13px, nothing to fill in`, async ({ page }) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, buttonClass } from "@/components/ds/Button";
 import { afterPaint } from "@/lib/afterPaint";
 import { hereLine, markName, openBoothLink, type BoothLink } from "@/lib/booth/client";
@@ -14,6 +14,7 @@ import { appendLogRows, type LogRow } from "@/lib/matching/matchLog";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { isMine, layoutsFor, mineFor, viewOf, type LayoutKey, type LayoutOption } from "@/lib/live/layouts";
 import type { BoardOrder } from "@/lib/live/prep/order";
+import { hasUnits } from "@/lib/live/prep/sections";
 import { readChecked, writeChecked } from "@/lib/live/checkedStore";
 import { storiesBelow } from "@/lib/live/template";
 import { GAME_LINKS } from "@/lib/gameLinks";
@@ -176,6 +177,9 @@ function Live({
   // Boxes and Rows are one board: a switch keeps its tiles, so whoever is open stays open (Jed, Dec 22).
   const drawn = isMine(layout) ? layout : "built-in";
   const view = viewOf(layout);
+  // Football's two tabs (Jed, Dec 23): one team's offense beside the other's defense. The away team has the ball first (Dec 3).
+  const tabs = view !== null && hasUnits(game.sport);
+  const [ball, setBall] = useState<"away" | "home">("away");
   // The order players were dragged into. Drawn at once, saved behind it; a partner's is never saved.
   const [orders, setOrders] = useState(game.orders);
   const [orderLost, setOrderLost] = useState({ home: false, away: false });
@@ -390,7 +394,7 @@ function Live({
     if (!board) return;
     for (const id of next.close) board.closePlayer(id, "board");
     for (const opening of next.open) {
-      // A player this board doesn't show right now (football's other possession) is missed, never swapped in (Jed, Dec 3).
+      // On football's other tab, they open on the one that's up: a misheard name never flips the board (Jed, Dec 23).
       if (board.openPlayer(opening.id, { scoring: opening.scoring })) namesakes.current.set(opening.id, opening.namesakes);
     }
   };
@@ -473,7 +477,22 @@ function Live({
     apply(outcome, [], false);
     afterPaint(() => logRows(outcome.rows));
   };
+  /** Tab flips football's tabs, wherever the focus is on the board. Shift+Tab still moves the focus, and so does Tab in a field, a menu or a dialog. */
+  const onTabKey = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
+    if ((event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable='true']")) return;
+    if (document.querySelector("dialog[open], [role='dialog'], [role='menu']")) return;
+    event.preventDefault();
+    // Not while a player is being moved: they'd be left on the other tab.
+    if (event.repeat || boardRoot.current?.querySelector("[data-lifted]")) return;
+    setBall((had) => (had === "away" ? "home" : "away"));
+  };
+  // Whoever is open and rests on the new tab stays open, like a quarterback called just before the switch. The last play's players close.
+  useLayoutEffect(() => {
+    for (const tile of boardRoot.current?.querySelectorAll<HTMLElement>("[data-tile][data-open][data-off]") ?? []) writer.current?.close(tile.dataset.tile!);
+  }, [ball]);
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === "Tab" && tabs) return onTabKey(event);
     if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey || ending.current?.open) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
@@ -557,6 +576,8 @@ function Live({
         menuButton={menuButton}
         view={view}
         onView={onLayout}
+        ball={tabs ? ball : null}
+        onBall={setBall}
         before={
           test?.gameDay ? (
             <button type="button" onClick={() => leaveTo(GAME_LINKS.start(game))} className={buttonClass("primary", "min-h-10 px-4 whitespace-nowrap")}>
@@ -582,6 +603,7 @@ function Live({
             view={view ?? undefined}
             rail={game.rail}
             orders={orders}
+            ball={ball}
             onOrder={onOrder}
           />
         </main>

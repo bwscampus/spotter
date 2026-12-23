@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FAKE_SPORTS, fakeGame, OPENED, type FakeSport } from "@/app/dev/styleguide/fakeGames";
+import { crowded, FAKE_SPORTS, fakeGame, OPENED, type FakeSport } from "@/app/dev/styleguide/fakeGames";
 import { createBoardWriter } from "@/components/live/boardWriter";
 import { builtInBoard } from "@/components/live/layouts";
 import type { BoardProps } from "@/components/live/parts";
@@ -12,7 +12,8 @@ import { cleanOrder } from "@/lib/live/prep/order";
 import { matchup } from "@/lib/live/prep/info";
 import type { LivePlayer } from "@/lib/live/board";
 import { leaders, playerNumbers, readLine, type StatKind } from "@/lib/live/prep/stats";
-import { inOrder, moved, orderOf, startingSections, type Section } from "@/lib/live/prep/sections";
+import { layOut, place, type Room } from "@/lib/live/prep/place";
+import { hasUnits, inOrder, moved, onTab, orderOf, startingSections, type Section } from "@/lib/live/prep/sections";
 
 // The prep board (Jed, Dec 22): the sections, the saved order, what each box,
 // row and open player shows, and that opening is a DOM flip that survives a
@@ -94,6 +95,132 @@ describe("the saved order", () => {
   });
 });
 
+describe("football's two tabs", () => {
+  const start = startingSections(fakeGame("football").away.players, "football");
+  const shown = (sections: Section[]) => names(sections);
+
+  it("only football has them", () => {
+    expect(FAKE_SPORTS.filter(hasUnits)).toEqual(["football"]);
+  });
+
+  it("puts the offense and its kickers on one, the defense on the other, and nobody on neither", () => {
+    expect(shown(onTab(start, "offense"))).toEqual(["Quarterback", "Running backs", "Receivers", "Kickers"]);
+    expect(shown(onTab(start, "defense"))).toEqual(["Front seven", "Secondary"]);
+    for (const unit of ["offense", "defense"] as const) expect(onTab(start, unit).flatMap(ids).sort()).toEqual(start.flatMap(ids).sort());
+    const returner = startingSections([made("1", "Vance", "4", "KR"), made("2", "Quill", "8", "QB")], "football");
+    for (const unit of ["offense", "defense"] as const)
+      expect(
+        onTab(returner, unit)
+          .filter((s) => !s.hidden)
+          .flatMap(ids),
+      ).toContain("1");
+  });
+
+  it("shows one team's offense against the other's defense, the away team's first", () => {
+    const resting = (side: string) => [...host.querySelectorAll<HTMLElement>(`[data-side=${side}] .pb-band:not([data-off])`)].map(text);
+    draw("football");
+    expect(resting("away")).toContain("Quarterback");
+    expect(resting("away")).not.toContain("Secondary");
+    expect(resting("home")).toEqual(["Front seven", "Secondary"]);
+    expect(text(host.querySelector("[data-side=away] header strong"))).toBe("offense");
+    draw("football", { ball: "home" });
+    expect(resting("away")).toEqual(["Front seven", "Secondary"]);
+    expect(resting("home")).toContain("Quarterback");
+  });
+
+  it("a drag on one tab keeps the order of the other", () => {
+    const back = start.find((s) => s.key === "back")!;
+    const first = orderOf(moved(onTab(start, "defense"), back.players[2].id, { section: "back", index: 0 }));
+    const offense = onTab(inOrder(start, first), "offense");
+    const wr = offense.find((s) => s.key === "wr")!;
+    const both = inOrder(start, orderOf(moved(offense, wr.players[1].id, { section: "wr", index: 0 })));
+    expect(ids(both.find((s) => s.key === "back")!)[0]).toBe(back.players[2].player.id);
+    expect(ids(both.find((s) => s.key === "wr")!)[0]).toBe(wr.players[1].player.id);
+  });
+
+  it("nobody can be dragged to the side that isn't up", () => {
+    const offense = onTab(start, "offense");
+    expect(moved(offense, "l-9:qb", { section: "back", index: 0 })).toBe(offense);
+  });
+
+  it("a name from the other tab opens on this one, at the bottom, and is gone again when closed", () => {
+    draw("football");
+    const w = createBoardWriter(host, { arrange: builtInBoard("football").arrange });
+    const back = tile("l-94");
+    expect(back.style.display).toBe("none");
+    w.openPlayer("l-94");
+    expect(back.style.display).toBe("");
+    const rows = [...back.parentElement!.children].map((el) => parseInt((el as HTMLElement).style.gridRow) || 0);
+    expect(parseInt(back.style.gridRow)).toBe(Math.max(...rows));
+    w.closePlayer("l-94");
+    expect(back.style.display).toBe("none");
+    w.destroy();
+  });
+});
+
+describe("fitting with no scrolling", () => {
+  /** A team's panel worked out for a height, with these many of its first players open at 180px each. */
+  const fit = (sport: FakeSport, view: "boxes" | "rows", height: number, { open = 0, size = 0 } = {}) => {
+    const team = crowded(fakeGame(sport), size).away;
+    const { cols, children } = layOut(onTab(startingSections(team.players, sport), hasUnits(sport) ? "offense" : null), view, []);
+    const items = children.map((c) => ({ ...c, len: c.kind === "tile" ? nameRoom(c.placed.player.last) : 0 }));
+    const tiles = items.flatMap((c, i) => (c.kind === "tile" && !c.hidden ? [i] : []));
+    const opened = new Set(tiles.slice(0, open));
+    const room: Room = { view, width: 550, height, open: () => 180 };
+    return { items, tiles, opened, cols, ...place(items, cols, (i) => opened.has(i), room) };
+  };
+
+  it.each(FAKE_SPORTS)("%s: everyone keeps their numbers with nobody open", (sport) => {
+    for (const view of ["boxes", "rows"] as const) {
+      const { small, over, tiles, spots } = fit(sport, view, 640);
+      expect(over, view).toBe(0);
+      expect(small.some(Boolean), view).toBe(false);
+      expect(
+        tiles.every((i) => spots[i]),
+        view,
+      ).toBe(true);
+    }
+  });
+
+  it("backups go down to a number and a surname first, and everyone is still there", () => {
+    for (const view of ["boxes", "rows"] as const) {
+      const { items, tiles, opened, small, spots, over } = fit("basketball", view, 600, { open: 2, size: 24 });
+      expect(over).toBe(0);
+      expect(tiles.every((i) => spots[i])).toBe(true);
+      expect(small.some(Boolean)).toBe(true);
+      const at = (i: number) => (items[i] as { index: number; section: Section }).index;
+      const bench = tiles.filter((i) => !opened.has(i) && (items[i] as { section: Section }).section.key === "bench");
+      const lastKept = Math.max(...bench.filter((i) => !small[i]).map(at), -1);
+      for (const i of bench.filter((b) => small[b])) expect(at(i)).toBeGreaterThan(lastKept);
+    }
+  });
+
+  it("nothing overlaps: one place each, whatever is open", () => {
+    for (const sport of FAKE_SPORTS)
+      for (const view of ["boxes", "rows"] as const)
+        for (const size of [0, 60])
+          for (const open of [0, 1, 3]) {
+            const { spots, template } = fit(sport, view, 620, { open, size });
+            const taken = new Set<string>();
+            for (const spot of spots) {
+              if (!spot) continue;
+              expect(spot.row).toBeLessThanOrEqual(template.split(/ (?![^(]*\))/).length);
+              const [from, to] = spot.column.split(" / ").map(Number);
+              expect(from).toBeGreaterThanOrEqual(1);
+              expect(to).toBeLessThanOrEqual(61);
+              for (let c = from; c < to; c++) {
+                expect(taken.has(`${spot.row}:${c}`), `${sport} ${view} ${size} ${open}`).toBe(false);
+                taken.add(`${spot.row}:${c}`);
+              }
+            }
+          }
+  });
+
+  it("says how much is over when even that isn't enough, so the panel is drawn smaller", () => {
+    expect(fit("football", "boxes", 200, { open: 3, size: 110 }).over).toBeGreaterThan(0);
+  });
+});
+
 for (const view of ["boxes", "rows"] as const)
   describe(`the board in ${view}`, () => {
     it.each(FAKE_SPORTS)("%s: every player with both faces, nothing to fill in and no charts", (sport) => {
@@ -150,7 +277,7 @@ describe("opening", () => {
     const w = writer();
     for (const id of OPENED.basketball) w.openPlayer(id);
     const opened = tile(OPENED.basketball[0]);
-    expect(opened.style.gridColumn).toMatch(/^1 \/ (13|-1|span 12)/);
+    expect(opened.style.gridColumn).toBe("1 / 61");
     expect([...opened.querySelectorAll(".pb-body tbody th")].map(text)).toEqual(["Season", "Last 5", "Last game", "Totals"]);
     const start = startingSections(game.away.players, "basketball");
     draw("basketball", { view: "rows", orders: { home: null, away: orderOf(moved(start, start[0].players[2].id, { section: "bench", index: 1 })) } });

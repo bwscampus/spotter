@@ -42,6 +42,8 @@ describe("createBoardWriter", () => {
     writer.open("away:a2");
     writer.open("home:h1");
     expect(writer.openKeys()).toEqual(["away:a1", "away:a2", "home:h1"]);
+    // Numbered in the order they came, for a board that gives a team's newest the most room.
+    expect(["away:a1", "away:a2", "home:h1"].map((key) => get(key).dataset.turn)).toEqual(["0", "1", "2"]);
     writer.open("home:h2");
     expect(isOpen("away:a1")).toBe(false);
     expect(get("away:a1").querySelector<HTMLElement>("[data-face=rest]")!.hidden).toBe(false);

@@ -8,37 +8,47 @@ import type { Placed, Section } from "./sections";
 // the view changes, or when a neighbour opens.
 //
 // - layOut: which row and slot each thing rests in. React draws from it.
-// - place: the grid lines for that, given who's open. React uses it with
-//   nobody open; the board's writer runs it again on every open and close
-//   (components/live/prep/arrange.ts) and writes the result to the DOM, so it
-//   is on the voice path (TECH_RULES rule 1): plain arithmetic.
+// - place: the grid lines for that, given who's open and how much room there
+//   is. React uses it with nobody open; the board's writer runs it again on
+//   every open, close and resize (components/live/prep/arrange.ts) and writes
+//   the result to the DOM, so it is on the voice path (TECH_RULES rule 1):
+//   plain arithmetic.
 // =============================================================================
 
 export type View = "boxes" | "rows";
-export type Item = { kind: "band" | "tile" | "info"; row: number; at: number; span: number; hidden: boolean };
+export type Item = {
+  kind: "band" | "tile" | "info";
+  row: number;
+  at: number;
+  span: number;
+  hidden: boolean;
+  /** How long a player's surname is, in average letters (nameRoom). */
+  len?: number;
+};
 export type Child =
   | ({ kind: "band"; section: Section } & Omit<Item, "kind">)
   | ({ kind: "tile"; section: Section; placed: Placed; index: number } & Omit<Item, "kind">)
   | ({ kind: "info"; info: Info } & Omit<Item, "kind">);
-export type Panel = { view: View; cols: number; children: Child[]; rows: number; bands: number };
+export type Panel = { cols: number; children: Child[] };
 
-/** The grid's columns: 3 and 4 across both divide it. */
-export const TRACKS = 12;
+/** The grid's columns: 3 and 4 across both divide it, and fine enough to pack small names by their length. */
+export const TRACKS = 60;
 
 /**
- * Boxes: a section starts on its own row, unless all of it fits in the space
- * the last one left (a quarterback beside the running backs). What's still
- * empty at the end of a row takes a team info tile. `empty`: sections with
- * nobody in them show their band (while someone is being dragged).
+ * Boxes: a section starts on its own row, unless sections may `share` one and
+ * all of it fits in the space the last one left (a quarterback beside the
+ * running backs). What's still empty at the end of a row takes a team info
+ * tile. `empty`: sections with nobody in them show their band (while someone
+ * is being dragged).
  */
-function boxes(sections: readonly Section[], cols: number, info: readonly Info[], empty: boolean): Child[] {
+function boxes(sections: readonly Section[], { cols, share }: Grid, info: readonly Info[], empty: boolean): Child[] {
   type Row = { bands: { section: Section; at: number; span: number }[]; tiles: { section: Section; placed: Placed; index: number }[]; hidden: boolean };
   const rows: Row[] = [];
   for (const section of sections) {
     const tiles = section.players.map((placed, index) => ({ section, placed, index }));
     if (!tiles.length && (!empty || section.hidden)) continue;
     const last = rows.at(-1);
-    if (last && !section.hidden && tiles.length && last.tiles.length && tiles.length <= cols - last.tiles.length) {
+    if (share && last && !section.hidden && tiles.length && last.tiles.length && tiles.length <= cols - last.tiles.length) {
       const before = last.tiles.at(-1)!.section;
       if (!last.bands.length) last.bands.push({ section: before, at: 0, span: last.tiles.length });
       last.bands.push({ section, at: last.tiles.length, span: tiles.length });
@@ -87,78 +97,228 @@ function lines(sections: readonly Section[], empty: boolean): Child[] {
   return out;
 }
 
-/** Three or four across: whichever lets the type be bigger on a 1440x900 screen. */
-export function columnsFor(sections: readonly Section[]): 3 | 4 {
+export type Grid = { cols: 3 | 4; share: boolean };
+
+/**
+ * Three or four across, and whether short sections share a row: whichever lets
+ * the type be bigger on a 1440x900 screen. When it's all the same, fewer
+ * across and a row for each section, whose space takes team info.
+ */
+export function gridFor(sections: readonly Section[]): Grid {
   const shown = sections.filter((s) => !s.hidden && s.players.length);
-  const size = (cols: number) => {
-    const all = boxes(shown, cols, [], false);
+  const size = (grid: Grid) => {
+    const all = boxes(shown, grid, [], false);
     const rows = new Set(all.map((c) => c.row)).size || 1;
     const bands = new Set(all.filter((c) => c.kind === "band").map((c) => c.row)).size;
-    return Math.min(550 / cols / 145, (735 - bands * 22) / rows / 128);
+    return Math.min(550 / grid.cols / 145, (735 - bands * 22) / rows / 128);
   };
-  return size(3) >= size(4) ? 3 : 4;
+  const grids: Grid[] = ([3, 4] as const).flatMap((cols) => [
+    { cols, share: false },
+    { cols, share: true },
+  ]);
+  return grids.reduce((best, grid) => (size(grid) > size(best) + 0.01 ? grid : best));
 }
 
 export function layOut(sections: readonly Section[], view: View, info: readonly Info[], { empty = false }: { empty?: boolean } = {}): Panel {
-  const cols = view === "boxes" ? columnsFor(sections) : 1;
-  const children = view === "boxes" ? boxes(sections, cols, info, empty) : lines(sections, empty);
-  const resting = children.filter((c) => !c.hidden);
-  return {
-    view,
-    cols,
-    children,
-    rows: new Set(resting.filter((c) => c.kind === "tile").map((c) => c.row)).size,
-    bands: new Set(resting.filter((c) => c.kind === "band").map((c) => c.row)).size,
-  };
+  const grid = gridFor(sections);
+  const cols = view === "boxes" ? grid.cols : 1;
+  const children = view === "boxes" ? boxes(sections, grid, info, empty) : lines(sections, empty);
+  return { cols, children };
 }
 
 export type Spot = { row: number; column: string } | null;
 
+/** What there is to fit in: the panel's size, and how tall each open player is, in px. Without it everyone just shares the panel. */
+export type Room = { view: View; width: number; height: number; open: (index: number) => number };
+
+export type Placing = {
+  template: string;
+  spots: Spot[];
+  /** Down to a number and a surname, to make room. */
+  small: boolean[];
+  band: number;
+  gap: number;
+  /** How tall the rows that keep their numbers are. Null: there are none, or no height was given. */
+  row: number | null;
+  /** How much still doesn't fit with everyone small. */
+  over: number;
+};
+
 /**
- * The grid's rows, and each item's place in them. An open player takes a full
- * row of their own above the others in theirs, who widen to fill the space
- * they left. An item off the resting board (a lineman) is null until he's
- * open, and so is an info tile whose whole row is open: the open players need
- * the room.
+ * TUNING, in px (the type's 13px floor sets them: prep.css). `full`: the least a box or a row takes with its numbers.
+ * `small`: with only a number and a surname. `across`: how many small ones go side by side, the most readable first;
+ * PACKED is as many as their names leave room for.
  */
-export function place(items: readonly Item[], cols: number, isOpen: (index: number) => boolean): { template: string; spots: Spot[] } {
-  const template: string[] = [];
-  const spots: Spot[] = items.map(() => null);
+const PACKED = Infinity;
+const SIZES = {
+  boxes: { full: 66, small: 24, across: (cols: number) => [3, 4, PACKED].filter((n) => n >= cols) },
+  rows: { full: 23, small: 23, across: () => [3, 4, PACKED] },
+};
+const BAND = { band: 20, gap: { boxes: 4, rows: 0 } };
+/** A small one's width, in px at the smallest type: the number and the edges, and each letter (prep.css). */
+const SMALL_WIDTH = { number: 36, letter: 6.7 };
+/** The last step before a panel is over: thinner bands and no air. */
+const THIN = { band: 17, gap: { boxes: 2, rows: 0 } };
+
+/** A section's rows (or two short sections' one shared row) under their bands. */
+type Run = { bands: number[]; rows: { at: number[]; open: number[] }[]; shared: boolean };
+
+function runsOf(items: readonly Item[], isOpen: (index: number) => boolean): Run[] {
   const byRow = new Map<number, number[]>();
   items.forEach((item, i) => {
     const row = byRow.get(item.row);
     if (row) row.push(i);
     else byRow.set(item.row, [i]);
   });
-  const line = (from: number, to: number) => `${Math.round(from) + 1} / ${Math.round(to) + 1}`;
+  const runs: Run[] = [];
   for (const [, row] of [...byRow].sort((a, b) => a[0] - b[0])) {
-    const open = row.filter((i) => items[i].kind === "tile" && isOpen(i));
-    const bands = row.filter((i) => items[i].kind === "band" && (!items[i].hidden || open.length > 0 || laterOpen(items, i, isOpen)));
-    if (bands.length) {
-      template.push("max-content");
-      for (const i of bands) spots[i] = { row: template.length, column: line((items[i].at * TRACKS) / cols, ((items[i].at + items[i].span) * TRACKS) / cols) };
-    }
-    for (const i of open) {
-      template.push("max-content");
-      spots[i] = { row: template.length, column: line(0, TRACKS) };
-    }
-    const resting = row.filter((i) => items[i].kind !== "band" && !open.includes(i) && !items[i].hidden);
-    if (!resting.some((i) => items[i].kind === "tile")) continue;
-    template.push("minmax(min-content, 1fr)");
-    // With nobody open the slots are where they rest (a gap with no info tile stays a gap); an opened player's slot is shared out.
-    const slots = open.length ? resting.reduce((n, i) => n + items[i].span, 0) : cols;
-    let from = 0;
-    for (const i of resting) {
-      const at = open.length ? from : items[i].at;
-      spots[i] = { row: template.length, column: line((at * TRACKS) / slots, ((at + items[i].span) * TRACKS) / slots) };
-      from += items[i].span;
-    }
+    const bands = row.filter((i) => items[i].kind === "band");
+    if (bands.length || !runs.length) runs.push({ bands, rows: [], shared: bands.length > 1 });
+    const tiles = row.filter((i) => items[i].kind !== "band");
+    const open = tiles.filter((i) => items[i].kind === "tile" && isOpen(i));
+    runs.at(-1)!.rows.push({ at: tiles.filter((i) => !open.includes(i) && !items[i].hidden), open });
   }
-  return { template: template.join(" "), spots };
+  // Off the resting board, a section shows only while one of its players is open.
+  return runs.filter((run) => run.rows.some((row) => row.open.length) || !run.bands.length || run.bands.some((i) => !items[i].hidden));
 }
 
-/** A hidden section's band shows while any of its players is open, whichever of its rows they're in. */
-function laterOpen(items: readonly Item[], band: number, isOpen: (index: number) => boolean): boolean {
-  for (let i = band + 1; i < items.length && items[i].kind !== "band"; i++) if (items[i].kind === "tile" && isOpen(i)) return true;
-  return false;
+/**
+ * The grid's rows, and each item's place in them. Nothing scrolls (Jed, Dec
+ * 23), so it's worked out from the height there is. An open player takes a
+ * full row of their own above the others in theirs, who widen to fill the
+ * space they left. The rest share what's left; when that's less than their
+ * numbers need, the last rows of the longest sections go down to a number and
+ * a surname, side by side, until it fits: backups before starters. An item off
+ * the resting board is null until he's open, and so is an info tile whose row
+ * went small or is all open: the players need the room.
+ */
+export function place(items: readonly Item[], cols: number, isOpen: (index: number) => boolean, room?: Room): Placing {
+  const runs = runsOf(items, isOpen);
+  const view = room?.view ?? "boxes";
+  const size = SIZES[view];
+  const players = (run: Run, r: number) => run.rows[r].at.filter((i) => items[i].kind === "tile");
+  const smallIn = (run: Run, from: number) => run.rows.slice(from).flatMap((_, r) => players(run, from + r));
+
+  /** Small ones in rows, each at its share of the row or its name's length, whichever is wider. Columns are in tracks. */
+  const pack = (tiles: number[], across: number): { tile: number; from: number; to: number }[][] => {
+    const least = across === PACKED ? 0 : TRACKS / across;
+    const wide = (i: number) =>
+      Math.min(TRACKS, Math.max(least, room?.width ? Math.ceil(((SMALL_WIDTH.number + (items[i].len ?? 0) * SMALL_WIDTH.letter) / room.width) * TRACKS) : 0));
+    const packed: { tile: number; from: number; to: number }[][] = [];
+    for (const tile of tiles) {
+      const row = packed.at(-1);
+      const from = row?.at(-1)?.to ?? 0;
+      if (row && from + wide(tile) <= TRACKS) row.push({ tile, from, to: from + wide(tile) });
+      else packed.push([{ tile, from: 0, to: wide(tile) }]);
+    }
+    // Every row but the last is stretched to the panel's edge.
+    return packed.map((row, r) => {
+      const by = r < packed.length - 1 ? TRACKS / row.at(-1)!.to : 1;
+      return row.map(({ tile, from, to }) => ({ tile, from: from * by, to: to * by }));
+    });
+  };
+
+  type Try = { band: number; gap: number; across: number; kept: number[]; rows: number; fixed: number };
+  /** Everything but the rows that keep their numbers, and how many of those there are. */
+  const measure = ({ band, gap, across, kept }: Omit<Try, "rows" | "fixed">): Try => {
+    let [fixed, rows] = [-gap, 0];
+    runs.forEach((run, k) => {
+      if (run.bands.length) fixed += band + gap;
+      run.rows.forEach((row, r) => {
+        for (const i of row.open) fixed += (room?.open(i) ?? 0) + gap;
+        if (r < kept[k] && players(run, r).length) rows++;
+      });
+      const small = smallIn(run, kept[k]);
+      if (small.length) fixed += (run.shared ? 1 : pack(small, across).length) * (size.small + gap);
+    });
+    return { band, gap, across, kept, rows, fixed };
+  };
+  const needs = (t: Try) => t.fixed + t.rows * (size.full + t.gap);
+  const all = runs.map((run) => run.rows.length);
+  const tryWith = (step: typeof BAND, across: number): Try => {
+    const base = { band: step.band, gap: step.gap[view], across };
+    let now = measure({ ...base, kept: [...all] });
+    while (room && room.height > 0 && needs(now) > room.height) {
+      // The deepest row goes first, the later section's when two are as deep.
+      let pick = -1;
+      now.kept.forEach((n, k) => {
+        if (n > 0 && (pick < 0 || n >= now.kept[pick])) pick = k;
+      });
+      if (pick < 0) break;
+      now = measure({ ...base, kept: now.kept.map((n, k) => (k === pick ? n - 1 : n)) });
+    }
+    return now;
+  };
+  const steps = size.across(cols).flatMap((n): [typeof BAND, number][] => [
+    [BAND, n],
+    [THIN, n],
+  ]);
+  let chosen = tryWith(...steps[0]);
+  if (room && room.height > 0)
+    for (const step of steps.slice(1)) {
+      if (needs(chosen) <= room.height) break;
+      chosen = tryWith(...step);
+    }
+  const { band, gap, kept, rows, fixed } = chosen;
+
+  const template: string[] = [];
+  const spots: Spot[] = items.map(() => null);
+  const small = items.map(() => false);
+  const line = (from: number, to: number) => `${Math.round(from) + 1} / ${Math.round(to) + 1}`;
+  const add = (track: string) => template.push(track);
+  // With nobody keeping their numbers, the small ones share the space instead.
+  const smallTrack = rows ? `${size.small}px` : `minmax(${room ? size.small : 0}px, 1fr)`;
+  runs.forEach((run, k) => {
+    if (run.bands.length) {
+      const row = add(`${band}px`);
+      // Two sections on one row: each band stays over its own players when one of them opens and the others widen.
+      const under = run.bands.map((b) => {
+        const rest = run.shared ? run.rows[0].at.filter((i) => items[i].at >= items[b].at && items[i].at < items[b].at + items[b].span) : [];
+        return rest.reduce((n, i) => n + items[i].span, 0);
+      });
+      const follow = under.every((n) => n > 0) && run.rows[0].open.length > 0;
+      const slots = follow ? under.reduce((n, m) => n + m, 0) : cols;
+      let from = 0;
+      run.bands.forEach((i, b) => {
+        const [at, span] = follow ? [from, under[b]] : [items[i].at, items[i].span];
+        spots[i] = { row, column: line((at * TRACKS) / slots, ((at + span) * TRACKS) / slots) };
+        from += under[b];
+      });
+    }
+    const open = (r: number) => {
+      for (const i of run.rows[r].open) spots[i] = { row: add("max-content"), column: line(0, TRACKS) };
+    };
+    /** One row where people rest. With nobody open the slots are where they rest (a gap with no info tile stays a gap); an opened player's slot is shared out. */
+    const rest = (at: number[], shareOut: boolean, track: string) => {
+      const row = add(track);
+      const slots = shareOut ? at.reduce((n, i) => n + items[i].span, 0) : cols;
+      let from = 0;
+      for (const i of at) {
+        const left = shareOut ? from : items[i].at;
+        spots[i] = { row, column: line((left * TRACKS) / slots, ((left + items[i].span) * TRACKS) / slots) };
+        from += items[i].span;
+      }
+    };
+    run.rows.forEach((row, r) => {
+      open(r);
+      if (r < kept[k] && players(run, r).length) rest(row.at, row.open.length > 0, "minmax(0, 1fr)");
+    });
+    const down = smallIn(run, kept[k]);
+    for (const i of down) small[i] = true;
+    if (run.shared && down.length) rest(down, true, smallTrack);
+    else
+      for (const packed of pack(down, chosen.across)) {
+        const row = add(smallTrack);
+        for (const { tile, from, to } of packed) spots[tile] = { row, column: line(from, to) };
+      }
+  });
+  return {
+    template: template.join(" "),
+    spots,
+    small,
+    band,
+    gap,
+    row: room && room.height > 0 && rows ? (room.height - fixed) / rows - gap : null,
+    over: room && room.height > 0 ? Math.max(0, needs(chosen) - room.height) : 0,
+  };
 }
