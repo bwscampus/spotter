@@ -5,12 +5,11 @@ import { Button } from "@/components/ds/Button";
 import { TranscriptBar } from "@/components/live/Frame";
 import { MicGatePanel, useMicGate } from "@/components/live/MicGate";
 import { createBoardWriter, type BoardWriter } from "@/components/live/boardWriter";
-import { BOARDS } from "@/components/live/layouts";
+import { builtInBoard } from "@/components/live/layouts";
 import { afterPaint } from "@/lib/afterPaint";
 import { useMicrophone } from "@/lib/audio/useMicrophone";
 import type { DeepgramResults } from "@/lib/deepgram/config";
 import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
-import { layoutId } from "@/lib/live/layouts";
 import { buildVoice, hear, keyClose, SETTLED, step, type Opening, type Waiting } from "@/lib/live/voice";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { PRACTICE_STEP } from "@/lib/practice/liveTeams";
@@ -24,7 +23,7 @@ import { PracticeBar } from "./PracticeBar";
 // no counts, no game log. The approved mockup is /dev/styleguide/practice.
 // =============================================================================
 
-const { Board, arrange } = BOARDS[layoutId("basketball", "a")];
+const { Board, arrange } = builtInBoard("basketball");
 /** How many different names open before Continue. */
 export const PRACTICE_GOAL = 3;
 /** The most of what was heard the bottom bar keeps (the live board's own length). */

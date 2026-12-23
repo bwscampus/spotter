@@ -35,6 +35,11 @@ export interface LivePlayer {
   lead: LiveStat[];
   /** The next ones an open tile adds. */
   more: LiveStat[];
+  /** Who they are across roster saves (public.roster_player_identity): a saved order names them by it. */
+  who?: string;
+  /** Their stat lines as the upload saved them, and their game-by-game lines before this game: the prep board's numbers (lib/live/prep/stats.ts). */
+  season?: string[];
+  games?: { date: string; opponent: string; line: string }[];
 }
 
 export type GameResult = { date: string; opponent: string; site: "vs" | "at" | "vs*"; result: string | null; league: boolean; today: boolean };
@@ -141,6 +146,9 @@ const SKIPPED = new Set(["GP", "G"]);
 /** In hockey G is goals, the first scoring stat (Jed, Dec 3), so only games played is skipped. */
 const SKIPPED_HOCKEY = new Set(["GP"]);
 
+/** A stat line's items. The comma in "YDS 1,204" is part of the number. */
+export const statItems = (body: string): string[] => body.split(/,(?!\d{3}(?!\d))\s*|\s+·\s+/);
+
 /**
  * One saved stat line as cells: "Rushing: ATT 88, YDS 455, TD 9" (the way
  * uploads save them, lib/firstTeam.ts statLine) or "19.0 PPG". A named
@@ -154,7 +162,7 @@ export function statCells(line: string, prefix = false, sport?: string): LiveSta
   const body = named ? named[2] : line;
   const short = table ? (TABLE_SHORT[table.toLowerCase()] ?? table.split(/\s+/)[0]) : null;
   const cells: LiveStat[] = [];
-  for (const raw of body.split(/,\s*|\s+·\s+/)) {
+  for (const raw of statItems(body)) {
     const item = raw.trim();
     if (!item) continue;
     // "PPG 19.0" (label first) or "19.0 PPG" (value first).
@@ -217,6 +225,8 @@ export type PlayerSource = {
   starter: boolean;
   facts: string[];
   season_lines: string[];
+  who?: string;
+  game_lines?: { date: string; opponent: string; line: string }[];
 };
 
 export type TeamSource = {
@@ -257,7 +267,7 @@ const shortDate = (iso: string) => {
   return `${m}/${d}`;
 };
 
-function livePlayer(p: PlayerSource, sport: string): LivePlayer {
+function livePlayer(p: PlayerSource, sport: string, today: string | null): LivePlayer {
   const say = p.pronunciations[0]?.trim() || null;
   return {
     id: p.id,
@@ -272,6 +282,10 @@ function livePlayer(p: PlayerSource, sport: string): LivePlayer {
     starter: p.starter,
     facts: p.facts,
     ...playerStats(p.season_lines, sport),
+    who: p.who,
+    season: p.season_lines,
+    // A line from this game or later isn't recent form.
+    games: (Array.isArray(p.game_lines) ? p.game_lines : []).filter((g) => !today || !g.date || g.date < today),
   };
 }
 
@@ -342,7 +356,7 @@ export function liveTeam(
       league: g.is_league,
       today: g.game_date === today,
     })),
-    players: players.map((p) => livePlayer(p, sport)),
+    players: players.map((p) => livePlayer(p, sport, today)),
   };
 }
 

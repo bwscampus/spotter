@@ -1,8 +1,8 @@
 import type { GameLine } from "@/lib/firstTeam";
 import type { ScheduleSource } from "@/lib/live/board";
 import { computeStorylines, type StoryPlayer, type StoryTeam } from "@/lib/storylines/compute";
-import { arrange, onAir } from "@/lib/storylines/setup";
-import type { LiveStory, StoryAbout, StorySide, Storyline, StorylineSetup } from "@/lib/storylines/types";
+import { arrange, onAir, onRail } from "@/lib/storylines/setup";
+import type { LiveStory, RailStory, StoryAbout, StorySide, Storyline, StorylineSetup } from "@/lib/storylines/types";
 import { query, type Queryable } from "../db";
 import { schedulesFor } from "./schedule";
 import { isTeamId } from "./teams";
@@ -50,18 +50,16 @@ export function storyTeam(side: StorySide, team: StoryTeamRow, players: readonly
     mascot: team.mascot,
     players: players
       .filter((player) => player.roster_id === team.id)
-      .map(
-        (player): StoryPlayer => ({
-          id: player.id,
-          who: player.who,
-          jersey: player.jersey,
-          first: player.first_name,
-          last: player.last_name,
-          season: player.season_lines,
-          career: player.career_lines,
-          games: Array.isArray(player.game_lines) ? player.game_lines : [],
-        }),
-      ),
+      .map((player): StoryPlayer => ({
+        id: player.id,
+        who: player.who,
+        jersey: player.jersey,
+        first: player.first_name,
+        last: player.last_name,
+        season: player.season_lines,
+        career: player.career_lines,
+        games: Array.isArray(player.game_lines) ? player.game_lines : [],
+      })),
     schedule,
     storylines: team.storylines,
     statsAt: iso(team.stats_at),
@@ -77,10 +75,10 @@ export function withPlayers(setup: StorylineSetup | null, teams: readonly StoryT
   return { ...setup, added: setup.added.map((row) => ({ ...row, playerId: row.who ? (ids.get(row.who) ?? null) : null })) };
 }
 
-/** The pinned storylines for each side of the live screen. */
-export function liveStories(rows: readonly Storyline[], setup: StorylineSetup | null): Record<StorySide, LiveStory[]> {
+/** The pinned storylines: every one once for the rail, and each side's own for the boards and sheets that split them. */
+export function liveStories(rows: readonly Storyline[], setup: StorylineSetup | null): { rail: RailStory[]; stories: Record<StorySide, LiveStory[]> } {
   const { pinned } = arrange(rows, setup);
-  return { home: onAir(pinned, "home"), away: onAir(pinned, "away") };
+  return { rail: onRail(pinned), stories: { home: onAir(pinned, "home"), away: onAir(pinned, "away") } };
 }
 
 /** Who a storyline can be about: the two teams, both, and every player. */
@@ -108,7 +106,11 @@ export async function loadStoryTeams(
   if (!isTeamId(homeId) || !isTeamId(awayId) || homeId === awayId) return null;
   const ids = [homeId, awayId];
   const [teams, players, schedules] = await Promise.all([
-    query<StoryTeamRow>(`select id, school, mascot, sport, storylines, ${STORY_TEAM_COLUMNS} from rosters where owner_id = $1 and id = any($2::uuid[])`, [ownerId, ids], client),
+    query<StoryTeamRow>(
+      `select id, school, mascot, sport, storylines, ${STORY_TEAM_COLUMNS} from rosters where owner_id = $1 and id = any($2::uuid[])`,
+      [ownerId, ids],
+      client,
+    ),
     query<StoryPlayerRow>(
       `select id, roster_id, jersey, first_name, last_name, season_lines, ${STORY_PLAYER_COLUMNS}
          from roster_players where owner_id = $1 and roster_id = any($2::uuid[])

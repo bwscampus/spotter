@@ -6,17 +6,15 @@ import { buttonClass } from "@/components/ds/Button";
 import type { InputDevice, MicGraph, MicStatus } from "@/lib/audio/useMicrophone";
 import { fullName, type LiveTeam } from "@/lib/live/board";
 import type { LayoutKey, LayoutOption } from "@/lib/live/layouts";
-import type { LiveStory } from "@/lib/storylines/types";
+import type { View } from "@/lib/live/prep/place";
 import { cn } from "@/lib/utils";
-import { fitStories } from "./stories";
 
 // =============================================================================
 // What every live board sits in (Phase 5, Jed, Dec 3; mockup:
-// app/dev/styleguide/live-board/board/BoardFrame.tsx): the top bar (Turn on
-// mic, the sound level, the listening light, the matchup, Full screen, "…",
-// End game), the left column with each team's coach, storylines and schedule
-// (each shown only when the team has it), and the transcript along the
-// bottom. No glass, no blur, no animation: flat surfaces and rules.
+// tag mvp-testrun2-final): the top bar (Turn on
+// mic, the sound level, the listening light, the matchup, Boxes | Rows, Full
+// screen, "…", End game) and the transcript along the bottom. The left rail is
+// ./prep/StoryRail.tsx. No glass, no blur, no animation: flat surfaces and rules.
 // =============================================================================
 
 export const TRANSCRIPT_OFF = "Turn on the mic, and the names it hears open their tiles.";
@@ -42,6 +40,8 @@ export function TopBar({
   endLabel = "End game",
   menuButton,
   before,
+  view = null,
+  onView,
 }: {
   away: LiveTeam;
   home: LiveTeam;
@@ -60,6 +60,9 @@ export function TopBar({
   menuButton: React.Ref<HTMLButtonElement>;
   /** A button just before End game: the test board's Start game on game day (Jed, Dec 6). */
   before?: React.ReactNode;
+  /** The built-in board's view, and its switch (Jed, Dec 22). Null: a board with one look. */
+  view?: View | null;
+  onView?: (view: View) => void;
 }) {
   const on = mic.status === "on" || mic.status === "starting";
   return (
@@ -86,6 +89,21 @@ export function TopBar({
           {fullName(home)}
         </span>
       </p>
+      {view && onView ? (
+        <div role="group" aria-label="Board view" className="flex shrink-0 border border-edge">
+          {(["boxes", "rows"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={view === option}
+              onClick={() => onView(option)}
+              className={cn("min-h-10 px-3 text-body font-medium", view === option ? "bg-ink text-surface" : "bg-surface text-ink hover:bg-page")}
+            >
+              {option === "boxes" ? "Boxes" : "Rows"}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <button type="button" onClick={onFullScreen} className={buttonClass("quiet", cn(bordered, "gap-2 whitespace-nowrap"))}>
         {fullScreen ? <Minimize className="size-5" aria-hidden /> : <Maximize className="size-5" aria-hidden />}
         {fullScreen ? "Exit full screen" : "Full screen"}
@@ -167,97 +185,6 @@ function LevelMeter({ graph }: { graph: MicGraph | null }) {
   );
 }
 
-/** A team's storylines in the left column (Jed, Dec 4): headlines in large type, whole lines only, lit while their player's tile is open. */
-function Stories({ stories }: { stories: readonly LiveStory[] }) {
-  return (
-    <ul
-      data-stories
-      className="flex min-h-0 shrink flex-col flex-wrap content-start overflow-hidden border-b border-rule py-1 before:h-0 before:w-full before:shrink-0"
-    >
-      {stories.map((story, i) => (
-        <li
-          key={story.key}
-          data-story
-          data-check="story"
-          data-story-player={story.playerId ?? undefined}
-          style={{ order: i * 2 }}
-          className="w-full shrink-0 px-2 py-1 text-lead leading-snug font-medium data-lit:bg-azure-50 data-lit:font-semibold data-lit:shadow-[inset_0.3rem_0_0_var(--sc-signal)]"
-        >
-          {story.headline}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function LeftColumn({
-  teams,
-  stories,
-}: {
-  teams: LiveTeam[];
-  /** The game's pinned storylines per side (lib/storylines); else the teams' own. */
-  stories?: Record<"home" | "away", readonly LiveStory[]>;
-}) {
-  const aside = useRef<HTMLElement | null>(null);
-  // What fits is measured whenever the column or a storyline changes size (a
-  // lit one is semibold and may wrap to another line), never on the voice path.
-  useEffect(() => {
-    const root = aside.current;
-    if (!root) return;
-    const observer = new ResizeObserver(() => fitStories(root));
-    observer.observe(root);
-    for (const item of root.querySelectorAll("[data-stories] > [data-story]")) observer.observe(item);
-    fitStories(root);
-    return () => observer.disconnect();
-  }, [stories]);
-  return (
-    <aside ref={aside} className="flex min-h-0 flex-col gap-2 overflow-hidden" aria-label="Storylines and schedules">
-      {teams.map((team) => {
-        const league = team.numbers.find((n) => n.label === "League")?.value;
-        const own = stories ? stories[team.side] : team.storylines.map((line, i) => ({ key: `team:${i}`, headline: line, playerId: null }));
-        return (
-          <section
-            key={team.side}
-            className="flex min-h-0 flex-1 flex-col overflow-hidden border border-rule bg-surface"
-            aria-label={`${team.mascot || team.school}: ${own.length ? "storylines and " : ""}schedule`}
-          >
-            <h2
-              className="flex shrink-0 items-baseline justify-between gap-2 px-2 py-1 text-lead font-medium"
-              style={{ background: team.color, color: team.onColor }}
-            >
-              <span className="truncate">{team.mascot || team.school}</span>
-              {team.record ? (
-                <span className="text-body whitespace-nowrap">
-                  {team.record}
-                  {league ? ` (${league})` : ""}
-                </span>
-              ) : null}
-            </h2>
-            {team.coach ? <p className="shrink-0 truncate border-b border-rule px-2 text-body text-slate">Coach {team.coach}</p> : null}
-            {/* Shown only when there are storylines (Jed, Dec 3: "the name of the game is dynamic"). */}
-            {own.length ? <Stories stories={own} /> : null}
-            {/* As many games as fit: a game that doesn't fit wraps into a hidden second column, never half shown. */}
-            {team.results.length ? (
-              <ol className="flex min-h-0 flex-1 flex-col flex-wrap content-start overflow-hidden text-body leading-tight">
-                {team.results.map((g, i) => (
-                  <li key={i} className={cn("grid w-full grid-cols-[2.6rem_minmax(0,1fr)_auto] gap-x-1 px-2 py-px", g.today && "font-medium")}>
-                    <span className="text-slate tabular-nums">{g.date}</span>
-                    <span className="truncate">
-                      {g.site === "at" ? "@ " : ""}
-                      {g.opponent}
-                    </span>
-                    <span className="text-right tabular-nums">{g.result ?? ""}</span>
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-          </section>
-        );
-      })}
-    </aside>
-  );
-}
-
 /**
  * The thin line along the bottom. With the mic on, the voice step writes the
  * last words heard straight into [data-heard] (no React render), and after 75
@@ -270,6 +197,7 @@ export function TranscriptBar({
   maySleep = false,
   partner = null,
   note = null,
+  warning = null,
 }: {
   error: string | null;
   micOn?: boolean;
@@ -278,6 +206,8 @@ export function TranscriptBar({
   partner?: { line: string; on: boolean } | null;
   /** A still line at the right end: the test board's "Test board: nothing is counted" (Jed, Dec 6). */
   note?: string | null;
+  /** Something that didn't save, beside the heard words so they stay readable. */
+  warning?: string | null;
 }) {
   return (
     <footer className="flex h-11 items-center gap-3 border-t border-rule bg-surface px-3" aria-label="What the mic hears">
@@ -299,6 +229,11 @@ export function TranscriptBar({
       ) : (
         <p className="min-w-0 truncate text-body text-slate">{TRANSCRIPT_OFF}</p>
       )}
+      {warning ? (
+        <p role="alert" className="ml-auto max-w-[60%] shrink-0 truncate text-body text-danger">
+          {warning}
+        </p>
+      ) : null}
       {maySleep ? <p className="ml-auto min-w-0 shrink truncate text-body text-ink">{SCREEN_MAY_SLEEP}</p> : null}
       {partner ? (
         <p role="status" className="ml-auto flex shrink-0 items-center gap-2 border-l border-rule pl-3 text-body font-medium whitespace-nowrap">
@@ -321,6 +256,7 @@ export function MoreMenu({
   layouts,
   layout,
   onLayout,
+  myBoard,
   onClose,
   anchor,
 }: {
@@ -332,6 +268,8 @@ export function MoreMenu({
   layouts: LayoutOption[];
   layout: LayoutKey;
   onLayout: (key: LayoutKey) => void;
+  /** Where "Upload your own board" goes (Jed, Dec 22: here, since most people never see the picker). */
+  myBoard: string | null;
   onClose: () => void;
   anchor: React.RefObject<HTMLButtonElement | null>;
 }) {
@@ -415,6 +353,15 @@ export function MoreMenu({
               {l.name}
             </button>
           ))}
+        </>
+      ) : null}
+      {myBoard ? (
+        <>
+          <div className="my-2 border-t border-rule" />
+          <a role="menuitem" href={myBoard} className={cn(item, "text-ink hover:no-underline")}>
+            <span className="w-5" />
+            Upload your own board
+          </a>
         </>
       ) : null}
     </div>

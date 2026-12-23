@@ -37,6 +37,7 @@ TEAM
 
 PLAYERS (only when the file is a roster)
 - One entry per player, in the file's order. Never merge two entries: two players can share a number, and brothers can share a surname. Leave out coaches and staff.
+- A finished spotting board (a box for each player, usually offense on one page and defense on the other) is a roster too. It can show one player in several places: several boxes, and a roster list down the side. Give each player once, with the details from their boxes. Go down the whole roster list to its last name, often 35 to 70 players: everyone in it is in your answer, even a player who has no box. Its position is what's printed in the box ("OL, DL") and the heading over each of their boxes, or at the top of the column it's in, as printed, offense first: "WR, Secondary" for a player with a box under WR and one under "Secondary", "Front seven" for one only there. Leave out returns (KR, PR) and words that aren't a job ("Starters", "Skill positions").
 - number: the jersey number exactly as printed. "0" and "00" are different numbers; keep leading zeros. null when there is none.
 - first and last: split the name the way it's printed ("Smith, John" is first "John", last "Smith"). Keep suffixes such as "Jr." with the last name. Keep accents and hyphens.
 - position, grade (grade or class, such as "12", "Sr", "R-Fr"), height, weight: as printed, or "".
@@ -44,7 +45,7 @@ PLAYERS (only when the file is a roster)
 - high_school: only on a college or university roster that gives each player's high school (a "High School" or "Hometown / High School" column), the school name only (not the hometown) as printed, such as "Lincoln" or "Lincoln HS". "" for a high school team, when the file gives only a hometown or a previous college, or when it isn't printed. Never guess one.
 - unsure: true when you can't read the name clearly (blurry, cut off, handwriting, garbled), otherwise false.
 
-STATS (only when the file has player statistics)
+STATS (only when the file has player statistics, in tables or printed by each player: see STATS BY PLAYER)
 - One table per stats table in the file that has player rows (for example "Passing", "Rushing", "Scoring", a box score, a player's game log). Skip team totals and opponent totals.
 - scope:
   - "season": this season's totals or averages, a row per player.
@@ -54,6 +55,12 @@ STATS (only when the file has player statistics)
 - name: the table's heading, or "".
 - columns: the column headings exactly as printed, in order, without the player number and name columns, and in a game table without its date, opponent and result columns.
 - rows: number, first and last as on a roster ("" when the table leaves one out). In a player's game log, repeat the player's number and name on every row. values: one per column, in the same order, as printed; null when the cell is blank or "-". Never add a value that isn't printed.
+- STATS BY PLAYER: a spotting board, or a roster with a line of stats under each name, prints a player's stats in their own box or line ("115 TKL · 10 TFL · 3 SK") with no table. Those are stats all the same: never leave them out. Turn them into season tables, one table per kind of stat, with a row for every player who has that kind.
+  - name: "Passing", "Rushing", "Receiving", "Defense", "Kicking", "Punting", "Kick returns" and "Punt returns" in football, in that order; "Batting" and "Pitching" in baseball and softball; "Goalies" for hockey's goalies; "" for the one table another sport needs.
+  - columns: the label printed with each number ("TKL", "TFL", "PPG"), each label once per table, with "GP" first when games played are printed by the player. values: the number without its label; null for a label that player doesn't have. Keep a number exactly as printed ("1,106", "7.5", "31/34").
+  - Football prints some numbers with no label of their own, and their place says what they are. As Rushing, "151-1,106 YDS (7.3)" is CAR 151, YDS 1,106, AVG 7.3. As Receiving, "41-688 YDS (16.8)" is REC 41, YDS 688, AVG 16.8. For a passer "104-161 · 1,412 YDS" is CMP-ATT 104-161, YDS 1,412. "11 KR · 243 YDS (22.1)" is KR 11, YDS 243, AVG 22.1.
+  - Carries or catches: an unlabeled pair ("9-98 YDS (10.9)") is not Rushing by default. Settle each one on its own, by the first of these that answers. (1) "RUSH" or "REC" on the line itself. (2) The same numbers anywhere else in the file: look in the player's other boxes and notes, on every page. "Also on O: 9-98 rec" makes it Receiving; "16.7 rush yds per game" makes it Rushing. (3) The heading over the box, or at the top of the column it's in: RB, FB and HB are Rushing; WR, TE and "Tight ends" are Receiving. When none answers, or only a Receiving heading does and it averages under 5 yards, leave that line out: never guess which it is.
+  - A two-way player has a row in each table that fits. Give a stat once, from the box's stat lines, even when another page or a note ("Also on D: 38 tkl, 5 INT") says it again. Use a note's numbers only for a kind of stat that player has no stat line for anywhere, under the same labels the table already has. Leave out what a note works out from other stats ("9.8 tackles per game", "28% of team pass yds").
 - date and opponent: in a game table, the game's date (as in SCHEDULE) and opponent (without "vs.", "at" or "@") on every row, the same on every row of a box score. "" in a season or career table, and when the file doesn't give them.
 
 SCHEDULE (only when the file has a schedule)

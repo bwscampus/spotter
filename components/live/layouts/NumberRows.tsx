@@ -16,13 +16,11 @@ import {
   type BoardProps,
 } from "../parts";
 
-// Layout C, "Number rows", after Jed's basketball prep board (mockup:
-// app/dev/styleguide/live-board/board/NumberRows.tsx): both teams side by
+// "Number rows", the board of every sport without the prep board: both teams side by
 // side, a team bar, then one row per player in strict number order (00 before
 // 0), starters with a filled number block. An open player grows in place (Jed,
 // Dec 3): their row becomes the big tile (flex-grow 6, by CSS on data-open)
-// and the other rows get shorter, instantly. Also every sport without a board
-// of its own.
+// and the other rows get shorter, instantly.
 
 const COLUMNS = 3;
 const row = "grid grid-cols-[3rem_minmax(0,1fr)_repeat(3,3.25rem)] gap-x-2 px-2";

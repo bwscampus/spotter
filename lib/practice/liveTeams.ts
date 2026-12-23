@@ -1,7 +1,7 @@
 import { liveTeam, type LiveTeam, type PlayerSource, type ScheduleSource, type TeamSource } from "@/lib/live/board";
 import type { VoiceGame, VoicePlayer } from "@/lib/live/voice";
 import { spokenForms } from "@/lib/rosters/spokenForms";
-import type { LiveStory } from "@/lib/storylines/types";
+import type { LiveStory, RailStory } from "@/lib/storylines/types";
 import practice from "./basketball.json";
 
 // =============================================================================
@@ -14,7 +14,7 @@ import practice from "./basketball.json";
 
 type PracticeTeam = (typeof practice.teams)[number];
 
-/** Made-up coaches and storylines (from the board mockups, app/dev/styleguide/live-board). */
+/** Made-up coaches and storylines. */
 const EXTRAS: Record<string, { coach: string; storylines: string[] }> = {
   falcons: {
     coach: "Dana Whitfield",
@@ -51,6 +51,7 @@ function build(side: "home" | "away", team: PracticeTeam): LiveTeam {
     starter: p.starter,
     facts: p.facts,
     season_lines: p.season_lines,
+    game_lines: "game_lines" in p ? (p.game_lines as PlayerSource["game_lines"]) : [],
   }));
   const schedule: ScheduleSource[] = team.schedule.map((g) => ({
     game_date: g.game_date,
@@ -84,6 +85,8 @@ export const PRACTICE_STORIES: Record<"home" | "away", LiveStory[]> = {
   away: stories(PRACTICE_BOARD.away),
   home: stories(PRACTICE_BOARD.home),
 };
+/** Both teams' together, as the left rail tells them. */
+export const PRACTICE_RAIL: RailStory[] = (["away", "home"] as const).flatMap((side) => PRACTICE_STORIES[side].map((story) => ({ ...story, side })));
 
 function stories(team: LiveTeam): LiveStory[] {
   return team.storylines.map((headline, i) => {

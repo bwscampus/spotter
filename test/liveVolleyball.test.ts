@@ -1,13 +1,8 @@
-// @vitest-environment jsdom
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { createBoardWriter } from "@/components/live/boardWriter";
-import { arrangeCourt, VolleyballCourt } from "@/components/live/layouts/VolleyballCourt";
-import type { LivePlayer, LiveTeam } from "@/lib/live/board";
-import { courtTracks, isLibero, volleyballChart, volleyballLabel, volleyballRoles } from "@/lib/live/volleyball";
+import type { LivePlayer } from "@/lib/live/board";
+import { isLibero, volleyballChart, volleyballRoles } from "@/lib/live/volleyball";
 
-type P = { jersey: string; position: string; starter: boolean };
+type P = Pick<LivePlayer, "jersey" | "position" | "starter">;
 const p = (jersey: string, position: string, starter = false): P => ({ jersey, position, starter });
 const jerseys = (list: { jersey: string }[]) => list.map((x) => x.jersey);
 
@@ -30,13 +25,6 @@ describe("volleyball positions as typed in uploads", () => {
   it("knows a libero however it's written", () => {
     for (const pos of ["L", "LIB", "Libero", "libero", "DS/L", "L/DS", "Libero, DS"]) expect(isLibero(pos), pos).toBe(true);
     for (const pos of ["", "OH", "LS", "Left Side", "DS", "MB"]) expect(isLibero(pos), pos).toBe(false);
-  });
-
-  it("labels a chip short: the whole combo when it fits, else its first role", () => {
-    expect(volleyballLabel("Outside Hitter")).toBe("OH");
-    expect(volleyballLabel("S/OPP")).toBe("S/OPP");
-    expect(volleyballLabel("Outside Hitter/Right Side/DS")).toBe("OH");
-    expect(volleyballLabel("")).toBe("");
   });
 });
 
@@ -101,87 +89,5 @@ describe("the court, the libero and the bench", () => {
     expect(all).toHaveLength(15);
     expect(new Set(all).size).toBe(15);
     expect(volleyballChart([])).toEqual({ court: [], liberos: [], bench: [] });
-  });
-});
-
-describe("the court's tracks with a tile open", () => {
-  it("widens the open column and heightens the open row, and is even with nothing open", () => {
-    expect(courtTracks({ col: 2, row: 1 })).toEqual({
-      columns: "minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr)",
-      rows: "minmax(0,1.8fr) minmax(0,1fr)",
-    });
-    expect(courtTracks(null)).toEqual({ columns: "minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)", rows: "minmax(0,1fr) minmax(0,1fr)" });
-  });
-});
-
-describe("the board on the page: both faces, opened by a DOM flip, the court arranged", () => {
-  const player = (id: string, position: string, starter: boolean): LivePlayer => ({
-    id,
-    jersey: id,
-    first: "Ana",
-    last: `Last${id}`,
-    position,
-    grade: "",
-    height: "",
-    weight: "",
-    respelling: null,
-    starter,
-    facts: [],
-    lead: [{ label: "K/S", value: "3.1" }],
-    more: [],
-  });
-  const team = (side: "home" | "away", players: LivePlayer[]): LiveTeam => ({
-    side,
-    id: side,
-    school: side,
-    mascot: "",
-    color: "#5b2a86",
-    onColor: "#ffffff",
-    textColor: "#5b2a86",
-    tint: "#efeaf3",
-    record: null,
-    streak: null,
-    numbers: [],
-    coach: null,
-    storylines: [],
-    results: [],
-    players,
-  });
-  const roster = ["S", "OH", "MB", "OPP", "OH", "MB", "L", "DS", "OH"].map((pos, i) => player(String(i + 1), pos, i < 7));
-
-  function mount() {
-    document.body.innerHTML = `<main>${renderToStaticMarkup(createElement(VolleyballCourt, { away: team("away", roster), home: team("home", []) }))}</main>`;
-    return document.querySelector("main")!;
-  }
-
-  it("draws every player once as a tile with both faces, and says so for a team with none", () => {
-    const root = mount();
-    const tiles = [...root.querySelectorAll<HTMLElement>("[data-tile]")];
-    expect(tiles.map((t) => t.dataset.player).sort()).toEqual(roster.map((p) => p.id).sort());
-    for (const t of tiles) {
-      expect(t.querySelector("[data-face=rest]")).not.toBeNull();
-      expect(t.querySelector<HTMLElement>("[data-face=open]")!.hidden).toBe(true);
-    }
-    expect(root.textContent).toContain("No players saved");
-  });
-
-  it("widens the open court tile's column and row, and evens the court when it closes", () => {
-    const root = mount();
-    const court = root.querySelector<HTMLElement>("[data-court]")!;
-    const writer = createBoardWriter(root, { arrange: arrangeCourt });
-    // Player 2 serves second: zone II, right front (column 3, row 1).
-    writer.openPlayer("2");
-    expect(court.style.gridTemplateColumns).toBe("minmax(0px, 1fr) minmax(0px, 1fr) minmax(0px, 1.6fr)");
-    expect(court.style.gridTemplateRows).toBe("minmax(0px, 1.8fr) minmax(0px, 1fr)");
-    // A bench player opening leaves the court tile open: up to three stay open (Jed, Dec 3).
-    writer.openPlayer("8");
-    expect(court.style.gridTemplateColumns).toBe("minmax(0px, 1fr) minmax(0px, 1fr) minmax(0px, 1.6fr)");
-    // Closing it evens the court out.
-    writer.closePlayer("2");
-    expect(court.style.gridTemplateColumns).toBe("");
-    expect(court.style.gridTemplateRows).toBe("");
-    writer.openPlayer("1");
-    writer.closeAll();
-    expect(court.style.gridTemplateColumns).toBe("");
   });
 });

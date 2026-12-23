@@ -10,3 +10,4 @@ export const Open_Sans = named("Open Sans");
 export const Oswald = named("Oswald");
 export const Roboto = named("Roboto");
 export const Roboto_Condensed = named("Roboto Condensed");
+export const Barlow_Condensed = named("Barlow Condensed");

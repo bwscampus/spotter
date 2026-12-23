@@ -1,0 +1,706 @@
+/* The prep board and the live screen's left rail (Jed, Dec 22): printed paper on screen, warmer and dimmer in Night booth.
+   Nothing under 13px (Jed, Dec 21; test/designSystem.test.ts). --u is one design pixel, scaled so a
+   team's boxes fill its panel. Which row and column each item is in comes from lib/live/prep/place.ts. */
+.pb,
+.pb-rail {
+  --ink: #0e1116;
+  --azure: #0763a6;
+  --tint: #eef4fa;
+  --line: #c9ced6;
+  --soft: #4a5260;
+  --edge: #9aa3af;
+  --paper: #fff;
+  --wash: #f5f7f9;
+  --band: 20px;
+  min-height: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: max(13px, 0.8125rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+/* Night booth's own colors (app/globals.css), but never on paper. */
+[data-mode="night"] :is(.pb, .pb-rail):not([data-paper] *) {
+  --ink: var(--sc-ink);
+  --azure: var(--sc-azure);
+  --tint: color-mix(in srgb, var(--sc-azure) 9%, var(--sc-surface));
+  --line: var(--sc-rule);
+  --soft: var(--sc-slate);
+  --edge: var(--sc-edge);
+  --paper: var(--sc-surface);
+  --wash: color-mix(in srgb, var(--sc-ink) 4%, var(--sc-surface));
+}
+.pb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  height: 100%;
+  /* Letters at their real widths: Linux otherwise rounds each to a whole pixel, and a name that fits is cut. */
+  text-rendering: geometricPrecision;
+}
+/* Every box and row is a button, and browsers set a button's text-rendering back to auto. */
+.pb button {
+  text-rendering: inherit;
+}
+.pb [hidden] {
+  display: none !important;
+}
+:is(.pb, .pb-rail) :is(h2, h3, h4, p, ul, dl, dd) {
+  margin: 0;
+}
+.pb em {
+  color: var(--azure);
+  font-style: italic;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pb-band {
+  height: var(--band);
+  padding: 0 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: max(13px, 0.8125rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: var(--band);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Left rail */
+.pb-rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.pb-stories {
+  padding: 2px 0 6px;
+  list-style: none;
+}
+.pb-stories li {
+  display: grid;
+  grid-template-columns: 9px 1fr;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font-size: max(14px, 0.875rem);
+  line-height: 1.25;
+  text-align: left;
+}
+.pb-stories [data-lit] {
+  background: var(--tint);
+  box-shadow: inset 4px 0 0 var(--azure);
+}
+.pb-stories [data-lit] i {
+  visibility: hidden;
+}
+.pb-stories i {
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+}
+.pb-stories b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.pb-matchup {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.2;
+}
+.pb-matchup thead th {
+  max-width: 88px;
+  padding: 5px 0 2px 8px;
+  border-bottom: 3px solid;
+  font: 800 max(16px, 1rem) / 1 var(--barlow);
+  text-align: right;
+  text-transform: uppercase;
+}
+.pb-matchup tbody th {
+  font-weight: 500;
+  text-align: left;
+}
+.pb-matchup tbody :is(th, td) {
+  padding: 2.5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pb-matchup tbody td {
+  font-size: max(15px, 0.9375rem);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* Team panel */
+.pb-team {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.pb-team > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-bottom: 4px;
+  padding: 0 8px;
+  background: var(--team);
+  color: var(--on-team);
+  font-size: max(14px, 0.875rem);
+  white-space: nowrap;
+}
+.pb-team > header h2 {
+  font: 800 max(24px, 1.5rem) / 1 var(--barlow);
+  text-transform: uppercase;
+}
+.pb-team > header b {
+  font-size: max(16px, 1rem);
+}
+.pb-team > header p {
+  overflow: hidden;
+  margin-left: auto;
+  text-overflow: ellipsis;
+}
+.pb-panel {
+  container-type: size;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+/* The grid every band, player and info tile sits in */
+.pb-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  height: 100%;
+}
+.pb-tile {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Picking a player up and moving them (useDrag.ts): the only thing here that moves. */
+.pb-grid[data-drag] .pb-tile {
+  user-select: none;
+}
+.pb-grid[data-dragging],
+.pb-grid[data-dragging] * {
+  cursor: grabbing !important;
+}
+.pb-tile[data-lifted] {
+  position: relative;
+  z-index: 5;
+  scale: 1.015;
+  background: var(--paper);
+  box-shadow: 0 8px 22px rgb(14 17 22 / 0.24);
+}
+
+/* Boxes */
+.pb-grid[data-view="boxes"] {
+  --gap: 5px;
+  --w: calc(100cqw / var(--cols) - var(--gap));
+  --h: calc((100cqh - var(--bands) * (var(--band) + var(--gap)) - var(--opened, 0) * 215px) / var(--rows) - var(--gap));
+  --u: min(var(--w) / 142, var(--h) / 122);
+  --badge: max(26px, var(--u) * 34);
+  gap: var(--gap);
+}
+.pb-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1px;
+  min-width: 0;
+  padding: 3px 7px 4px;
+  border: 1px solid var(--edge);
+  border-top: 4px solid var(--line);
+  background: var(--paper);
+  text-align: left;
+  cursor: pointer;
+}
+.pb-tile[data-first] .pb-box {
+  border-top-color: var(--ink);
+}
+.pb-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pb-no {
+  flex: none;
+  font-family: var(--barlow);
+  font-weight: 800;
+}
+.pb-box .pb-no {
+  display: grid;
+  place-items: center;
+  width: var(--badge);
+  height: var(--badge);
+  border: 2px solid var(--team);
+  border-radius: 50%;
+  font-size: max(18px, var(--u) * 20);
+  line-height: 1;
+}
+.pb-tile[data-first] .pb-box .pb-no,
+.pb-open .pb-no {
+  background: var(--team);
+  color: var(--on-team);
+}
+.pb-box:has(.pb-ord) {
+  position: relative;
+}
+.pb-ord {
+  position: absolute;
+  top: 1px;
+  left: 3px;
+  color: var(--soft);
+  font-weight: 700;
+}
+.pb-who {
+  min-width: 0;
+}
+.pb-box:has(.pb-ord) .pb-no {
+  margin-left: 6px;
+}
+.pb-box .pb-who {
+  flex: 1;
+}
+.pb-first {
+  display: block;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: max(13px, var(--u) * 13);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+/* First name, then position, then year: what doesn't fit drops whole, never half a word. */
+.pb-first {
+  display: flex;
+  flex-wrap: wrap;
+  height: 1.15em;
+}
+.pb-first span + span::before {
+  content: "\00a0· ";
+  white-space: pre;
+}
+.pb-last {
+  display: block;
+  font: 800 1rem / 0.98 var(--barlow);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* The name takes the room beside the badge, and steps down when it's long. */
+.pb-box .pb-last {
+  font-size: clamp(13px, min(max(18px, var(--u) * 26), (var(--w) - var(--badge) - 24px) / (var(--len) * 0.505)), 36px);
+}
+.pb-box:has(.pb-ord) .pb-last {
+  font-size: clamp(13px, min(max(18px, var(--u) * 26), (var(--w) - var(--badge) - 30px) / (var(--len) * 0.505)), 36px);
+}
+.pb-box em {
+  font-size: max(13px, var(--u) * 13.5);
+  line-height: 1.15;
+}
+.pb-stats {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+}
+.pb-stats b {
+  display: block;
+  white-space: nowrap;
+  font: 800 max(20px, var(--u) * 25) / 0.95 var(--barlow);
+}
+.pb-stats[data-long] b {
+  font-size: max(18px, var(--u) * 21);
+}
+.pb-stats small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+.pb-recent {
+  overflow: hidden;
+  font-size: max(13px, var(--u) * 13);
+  font-weight: 500;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pb-recent b {
+  color: var(--azure);
+}
+.pb-chip {
+  overflow: hidden;
+  padding: 1px 5px;
+  background: var(--tint);
+  color: var(--azure);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pb-box .pb-chip {
+  margin: 0 -3px;
+}
+
+/* Many rows or sections (football, hockey): the padding goes, and on a full football roster the story takes the last line instead of recent form. */
+.pb-grid[data-tight] {
+  --gap: 4px;
+}
+.pb-grid[data-tight] .pb-band {
+  margin-bottom: -3px;
+}
+.pb-grid[data-tight] .pb-box {
+  gap: 0;
+  padding: 1px 6px 2px;
+  border-top-width: 3px;
+}
+.pb-grid[data-full] .pb-box:has(.pb-chip) .pb-recent {
+  display: none;
+}
+
+/* Tall, narrow boxes (baseball): the story gets a second line, and recent form is bigger. */
+.pb-grid[data-roomy] .pb-chip {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+.pb-grid[data-roomy] .pb-recent {
+  font-size: clamp(13px, var(--u) * 15.5, 16px);
+}
+
+/* Team info in the space a section leaves */
+.pb-info {
+  container-type: size;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 3px 8px 0;
+  border-top: 4px solid var(--team);
+  background: var(--wash);
+}
+.pb-info h4 {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.pb-info dl {
+  display: flex;
+  flex-flow: column wrap;
+  height: calc(100cqh - 18px);
+  column-gap: 14px;
+}
+.pb-info dl > div {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 19px;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+.pb-info[data-wide] dl > div {
+  width: calc(50% - 7px);
+}
+.pb-info dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pb-info dd {
+  font-weight: 700;
+}
+
+/* Rows */
+.pb-grid[data-view="rows"] {
+  --r: calc((100cqh - var(--bands) * var(--band) - var(--opened, 0) * 170px) / var(--rows));
+}
+.pb-line {
+  display: grid;
+  grid-template-columns: 9.5cqw minmax(0, 1fr) 12.5cqw 10cqw 10cqw 20cqw;
+  align-items: center;
+}
+.pb-band.pb-line {
+  padding: 0 8px 0 0;
+}
+.pb-line > :nth-child(n + 3) {
+  text-align: right;
+}
+.pb-band.pb-line > :nth-child(n + 3) {
+  letter-spacing: 0;
+}
+.pb-row {
+  padding-right: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  cursor: pointer;
+}
+.pb-row > .pb-no {
+  position: relative;
+  color: var(--team-text);
+  font-size: clamp(22px, var(--r) * 0.6, 34px);
+  line-height: 1;
+  text-align: center;
+}
+.pb-tile:not([data-first]) .pb-row > .pb-no {
+  color: var(--ink);
+}
+.pb-row .pb-no small {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  color: var(--soft);
+  font: 600 13px / 1 var(--font-sans);
+  translate: 0 -50%;
+}
+.pb-row:has(.pb-no small) > .pb-no {
+  padding-left: 10px;
+}
+.pb-row > b {
+  white-space: nowrap;
+  font: 800 clamp(21px, var(--r) * 0.58, 33px) / 1 var(--barlow);
+}
+.pb-row > b small {
+  margin-left: 2px;
+  color: var(--soft);
+  font: 600 13px / 1 var(--font-sans);
+}
+.pb-row .pb-who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 7px;
+  align-items: baseline;
+}
+.pb-row .pb-last {
+  font-size: clamp(20px, var(--r) * 0.5, 32px);
+}
+.pb-row em,
+.pb-row .pb-first {
+  font-size: clamp(13px, var(--r) * 0.25, 16px);
+}
+.pb-row em {
+  margin-right: 8px;
+  line-height: 1.1;
+}
+.pb-row .pb-chip {
+  justify-self: start;
+  max-width: 100%;
+}
+.pb-grid[data-view="rows"]:not([data-compact]) .pb-row :is(em, .pb-chip):last-child:nth-child(3) {
+  grid-column: 1 / -1;
+}
+/* One line: the name, with the first name and how to say it stacked beside it. */
+.pb-grid[data-compact] .pb-who {
+  grid-template-rows: auto auto;
+  align-items: center;
+}
+.pb-grid[data-compact] .pb-last {
+  grid-row: 1 / 3;
+  font-size: clamp(20px, var(--r) * 0.72, 28px);
+}
+.pb-grid[data-compact] .pb-row :is(.pb-first, em) {
+  height: 14px;
+  font-size: 13px;
+  line-height: 14px;
+}
+.pb-grid[data-compact] .pb-first:last-child,
+.pb-grid[data-compact] .pb-first:has(+ .pb-chip) {
+  grid-row: 1 / 3;
+}
+.pb-grid[data-compact] .pb-row em {
+  grid-column: 2;
+}
+.pb-grid[data-compact] .pb-chip {
+  display: none;
+}
+.pb-grid[data-compact] .pb-row > :is(b, .pb-no) {
+  font-size: clamp(21px, var(--r) * 0.72, 28px);
+}
+.pb-row .pb-recent {
+  font-size: clamp(13px, min(var(--r) * 0.26, 2.75cqw), 16px);
+}
+
+.pb-grid[data-compact] .pb-line {
+  grid-template-columns: 8cqw minmax(0, 1fr) 13.5cqw 8.5cqw 10.5cqw 15cqw;
+}
+
+/* An open player: the full width of the panel, in its own place */
+.pb-open {
+  padding: 5px 10px 7px;
+  border: 2px solid var(--edge);
+  border-top-width: 7px;
+  background: var(--paper);
+}
+/* The newest, the one Esc closes. */
+.pb-tile[data-newest] .pb-open {
+  border-color: var(--azure);
+}
+.pb-partner {
+  display: none;
+  align-self: flex-end;
+  padding: 1px 6px;
+  border: 1px solid var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pb-tile[data-from="partner"] .pb-partner {
+  display: block;
+}
+.pb-open header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pb-open .pb-no {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  font-size: 30px;
+  line-height: 1;
+}
+.pb-open header p {
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.1;
+}
+.pb-open h4 {
+  font: 800 38px / 0.95 var(--barlow);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pb-open em {
+  align-self: flex-end;
+  min-width: 0;
+  font-size: 24px;
+  line-height: 1.1;
+}
+.pb-open header button {
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  align-self: flex-start;
+  border: 1px solid var(--edge);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pb-body {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+  align-items: flex-start;
+}
+.pb-notes {
+  flex: 1 1 32%;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.pb-notes p + p {
+  margin-top: 5px;
+}
+.pb-story::before {
+  color: var(--azure);
+  content: "» ";
+  font-weight: 700;
+}
+.pb-story {
+  padding: 5px 8px;
+  border-left: 4px solid var(--azure);
+  background: var(--tint);
+}
+.pb-tables {
+  flex: 1 1 66%;
+}
+.pb-tables:only-child {
+  flex-basis: 100%;
+}
+.pb-body table {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.2;
+}
+.pb-body table {
+  display: grid;
+  grid-template-columns: max-content repeat(var(--n), auto);
+}
+.pb-body :is(thead, tbody) {
+  display: contents;
+}
+.pb-body tr {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.pb-body tr > :first-child {
+  order: -2;
+}
+.pb-tile[data-scoring] [data-scoring-stat] {
+  order: -1;
+  color: var(--azure);
+}
+.pb-body table + table {
+  margin-top: 6px;
+}
+.pb-body thead th {
+  padding: 0 0 1px 6px;
+  border-bottom: 1px solid var(--ink);
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+.pb-body thead td {
+  border-bottom: 1px solid var(--ink);
+}
+.pb-body tbody :is(th, td) {
+  padding: 2px 0 2px 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+}
+.pb-body tbody th {
+  padding-left: 0;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* A shorter laptop screen: the rail tightens, so every storyline still shows. */
+@media (max-height: 850px) {
+  .pb-stories li {
+    padding: 3px 0;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .pb-matchup tbody :is(th, td) {
+    padding: 1px 0;
+  }
+  .pb-matchup tbody td {
+    font-size: 14px;
+  }
+}
+@media (max-width: 1400px) {
+  .pb-team > header span {
+    display: none;
+  }
+}
+
+/* A long pronunciation wraps at a hyphen; it's never cut. */
+:is(.pb-box, .pb-open) em {
+  white-space: normal;
+}

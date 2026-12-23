@@ -1,5 +1,6 @@
 import { liveTeam, type LiveTeam, type PlayerSource, type TeamSource } from "@/lib/live/board";
-import { isLayoutKey, isMine, savedLayout, type LayoutKey } from "@/lib/live/layouts";
+import { builtIn, isLayoutKey, isMine, layoutPatch, savedLayout, type LayoutKey } from "@/lib/live/layouts";
+import { cleanOrder, type BoardOrder, type TeamOrders } from "@/lib/live/prep/order";
 import { cleanBoards, type SavedBoard } from "@/lib/live/template";
 import type { VoicePlayer } from "@/lib/live/voice";
 import { spokenForms } from "@/lib/rosters/spokenForms";
@@ -8,7 +9,7 @@ import { query, queryOne, type Queryable } from "../db";
 import { schedulesFor } from "./schedule";
 import { cleanSetup } from "@/lib/storylines/clean";
 import { computeStorylines } from "@/lib/storylines/compute";
-import type { LiveStory } from "@/lib/storylines/types";
+import type { LiveStory, RailStory } from "@/lib/storylines/types";
 import { isTimeZone, localDate } from "@/lib/scheduleGame";
 import { liveStories, STORY_PLAYER_COLUMNS, STORY_TEAM_COLUMNS, storyTeam, withPlayers, type StoryPlayerRow, type StoryTeamRow } from "./storylines";
 import { isTeamId } from "./teams";
@@ -28,6 +29,8 @@ export interface LiveGame {
   home: LiveTeam;
   /** The board this sport opens with, or null: the picker asks first. */
   layout: LayoutKey | null;
+  /** The built-in board in the view this sport was last seen in: what the picker's first choice opens. */
+  builtIn: LayoutKey;
   /** The reader's own boards for this sport (Jed, Dec 7), drawn by their own layout keys. */
   boards: SavedBoard[];
   /**
@@ -36,8 +39,12 @@ export interface LiveGame {
    * picks (Create Game's "Same or similar names", or two × presses live).
    */
   voice: { home: VoicePlayer[]; away: VoicePlayer[]; picks: string[] };
-  /** Each side's pinned storylines for the left column, in the announcer's order (Phase 5, Jed, Dec 4). */
+  /** Every pinned storyline once, in the announcer's order: the left rail (Jed, Dec 22). */
+  rail: RailStory[];
+  /** Each side's own, for a board that splits them (an uploaded sheet, the partner sheet). */
   stories: Record<"home" | "away", LiveStory[]>;
+  /** The announcer's saved order of each team's players in this game (0061), or null: as the board starts. */
+  orders: TeamOrders;
 }
 
 export type LiveGameRow = {
@@ -54,6 +61,8 @@ export type LiveGameRow = {
   name_picks: string[];
   storyline_setup: unknown;
   time_zone: string | null;
+  /** This game's saved orders, by team id (0061). */
+  orders: Record<string, unknown> | null;
 };
 
 type VoiceColumns = { spoken_forms: string[]; heard_as: string[]; spot_mode: string };
@@ -114,6 +123,7 @@ export async function getTestBoard(
 /** The columns liveBoard reads from called_games (g) and the reader's own users row (u). */
 export const LIVE_GAME_COLUMNS = `g.id, g.status, g.sport, g.neutral_site, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id, u.board_layouts, g.name_picks,
             (select jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'spec', t.spec) order by t.created_at) from board_templates t where t.owner_id = u.id) as boards,
+            (select jsonb_object_agg(o.roster_id, o.sections) from board_orders o where o.game_id = g.id and o.owner_id = g.owner_id) as orders,
             g.storyline_setup, g.time_zone`;
 
 /**
@@ -190,9 +200,11 @@ export async function liveBoard(rosterOwner: string, game: LiveGameRow, client?:
     away: build("away", away),
     home: build("home", home),
     layout: savedLayout(game.board_layouts, sport, boards),
+    builtIn: builtIn(sport, game.board_layouts),
     boards,
     voice: { home: voiceOf(home), away: voiceOf(away), picks: game.name_picks },
-    stories: liveStories(rows, setup),
+    ...liveStories(rows, setup),
+    orders: { home: cleanOrder(game.orders?.[home.id]), away: cleanOrder(game.orders?.[away.id]) },
   };
 }
 
@@ -232,10 +244,32 @@ export async function saveBoardLayout(userId: string, sport: string, key: string
   // One of your own is checked in the statement: only a board you have for this sport.
   if (!isMine(key) && !isLayoutKey(sport, key)) return false;
   const rows = await query(
-    `update users set board_layouts = board_layouts || jsonb_build_object($2::text, $3::text)
+    `update users set board_layouts = board_layouts || $4::jsonb
       where id = $1 and ($3 not like 'mine:%' or exists (select 1 from board_templates t where t.owner_id = $1 and t.sport = $2 and 'mine:' || t.id = $3))
       returning id`,
-    [userId, sport, key],
+    [userId, sport, key, JSON.stringify(layoutPatch(sport, key))],
+    client,
+  );
+  return rows.length > 0;
+}
+
+/**
+ * Keeps the order the announcer dragged one team's players into, for this game
+ * (Jed, Dec 22). The owner's own game, scheduled or live, and only one of its
+ * two teams; a booth partner's drags never reach here. False otherwise.
+ */
+export async function saveBoardOrder(ownerId: string, gameId: string, side: "home" | "away", order: BoardOrder, client?: Queryable): Promise<boolean> {
+  const sections = cleanOrder(order);
+  if (!isTeamId(gameId) || !sections) return false;
+  const rows = await query(
+    `insert into board_orders (game_id, roster_id, owner_id, sections)
+     select g.id, r.id, g.owner_id, $4::jsonb
+       from called_games g
+       join rosters r on r.owner_id = g.owner_id and r.id = case when $3 = 'home' then g.home_roster_id else g.away_roster_id end
+      where g.owner_id = $1 and g.id = $2 and g.status in ('draft', 'live') and not g.booth_guest
+     on conflict (game_id, roster_id) do update set sections = excluded.sections, updated_at = now()
+     returning game_id`,
+    [ownerId, gameId, side, JSON.stringify(sections)],
     client,
   );
   return rows.length > 0;

@@ -122,7 +122,24 @@ The most important thing, and it’s not really close. This is the product. Quic
 * Turning on the mic (moved here from the old Mic Check screen, Jed, Dec 6): before the browser asks for the mic, show our own short screen: "\[Product Name\] listens for player names so it can open the right tile. Audio is processed live and never stored." One button: "Turn on my mic." Only after that tap does Chrome or Edge show its own mic prompt. If the mic is blocked, show step-by-step pictures for Chrome, Edge and Safari. The test board does the same.  
   * …: This should include audio and “refresh info.”  
 * Bottom bar: Literally just a transcript of what is being said.  
-* Screen Itself: This needs to be just like the board. One of the tabs on this doc has every example of a board i can find, and the screen literally needs to be a replica of these. The MVP has some weird spaced out boxes, but we’re getting rid of that. The only change is storylines and schedule on the left bar. Also, we can make the names and numbers bigger and the stats a bit smaller. But it literally just has to be the prep boards with team colors. It will be tough, but it will be great. Rules for this screen: no animation (tiles appear and expand instantly; animations and liquid glass are for every other screen). Keep a visible "Listening" light, let every tile also open with a tap, prefer missing a name over opening the wrong player, and keep a one-key way to close the newest tile. The "no words coming through" timeout is 75 seconds (triple today's 25). Check things off (Jed, Dec 8): clicking a storyline, or a fact or stat on an open tile, turns it light gray; clicking it again brings it back. It lasts for the whole game, even after a reload, and each laptop keeps its own (a booth partner's isn't shared). A resting tile's stat line isn't checkable, since a tap there opens the tile.
+* Screen Itself: This needs to be just like the board. One of the tabs on this doc has every example of a board i can find, and the screen literally needs to be a replica of these. The MVP has some weird spaced out boxes, but we’re getting rid of that. Rebuilt Dec 22 (Jed): "information that you can easily read, as big as possible, while still getting as much information as possible." The rules are under Prep Board below. Rules for this screen: no animation, with one exception, dragging a player to a new spot (tiles appear and expand instantly; animations and liquid glass are for every other screen). Keep a visible "Listening" light, let every tile also open with a tap, prefer missing a name over opening the wrong player, and keep a one-key way to close the newest tile. The "no words coming through" timeout is 75 seconds (triple today's 25). Check things off (Jed, Dec 8): clicking a storyline, or a fact or stat on an open tile, turns it light gray; clicking it again brings it back. It lasts for the whole game, even after a reload, and each laptop keeps its own (a booth partner's isn't shared). A resting tile's stat line isn't checkable, since a tap there opens the tile.
+
+**Prep Board** (Jed, Dec 22)
+
+* One built-in board for each of basketball, baseball/softball, football, volleyball and ice hockey, seen as Boxes (the default) or Rows. A Boxes | Rows switch in the top bar flips it at once, saved per user per sport; open players, the order and checked-off storylines carry over. Any other sport keeps number rows. The only other choice is a board the user uploaded. With none of their own for the sport, the board just opens; with some, a picker shows the built-in one first, once. A saved board that no longer exists opens the built-in one in Boxes. "Upload your own board" is in the … menu.  
+* Left rail, about 262px: every pinned storyline as one bold sentence with a short support line, then a Matchup table (record, team stats, last 5, head to head this season). A game starts with 8 pinned, the most there can be; games whose pins were already chosen keep them. No storyline is ever left out: the rail scrolls first.  
+* Away and home side by side, each under its team color, in sections with a black band:  
+  * Basketball: starters, bench. PPG RPG APG.  
+  * Baseball and softball: batting order, bench, pitchers. AVG HR RBI; ERA IP K.  
+  * Football: quarterback, running backs, receivers, front seven, secondary, kickers. The stats change with the section. Offensive linemen aren't on the resting board; saying or searching one opens a row at the bottom of his team until it closes.  
+  * Volleyball: starting six, libero, bench. K DIG BLK; the libero DIG RCV ACE.  
+  * Hockey: lines, defense pairs, goalies. G A PTS; GAA SV% W. A fourth line or anyone left over gets a section of their own.  
+  * A player with two jobs is in both sections, each with that section's stats. Saying the name opens one of them, with all the stats.  
+* Boxes: number, LAST NAME, first name, how to say it, position and year, three big stats, recent form, and the player's top storyline. Spots left over at the end of a section hold team info. Rows: the same on one or two lines, with the stats in columns named by the band. When a team is too full for all of it (from the mockups Jed approved, Dec 22): one-line Rows leave the storyline for the open player, and on a full football roster a box with a storyline shows it in place of recent form.  
+* An open player spans the row, pushing the rest down, and covers nothing: storylines first, then a table of Season, Last 5 (7 in baseball, 3 in football), Last game and Totals, then notes. Up to 3 open; a 4th closes the oldest.  
+* Drag a player anywhere in their team, sections included, by mouse or keyboard (Space, arrows, Space; Esc puts them back). One order per game and team, for both views and the printout; the batting order renumbers. A booth partner starts with the host's order, and their own drags stay on their screen for that visit. The slide is transform only, 150 to 200 ms, and instant for anyone who asks for reduced motion.  
+* Fits 1440x900 with no scrolling for a normal roster; a longer one, or open players, scrolls inside its team's panel, never the page. Text goes down to 13px on this board only.  
+* Never: charts, bars or dots, or anything to fill in. A stat we don't have is left out, never a 0 or a dash.
 
 —————————————————————————————————————  
 *The Mic Check screen was removed on Dec 6 (Jed: "I don't know how valuable the mic check is. Can we just get rid of that? Completely?"). Its screen before the mic prompt and its blocked-mic help moved to Live Screen; the test board is where to try the board and mic before a game.*
@@ -137,17 +154,16 @@ The Invite button on a scheduled game gives a link the user can text or email (t
 The two reminders are sent only for scheduled games with a tip-off time; the recap also goes for a game started on the spot (Jed, Dec 6). The day before: "Your board for Friday vs. Central is ready." About 90 minutes before the day's first game: "Tonight vs. Central. When you get to the press box, open StatCast on your laptop and turn on your mic.", with an "Open your board" button. The morning after: the recap with a Set up your next game button. Each email names the real opponent and time, and has one button. All are on by default, with an unsubscribe link and a toggle in Profile under Notifications. Off-season: at most one email a month, plus one when the season is about to start. Sign-in links and partner invites are separate, always sent when asked for.
 
 **Print and Sharing**  
-Print from the browser's print window (Jed, Dec 6). The print page opens from Print on a scheduled game in Games and from Print board after a game, and offers three choices:
+Print from the browser's print window (Jed, Dec 6). The print page opens from Print on a scheduled game in Games and from Print board after a game, and offers two choices, both on 8.5 x 11 (Jed, Dec 21):
 
-* My board: the board the announcer picked for the sport, printed as it looks before the game (these boards hold only a few open tiles, so every tile can't print open). Basketball prints one sheet; football prints one sheet for each team with the ball. Shown only once they've picked a board. An uploaded board of their own (Pro, later phase) prints here as its own design.
-* Classic board: a classic spotting board in team colors. Each player's box has number, name and position; year and height; season stats lines; and pinned storylines. 11 x 17 has both teams side by side; 8.5 x 11 has one team per page. Football splits offense and defense.
-* Partner sheet: one 8.5 x 11 page with both rosters (number, name, position) and the pinned storylines, to hand a booth partner.
+* My board: the prep board in the view last used (Boxes or Rows) and in the saved order, landscape, always exactly one page per team. The storylines run across the top as a numbered list with the matchup table, and every player prints with all the stats their open view has. Offensive linemen print too. The type shrinks to hold a long roster to its page. Nothing to fill in. A board the user uploaded prints as its own design, including any columns it left blank.
+* Partner sheet: one page with both rosters (number, name, position) and the pinned storylines, to hand a booth partner.
 
-The announcer picks 11 x 17 or 8.5 x 11 for the board on the print page. Printouts carry a small footer line, "Made with \[Product Name\] · thestatcast.com," which Pro can remove.
+Printouts carry a small footer line, "Made with \[Product Name\] · thestatcast.com," which Pro can remove.
 
 **Free vs. Pay-Per-Game vs. Pro (my recommendation; nothing is charged in version 1\)**  
 Rule: never lock or interrupt anything in the middle of a game. Limits apply when a game is started, and prep power features are what Pro adds.  
-Always free: the demo, an account, teams, uploads and the automatic board build, preset templates, uploaded templates of your own, practice, test board, printing (with the footer line), and the booth partner seat.  
+Always free: the demo, an account, teams, uploads and the automatic board build, the built-in board for each sport, uploaded templates of your own, practice, test board, printing (with the footer line), and the booth partner seat.  
 Free trial: the first 2 full games, no card, with everything in Pay-Per-Game.  
 Free forever for the first 12 users: everything, including Pro.  
 Pay-Per-Game, \$5 a game: starting a live game uses one game pass. Includes the live board, storylines, partner seat, recap and game log download.  
@@ -281,7 +297,7 @@ A CHI 2025 study by Elbitar and colleagues (CISPA and Google) found sites that e
 * Names that missed or were hard to hear, with a one-click "fix pronunciation."  
 * A big "Set up your next game" button.
 
-Offer a clean printable version of the board: the announcer's own board, or a classic spotting board in team colors (Jed, Dec 6; see Print and Sharing). Announcers already print boards, and a good-looking printout gets seen by partners, sports information directors and other announcers. Put a small, quiet "Made with StatCast · thestatcast.com" line in the footer of printouts only, with an option to remove it.
+Offer a clean printable version of the board: the board they call from, one page a team (Jed, Dec 21; see Print and Sharing). Announcers already print boards, and a good-looking printout gets seen by partners, sports information directors and other announcers. Put a small, quiet "Made with StatCast · thestatcast.com" line in the footer of printouts only, with an option to remove it.
 
 **Why.** Your north star is the second game, so the moment right after game one is when to ask for it. Fixing missed names also makes game two better, which builds trust (see \#3). Printed output is the "made with" moment that fits this audience, because spotting boards are already shared, physical objects in the booth.
 
@@ -350,7 +366,7 @@ Only make promises your system actually keeps, and say how. If any audio goes to
 
 * Keep dark ink on a paper background.  
 * Add a "Night booth" option that lowers brightness and warms the paper tone, instead of flipping to white-on-black.  
-* Make player names on the live board very large, with jersey numbers bigger still, and keep body text no smaller than about 18px.  
+* Make player names on the live board very large, with jersey numbers bigger still, and keep body text no smaller than about 18px. (Jed, Dec 21: the prep board and its left rail may go down to 13px, so everything fits.)  
 * Keep the one red accent for meaning only (like "listening" or "hot stat"), never as the only signal. Pair it with a word or icon for color-blind users.  
 * Give every button a text label, and support keyboard shortcuts plus browser zoom.
 

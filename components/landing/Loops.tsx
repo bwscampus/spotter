@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useSyncExternalStore } from "react";
-import { LeftColumn } from "@/components/live/Frame";
-import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
+import { StoryRail } from "@/components/live/prep/StoryRail";
+import { PRACTICE_BOARD, PRACTICE_RAIL } from "@/lib/practice/liveTeams";
 import { cn } from "@/lib/utils";
 import { BoardCanvas } from "./BoardCanvas";
 import { PracticeBoard } from "./PracticeBoard";
@@ -152,16 +152,16 @@ export function OpenTile() {
   );
 }
 
-/** "Storylines, not just stats": the board's real left column for the home team (its coach, storylines and schedule). */
+/** "Storylines, not just stats": the board's real left rail (both teams' storylines and the matchup). */
 export function StoryColumn() {
   return (
     <div
       role="img"
-      aria-label="The live board's left column for Ashford Glen: the coach, two storylines and the season's schedule."
+      aria-label="The live board's left rail for Kettle Creek at Ashford Glen: four storylines and the two teams side by side."
       className="mx-auto w-fit overflow-hidden rounded-tile border border-rule"
     >
       <div data-live-board inert aria-hidden className="grid h-[460px] w-[20rem] bg-page p-2 text-left text-ink">
-        <LeftColumn teams={[PRACTICE_BOARD.home]} />
+        <StoryRail {...PRACTICE_BOARD} rail={PRACTICE_RAIL} />
       </div>
     </div>
   );

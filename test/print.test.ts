@@ -1,128 +1,106 @@
+// @vitest-environment jsdom
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { LivePlayer, LiveTeam } from "@/lib/live/board";
-import { PRACTICE_BOARD, PRACTICE_STORIES } from "@/lib/practice/liveTeams";
-import { boardSheets, layoutSheets, partnerColumns, PRINT_FOOTER, storiesOf, unitsOf, type PrintGame } from "@/lib/print/sheets";
+import { FAKE_SPORTS, fakeGame, type FakeSport } from "@/app/dev/styleguide/fakeGames";
+import { PrintSheets } from "@/components/print/PrintSheets";
+import { moved, orderOf, startingSections } from "@/lib/live/prep/sections";
+import { layoutSheets, partnerColumns, PRINT_FOOTER, teamPage, type PrintGame } from "@/lib/print/sheets";
 import { printWhen } from "@/lib/print/when";
 
-// Printing a game (SPEC, Print and Sharing; Jed, Dec 6): which players land on
-// which sheet, the partner sheet's columns, and the date line. Every name is made up.
+// Printing a game (SPEC, Print and Sharing; Jed, Dec 22): one landscape page a
+// team in the saved view and order, every storyline and every stat. That a
+// page never overflows is e2e/print.spec.ts. Every name is made up.
 
-const BASKETBALL: PrintGame = {
-  sport: "basketball",
-  matchup: "Kettle Creek Comets at Ashford Glen Falcons",
-  when: "Friday, December 11, 7:00 PM",
-  away: PRACTICE_BOARD.away,
-  home: PRACTICE_BOARD.home,
-  stories: PRACTICE_STORIES,
-  layout: "a",
-  boards: [],
+const game = (sport: FakeSport, layout: "boxes" | "rows" = "boxes"): PrintGame => ({ ...fakeGame(sport, layout), matchup: "Away at Home", when: "Friday" });
+const page = (printed: PrintGame, kind: "mine" | "partner" = "mine") => {
+  document.body.innerHTML = renderToStaticMarkup(createElement(PrintSheets, { game: printed, kind }));
+  return document.body;
 };
+const text = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " ");
 
-const player = (team: string, jersey: string, position: string): LivePlayer =>
-  ({ ...PRACTICE_BOARD.away.players[0], id: `${team}-${jersey}`, jersey, position }) as LivePlayer;
+describe("the board on paper", () => {
+  for (const sport of FAKE_SPORTS)
+    for (const view of ["boxes", "rows"] as const)
+      it(`${sport}, ${view}: one page a team, every storyline numbered on both, the matchup, and every player`, () => {
+        const printed = game(sport, view);
+        const root = page(printed);
+        const sheets = [...root.querySelectorAll<HTMLElement>("[data-sheet]")];
+        expect(sheets).toHaveLength(2);
+        sheets.forEach((sheet, i) => {
+          const team = [printed.away, printed.home][i];
+          expect([sheet.style.width, sheet.style.height]).toEqual(["11in", "8.5in"]);
+          expect(sheet.querySelector("[data-view]")!.getAttribute("data-view")).toBe(view);
+          expect(printed.rail.length).toBeGreaterThanOrEqual(6);
+          const list = [...sheet.querySelectorAll("ol[data-print-stories] > li")].map(text);
+          expect(list).toHaveLength(printed.rail.length);
+          printed.rail.forEach((story, n) => expect(list[n]).toContain(story.headline));
+          expect(text(sheet.querySelector(".pb-matchup"))).toContain("Record");
+          const ids = new Set([...sheet.querySelectorAll("[data-print-player]")].map((el) => el.getAttribute("data-print-player")));
+          expect([...ids].sort()).toEqual(team.players.map((p) => p.id).sort());
+          // Nothing to fill in, and no picture of a number.
+          expect(sheet.querySelector("input, textarea, svg, canvas, img, [contenteditable]")).toBeNull();
+          expect(text(sheet)).not.toMatch(/tonight|fouls|pitch count/i);
+        });
+      });
 
-const footballTeam = (side: "home" | "away", key: string): LiveTeam => ({
-  ...PRACTICE_BOARD[side],
-  id: key,
-  players: [player(key, "12", "QB"), player(key, "7", "WR"), player(key, "50", "DL"), player(key, "3", "K"), player(key, "21", "RB/LB"), player(key, "9", "")],
-});
-
-const FOOTBALL: PrintGame = {
-  ...BASKETBALL,
-  sport: "football",
-  away: footballTeam("away", "otters"),
-  home: footballTeam("home", "foxes"),
-  stories: { away: [], home: [] },
-};
-
-const ids = (players: LivePlayer[]) => players.map((p) => p.id);
-
-describe("unitsOf", () => {
-  it("puts special teams and unknown positions with the offense, and a two-way player on both", () => {
-    expect(unitsOf("QB")).toEqual(["offense"]);
-    expect(unitsOf("LB")).toEqual(["defense"]);
-    expect(unitsOf("K")).toEqual(["offense"]);
-    expect(unitsOf("")).toEqual(["offense"]);
-    expect(unitsOf("RB/LB")).toEqual(["offense", "defense"]);
-  });
-});
-
-describe("boardSheets", () => {
-  it("prints both basketball teams on one 11x17 sheet, and one team per 8.5x11 page", () => {
-    const tabloid = boardSheets(BASKETBALL, "tabloid");
-    expect(tabloid).toHaveLength(1);
-    expect(tabloid[0].blocks.map((b) => b.team.side)).toEqual(["away", "home"]);
-    expect(tabloid[0].blocks[0].players).toHaveLength(BASKETBALL.away.players.length);
-    const letter = boardSheets(BASKETBALL, "letter");
-    expect(letter.map((sheet) => sheet.blocks.map((b) => b.team.side))).toEqual([["away"], ["home"]]);
+  it("shows every stat an open player has, and never a dash or an empty number for one we don't", () => {
+    const [starters] = teamPage(game("basketball"), "away");
+    expect(starters.players[0].tables[0].rows.map((row) => row.name)).toEqual(["Season", "Last 5", "Last game", "Totals"]);
+    for (const cell of page(game("football")).querySelectorAll(".pp-stats td")) expect(text(cell)).not.toMatch(/^[-–—]$|NaN|undefined/);
   });
 
-  it("sorts each block by jersey number", () => {
-    const [sheet] = boardSheets(FOOTBALL, "tabloid");
-    expect(sheet.blocks[0].players.map((p) => p.jersey)).toEqual(["3", "7", "9", "12", "21"]);
+  it("puts a player's storyline with them, under its number in the list", () => {
+    const printed = game("basketball");
+    const n = printed.rail.findIndex((story) => story.playerId && story.side === "away");
+    const player = teamPage(printed, "away")
+      .flatMap((section) => section.players)
+      .find((entry) => entry.player.id === printed.rail[n].playerId)!;
+    expect(player.stories[0]).toEqual({ number: n + 1, headline: printed.rail[n].headline });
   });
 
-  it("pairs each football offense with the defense it faces on 11x17", () => {
-    const sheets = boardSheets(FOOTBALL, "tabloid");
-    expect(sheets.map((sheet) => sheet.blocks.map((b) => `${b.team.side} ${b.unit}`))).toEqual([
-      ["away offense", "home defense"],
-      ["home offense", "away defense"],
-    ]);
-    expect(ids(sheets[0].blocks[1].players)).toEqual(["foxes-21", "foxes-50"]);
+  it("prints in the order the announcer dragged, and renumbers the batting order", () => {
+    const printed = game("baseball");
+    const sections = startingSections(printed.away.players, "baseball");
+    const last = sections[0].players.at(-1)!;
+    const away = orderOf(moved(sections, last.id, { section: "order", index: 0 }));
+    const [order] = teamPage({ ...printed, orders: { away, home: null } }, "away");
+    expect(order.players[0].player.id).toBe(last.player.id);
+    expect(order.players.map((p) => p.spot)).toEqual(order.players.map((_, i) => i + 1));
   });
 
-  it("prints each football team's offense, then its defense, on 8.5x11", () => {
-    const sheets = boardSheets(FOOTBALL, "letter");
-    expect(sheets.map((sheet) => `${sheet.blocks[0].team.side} ${sheet.blocks[0].unit}`)).toEqual([
-      "away offense",
-      "away defense",
-      "home offense",
-      "home defense",
-    ]);
+  it("prints a two-way player in both sections, and offensive linemen last", () => {
+    const sections = teamPage(game("football"), "away");
+    expect(sections.filter((s) => s.players.some((p) => p.player.id === "l-22")).map((s) => s.key)).toEqual(["wr", "back"]);
+    expect(sections.at(-1)!.key).toBe("line");
   });
 
-  it("splits storylines into the team's own and each player's", () => {
-    const [sheet] = boardSheets(BASKETBALL, "tabloid");
-    const pinned = PRACTICE_STORIES.away;
-    const block = sheet.blocks[0];
-    expect(block.teamStories.length + Object.values(block.playerStories).flat().length).toBe(pinned.length);
-  });
-});
-
-describe("storiesOf", () => {
-  it("keeps the announcer's order within each group", () => {
-    const split = storiesOf([
-      { key: "a", headline: "Nine straight home wins", playerId: null },
-      { key: "b", headline: "Pruitt has 15 in every game", playerId: "p1" },
-      { key: "c", headline: "Best defense in the league", playerId: null },
-      { key: "d", headline: "Pruitt is a senior", playerId: "p1" },
-    ]);
-    expect(split).toEqual({
-      team: ["Nine straight home wins", "Best defense in the league"],
-      byPlayer: { p1: ["Pruitt has 15 in every game", "Pruitt is a senior"] },
-    });
+  it("prints a sport with number rows too", () => {
+    const { away, home } = game("basketball");
+    expect(page({ ...game("basketball"), sport: "lacrosse", layout: "a", away, home }).querySelectorAll("[data-print-player]")).toHaveLength(
+      away.players.length + home.players.length,
+    );
   });
 });
 
 describe("layoutSheets", () => {
-  it("prints one sheet for basketball, and one per possession for football, away first", () => {
-    expect(layoutSheets(BASKETBALL)).toHaveLength(1);
-    const football = layoutSheets(FOOTBALL);
-    expect(football.map((sheet) => [sheet.away.id, sheet.home.id])).toEqual([
-      ["otters", "foxes"],
-      ["foxes", "otters"],
-    ]);
+  it("prints an uploaded board on one sheet, and one per possession for football, away first", () => {
+    expect(layoutSheets(game("basketball"))).toHaveLength(1);
+    const football = game("football");
+    expect(layoutSheets(football).map((sheet) => sheet.away.id)).toEqual([football.away.id, football.home.id]);
   });
 });
 
-describe("partnerColumns", () => {
+describe("the partner sheet", () => {
   it("gives both rosters by number with every pinned storyline", () => {
-    const [away, home] = partnerColumns(BASKETBALL);
-    expect(away.team.side).toBe("away");
-    expect(home.team.side).toBe("home");
-    expect(away.stories).toEqual(PRACTICE_STORIES.away.map((s) => s.headline));
+    const printed = game("basketball");
+    const [away, home] = partnerColumns(printed);
+    expect([away.team.side, home.team.side]).toEqual(["away", "home"]);
     const numbers = away.players.map((p) => Number(p.jersey));
     expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+    const root = page(printed, "partner");
+    expect(root.querySelectorAll("[data-sheet]")).toHaveLength(1);
+    for (const story of printed.rail) expect(text(root)).toContain(story.headline);
   });
 });
 

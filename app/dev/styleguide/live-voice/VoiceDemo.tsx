@@ -3,18 +3,17 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { createBoardWriter } from "@/components/live/boardWriter";
-import { LeftColumn, TopBar, TranscriptBar } from "@/components/live/Frame";
-import { BOARDS } from "@/components/live/layouts";
+import { TopBar, TranscriptBar } from "@/components/live/Frame";
+import { builtInBoard } from "@/components/live/layouts";
+import { StoryRail } from "@/components/live/prep/StoryRail";
 import { byNumber, type LivePlayer } from "@/lib/live/board";
 import type { LiveGame } from "@/lib/server/repo/live";
-import { layoutId, type LayoutKey } from "@/lib/live/layouts";
-import { fakeGame } from "./fakeGame";
-import { SPORTS, type SportKey } from "../live-board/board/sports";
+import { FAKE_SPORTS, fakeGame, type FakeSport } from "../fakeGames";
 
 // The live screen with voice, drawn with the mockups' made-up teams: the real
 // board, top bar and transcript bar, with tiles opened the way the voice step
 // opens them (boardWriter). No mic, no matching, nothing saved.
-//   ?sport=basketball|football|volleyball|baseball|hockey  &layout=a|b|c
+//   ?sport=basketball|football|volleyball|baseball|ice_hockey  &view=boxes|rows
 //   &state=three (two from one team, one from the other; the last is newest)
 //         |names (two players who share a last name, both open)
 //         |scoring (as three, the newest opened after a scoring word)
@@ -25,7 +24,7 @@ type State = "three" | "names" | "scoring" | "quiet" | "team";
 
 const starters = (players: LivePlayer[]) => [...players].sort((a, b) => Number(b.starter) - Number(a.starter) || byNumber(a, b));
 
-/** Is the player on the board as it stands (football shows one team's offense and the other's defense)? */
+/** Is the player on the board as it stands (a lineman isn't until he's called)? */
 const shown = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-player="${CSS.escape(id)}"]`)].some((t) => t.checkVisibility());
 
 /** Who opens, oldest first, and whether the newest came after a scoring word. */
@@ -40,7 +39,7 @@ function picks(game: LiveGame, state: State): { ids: string[]; scoring: boolean 
   const away = starters(game.away.players).filter((p) => shown(p.id));
   const home = starters(game.home.players).filter((p) => shown(p.id));
   if (state === "team") return { ids: [away[0], away[2], away[4]].filter(Boolean).map((p) => p.id), scoring: false };
-  // Scoring: the away team's player opens last, after the scoring word (on football, the team with the ball).
+  // Scoring: the away team's player opens last, after the scoring word.
   if (state === "scoring") return { ids: [away[0], home[1], away[2]].filter(Boolean).map((p) => p.id), scoring: true };
   return { ids: [away[0], away[2], home[1]].filter(Boolean).map((p) => p.id), scoring: false };
 }
@@ -51,9 +50,9 @@ const PLAYS: Record<string, (n: string[], score: string) => string> = {
   football: (n, score) => `${n[0]} with the block, ${n[1]} clears the way${score} ${n[2]}`,
   volleyball: (n, score) => `${n[0]} digs it, ${n[1]} sets${score} ${n[2]}`,
   baseball: (n, score) => `${n[0]} on second, ${n[1]} on first${score} ${n[2]}`,
-  hockey: (n, score) => `${n[0]} to ${n[1]} across${score} ${n[2]}`,
+  ice_hockey: (n, score) => `${n[0]} to ${n[1]} across${score} ${n[2]}`,
 };
-const SCORING_WORD: Record<string, string> = { basketball: "bucket", football: "touchdown", volleyball: "kill", baseball: "home run", hockey: "goal" };
+const SCORING_WORD: Record<string, string> = { basketball: "bucket", football: "touchdown", volleyball: "kill", baseball: "home run", ice_hockey: "goal" };
 
 function said(sport: string, names: string[], scoring: boolean) {
   return (PLAYS[sport] ?? PLAYS.basketball)(names, scoring ? ` ${SCORING_WORD[sport] ?? "scores"}` : "");
@@ -61,12 +60,11 @@ function said(sport: string, names: string[], scoring: boolean) {
 
 export function VoiceDemo() {
   const params = useSearchParams();
-  const sport = (params.get("sport") ?? "basketball") as SportKey;
-  const key = (SPORTS[sport] ? sport : "basketball") as SportKey;
-  const layout = (SPORTS[key].layouts.some((l) => l.key === params.get("layout")) ? params.get("layout") : "a") as LayoutKey;
+  const key = FAKE_SPORTS.find((sport) => sport === params.get("sport")) ?? ("basketball" satisfies FakeSport);
+  const view = params.get("view") === "rows" ? "rows" : "boxes";
   const state = (["three", "names", "scoring", "quiet", "team"].includes(params.get("state") ?? "") ? params.get("state") : "three") as State;
-  const game = fakeGame(key, layout);
-  const { Board, arrange } = BOARDS[layoutId(game.sport, layout)];
+  const game = fakeGame(key, view);
+  const { Board, arrange } = builtInBoard(game.sport);
 
   const root = useRef<HTMLElement | null>(null);
   const bar = useRef<HTMLDivElement | null>(null);
@@ -95,7 +93,7 @@ export function VoiceDemo() {
     };
     // The made-up game is the same for one URL.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, layout, state]);
+  }, [key, state]);
 
   return (
     <div data-live-board className="relative grid h-dvh w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-ink">
@@ -113,8 +111,8 @@ export function VoiceDemo() {
         onEnd={() => undefined}
         menuButton={null}
       />
-      <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2 min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]">
-        <LeftColumn teams={[game.away, game.home]} />
+      <div className="grid min-h-0 grid-cols-[262px_minmax(0,1fr)] gap-2 p-2">
+        <StoryRail away={game.away} home={game.home} rail={game.rail} />
         <main
           ref={(el) => {
             root.current = el;
@@ -122,7 +120,7 @@ export function VoiceDemo() {
           className="min-h-0 min-w-0"
           aria-label="Board"
         >
-          <Board key={`${key}-${layout}`} away={game.away} home={game.home} />
+          <Board key={key} away={game.away} home={game.home} view={view} rail={game.rail} />
         </main>
       </div>
       <div ref={bar}>

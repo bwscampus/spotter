@@ -174,9 +174,9 @@ test.describe("Create Game", () => {
     await expect(page.getByRole("heading", { name: "Same or similar names" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Start game" }).click();
-    // The home team's sport decides the board: the first basketball game asks which.
+    // The home team's sport decides the board, which just opens (Jed, Dec 22).
     await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Pick your basketball board" })).toBeVisible();
+    await expect(page.locator("[data-live-board] [data-view=boxes]").first()).toBeVisible();
   });
 
   test("Start game keeps the pick of who opens on a shared name", async ({ page }) => {

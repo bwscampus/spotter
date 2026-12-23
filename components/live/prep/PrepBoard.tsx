@@ -1,0 +1,486 @@
+"use client";
+
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
+import { fullName, type LiveTeam } from "@/lib/live/board";
+import { teamInfo } from "@/lib/live/prep/info";
+import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
+import { layOut, place, type Child, type View } from "@/lib/live/prep/place";
+import { inOrder, moved, orderOf, startingSections, type Placed, type Section } from "@/lib/live/prep/sections";
+import type { Cell, PlayerNumbers, StatTable } from "@/lib/live/prep/stats";
+import type { RailStory } from "@/lib/storylines/types";
+import { NoPlayers } from "../parts";
+import { arrangePrep } from "./arrange";
+import { barlow } from "./font";
+import { chipText, nameRoom, numbersOf } from "./numbers";
+import { StoryText } from "./StoryRail";
+import { useDrag, type DropTarget } from "./useDrag";
+import "./prep.css";
+
+// =============================================================================
+// The prep board (Jed, Dec 22): one board per sport, in Boxes or Rows, away
+// beside home. Every player is one element with both faces, a direct child of
+// their team's grid in either view, so opening one is attribute flips and grid
+// lines written to the DOM (../boardWriter.ts, ./arrange.ts), and a player who
+// is open stays open through a view switch or a drag.
+// =============================================================================
+
+export type PrepBoardProps = {
+  sport: string;
+  away: LiveTeam;
+  home: LiveTeam;
+  view?: View;
+  /** Every pinned storyline: a player's own go on their box and first on their open tile. */
+  rail?: readonly RailStory[];
+  orders?: TeamOrders;
+  /** Called when a player is dropped. Without it nobody can be dragged. */
+  onOrder?: (side: "home" | "away", order: BoardOrder) => void;
+};
+
+export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders, onOrder }: PrepBoardProps) {
+  return (
+    <div className="pb" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
+      {[away, home].map((team) => (
+        <TeamPanel
+          key={team.side}
+          sport={sport}
+          team={team}
+          them={team === away ? home : away}
+          view={view}
+          rail={rail}
+          order={orders?.[team.side] ?? null}
+          onOrder={onOrder}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** A section that shares its last row is named again there: its first band keeps its key as the board changes. */
+const firstRow = (children: readonly Child[], section: Section) => children.find((c) => c.kind === "band" && c.section.key === section.key)?.row;
+
+const vars = (values: Record<string, number>) => values as unknown as CSSProperties;
+/** Past this many resting players, Rows go to one line each. */
+const COMPACT = 17;
+
+function TeamPanel({
+  sport,
+  team,
+  them,
+  view,
+  rail,
+  order,
+  onOrder,
+}: {
+  sport: string;
+  team: LiveTeam;
+  them: LiveTeam;
+  view: View;
+  rail: readonly RailStory[];
+  order: BoardOrder | null;
+  onOrder: PrepBoardProps["onOrder"];
+}) {
+  const start = useMemo(() => startingSections(team.players, sport), [team.players, sport]);
+  const saved = useMemo(() => inOrder(start, order), [start, order]);
+  const info = useMemo(() => teamInfo(team, them, sport), [team, them, sport]);
+  // The order while someone is being dragged; dropped, it's the saved one.
+  const [draft, setDraft] = useState<Section[] | null>(null);
+  const live = useRef<Section[] | null>(null);
+  const sections = draft ?? saved;
+  const panel = layOut(sections, view, info, { empty: draft !== null });
+  const { template, spots } = place(panel.children, panel.cols, () => false);
+  const resting = panel.children.filter((c) => c.kind === "tile" && !c.hidden).length;
+
+  const root = useRef<HTMLElement | null>(null);
+  const grid = useRef<HTMLDivElement | null>(null);
+  const said = useRef<HTMLParagraphElement | null>(null);
+  // React drew everyone at rest: whoever is open gets their room back before the screen paints.
+  useLayoutEffect(() => {
+    if (root.current) arrangePrep(root.current);
+  });
+
+  const change = (next: Section[] | null) => {
+    live.current = next;
+    flushSync(() => setDraft(next));
+  };
+  const find = (id: string) => {
+    const now = live.current ?? saved;
+    const section = now.find((s) => s.players.some((p) => p.id === id));
+    return section ? { now, section, index: section.players.findIndex((p) => p.id === id) } : null;
+  };
+  // With no players there's no grid yet: it listens once Refresh info brings some.
+  useDrag(grid, Boolean(onOrder) && team.players.length > 0, {
+    start: () => change(saved),
+    over: (id, target) => {
+      const { now } = find(id) ?? {};
+      if (now) change(moved(now, id, spotOf(now, target, panel.children)));
+    },
+    step: (id, by) => {
+      const at = find(id);
+      if (at) change(stepped(at.now, id, at.section, at.index, by));
+    },
+    end: (id, keep) => {
+      const done = live.current;
+      live.current = null;
+      flushSync(() => {
+        if (keep && done && done !== saved) onOrder?.(team.side, orderOf(done));
+        setDraft(null);
+      });
+    },
+    say: (id, what) => {
+      const at = find(id);
+      if (!said.current || !at) return;
+      const { player } = at.section.players[at.index];
+      const where = `${at.section.name}, ${at.index + 1} of ${at.section.players.length}`;
+      said.current.textContent = {
+        up: `Picked up ${player.last}. ${where}. Arrow keys move, Space drops, Escape puts back.`,
+        moved: `${player.last}: ${where}.`,
+        down: `Dropped ${player.last}. ${where}.`,
+        back: `${player.last} is back in place.`,
+      }[what];
+    },
+  });
+
+  const line = [...team.numbers.filter((n) => n.label !== "League").map((n) => `${n.value} ${n.label}`), team.streak, team.coach && `Coach ${team.coach}`];
+  const league = team.numbers.find((n) => n.label === "League")?.value;
+  return (
+    <section
+      ref={root}
+      className="pb-team"
+      data-side={team.side}
+      aria-label={fullName(team)}
+      style={{ "--team": team.color, "--on-team": team.onColor, "--team-text": team.textColor } as CSSProperties}
+    >
+      <header>
+        <h2>{fullName(team)}</h2>
+        {team.record ? <b>{team.record}</b> : null}
+        {league ? <span>{league} league</span> : null}
+        <p>{line.filter(Boolean).join(" · ")}</p>
+      </header>
+      {team.players.length ? (
+        <div className="pb-panel">
+          <div
+            ref={grid}
+            data-prep-grid
+            data-view={view}
+            data-cols={panel.cols}
+            data-drag={onOrder ? "" : undefined}
+            data-tight={(view === "boxes" && (panel.rows > 5 || panel.bands > 4)) || undefined}
+            data-full={(view === "boxes" && panel.rows > 5) || undefined}
+            data-roomy={(view === "boxes" && panel.cols === 4 && panel.rows < 5) || undefined}
+            data-compact={(view === "rows" && resting > COMPACT) || undefined}
+            className="pb-grid"
+            style={{ ...vars({ "--cols": panel.cols, "--rows": Math.max(1, panel.rows), "--bands": panel.bands }), gridTemplateRows: template }}
+          >
+            {panel.children.map((child, i) => {
+              const spot = spots[i];
+              const style: CSSProperties = spot ? { gridRow: spot.row, gridColumn: spot.column } : { display: "none" };
+              const item = {
+                "data-item": child.kind,
+                "data-row": child.row,
+                "data-at": child.at,
+                "data-span": child.span,
+                "data-off": child.hidden ? "" : undefined,
+              };
+              if (child.kind === "band")
+                return (
+                  <Band
+                    key={`band:${child.section.key}:${child.row === firstRow(panel.children, child.section) ? "" : child.row}`}
+                    {...item}
+                    section={child.section}
+                    view={view}
+                    sport={sport}
+                    style={style}
+                  />
+                );
+              if (child.kind === "info") return <InfoTile key={`info:${child.info.title}`} {...item} info={child.info} wide={child.span > 1} style={style} />;
+              const { placed, section } = child;
+              const { player } = placed;
+              const numbers = numbersOf(placed, sport);
+              const stories = rail.filter((story) => story.playerId === player.id);
+              const spotNumber = section.ordered ? child.index + 1 : null;
+              return (
+                <div
+                  key={placed.id}
+                  {...item}
+                  data-tile={`${team.side}:${placed.id}`}
+                  data-key={placed.id}
+                  data-player={player.id}
+                  data-team={team.side}
+                  data-first={section.first || undefined}
+                  className="pb-tile"
+                  style={{ ...style, ...vars({ "--len": nameRoom(player.last) }) }}
+                >
+                  <button
+                    type="button"
+                    data-face="rest"
+                    aria-label={`Open ${player.first} ${player.last}`}
+                    className={view === "boxes" ? "pb-box" : "pb-line pb-row"}
+                    draggable={false}
+                  >
+                    {view === "boxes" ? (
+                      <BoxFace placed={placed} numbers={numbers} story={stories[0]?.headline} spot={spotNumber} />
+                    ) : (
+                      <RowFace placed={placed} numbers={numbers} story={stories[0]?.headline} spot={spotNumber} band={bandOf(section, sport)} />
+                    )}
+                  </button>
+                  <OpenFace placed={placed} numbers={numbers} stories={stories} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <NoPlayers team={team} />
+      )}
+      {onOrder ? <p ref={said} role="status" className="sr-only" /> : null}
+    </section>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Where a dragged player goes
+// -----------------------------------------------------------------------------
+
+/** On a player: their place. On a section's band: its first place. On the team info at a section's end: its last. */
+function spotOf(sections: readonly Section[], target: DropTarget, children: readonly Child[]): { section: string; index: number } {
+  if (target.kind === "tile") {
+    const section = sections.find((s) => s.players.some((p) => p.id === target.key));
+    return { section: section?.key ?? "", index: section?.players.findIndex((p) => p.id === target.key) ?? 0 };
+  }
+  if (target.kind === "band") return { section: target.key, index: 0 };
+  const at = children.findIndex((c) => c.kind === "info" && c.info.title === target.key);
+  const before = children.slice(0, at).findLast((c) => c.kind === "tile");
+  return { section: before?.kind === "tile" ? before.section.key : "", index: Infinity };
+}
+
+/** One place along, into the next section at an end. A section that already has this player (a two-way player) is passed over. */
+function stepped(sections: Section[], id: string, section: Section, index: number, by: 1 | -1): Section[] {
+  const inside = index + by;
+  if (inside >= 0 && inside < section.players.length) return moved(sections, id, { section: section.key, index: inside });
+  const open = sections.filter((s) => !s.hidden);
+  for (let i = open.indexOf(section) + by; open[i]; i += by) {
+    const next = moved(sections, id, { section: open[i].key, index: by > 0 ? 0 : Infinity });
+    if (next !== sections) return next;
+  }
+  return sections;
+}
+
+// -----------------------------------------------------------------------------
+// The pieces
+// -----------------------------------------------------------------------------
+
+/** The stat columns in Rows: what the section's numbers are ("" for a column nobody has one for), and whether all of them are season totals. */
+function bandOf(section: Section, sport: string): { labels: string[]; totals: boolean } {
+  const all = section.players.map((p) => numbersOf(p, sport).rest);
+  const labels = section.labels.map((label, i) => {
+    const used = new Set(all.flatMap((rest) => (rest[i] ? [rest[i].label] : [])));
+    // An upload with totals, not averages: the band says what the numbers are.
+    return used.size === 0 ? "" : used.size === 1 ? [...used][0] : label;
+  });
+  return { labels, totals: all.every((rest) => rest.every((cell) => !cell || cell.total)) };
+}
+
+type ItemProps = { style: CSSProperties; "data-item": string };
+
+function Band({ section, view, sport, ...rest }: ItemProps & { section: Section; view: View; sport: string }) {
+  if (view === "boxes")
+    return (
+      <h3 {...rest} data-key={section.key} className="pb-band">
+        {section.name}
+      </h3>
+    );
+  const recent = section.players.some((p) => numbersOf(p, sport).recent);
+  const { labels } = bandOf(section, sport);
+  return (
+    <h3 {...rest} data-key={section.key} className="pb-band pb-line">
+      <span />
+      <span>{section.name}</span>
+      {[0, 1, 2].map((i) => (
+        <span key={i}>{labels[i] ?? ""}</span>
+      ))}
+      <span>{recent ? section.recent : ""}</span>
+    </h3>
+  );
+}
+
+function InfoTile({ info, wide, ...rest }: ItemProps & { info: { title: string; rows: [string, string][] }; wide: boolean }) {
+  return (
+    <div {...rest} data-key={info.title} className="pb-info" data-wide={wide || undefined}>
+      <h4>{info.title}</h4>
+      <dl>
+        {info.rows.map(([label, value], i) => (
+          <div key={`${label}-${i}`}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/** First name, then position, then year: what doesn't fit drops whole. */
+const First = ({ placed: { player, position } }: { placed: Placed }) => (
+  <span className="pb-first">
+    {[player.first, position, player.grade].filter(Boolean).map((part, i) => (
+      <span key={i}>{part}</span>
+    ))}
+  </span>
+);
+
+type FaceProps = { placed: Placed; numbers: PlayerNumbers; story?: string; spot: number | null };
+
+function BoxFace({ placed, numbers, story, spot }: FaceProps) {
+  const { player } = placed;
+  const cells = numbers.rest.filter((cell) => cell !== null);
+  return (
+    <>
+      <span className="pb-top">
+        {spot ? <span className="pb-ord">{spot}</span> : null}
+        <span className="pb-no">{player.jersey}</span>
+        <span className="pb-who">
+          <First placed={placed} />
+          <span className="pb-last">{player.last}</span>
+        </span>
+      </span>
+      {player.respelling ? <em>{player.respelling}</em> : null}
+      {cells.length ? (
+        <span className="pb-stats" data-long={cells.map((cell) => cell.value).join("").length > 12 || undefined}>
+          {cells.map((cell) => (
+            <span key={cell.label}>
+              <b>{cell.value}</b>
+              <small>{cell.label}</small>
+            </span>
+          ))}
+        </span>
+      ) : null}
+      {numbers.recent || numbers.other ? (
+        <span className="pb-recent">
+          {numbers.recent ? (
+            <>
+              <b>{numbers.recent.label}</b> {numbers.recent.text}
+            </>
+          ) : (
+            numbers.other
+          )}
+        </span>
+      ) : null}
+      {story ? <span className="pb-chip">{chipText(story, player.last)}</span> : null}
+    </>
+  );
+}
+
+function RowFace({ placed, numbers, story, spot, band }: FaceProps & { band: ReturnType<typeof bandOf> }) {
+  const { player } = placed;
+  return (
+    <>
+      <span className="pb-no">
+        {spot ? <small>{spot}</small> : null}
+        {player.jersey}
+      </span>
+      <span className="pb-who">
+        <span className="pb-last">{player.last}</span>
+        <First placed={placed} />
+        {player.respelling ? <em>{player.respelling}</em> : null}
+        {story ? <span className="pb-chip">{chipText(story, player.last)}</span> : null}
+      </span>
+      {[0, 1, 2].map((i) => (
+        <RowStat key={i} cell={numbers.rest[i]} label={band.labels[i]} totals={band.totals} />
+      ))}
+      <span className="pb-recent">{numbers.recent?.text ?? numbers.other}</span>
+    </>
+  );
+}
+
+/** A number in its column. One the band doesn't name (a season total among averages) says what it is itself. */
+function RowStat({ cell, label = "", totals }: { cell: Cell | null | undefined; label?: string; totals: boolean }) {
+  if (!cell) return <b />;
+  const own = !label.split("/").includes(cell.label) ? cell.label : cell.total && !totals ? "total" : null;
+  return (
+    <b>
+      {cell.value}
+      {own ? <small>{own}</small> : null}
+    </b>
+  );
+}
+
+function OpenFace({ placed, numbers, stories }: { placed: Placed; numbers: PlayerNumbers; stories: readonly RailStory[] }) {
+  const { player, position } = placed;
+  const about = [player.first, position, player.grade, player.height, player.weight].filter(Boolean).join(" · ");
+  return (
+    <article data-face="open" hidden aria-label={`${player.first} ${player.last}, open`} className="pb-open">
+      <header>
+        <span className="pb-no">{player.jersey}</span>
+        <div>
+          <p>{about}</p>
+          <h4>{player.last}</h4>
+        </div>
+        {player.respelling ? <em>{player.respelling}</em> : null}
+        <span data-partner-tag className="pb-partner">
+          Opened by your partner
+        </span>
+        <button type="button" data-close aria-label={`Close ${player.first} ${player.last}`}>
+          ×
+        </button>
+      </header>
+      <div className="pb-body">
+        {stories.length || player.facts.length ? (
+          <div className="pb-notes">
+            {stories.map((story) => (
+              <p key={story.key} data-check="story" className="pb-story">
+                <StoryText story={story} />
+              </p>
+            ))}
+            {player.facts.map((fact, i) => (
+              <p key={i} data-check="fact">
+                {fact}
+              </p>
+            ))}
+          </div>
+        ) : null}
+        {numbers.tables.length ? (
+          <div className="pb-tables">
+            {numbers.tables.map((table, i) => (
+              <Stats key={i} table={table} />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+/** A player's stat table. A scoring word ("Bucket, Pruitt!") puts the scoring columns first: CSS order on the row's grid, no render. */
+function Stats({ table }: { table: StatTable }) {
+  return (
+    <table style={vars({ "--n": table.cols.length })}>
+      <thead>
+        <tr>
+          <td />
+          {table.cols.map((col, i) => (
+            <th key={i} scope="col" data-scoring-stat={col.scoring ? "" : undefined}>
+              {col.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {table.rows.map((row) => (
+          <tr key={row.name}>
+            <th scope="row">{row.name}</th>
+            {row.cells.map((cell, i) => (
+              <td
+                key={i}
+                data-scoring-stat={table.cols[i].scoring ? "" : undefined}
+                {...(cell === null ? {} : { "data-check": "stat", "data-words": `${row.name} ${table.cols[i].label}` })}
+              >
+                {cell}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

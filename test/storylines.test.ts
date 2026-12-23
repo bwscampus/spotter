@@ -345,6 +345,7 @@ describe("the whole list", () => {
   });
 
   it("reads a cell either way round, with games played", () => {
+    expect(cellsOf("Rushing: GP 13, CAR 151, YDS 1,106, TD 12")).toContainEqual({ label: "YDS", value: "1,106" });
     expect(cellsOf("Scoring: GP 10, PTS 190, 19.0 PPG")).toEqual([
       { label: "GP", value: "10" },
       { label: "PTS", value: "190" },

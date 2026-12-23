@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { BOARDS, boardFor } from "@/components/live/layouts";
+import { boardFor, builtInBoard } from "@/components/live/layouts";
 import { TemplateBoard } from "@/components/live/layouts/TemplateBoard";
 import { suggestedName } from "@/components/myBoard/MyBoard";
 import { createOpenRouterClient } from "@/lib/ai/openrouter";
-import { isLayoutKey, isMine, layoutId, layoutsFor, mineKey, savedLayout } from "@/lib/live/layouts";
+import { isLayoutKey, isMine, layoutsFor, mineKey, savedLayout } from "@/lib/live/layouts";
 import { cleanBoardName, cleanTemplate, templateStats, templateSummary, type BoardTemplate, type SavedBoard } from "@/lib/live/template";
 import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
 import { readTemplate, TEMPLATE_SCHEMA, TEMPLATE_SYSTEM_PROMPT } from "@/lib/upload/template";
@@ -165,18 +165,19 @@ describe("your board among the layouts", () => {
     ).toEqual(["Playoff boxes", "Sheet"]);
     expect(isLayoutKey("basketball", KEY)).toBe(false);
     expect(isLayoutKey("basketball", KEY, boards)).toBe(true);
-    expect(savedLayout({ basketball: KEY }, "basketball")).toBeNull();
+    expect(savedLayout({ basketball: KEY }, "basketball")).toBe("boxes");
+    expect(savedLayout({ basketball: mineKey("00000000-0000-4000-8000-000000000009") }, "basketball", boards)).toBeNull();
     expect(savedLayout({ basketball: KEY }, "basketball", boards)).toBe(KEY);
     expect(isMine("mine:' or true")).toBe(false);
   });
 
-  it("draws the one its key names, for its own sport, and board A anywhere else", () => {
-    expect(boardFor("basketball", KEY, boards)).not.toBe(BOARDS[layoutId("basketball", "a")]);
+  it("draws the one its key names, for its own sport, and the built-in board anywhere else", () => {
+    expect(boardFor("basketball", KEY, boards)).not.toBe(builtInBoard("basketball"));
     expect(boardFor("basketball", KEY, boards)).toBe(boardFor("basketball", KEY, boards));
     expect(boardFor("basketball", mineKey(boards[1].id), boards)).not.toBe(boardFor("basketball", KEY, boards));
-    expect(boardFor("volleyball", KEY, boards)).toBe(BOARDS[layoutId("volleyball", "a")]);
-    expect(boardFor("basketball", KEY, [])).toBe(BOARDS[layoutId("basketball", "a")]);
-    expect(boardFor("basketball", "b", boards)).toBe(BOARDS[layoutId("basketball", "b")]);
+    expect(boardFor("volleyball", KEY, boards)).toBe(builtInBoard("volleyball"));
+    expect(boardFor("basketball", KEY, [])).toBe(builtInBoard("basketball"));
+    expect(boardFor("basketball", "rows", boards)).toBe(builtInBoard("basketball"));
   });
 
   it("names: trimmed, never empty or too long, and suggested without repeats", () => {

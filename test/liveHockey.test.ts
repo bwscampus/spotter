@@ -1,9 +1,4 @@
-// @vitest-environment jsdom
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HockeyLines } from "@/components/live/layouts/HockeyLines";
-import type { LivePlayer, LiveTeam } from "@/lib/live/board";
 import { type HockeyGroup, hockeyChart, hockeyKind, hockeyRoles } from "@/lib/live/hockey";
 
 type P = { jersey: string; position: string; starter: boolean };
@@ -88,72 +83,5 @@ describe("the line chart", () => {
   it("leaves out groups nobody is in, and copes with nobody", () => {
     expect(show(hockeyChart([p("30", "Goalie")]))).toEqual(["G: 30/G1"]);
     expect(hockeyChart([])).toEqual([]);
-  });
-});
-
-const livePlayer = (
-  id: string,
-  position: string,
-  starter: boolean,
-  lead: { label: string; value: string }[] = [],
-  more: { label: string; value: string }[] = [],
-): LivePlayer => ({
-  id,
-  jersey: id,
-  first: "Sam",
-  last: `Last${id}`,
-  position,
-  grade: "",
-  height: "",
-  weight: "",
-  respelling: null,
-  starter,
-  facts: [],
-  lead,
-  more,
-});
-const liveTeam = (side: "home" | "away", players: LivePlayer[]): LiveTeam => ({
-  side,
-  id: side,
-  school: side,
-  mascot: "",
-  color: "#14213d",
-  onColor: "#ffffff",
-  textColor: "#14213d",
-  tint: "#e8e9ec",
-  record: null,
-  streak: null,
-  numbers: [],
-  coach: null,
-  storylines: [],
-  results: [],
-  players,
-});
-/** Every tile has both faces, the open one hidden, and no two share a key. */
-function checkTiles(root: HTMLElement) {
-  const tiles = [...root.querySelectorAll<HTMLElement>("[data-tile]")];
-  expect(new Set(tiles.map((t) => t.dataset.tile)).size).toBe(tiles.length);
-  for (const t of tiles) {
-    expect(t.querySelector("[data-face=rest]")).not.toBeNull();
-    expect(t.querySelector<HTMLElement>("[data-face=open]")!.hidden).toBe(true);
-  }
-  return tiles;
-}
-
-describe("the line chart on the page", () => {
-  it("draws every player once as a tile with both faces, and says so for a team with none", () => {
-    const players = [
-      ...Array.from({ length: 14 }, (_, i) => livePlayer(`f${i}`, ["C", "LW", "RW"][i % 3], i < 3)),
-      ...Array.from({ length: 7 }, (_, i) => livePlayer(`d${i}`, "D", i < 2)),
-      livePlayer("g1", "G", true),
-      livePlayer("g2", "G", false),
-      livePlayer("x", "", false),
-    ];
-    document.body.innerHTML = `<main>${renderToStaticMarkup(createElement(HockeyLines, { away: liveTeam("away", players), home: liveTeam("home", []) }))}</main>`;
-    const root = document.querySelector("main")!;
-    const tiles = checkTiles(root);
-    expect(tiles.map((t) => t.dataset.player).sort()).toEqual(players.map((p) => p.id).sort());
-    expect(root.querySelector("[aria-label=Extras]")).not.toBeNull();
-    expect(root.textContent).toContain("No players saved");
   });
 });

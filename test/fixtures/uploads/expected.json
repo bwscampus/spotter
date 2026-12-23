@@ -1,4 +1,454 @@
 {
+  "hs-football-board.pdf": {
+    "kinds": [
+      "roster",
+      "stats",
+      "schedule"
+    ],
+    "players": [
+      {
+        "number": "0",
+        "first": "Marcus",
+        "last": "Okafor"
+      },
+      {
+        "number": "00",
+        "first": "Dante",
+        "last": "Velasquez"
+      },
+      {
+        "number": "2",
+        "first": "Tobias",
+        "last": "Lindqvist"
+      },
+      {
+        "number": "5",
+        "first": "Elijah",
+        "last": "Brennan-Moss"
+      },
+      {
+        "number": "7",
+        "first": "Owen",
+        "last": "Harrow"
+      },
+      {
+        "number": "7",
+        "first": "Wesley",
+        "last": "Harrow"
+      },
+      {
+        "number": "11",
+        "first": "Rafael",
+        "last": "Quintanilla"
+      },
+      {
+        "number": "14",
+        "first": "Kenji",
+        "last": "Albright"
+      },
+      {
+        "number": "22",
+        "first": "Isaiah",
+        "last": "Ferreira"
+      },
+      {
+        "number": "34",
+        "first": "Caleb",
+        "last": "Nwosu"
+      },
+      {
+        "number": "52",
+        "first": "Mateo",
+        "last": "Szymanski"
+      },
+      {
+        "number": "77",
+        "first": "Grant",
+        "last": "Delacroix Jr."
+      }
+    ],
+    "team": {
+      "school": "Lakeview",
+      "mascot": null,
+      "color": false
+    },
+    "tables": [
+      {
+        "name": "Passing",
+        "columns": [
+          "GP",
+          "CMP-ATT",
+          "YDS",
+          "TD",
+          "INT"
+        ],
+        "rows": [
+          {
+            "number": "0",
+            "first": "Marcus",
+            "last": "Okafor",
+            "values": [
+              "9",
+              "104-161",
+              "1,412",
+              "14",
+              "3"
+            ]
+          },
+          {
+            "number": "11",
+            "first": "Rafael",
+            "last": "Quintanilla",
+            "values": [
+              "4",
+              "12-20",
+              "140",
+              "1",
+              null
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Rushing",
+        "columns": [
+          "GP",
+          "CAR",
+          "YDS",
+          "AVG",
+          "TD",
+          "LNG"
+        ],
+        "rows": [
+          {
+            "number": "22",
+            "first": "Isaiah",
+            "last": "Ferreira",
+            "values": [
+              "9",
+              "151",
+              "1,106",
+              "7.3",
+              "12",
+              "71"
+            ]
+          },
+          {
+            "number": "0",
+            "first": "Marcus",
+            "last": "Okafor",
+            "values": [
+              "9",
+              "40",
+              "212",
+              null,
+              "4",
+              null
+            ]
+          },
+          {
+            "number": "34",
+            "first": "Caleb",
+            "last": "Nwosu",
+            "values": [
+              "9",
+              "48",
+              "210",
+              "4.4",
+              "3",
+              null
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Receiving",
+        "columns": [
+          "GP",
+          "REC",
+          "YDS",
+          "AVG",
+          "TD",
+          "LNG"
+        ],
+        "rows": [
+          {
+            "number": "00",
+            "first": "Dante",
+            "last": "Velasquez",
+            "values": [
+              "9",
+              "41",
+              "688",
+              "16.8",
+              "8",
+              "62"
+            ]
+          },
+          {
+            "number": "5",
+            "first": "Elijah",
+            "last": "Brennan-Moss",
+            "values": [
+              "9",
+              "30",
+              "402",
+              "13.4",
+              "4",
+              null
+            ]
+          },
+          {
+            "number": "7",
+            "first": "Owen",
+            "last": "Harrow",
+            "values": [
+              "8",
+              "14",
+              "166",
+              "11.9",
+              "2",
+              null
+            ]
+          },
+          {
+            "number": "14",
+            "first": "Kenji",
+            "last": "Albright",
+            "values": [
+              "9",
+              "12",
+              "150",
+              "12.5",
+              "1",
+              null
+            ]
+          },
+          {
+            "number": "22",
+            "first": "Isaiah",
+            "last": "Ferreira",
+            "values": [
+              "9",
+              "9",
+              "81",
+              "9.0",
+              null,
+              null
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Defense",
+        "columns": [
+          "GP",
+          "TKL",
+          "TFL",
+          "SK",
+          "INT",
+          "FF",
+          "FR"
+        ],
+        "rows": [
+          {
+            "number": "34",
+            "first": "Caleb",
+            "last": "Nwosu",
+            "values": [
+              "9",
+              "88",
+              "11",
+              "4",
+              "1",
+              "2",
+              null
+            ]
+          },
+          {
+            "number": "2",
+            "first": "Tobias",
+            "last": "Lindqvist",
+            "values": [
+              "9",
+              "71",
+              "6",
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "number": "7",
+            "first": "Owen",
+            "last": "Harrow",
+            "values": [
+              "8",
+              "44",
+              "9",
+              "7.5",
+              null,
+              null,
+              "1"
+            ]
+          },
+          {
+            "number": "52",
+            "first": "Mateo",
+            "last": "Szymanski",
+            "values": [
+              "9",
+              "31",
+              "5",
+              "2",
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "number": "00",
+            "first": "Dante",
+            "last": "Velasquez",
+            "values": [
+              "9",
+              "38",
+              null,
+              null,
+              "5",
+              null,
+              null
+            ]
+          },
+          {
+            "number": "14",
+            "first": "Kenji",
+            "last": "Albright",
+            "values": [
+              "9",
+              "29",
+              null,
+              null,
+              "2",
+              null,
+              null
+            ]
+          },
+          {
+            "number": "5",
+            "first": "Elijah",
+            "last": "Brennan-Moss",
+            "values": [
+              "9",
+              "24",
+              null,
+              null,
+              "1",
+              null,
+              null
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Kicking",
+        "columns": [
+          "GP",
+          "PAT",
+          "FG",
+          "KO",
+          "AVG"
+        ],
+        "rows": [
+          {
+            "number": "14",
+            "first": "Kenji",
+            "last": "Albright",
+            "values": [
+              "9",
+              "31/34",
+              "4/6",
+              "22",
+              "48.1"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Punting",
+        "columns": [
+          "GP",
+          "PUNTS",
+          "AVG",
+          "LNG",
+          "IN 20"
+        ],
+        "rows": [
+          {
+            "number": "11",
+            "first": "Rafael",
+            "last": "Quintanilla",
+            "values": [
+              "4",
+              "24",
+              "34.2",
+              "51",
+              "6"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Kick returns",
+        "columns": [
+          "GP",
+          "KR",
+          "YDS",
+          "AVG",
+          "LNG"
+        ],
+        "rows": [
+          {
+            "number": "14",
+            "first": "Kenji",
+            "last": "Albright",
+            "values": [
+              "9",
+              "11",
+              "243",
+              "22.1",
+              "64"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Punt returns",
+        "columns": [
+          "GP",
+          "PR",
+          "YDS",
+          "AVG",
+          "LNG"
+        ],
+        "rows": [
+          {
+            "number": "00",
+            "first": "Dante",
+            "last": "Velasquez",
+            "values": [
+              "9",
+              "9",
+              "96",
+              "10.7",
+              "33"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "hs-football-roster.pdf": {
     "kinds": [
       "roster"
