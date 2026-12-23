@@ -156,8 +156,12 @@ test("every sport and the longest rosters fit their pages, with every storyline"
     const boxes = page.locator("[data-sheet-content][data-fit-pt]");
     // Fitting runs once the page hydrates, which takes CI's runner several seconds for 240 players.
     await expect(boxes.first()).toBeVisible({ timeout: 20_000 });
-    const overflowing = await boxes.evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).length);
-    expect(overflowing, query).toBe(0);
+    const overflowing = await boxes.evaluateAll((els) =>
+      els
+        .map((e) => ({ pt: (e as HTMLElement).dataset.fitPt, down: e.scrollHeight - e.clientHeight, across: e.scrollWidth - e.clientWidth }))
+        .filter((e) => e.down > 1 || e.across > 1),
+    );
+    expect(overflowing, query).toEqual([]);
     if (query.includes("kind=mine")) {
       await expect(page.locator("[data-print-pages] [data-sheet]"), query).toHaveCount(2);
       const stories = await page.locator("[data-print-pages] ol[data-print-stories]").evaluateAll((els) => els.map((el) => el.children.length));

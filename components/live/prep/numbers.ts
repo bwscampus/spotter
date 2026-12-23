@@ -14,6 +14,12 @@ export function numbersOf({ player, kind }: Placed, sport: string): PlayerNumber
   return numbers;
 }
 
+/** How much room a surname takes, in average letters: W and M are wider, so "Newman" needs more than "Vernon". */
+export function nameRoom(last: string): number {
+  const wide = (letter: RegExp) => last.match(letter)?.length ?? 0;
+  return Math.max(5, last.length + 0.4 * wide(/w/gi) + 0.1 * wide(/m/gi));
+}
+
 /** A storyline as the chip on a player's own box: without the name the box already says. */
 export function chipText(headline: string, last: string): string {
   const name = last.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

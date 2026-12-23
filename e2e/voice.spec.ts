@@ -64,7 +64,8 @@ test.describe("Voice", () => {
 
     // A live game on number rows, the board with every player in view.
     await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
-    await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
+    // CI starts all three recordings at once on a cold dev server, which builds this page first.
+    await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/, { timeout: 60_000 });
 
     // Every tile opening and closing, and the notice coming and going, as the DOM changes.
     await page.evaluate(() => {

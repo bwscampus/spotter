@@ -35,6 +35,8 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
   height: 100%;
+  /* Letters at their real widths: Linux otherwise rounds each to a whole pixel, and a name that fits is cut. */
+  text-rendering: geometricPrecision;
 }
 .pb [hidden] {
   display: none !important;

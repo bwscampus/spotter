@@ -8,6 +8,8 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
+  /* As on screen (prep.css): the smaller the type, the more rounded letters add up. */
+  text-rendering: geometricPrecision;
 }
 .pp :is(h2, h3, h4, p, ol) {
   margin: 0;

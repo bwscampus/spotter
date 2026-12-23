@@ -6,7 +6,7 @@ import { FAKE_SPORTS, fakeGame, OPENED, type FakeSport } from "@/app/dev/stylegu
 import { createBoardWriter } from "@/components/live/boardWriter";
 import { builtInBoard } from "@/components/live/layouts";
 import type { BoardProps } from "@/components/live/parts";
-import { chipText } from "@/components/live/prep/numbers";
+import { chipText, nameRoom } from "@/components/live/prep/numbers";
 import { StoryRail } from "@/components/live/prep/StoryRail";
 import { cleanOrder } from "@/lib/live/prep/order";
 import { matchup } from "@/lib/live/prep/info";
@@ -215,6 +215,14 @@ const made = (id: string, last: string, jersey: string, position = "", more: Par
 });
 const rested = (line: string, kind: StatKind, sport: string) =>
   playerNumbers(made("p", "Vance", "4", "", { season: [line] }), kind, sport).rest.map((cell) => cell && `${cell.value} ${cell.label}`);
+
+describe("a surname's size", () => {
+  it("gives wide letters more room, so a name like Newman isn't cut", () => {
+    expect(nameRoom("Newman")).toBeGreaterThan(nameRoom("Vernon"));
+    expect(nameRoom("Vernon")).toBe(6);
+    expect(nameRoom("Kim")).toBe(5);
+  });
+});
 
 describe("a saved order and a roster that isn't tidy", () => {
   it("keeps two players who share a surname and have no numbers", () => {

@@ -12,7 +12,7 @@ import type { RailStory } from "@/lib/storylines/types";
 import { NoPlayers } from "../parts";
 import { arrangePrep } from "./arrange";
 import { barlow } from "./font";
-import { chipText, numbersOf } from "./numbers";
+import { chipText, nameRoom, numbersOf } from "./numbers";
 import { StoryText } from "./StoryRail";
 import { useDrag, type DropTarget } from "./useDrag";
 import "./prep.css";
@@ -209,7 +209,7 @@ function TeamPanel({
                   data-team={team.side}
                   data-first={section.first || undefined}
                   className="pb-tile"
-                  style={{ ...style, ...vars({ "--len": Math.max(5, player.last.length) }) }}
+                  style={{ ...style, ...vars({ "--len": nameRoom(player.last) }) }}
                 >
                   <button
                     type="button"

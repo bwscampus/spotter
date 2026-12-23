@@ -21,7 +21,7 @@ const MIN_PT = 5.5;
 export function fitType(box: HTMLElement, max: number, min = MIN_PT) {
   let pt = max;
   box.style.fontSize = `${pt}pt`;
-  while (box.scrollHeight > box.clientHeight + 1 && pt > min) {
+  while ((box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && pt > min) {
     pt -= 0.25;
     box.style.fontSize = `${pt}pt`;
   }
@@ -50,11 +50,14 @@ export function Sheet({
     const box = content.current;
     if (!box) return;
     fitType(box, max, min);
-    // Albert Sans may land after the first measure.
+    // The fonts may land after the first measure, and the names' own (Barlow Condensed) after `ready` too.
     let live = true;
-    void document.fonts?.ready.then(() => live && fitType(box, max, min));
+    const refit = () => live && fitType(box, max, min);
+    void document.fonts?.ready.then(refit);
+    document.fonts?.addEventListener("loadingdone", refit);
     return () => {
       live = false;
+      document.fonts?.removeEventListener("loadingdone", refit);
     };
   }, [max, min, fitKey]);
   return (
