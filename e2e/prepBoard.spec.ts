@@ -76,9 +76,11 @@ for (const sport of SPORTS)
             }),
           fields: document.querySelectorAll(".pb input, .pb textarea, .pb svg, .pb canvas, .pb-rail input, .pb-rail svg").length,
           stories: document.querySelectorAll(".pb-rail [data-story]").length,
+          // Without it Linux rounds each letter to a whole pixel (prep.css), and a button drops it unless told not to.
+          rounded: [...document.querySelectorAll(".pb-last")].filter((el) => getComputedStyle(el).textRendering !== "geometricprecision").length,
         };
       });
-      expect(seen, `${sport} ${view}`).toMatchObject({ small: 0, cut: [], fields: 0, stories: 8 });
+      expect(seen, `${sport} ${view}`).toMatchObject({ small: 0, cut: [], rounded: 0, fields: 0, stories: 8 });
       expect(seen.page).toBeLessThanOrEqual(0);
       for (const over of seen.panels) expect(over, `${sport} ${view} panels ${seen.panels}`).toBeLessThanOrEqual(1);
     }

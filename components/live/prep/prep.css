@@ -38,6 +38,10 @@
   /* Letters at their real widths: Linux otherwise rounds each to a whole pixel, and a name that fits is cut. */
   text-rendering: geometricPrecision;
 }
+/* Every box and row is a button, and browsers set a button's text-rendering back to auto. */
+.pb button {
+  text-rendering: inherit;
+}
 .pb [hidden] {
   display: none !important;
 }
