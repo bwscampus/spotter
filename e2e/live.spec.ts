@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, upcomingPractice } from "./helpers";
+import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, upcomingPractice, openTile } from "./helpers";
 
 // The live screen (Phase 5, Jed, Dec 3), on the made-up practice teams:
 // Start game makes the game live, the first basketball game asks which board,
@@ -110,7 +110,7 @@ test.describe("Live screen", () => {
     await expect(rail.getByRole("heading", { name: "Matchup" })).toBeVisible();
 
     // A tap opens a tile; another of the same team replaces it; Esc closes the newest.
-    await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
+    await openTile(page, "Jaylen Pruitt");
     const pruitt = page.getByRole("article", { name: "Jaylen Pruitt, open" });
     await expect(pruitt).toBeVisible();
     await expect(page.locator("[data-tile][data-newest]").filter({ has: pruitt })).toHaveCount(1);
@@ -249,8 +249,7 @@ test.describe("Live screen", () => {
     await expect(page.getByRole("button", { name: "Start game" })).toHaveCount(0);
 
     // A tap opens a tile, as on the live board, and nothing is kept for a recap.
-    await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
-    await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toBeVisible();
+    await openTile(page, "Jaylen Pruitt");
     await page.waitForTimeout(2500);
     expect(
       await page.evaluate(() => Object.keys(localStorage).filter((k) => /checkpoint|recap/i.test(k) && (localStorage.getItem(k) ?? "").includes("Pruitt"))),

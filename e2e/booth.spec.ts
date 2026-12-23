@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, linkFor, requestLink, signIn, testEmail } from "./helpers";
+import { NO_DATABASE, hasDatabase, linkFor, requestLink, signIn, testEmail, openTile } from "./helpers";
 
 // The booth-partner invite (SPEC, Booth Partner Invite; Jed, Dec 6), in two
 // browsers on the made-up practice teams. The host starts a game and opens
@@ -105,7 +105,7 @@ test.describe("Booth partner", () => {
     await expect(sam.page.getByRole("button", { name: "Leave game" })).toBeVisible();
 
     // A tap on the host's board opens the tile on the partner's, marked; and back the other way.
-    await host.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
+    await openTile(host, "Jaylen Pruitt");
     const onSam = sam.page.getByRole("article", { name: "Jaylen Pruitt, open" });
     await expect(onSam).toBeVisible({ timeout: 10_000 });
     await expect(onSam.getByText("Opened by Dana")).toBeVisible();

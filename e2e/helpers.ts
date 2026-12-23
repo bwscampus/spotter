@@ -141,6 +141,18 @@ export async function signIn(page: Page, email = testEmail("user"), { stayOnWelc
 }
 
 /**
+ * A page's first tap on a player, again until the tile opens: a tap that lands before the page's code is running does nothing,
+ * and on CI's dev server that takes a moment.
+ */
+export async function openTile(page: Page, name: string): Promise<void> {
+  const open = page.getByRole("article", { name: `${name}, open` });
+  await expect(async () => {
+    if (!(await open.isVisible())) await page.getByRole("button", { name: `Open ${name}` }).click({ timeout: 1_000 });
+    await expect(open).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
+/**
  * Stands in for Deepgram, so a test can say words without a key or a real call:
  * the token and the socket are both answered here. `say` sends settled words
  * to the page as Deepgram would. Call it before the mic turns on.

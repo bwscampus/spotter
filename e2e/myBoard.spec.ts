@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } from "./helpers";
+import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, openTile } from "./helpers";
 
 // Upload your own board (Jed, Dec 7: several, each named; "StatCast should use team
 // colors no matter what"), with the AI's answer stubbed: the file goes in, the
@@ -124,8 +124,7 @@ test.describe("Upload your own board", () => {
     await page.goto(`/games/${gameId}/test-board`);
     await expect(page.getByRole("button", { name: "Done testing" })).toBeVisible();
     await expect(page.locator("[data-live-board]").getByText("PPG", { exact: true }).first()).toBeVisible();
-    await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
-    await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toBeVisible();
+    await openTile(page, "Jaylen Pruitt");
     await page.getByRole("button", { name: /^More/ }).click();
     await expect(page.getByRole("menuitemradio", { name: "Girls hoops" })).toHaveAttribute("aria-checked", "true");
   });
