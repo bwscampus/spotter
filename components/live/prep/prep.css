@@ -223,7 +223,6 @@
   --badge: max(26px, var(--u) * 34);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 1px;
   min-width: 0;
   overflow: hidden;
@@ -317,10 +316,12 @@
   font-size: max(13px, var(--u) * 13.5);
   line-height: 1.15;
 }
+/* In a tall box, just above the tail, so a row's numbers line up. */
 .pb-stats {
   display: grid;
   grid-template-columns: repeat(3, auto);
   justify-content: space-between;
+  margin-top: auto;
 }
 .pb-stats b {
   display: block;
@@ -359,7 +360,7 @@
   white-space: nowrap;
 }
 
-/* Recent form and the story take what the name and the numbers leave: both, or the story alone, or neither, never half a line. */
+/* Recent form and the story take what the name and the numbers leave (kept empty in a box with neither): both, or the story alone, or neither, never half a line. */
 .pb-tail {
   container: tail / size;
   display: flex;
@@ -412,23 +413,36 @@
     display: none;
   }
 }
+/* How to say it takes the first name's place beside the badge, if it fits there whole (--say is its length in letters). */
 @container (max-height: 80.9px) {
-  .pb-box em {
-    display: none;
+  .pb-box {
+    position: relative;
   }
   .pb-box:has(em) .pb-first {
     display: flex;
+    visibility: hidden;
+  }
+  .pb-box em,
+  .pb-box em[data-long] {
+    display: block;
+    position: absolute;
+    top: 1px;
+    right: 6px;
+    max-width: clamp(0px, (100cqw - var(--badge) - 26px - var(--say) * 6.7px) * 999, 100cqw - var(--badge) - 20px);
+    left: calc(var(--badge) + 12px);
+    overflow: hidden;
+    font-size: 13px;
+    white-space: nowrap;
   }
 }
 @container (max-height: 74.9px) {
-  .pb-box .pb-first,
-  .pb-box:has(em) .pb-first {
+  .pb-box :is(.pb-first, em, em[data-long]) {
     display: none;
   }
 }
 
 /* Down to a number and a surname, side by side, while the room is needed (place.ts). */
-.pb-grid .pb-tile[data-small] :is(.pb-first, em, .pb-stats, .pb-tail, .pb-recent, .pb-chip, .pb-ord, small, b) {
+.pb-grid .pb-tile[data-small] [data-face="rest"] :is(.pb-first, em, .pb-stats, .pb-tail, .pb-recent, .pb-chip, .pb-ord, small, b) {
   display: none;
 }
 .pb-grid .pb-tile[data-small] :is(.pb-box, .pb-row) {
@@ -838,7 +852,7 @@
   font-size: 20px;
 }
 .pb-tile[data-older] .pb-open h4 {
-  font-size: 24px;
+  font-size: clamp(15px, 125px / (var(--len) * 0.505), 24px);
 }
 .pb-tile[data-older] .pb-open header button {
   order: 1;
@@ -851,6 +865,26 @@
 .pb-tile[data-older] :is(.pb-open header p, .pb-open em, .pb-notes, table + table, tbody tr + tr) {
   display: none;
 }
+/* Whose laptop opened them goes under the name: beside it, the season would run off the side. */
+.pb-tile[data-older][data-from] .pb-open {
+  position: relative;
+}
+.pb-tile[data-older][data-from] .pb-open header > div {
+  min-width: 122px;
+  padding-bottom: 14px;
+}
+.pb-tile[data-older] .pb-partner {
+  position: absolute;
+  bottom: 3px;
+  left: 50px;
+  max-width: 122px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+}
 .pb-tile[data-older] .pb-body {
   flex: 1 1 auto;
   margin: 0;
@@ -858,6 +892,21 @@
 .pb-tile[data-older] .pb-body tbody :is(th, td) {
   padding-block: 0;
   border: 0;
+}
+/* Basketball's eight numbers, on a smaller laptop. */
+@media (max-width: 1400px) {
+  .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-open {
+    gap: 7px;
+  }
+  .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-body tbody td {
+    font-size: 14px;
+  }
+  .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-body tr > :first-child {
+    display: none;
+  }
+  .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-body table {
+    grid-template-columns: repeat(var(--n), auto);
+  }
 }
 
 /* The newest, when a panel is short of room: tighter, then its notes above the numbers. */
@@ -938,16 +987,13 @@
 .pb-rail:is([data-fit="2"], [data-fit="5"]) .pb-matchup tbody tr:nth-child(n + 5) {
   display: none;
 }
-.pb-rail:is([data-fit="3"], [data-fit="6"], [data-fit="7"]) :is(.pb-stories ~ .pb-band, .pb-matchup) {
+.pb-rail:is([data-fit="3"], [data-fit="6"]) :is(.pb-stories ~ .pb-band, .pb-matchup) {
   display: none;
 }
-.pb-rail:is([data-fit="4"], [data-fit="5"], [data-fit="6"], [data-fit="7"]) .pb-stories [data-support] {
+.pb-rail:is([data-fit="4"], [data-fit="5"], [data-fit="6"]) .pb-stories [data-support] {
   display: none;
 }
-.pb-rail:is([data-fit="6"], [data-fit="7"]) .pb-stories li {
+.pb-rail[data-fit="6"] .pb-stories li {
   padding: 1px 0;
   line-height: 1.05;
-}
-.pb-rail[data-fit="7"] {
-  overflow-y: auto;
 }

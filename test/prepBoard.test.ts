@@ -160,12 +160,12 @@ describe("football's two tabs", () => {
 
 describe("fitting with no scrolling", () => {
   /** A team's panel worked out for a height, with these many of its first players open at 180px each. */
-  const fit = (sport: FakeSport, view: "boxes" | "rows", height: number, { open = 0, size = 0 } = {}) => {
-    const team = crowded(fakeGame(sport), size).away;
+  const fit = (sport: FakeSport, view: "boxes" | "rows", height: number, { open = 0, size = 0, side = "away" as "away" | "home", from = 0 } = {}) => {
+    const team = crowded(fakeGame(sport), size)[side];
     const { cols, children } = layOut(onTab(startingSections(team.players, sport), hasUnits(sport) ? "offense" : null), view, []);
     const items = children.map((c) => ({ ...c, len: c.kind === "tile" ? nameRoom(c.placed.player.last) : 0 }));
     const tiles = items.flatMap((c, i) => (c.kind === "tile" && !c.hidden ? [i] : []));
-    const opened = new Set(tiles.slice(0, open));
+    const opened = new Set(tiles.slice(from, from + open));
     const room: Room = { view, width: 550, height, open: () => 180 };
     return { items, tiles, opened, cols, ...place(items, cols, (i) => opened.has(i), room) };
   };
@@ -213,6 +213,47 @@ describe("fitting with no scrolling", () => {
                 taken.add(`${spot.row}:${c}`);
               }
             }
+          }
+  });
+
+  it("keeps each section's band over its own players, in a row two sections share too", () => {
+    let shared = 0;
+    for (const sport of FAKE_SPORTS)
+      for (const side of ["away", "home"] as const)
+        for (const [open, from] of [[0, 0], ...Array.from({ length: 6 }, (_, i) => [1, i]), [3, 0]]) {
+          const { items, spots, small } = fit(sport, "boxes", 640, { open, from, side });
+          const range = (i: number) => spots[i]!.column.split(" / ").map(Number);
+          const bands = items.flatMap((c, i) => (c.kind === "band" && spots[i] ? [i] : []));
+          for (const b of bands) {
+            const others = bands.filter((o) => o !== b && spots[o]!.row === spots[b]!.row);
+            if (!others.length) continue;
+            shared++;
+            const [left, right] = range(b);
+            for (const o of others) expect(range(o)[0] >= right || range(o)[1] <= left, `${sport} ${side} ${open} bands`).toBe(true);
+            const key = (i: number) => (items[i] as { section: Section }).section.key;
+            for (const i of items.keys())
+              if (items[i].kind === "tile" && items[i].row === items[b].row && spots[i] && !small[i] && key(i) === key(b) && spots[i]!.column !== "1 / 61")
+                expect(range(i)[0] >= left && range(i)[1] <= right, `${sport} ${side} ${open} from ${from}: ${key(b)}`).toBe(true);
+          }
+        }
+    expect(shared).toBeGreaterThan(0);
+  });
+
+  it("never shrinks one player alone in Rows: that line is as tall as their numbers were", () => {
+    for (const sport of FAKE_SPORTS)
+      for (const size of [0, 24, 45, 60])
+        for (const height of [560, 637, 700])
+          for (const open of [0, 1, 2, 3]) {
+            const { items, small, over } = fit(sport, "rows", height, { open, size });
+            if (over) continue;
+            const by = new Map<string, number>();
+            small.forEach(
+              (s, i) => s && by.set((items[i] as { section: Section }).section.key, (by.get((items[i] as { section: Section }).section.key) ?? 0) + 1),
+            );
+            expect(
+              [...by].filter(([, n]) => n === 1),
+              `${sport} ${size} ${height} ${open}`,
+            ).toEqual([]);
           }
   });
 

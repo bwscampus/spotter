@@ -75,6 +75,12 @@ const misfits = (page: Page) =>
         const face = [...tile.querySelectorAll("[data-face]")].find(seen)!.getBoundingClientRect();
         for (const line of tile.querySelectorAll(".pb-last, .pb-stats, .pb-row > b, .pb-recent, .pb-chip, td, .pb-notes p"))
           if (seen(line) && line.getBoundingClientRect().bottom > face.bottom + 1.5) out.push(`${tile.dataset.key}: ${line.textContent} is cut`);
+        // An open player's one line or full table, side to side.
+        for (const part of tile.querySelectorAll(".pb-open :is(h4, em, td, .pb-partner, button)"))
+          if (seen(part) && part.getBoundingClientRect().right > face.right - 2) out.push(`${tile.dataset.key}: ${part.textContent} is off the side`);
+        const [tag, table] = [tile.querySelector(".pb-partner"), tile.querySelector(".pb-tables")];
+        if (tile.hasAttribute("data-older") && tag && table && seen(tag) && tag.getBoundingClientRect().right > table.getBoundingClientRect().left)
+          out.push(`${tile.dataset.key}: the partner's name runs into the season`);
       }
       const { zoom } = panel.querySelector<HTMLElement>(".pb-grid")!.style;
       if (zoom) out.push(`drawn at ${zoom}`);
@@ -118,6 +124,13 @@ for (const sport of SPORTS)
         for (const open of [0, 1, 3]) {
           await openSome(page, open);
           await expect(page.locator("[data-tile][data-open]")).toHaveCount(open);
+          // As if a booth partner had opened them, which adds their name.
+          await page.evaluate(() => {
+            for (const tile of document.querySelectorAll("[data-tile][data-open]")) {
+              tile.setAttribute("data-from", "partner");
+              for (const tag of tile.querySelectorAll("[data-partner-tag]")) tag.textContent = "Opened by Samantha";
+            }
+          });
           // One team's newest is the only full-size one.
           await expect(page.locator("[data-tile][data-older]")).toHaveCount(Math.max(0, open - 1));
           // The last is a 1440x900 screen less Chrome's own bars.
@@ -145,6 +158,64 @@ test("a 60-player football roster fits too, everyone on it, backups down to a nu
     await expect.poll(() => misfits(page)).toEqual([]);
     expect(await page.locator("[data-tile][data-small]").count()).toBeGreaterThan(0);
   }
+});
+
+test("calling a shrunk player opens them at full size, with nobody at the bottom pushed off", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const view of ["boxes", "rows"]) {
+    await openDemo(page, `sport=basketball&view=${view}&size=30`);
+    await openSome(page, 3);
+    // One with a storyline and stats, the parts a shrunk player hides.
+    const called = await page.evaluate(() => {
+      const small = [...document.querySelectorAll<HTMLElement>(".pb-team[data-side=away] [data-tile][data-small]")];
+      const tile = small.find((el) => el.querySelector(".pb-story"))!;
+      tile.querySelector<HTMLElement>("[data-face=rest]")!.click();
+      return tile.dataset.key!;
+    });
+    await expect(page.locator(`[data-key="${called}"][data-open]:not([data-small])`)).toHaveCount(1);
+    expect(await misfits(page), view).toEqual([]);
+  }
+});
+
+test("in a panel drawn smaller to fit, a dragged player stays under the pointer and lands where dropped", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await openDemo(page, "sport=ice_hockey&view=boxes&size=60");
+  await openSome(page, 3);
+  const zoom = await page.evaluate(() => parseFloat(document.querySelector<HTMLElement>(".pb-team[data-side=away] .pb-grid")!.style.zoom));
+  expect(zoom).toBeLessThan(0.97);
+  const [from, to] = await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll<HTMLElement>(".pb-team[data-side=away] [data-tile]:not([data-off], [data-open])")];
+    return [tiles.at(-1)!.dataset.key!, tiles.at(-12)!.dataset.key!];
+  });
+  const target = (await page.locator(`[data-key="${to}"]`).boundingBox())!;
+  await drag(page, from, to, true);
+  const held = (await page.locator("[data-lifted]").boundingBox())!;
+  const pointer = { x: target.x + target.width / 2, y: target.y + Math.min(40, target.height / 2) };
+  expect(pointer.x).toBeGreaterThan(held.x - 1);
+  expect(pointer.x).toBeLessThan(held.x + held.width + 1);
+  expect(pointer.y).toBeGreaterThan(held.y - 1);
+  expect(pointer.y).toBeLessThan(held.y + held.height + 1);
+  await page.mouse.up();
+  const after = await kept(page);
+  expect(Math.abs(after.indexOf(from) - after.indexOf(to))).toBe(1);
+});
+
+test("in a window far too short for them, the storylines are drawn smaller, never scrolled or cut", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 420 });
+  await openDemo(page, "sport=basketball&view=boxes&long=1");
+  const rail = () =>
+    page.evaluate(() => {
+      const el = document.querySelector(".pb-rail")!;
+      const last = [...el.querySelectorAll("[data-story]")].at(-1)!;
+      return {
+        over: el.scrollHeight - el.clientHeight,
+        past: last.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
+        scroll: getComputedStyle(el).overflowY,
+      };
+    });
+  await expect.poll(async () => (await rail()).past).toBeLessThanOrEqual(1);
+  expect((await rail()).over).toBeLessThanOrEqual(1);
+  expect((await rail()).scroll).toBe("hidden");
 });
 
 test("the longest storylines all fit the rail: the matchup gives way first, and none is left out", async ({ page }) => {
@@ -198,6 +269,24 @@ test("football's tabs: a click or the Tab key switches, and a name from the othe
   expect(await bands("home")).toContain("Quarterback");
   await lincoln.click();
   expect(await bands("away")).toContain("Quarterback");
+
+  // A receiver who's a cornerback too stays open, on his defensive place, and in his turn.
+  await page.evaluate(() => {
+    for (const id of ["l-22", "v-7"]) document.querySelector<HTMLElement>(`[data-player="${id}"]:not([data-off]) [data-face=rest]`)?.click();
+  });
+  await expect(page.locator('[data-player="l-22"][data-open]')).toHaveCount(1);
+  await page.keyboard.press("Tab");
+  await expect(page.locator('[data-player="l-22"][data-open]:not([data-off])')).toHaveCount(1);
+  await expect(page.locator('[data-player="l-22"][data-open]')).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-tile][data-open]")).toHaveCount(0);
+  await lincoln.click();
+
+  // Tab belongs to a pop-up while one is up, like the partner's when the host ends the game.
+  await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", '<div role="alertdialog" id="notice"><button>Continue</button></div>'));
+  await page.keyboard.press("Tab");
+  await expect(lincoln).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => document.querySelector("#notice")!.remove());
 
   // The tab stays through a view switch, and other sports have no tabs.
   await valley.click();

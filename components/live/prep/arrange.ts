@@ -50,6 +50,8 @@ export function arrangePrep(root: HTMLElement) {
       el.toggleAttribute("data-older", i < open.length - 1);
       el.removeAttribute("data-squeeze");
       el.removeAttribute("data-stack");
+      // A shrunk teammate just called: its small type isn't what's measured.
+      el.removeAttribute("data-small");
       // At their full width before they're measured.
       el.style.display = "";
       el.style.gridColumn = "1 / -1";

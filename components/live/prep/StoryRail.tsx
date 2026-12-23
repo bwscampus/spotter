@@ -24,13 +24,17 @@ export function StoryText({ story }: { story: Pick<LiveStory, "headline" | "supp
   );
 }
 
-/** How far down it goes (prep.css, data-fit). The last scrolls: only a window far shorter than a laptop's, where a storyline would be cut off. */
-const LAST_FIT = 7;
+/** How far down it goes (prep.css, data-fit). */
+const LAST_FIT = 6;
 function fitRail(rail: HTMLElement) {
+  const list = rail.querySelector<HTMLElement>("[data-stories]");
+  if (list) list.style.zoom = "";
   for (let fit = 0; fit <= LAST_FIT; fit++) {
     rail.dataset.fit = String(fit);
     if (rail.scrollHeight <= rail.clientHeight + 1) return;
   }
+  // Only a window far shorter than a laptop's: drawn smaller, like a team's panel, sooner than scrolled or cut.
+  if (list) list.style.zoom = String(Math.max(0.1, 1 - (rail.scrollHeight - rail.clientHeight) / list.offsetHeight));
 }
 
 export function StoryRail({ away, home, rail }: { away: LiveTeam; home: LiveTeam; rail: readonly RailStory[] }) {

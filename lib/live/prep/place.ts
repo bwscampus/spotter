@@ -50,7 +50,9 @@ function boxes(sections: readonly Section[], { cols, share }: Grid, info: readon
     const last = rows.at(-1);
     if (share && last && !section.hidden && tiles.length && last.tiles.length && tiles.length <= cols - last.tiles.length) {
       const before = last.tiles.at(-1)!.section;
-      if (!last.bands.length) last.bands.push({ section: before, at: 0, span: last.tiles.length });
+      if (!last.bands.length) last.bands.push({ section: before, at: 0, span: 0 });
+      const beside = last.bands.at(-1)!;
+      beside.span = last.tiles.length - beside.at;
       last.bands.push({ section, at: last.tiles.length, span: tiles.length });
       last.tiles.push(...tiles);
       continue;
@@ -160,8 +162,8 @@ const SMALL_WIDTH = { number: 36, letter: 6.7 };
 /** The last step before a panel is over: thinner bands and no air. */
 const THIN = { band: 17, gap: { boxes: 2, rows: 0 } };
 
-/** A section's rows (or two short sections' one shared row) under their bands. */
-type Run = { bands: number[]; rows: { at: number[]; open: number[] }[]; shared: boolean };
+/** A section's rows (or two short sections' one shared row) under their bands. `split`: a shared row given a band each, so everything in it takes the whole width. */
+type Run = { bands: number[]; rows: { at: number[]; open: number[] }[]; shared: boolean; split?: boolean };
 
 function runsOf(items: readonly Item[], isOpen: (index: number) => boolean): Run[] {
   const byRow = new Map<number, number[]>();
@@ -173,10 +175,19 @@ function runsOf(items: readonly Item[], isOpen: (index: number) => boolean): Run
   const runs: Run[] = [];
   for (const [, row] of [...byRow].sort((a, b) => a[0] - b[0])) {
     const bands = row.filter((i) => items[i].kind === "band");
-    if (bands.length || !runs.length) runs.push({ bands, rows: [], shared: bands.length > 1 });
     const tiles = row.filter((i) => items[i].kind !== "band");
     const open = tiles.filter((i) => items[i].kind === "tile" && isOpen(i));
-    runs.at(-1)!.rows.push({ at: tiles.filter((i) => !open.includes(i) && !items[i].hidden), open });
+    const resting = tiles.filter((i) => !open.includes(i) && !items[i].hidden);
+    if (bands.length > 1) {
+      const under = bands.map((b) => (i: number) => items[i].at >= items[b].at && items[i].at < items[b].at + items[b].span);
+      // Everyone of one section is open, like the only quarterback: the others would spread out under a band that isn't theirs.
+      if (under.some((mine) => !resting.some((i) => items[i].kind === "tile" && mine(i)))) {
+        bands.forEach((b, k) => runs.push({ bands: [b], rows: [{ at: resting.filter(under[k]), open: open.filter(under[k]) }], shared: false, split: true }));
+        continue;
+      }
+    }
+    if (bands.length || !runs.length) runs.push({ bands, rows: [], shared: bands.length > 1 });
+    runs.at(-1)!.rows.push({ at: resting, open });
   }
   // Off the resting board, a section shows only while one of its players is open.
   return runs.filter((run) => run.rows.some((row) => row.open.length) || !run.bands.length || run.bands.some((i) => !items[i].hidden));
@@ -237,6 +248,7 @@ export function place(items: readonly Item[], cols: number, isOpen: (index: numb
   const all = runs.map((run) => run.rows.length);
   const tryWith = (step: typeof BAND, across: number): Try => {
     const base = { band: step.band, gap: step.gap[view], across };
+    const keep = (from: Try, at: number, by: 1 | -1) => measure({ ...base, kept: from.kept.map((n, k) => (k === at ? n + by : n)) });
     let now = measure({ ...base, kept: [...all] });
     while (room && room.height > 0 && needs(now) > room.height) {
       // The deepest row goes first, the later section's when two are as deep.
@@ -245,7 +257,19 @@ export function place(items: readonly Item[], cols: number, isOpen: (index: numb
         if (n > 0 && (pick < 0 || n >= now.kept[pick])) pick = k;
       });
       if (pick < 0) break;
-      now = measure({ ...base, kept: now.kept.map((n, k) => (k === pick ? n - 1 : n)) });
+      now = keep(now, pick, -1);
+    }
+    // Then back up while there's room: a line with one small player on it is as tall as the row it replaced. The shortest section first, by its best player.
+    for (let again = room !== undefined && room.height > 0 && needs(now) <= room.height; again;) {
+      again = false;
+      for (const k of now.kept.map((_, i) => i).sort((a, b) => now.kept[a] - now.kept[b])) {
+        if (now.kept[k] === all[k]) continue;
+        const more = keep(now, k, 1);
+        if (needs(more) > room!.height) continue;
+        now = more;
+        again = true;
+        break;
+      }
     }
     return now;
   };
@@ -276,11 +300,11 @@ export function place(items: readonly Item[], cols: number, isOpen: (index: numb
         const rest = run.shared ? run.rows[0].at.filter((i) => items[i].at >= items[b].at && items[i].at < items[b].at + items[b].span) : [];
         return rest.reduce((n, i) => n + items[i].span, 0);
       });
-      const follow = under.every((n) => n > 0) && run.rows[0].open.length > 0;
+      const follow = run.shared && run.rows[0].open.length > 0;
       const slots = follow ? under.reduce((n, m) => n + m, 0) : cols;
       let from = 0;
       run.bands.forEach((i, b) => {
-        const [at, span] = follow ? [from, under[b]] : [items[i].at, items[i].span];
+        const [at, span] = run.split ? [0, cols] : follow ? [from, under[b]] : [items[i].at, items[i].span];
         spots[i] = { row, column: line((at * TRACKS) / slots, ((at + span) * TRACKS) / slots) };
         from += under[b];
       });
@@ -301,7 +325,7 @@ export function place(items: readonly Item[], cols: number, isOpen: (index: numb
     };
     run.rows.forEach((row, r) => {
       open(r);
-      if (r < kept[k] && players(run, r).length) rest(row.at, row.open.length > 0, "minmax(0, 1fr)");
+      if (r < kept[k] && players(run, r).length) rest(row.at, row.open.length > 0 || Boolean(run.split), "minmax(0, 1fr)");
     });
     const down = smallIn(run, kept[k]);
     for (const i of down) small[i] = true;

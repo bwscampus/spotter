@@ -99,7 +99,9 @@ export function LiveScreen({
   // The view the built-in board opens in: the one they're looking at, or the one this sport was last seen in.
   const [board, setBoard] = useState<LayoutKey>(() => (game.layout && !isMine(game.layout) ? game.layout : game.builtIn));
   const layouts = layoutsFor(game.sport, game.boards, board);
-  const [layout, setLayout] = useState<LayoutKey | null>(game.layout);
+  const [chosen, setLayout] = useState<LayoutKey | null>(game.layout);
+  // One of your own boards, deleted in another tab since: the built-in one, with its switch and tabs.
+  const layout = chosen && isMine(chosen) && !mineFor(chosen, game.boards) ? board : chosen;
   const pick = useCallback(
     (key: LayoutKey) => {
       setLayout(key);
@@ -481,15 +483,21 @@ function Live({
   const onTabKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
     if ((event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable='true']")) return;
-    if (document.querySelector("dialog[open], [role='dialog'], [role='menu']")) return;
+    if (document.querySelector("dialog[open], [role='dialog'], [role='alertdialog'], [role='menu']")) return;
     event.preventDefault();
     // Not while a player is being moved: they'd be left on the other tab.
     if (event.repeat || boardRoot.current?.querySelector("[data-lifted]")) return;
     setBall((had) => (had === "away" ? "home" : "away"));
   };
-  // Whoever is open and rests on the new tab stays open, like a quarterback called just before the switch. The last play's players close.
+  // Whoever is open and rests on the new tab stays open, like a quarterback called just before the switch, or a receiver who's
+  // a cornerback there. The last play's players close.
   useLayoutEffect(() => {
-    for (const tile of boardRoot.current?.querySelectorAll<HTMLElement>("[data-tile][data-open][data-off]") ?? []) writer.current?.close(tile.dataset.tile!);
+    const tiles = [...(boardRoot.current?.querySelectorAll<HTMLElement>("[data-tile]") ?? [])];
+    for (const tile of tiles.filter((el) => el.hasAttribute("data-open") && el.hasAttribute("data-off"))) {
+      const here = tiles.find((el) => el.dataset.player === tile.dataset.player && !el.hasAttribute("data-off"));
+      if (here) writer.current?.moveTo(tile.dataset.tile!, here.dataset.tile!);
+      else writer.current?.close(tile.dataset.tile!);
+    }
   }, [ball]);
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === "Tab" && tabs) return onTabKey(event);

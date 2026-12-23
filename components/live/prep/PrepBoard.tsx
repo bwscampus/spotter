@@ -368,22 +368,20 @@ function BoxFace({ placed, numbers, story, spot }: FaceProps) {
           ))}
         </span>
       ) : null}
-      {numbers.recent || numbers.other || story ? (
-        <span className="pb-tail">
-          {numbers.recent || numbers.other ? (
-            <span className="pb-recent">
-              {numbers.recent ? (
-                <>
-                  <b>{numbers.recent.label}</b> {numbers.recent.text}
-                </>
-              ) : (
-                numbers.other
-              )}
-            </span>
-          ) : null}
-          {story ? <span className="pb-chip">{chipText(story, player.last)}</span> : null}
-        </span>
-      ) : null}
+      <span className="pb-tail">
+        {numbers.recent || numbers.other ? (
+          <span className="pb-recent">
+            {numbers.recent ? (
+              <>
+                <b>{numbers.recent.label}</b> {numbers.recent.text}
+              </>
+            ) : (
+              numbers.other
+            )}
+          </span>
+        ) : null}
+        {story ? <span className="pb-chip">{chipText(story, player.last)}</span> : null}
+      </span>
     </>
   );
 }
