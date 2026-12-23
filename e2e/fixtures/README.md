@@ -49,7 +49,7 @@ They are computer-voice stand-ins: how the board hears a real announcer in a rea
 
 ## The voice test (`e2e/voice.spec.ts`)
 
-Each recording is its own Playwright project (`voice-clean`, `voice-crowd`, `voice-silences`), because Chromium takes one fake-mic file per launch. Each one signs in, seeds the practice teams, starts the game on number rows (every player in view), turns on the mic and waits the recording's length. A MutationObserver records every tile that opens and closes, brief ones too, and `e2e/practiceCall.ts` lines them up with the 60 names the script says:
+Each recording is its own Playwright project (`voice-clean`, `voice-crowd`, `voice-silences`), because Chromium takes one fake-mic file per launch. Each one signs in, seeds the practice teams, starts the game on the built-in board (every player on it), turns on the mic and waits the recording's length. A MutationObserver records every tile that opens and closes, brief ones too, and `e2e/practiceCall.ts` lines them up with the 60 names the script says:
 
 - **Caught:** a name whose tile opened for it, or was already open.
 - **Wrong:** a tile for a player who wasn't said at that point.

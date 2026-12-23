@@ -62,10 +62,12 @@ test.describe("Voice", () => {
       await db.end();
     }
 
-    // A live game on number rows, the board with every player in view.
+    // A live game on the built-in board, which has every player on it: no own boards, so no picker.
     await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
-    // CI starts all three recordings at once on a cold dev server, which builds this page first.
+    // CI starts all three recordings at once on a cold dev server, which builds this page first: the address changes before the board is drawn.
     await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/, { timeout: 60_000 });
+    await expect(page.locator("main[aria-label=Board] [data-tile]").first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator("[data-live-board] footer")).toBeVisible();
 
     // Every tile opening and closing, and the notice coming and going, as the DOM changes.
     await page.evaluate(() => {

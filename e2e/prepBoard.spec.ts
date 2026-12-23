@@ -60,7 +60,20 @@ for (const sport of SPORTS)
           small: [...document.querySelectorAll(".pb *, .pb-rail *")].filter((el) => text(el) && parseFloat(getComputedStyle(el).fontSize) < 13).length,
           cut: [...document.querySelectorAll(".pb-last")]
             .filter((el) => el.getClientRects().length && el.scrollWidth > el.clientWidth + 1)
-            .map((el) => el.textContent),
+            .map((el) => {
+              // By how much, and each letter's width: a name cut on one computer only is a font drawn differently there.
+              const letter = document.createRange();
+              const widths = [...el.textContent!].map((_, i) => {
+                letter.setStart(el.firstChild!, i);
+                letter.setEnd(el.firstChild!, i + 1);
+                return letter.getBoundingClientRect().width.toFixed(2);
+              });
+              const { fontSize, fontFamily, textRendering } = getComputedStyle(el);
+              const faces = [...document.fonts]
+                .filter((f) => fontFamily.includes(f.family.replace(/"/g, "")))
+                .map((f) => `${f.family} ${f.weight} ${f.status}`);
+              return `${el.textContent}: ${el.scrollWidth}px in ${el.clientWidth}px at ${fontSize} ${textRendering} (${widths.join(" ")}; ${faces.join(", ")})`;
+            }),
           fields: document.querySelectorAll(".pb input, .pb textarea, .pb svg, .pb canvas, .pb-rail input, .pb-rail svg").length,
           stories: document.querySelectorAll(".pb-rail [data-story]").length,
         };
