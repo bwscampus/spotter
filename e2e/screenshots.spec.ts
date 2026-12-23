@@ -52,29 +52,16 @@ const SHOTS: Shot[] = [
   { file: "welcome-sample-google", path: "/dev/styleguide/welcome" },
   { file: "welcome-invite", path: "/dev/styleguide/welcome?invite=1" },
   { file: "how-heard", path: "/dev/styleguide/how-heard" },
-  // Live board mockups (Phase 5): every sport's layouts, resting and with two tiles open,
-  // then the menu, the end check, the one-time picker, the post-game page and the team page.
-  ...(
-    [
-      ["basketball", ["a", "b", "c"]],
-      ["football", ["a", "b", "c"]],
-      ["volleyball", ["a"]],
-      ["baseball", ["a"]],
-      ["hockey", ["a"]],
-    ] as const
-  ).flatMap(([sport, layouts]) =>
-    layouts.flatMap((layout) =>
-      ["rest", "open"].map((state) => ({
-        file: `live-board-${sport}-${layout}-${state}`,
-        path: `/dev/styleguide/live-board?sport=${sport}&layout=${layout}&state=${state}`,
+  // The prep board (Jed, Dec 22): every sport in both views, resting and with players open, then the picker.
+  ...["basketball", "baseball", "football", "volleyball", "ice_hockey"].flatMap((sport) =>
+    ["boxes", "rows"].flatMap((view) =>
+      ["", "1"].map((open) => ({
+        file: `prep-board-${sport}-${view}-${open ? "open" : "rest"}`,
+        path: `/dev/styleguide/prep-board?sport=${sport}&view=${view}&open=${open}`,
       })),
     ),
   ),
-  { file: "live-board-menu", path: "/dev/styleguide/live-board?sport=basketball&layout=c&state=open&menu=1" },
-  { file: "live-board-end", path: "/dev/styleguide/live-board?sport=basketball&layout=c&state=open&end=1" },
-  { file: "live-board-pick-basketball", path: "/dev/styleguide/live-board/pick?sport=basketball" },
-  { file: "live-board-pick-football", path: "/dev/styleguide/live-board/pick?sport=football" },
-  { file: "live-board-pick-hockey", path: "/dev/styleguide/live-board/pick?sport=hockey" },
+  { file: "prep-board-pick", path: "/dev/styleguide/prep-board?sport=basketball&own=1" },
   // The Post-Game Screen (SPEC; Jed, Dec 5) and each of its other looks.
   { file: "recap", path: "/dev/styleguide/recap" },
   { file: "recap-night", path: "/dev/styleguide/recap", night: true },

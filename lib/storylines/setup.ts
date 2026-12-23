@@ -1,8 +1,8 @@
-import { MAX_PINNED, PINNED_BY_DEFAULT, type LiveStory, type StorySide, type Storyline, type StorylineSetup, type StoryText } from "./types";
+import { MAX_PINNED, PINNED_BY_DEFAULT, type LiveStory, type RailStory, type StorySide, type Storyline, type StorylineSetup, type StoryText } from "./types";
 
 // =============================================================================
 // The announcer's choices applied to a game's storylines (Jed, Dec 4): their
-// order, pins (8 at most; the top 5 until they choose), hidden ones, their
+// order, pins (8 at most; the top 8 until they choose), hidden ones, their
 // own wording, and their own storylines. Pure: Create Game shows the result,
 // and the live screen takes the pinned ones.
 // =============================================================================
@@ -112,9 +112,16 @@ function move(rows: readonly Storyline[], setup: StorylineSetup, key: string, by
   return order;
 }
 
-/** A team's pinned storylines for the live screen, in order: its own, and those about both teams told its way. */
+/** A team's pinned storylines, in order: its own, and those about both teams told its way. */
 export function onAir(pinned: readonly Storyline[], side: StorySide): LiveStory[] {
   return pinned
     .filter((row) => row.side === side || row.side === "both")
-    .map((row) => ({ key: row.key, headline: row.side === "both" && row.sides ? row.sides[side].headline : row.headline, playerId: row.playerId }));
+    .map((row) => {
+      const told = (row.side === "both" && row.sides?.[side]) || row;
+      return { key: row.key, headline: told.headline, support: told.support, playerId: row.playerId };
+    });
 }
+
+/** Every pinned storyline once, in the announcer's order: the live screen's left rail and the top of a printed page. */
+export const onRail = (pinned: readonly Storyline[]): RailStory[] =>
+  pinned.map((row) => ({ key: row.key, headline: row.headline, support: row.support, playerId: row.playerId, side: row.side }));

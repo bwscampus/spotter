@@ -42,6 +42,8 @@ export interface BoardWriter {
   /** Closes a player's open tile, wherever it is. False when none is open. */
   closePlayer(playerId: string, how?: CloseHow): boolean;
   close(tileKey: string, how?: CloseHow): void;
+  /** Moves an open player to another of their places, as open as they were: not a new open, so nobody is told and the order holds. */
+  moveTo(tileKey: string, otherKey: string): void;
   /** Esc: closes the newest open tile; the one before it becomes the newest. */
   closeNewest(how?: CloseHow): void;
   /** Closes the open tile `slot` places back from the newest (0 is the newest), and says whose it was. Null when there's none. */
@@ -114,7 +116,11 @@ export function createBoardWriter(
 
   const settle = () => {
     order = order.filter((tile) => tile.isConnected && tile.hasAttribute("data-open"));
-    order.forEach((tile, i) => tile.toggleAttribute("data-newest", i === order.length - 1));
+    order.forEach((tile, i) => {
+      tile.toggleAttribute("data-newest", i === order.length - 1);
+      // Which came first, for a board that gives a team's newest the most room.
+      tile.dataset.turn = String(i);
+    });
     options.arrange?.(root);
     options.onOpenChange?.(order.map((tile) => tile.dataset.player ?? "").reverse());
   };
@@ -200,6 +206,21 @@ export function createBoardWriter(
     close(key, how = "board") {
       const tile = root.querySelector<HTMLElement>(tileSelector(key));
       if (tile) closeTile(tile, how);
+    },
+    moveTo(key, otherKey) {
+      const [tile, other] = [key, otherKey].map((k) => root.querySelector<HTMLElement>(tileSelector(k)));
+      const at = tile ? order.indexOf(tile) : -1;
+      if (!tile || !other || at < 0 || order.includes(other)) return;
+      for (const mark of ["data-scoring", "data-from"]) {
+        const value = tile.getAttribute(mark);
+        if (value !== null) other.setAttribute(mark, value);
+      }
+      const said = tile.querySelector("[data-partner-tag]")?.textContent ?? "";
+      for (const tag of other.querySelectorAll("[data-partner-tag]")) tag.textContent = said;
+      show(tile, false);
+      show(other, true);
+      order[at] = other;
+      settle();
     },
     closeNewest(how = "key") {
       const newest = order[order.length - 1];

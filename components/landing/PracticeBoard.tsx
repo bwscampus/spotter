@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { LeftColumn, TopBar, TranscriptBar } from "@/components/live/Frame";
+import { TopBar, TranscriptBar } from "@/components/live/Frame";
 import { createBoardWriter, type BoardWriter } from "@/components/live/boardWriter";
-import { BOARDS } from "@/components/live/layouts";
-import { layoutId } from "@/lib/live/layouts";
+import { builtInBoard } from "@/components/live/layouts";
+import { StoryRail } from "@/components/live/prep/StoryRail";
 import { lightStories } from "@/components/live/lightStories";
-import { PRACTICE_BOARD, PRACTICE_CALLS, PRACTICE_STORIES, type PracticeCall } from "@/lib/practice/liveTeams";
+import { PRACTICE_BOARD, PRACTICE_CALLS, PRACTICE_RAIL, type PracticeCall } from "@/lib/practice/liveTeams";
 
 // =============================================================================
 // The real live board (components/live) with the made-up practice teams, for
-// the landing page (Jed, Dec 3: basketball, layout A, a new name every few
+// the landing page (Jed, Dec 3: basketball, a new name every few
 // seconds with the heard line along the bottom). It's the live screen's own
 // frame and board, drawn at 1280x800 (BoardCanvas scales it), and its tiles
 // open through the same DOM writer: instantly, nothing animated. It's a
@@ -18,7 +18,7 @@ import { PRACTICE_BOARD, PRACTICE_CALLS, PRACTICE_STORIES, type PracticeCall } f
 // holds it says what it shows).
 // =============================================================================
 
-const { Board, arrange } = BOARDS[layoutId("basketball", "a")];
+const { Board, arrange } = builtInBoard("basketball");
 const noop = () => undefined;
 const MIC = { status: "on" as const, graph: null };
 
@@ -153,11 +153,11 @@ export function PracticeBoard({
         menuButton={null}
         listening
       />
-      <div className="grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2">
-        <LeftColumn teams={[PRACTICE_BOARD.away, PRACTICE_BOARD.home]} stories={PRACTICE_STORIES} />
+      <div className="grid min-h-0 grid-cols-[262px_minmax(0,1fr)] gap-2 p-2">
+        <StoryRail {...PRACTICE_BOARD} rail={PRACTICE_RAIL} />
         {/* A div, not the live screen's <main>: the landing page has its own, and several boards. */}
         <div ref={main} className="min-h-0 min-w-0">
-          <Board away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} />
+          <Board {...PRACTICE_BOARD} rail={PRACTICE_RAIL} />
         </div>
       </div>
       <TranscriptBar error={null} micOn />

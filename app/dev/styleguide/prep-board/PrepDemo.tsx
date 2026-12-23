@@ -1,0 +1,67 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { LiveScreen } from "@/components/live/LiveScreen";
+import type { BoardTemplate } from "@/lib/live/template";
+import { crowded, FAKE_SPORTS, fakeGame, OPENED } from "../fakeGames";
+
+const yes = async () => true;
+const no = async () => false;
+const stay = async () => ({ ok: false as const, message: "This is a sample game." });
+
+/**
+ * The real live screen with a made-up game: nothing is saved.
+ *   ?sport=basketball|baseball|football|volleyball|ice_hockey  &view=boxes|rows
+ *   &open=1 (one player from each team) or player ids ("w-3,c-2")
+ *   &save=no (a dragged order fails to save)
+ *   &size=60 (a roster this big: the extra players are backups)
+ *   &long=1 (storylines as long as they can be)
+ *   &own=1 (someone with a board of their own who never chose: the picker)
+ */
+export function PrepDemo() {
+  const query = useSearchParams();
+  const sport = FAKE_SPORTS.find((s) => s === query.get("sport")) ?? "basketball";
+  const view = query.get("view") === "rows" ? "rows" : "boxes";
+  const open = query.get("open");
+  useEffect(() => {
+    // Opened as a tap would, once the board's writer is listening.
+    const timer = window.setTimeout(() => {
+      for (const id of open === "1" ? OPENED[sport] : (open?.split(",") ?? []))
+        document.querySelector<HTMLElement>(`[data-player="${CSS.escape(id)}"]:not([data-open]) [data-face="rest"]`)?.click();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [open, sport]);
+  const game = crowded(fakeGame(sport, view), Number(query.get("size")) || 0);
+  if (query.get("long") === "1")
+    game.rail = game.rail.map((story) => ({ ...story, headline: `${story.headline} ${LONG}`.slice(0, 120), support: LONG.repeat(3).slice(0, 120) }));
+  const own =
+    query.get("own") === "1"
+      ? { layout: null, boards: [{ id: "00000000-0000-4000-8000-000000000001", name: "My old board", template: ownTemplate(sport) }] }
+      : {};
+  return (
+    <LiveScreen
+      key={`${sport}-${view}`}
+      game={{ ...game, ...own }}
+      endGame={stay}
+      rememberLayout={yes}
+      pickName={yes}
+      saveOrder={query.get("save") === "no" ? no : yes}
+    />
+  );
+}
+
+const LONG = "and nobody from either school has come close to that since 2011, ";
+
+const ownTemplate = (sport: string): BoardTemplate => ({
+  sport,
+  stats: [],
+  columns: 3,
+  order: "number",
+  units: false,
+  notes: "small",
+  lines: "heavy",
+  corners: "square",
+  type: "condensed",
+  density: "tight",
+});

@@ -5,6 +5,7 @@ import { deflateSync } from "node:zlib";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { fakeGame } from "@/app/dev/styleguide/fakeGames";
 import { TemplateBoard } from "@/components/live/layouts/TemplateBoard";
 import { cleanSheet, rowsFor, sheetName, storyLines, type Sheet } from "@/lib/live/sheet";
 import { cleanTemplate, storiesBelow, templateSummary, type BoardTemplate } from "@/lib/live/template";
@@ -123,7 +124,7 @@ describe("the drawn sheet", () => {
       createElement(LayoutPicker, {
         sportLabel: "Basketball",
         layouts: layoutsFor("basketball", boards),
-        game: { boards, away: PRACTICE_BOARD.away, home: PRACTICE_BOARD.home },
+        game: { ...fakeGame("basketball"), boards },
         onPick: () => undefined,
         myBoard: "/my-board",
       }),

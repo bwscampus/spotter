@@ -1,13 +1,14 @@
 "use server";
 
 import { headers } from "next/headers";
+import { cleanOrder } from "@/lib/live/prep/order";
 import { cleanTally } from "@/lib/recap/clean";
 import { readSession } from "@/lib/server/auth";
 import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
 import { publish } from "@/lib/server/booth/bus";
 import { hostWithPartners } from "@/lib/server/repo/booth";
 import { endGame } from "@/lib/server/repo/games";
-import { saveBoardLayout, saveNamePick } from "@/lib/server/repo/live";
+import { saveBoardLayout, saveBoardOrder, saveNamePick } from "@/lib/server/repo/live";
 import { recapHref } from "@/lib/startGame";
 import { recordGameEndedLater } from "@/lib/server/events";
 
@@ -59,6 +60,19 @@ export async function pickName(gameId: string, keep: string[], group: string[]):
     return await saveNamePick(user.id, String(gameId), keep.map(String), group.map(String));
   } catch {
     console.error("name_pick_not_saved");
+    return false;
+  }
+}
+
+/** The order the announcer dragged a team's players into (Jed, Dec 22), saved after the drop and never on the voice path. False when it didn't save. */
+export async function saveOrder(gameId: string, side: string, order: unknown): Promise<boolean> {
+  try {
+    const user = await readSession(await headers());
+    const clean = cleanOrder(order);
+    if (!user?.approved || !clean || (side !== "home" && side !== "away")) return false;
+    return await saveBoardOrder(user.id, String(gameId), side, clean);
+  } catch {
+    console.error("board_order_not_saved");
     return false;
   }
 }

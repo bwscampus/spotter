@@ -73,6 +73,8 @@ describe("type never goes under 18px", () => {
   // file upload, a tile being typed in) sit inside [data-picture] with
   // aria-hidden, and their writing is drawn to scale (DECISIONS, Dec 3).
   const PICTURES = new Set([join("components", "landing", "landing.css")]);
+  // The prep board packs a whole roster on one screen, so its floor is 13px (Jed, Dec 21).
+  const PREP_BOARD = new Set([join("components", "live", "prep", "prep.css")]);
 
   it.each(files)("%s asks for no small text", (file) => {
     // Comments may name the removed sizes; only code counts.
@@ -85,6 +87,6 @@ describe("type never goes under 18px", () => {
     const pixels = [
       ...source.matchAll(/text-\[(\d+(?:\.\d+)?)px\]|font-size:\s*(\d+(?:\.\d+)?)px|fontSize:\s*(\d+(?:\.\d+)?)\b|font:[^;]*?(\d+(?:\.\d+)?)px/g),
     ].map((m) => Number(m[1] ?? m[2] ?? m[3] ?? m[4]));
-    for (const px of pixels) expect(px, relative(ROOT, file)).toBeGreaterThanOrEqual(18);
+    for (const px of pixels) expect(px, relative(ROOT, file)).toBeGreaterThanOrEqual(PREP_BOARD.has(file) ? 13 : 18);
   });
 });

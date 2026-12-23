@@ -47,6 +47,7 @@
 A new session should read this file first, then `docs/SPEC.md`, `docs/DESIGN_HANDOFF.md` and the design files.
 | Founding Announcer cards (Dec 7) | Jed's request: printed cards with codes like SC-2774, /join, free forever and a Founding Announcer badge, /admin/codes. Migration 0058, 40 codes seeded undated (a card works once Jed sets its Date dropped). Needs `ADMIN_EMAILS` set on testrun2 (Railway variable, never in the repo) |
 | Launch (Dec 7) | Live (bwscampus/spotter#108, Dec 7): production wiped on Jed's YES, 55 migrations, 0 accounts. Still to do: the `game-emails` cron, the post-launch checks, Jed's admin, a health monitor. Jed: production keeps its existing variables; the launch PR is ready before the wipe, so the site is down only for the deploy; everyone is free while we launch, the first 12 accounts and Founding Announcers free forever (no change). The old database is backed up as `v1-before-launch`, kept 7 days |
+| Prep boards (Dec 22) | On `testrun2`, in review for `main` (branch `feat/prep-boards`; Jed OK'd the plan and the mockups: "Build them"). One built-in board per sport in Boxes or Rows, dragging with a saved order (migration 0061, runs on deploy), every pinned storyline and a matchup table on the left rail, 8 pinned from the start, and Letter landscape printouts, one page a team. The old boards, the classic board and 11x17 are gone. The sync of `main` into `testrun2` (check-off and more) is bwscampus/spotter#123. Uploading a finished spotting board now brings in the stats printed in each player's box. Merged into `testrun2` on Dec 23 (bwscampus/spotter#124); bwscampus/spotter#125 brings it to `main`, and adds football's offense and defense tabs and boards that never scroll (Jed, Dec 23), which `testrun2` doesn't have yet |
 | Practice board (Dec 7) | In review (`fix/practice-board` into `main`, as Jed asked). Jed: "It should always look like one. Get rid of the pronunciations." One-line header, ten players a side, no pronunciations on it; tiles never go blank on the basketball box board |
 
 ## What the clean slate is
@@ -176,7 +177,7 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Voice: game words (Dec 3) | A short list of game words (quarter, half, timeout, foul…) never opens a tile; the matcher itself is unchanged |
 | + | Voice: crowd noise (Dec 3) | Names stay instant even though a noisy gym can flash a wrong tile that closes when the words settle |
 | + | Voice: the PR (Dec 3) | Goes up after the number and game-word fixes, with the new counts |
-| + | Voice: defaults taken (Dec 3, no answer) | Football: a name of a player in the possession not on screen opens nothing. Hockey shows G as goals |
+| + | Voice: defaults taken (Dec 3, no answer) | Football: a name of a player in the possession not on screen opens nothing (changed Dec 23: it opens on the tab that's up). Hockey shows G as goals |
 | + | Game status (Dec 3) | Start game makes it live; End game ends it and it moves to Completed |
 | + | Full screen (Dec 3) | In the top bar before "…"; leaving it keeps the board working |
 | + | Live games on Games (Dec 3) | A "Live now" row above Scheduled lists each live game with a Resume button back to its live screen; it leaves the row when the game is ended |
@@ -365,3 +366,14 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Instagram mark (Dec 14) | The bottom bar shows Instagram's glyph, in Instagram's colours on hover or keyboard focus |
 | + | Founding Announcer: free lifetime wording (Dec 9) | The card says "Your free lifetime code". /join: "Redeem your free lifetime code"; confirmation "You're in. StatCast is free for you, for life."; Profile plan "Free for life". Migration 0059 removes 15 unprinted codes (only unused ones). Waiting for Jed's YES to run on testrun2. |
 | + | Widget numbers (Dec 18) | "Today" starts at midnight America/Los_Angeles. Sign-ups = users created today. Games = games called: `called_games` that ended today (`status = 'ended'`, `ended_at`), not `booth_guest` (changed from "created" the same day). Visitors = distinct `session_id`s that sent `home_viewed` in production today. No UI |
+| + | Prep board: text size (Dec 21) | 13px at the least on the live board; 18px stays everywhere else |
+| + | Prep board: two-way players (Dec 21) | In both sections, each with its own stats; the name opens one of them with all stats |
+| + | Prep board: offensive linemen (Dec 21) | Hidden until said or searched, then a row at the bottom of the team until closed |
+| + | Prep board: storylines pinned at the start (Dec 21) | 8, the most; games with pins already chosen don't change |
+| + | Prep board: a booth partner's order (Dec 21) | Starts as the host's; their own drags stay on their screen for that visit |
+| + | Print: choices (Dec 21) | The board and the partner sheet, Letter only. Classic board and 11x17 go away; uploaded boards print as their own design |
+| + | Print: direction (Dec 21) | "No second page, but landscape" |
+| + | Prep board: football's tabs (Dec 23) | "Football should have the offensive one and the defense of another. There should never be scrolling between a prep board. That's bad. Just tab to switch between them." Each tab is one team's offense beside the other's defense, the away team's ball first; a click or the Tab key switches |
+| + | Prep board: a name from football's other tab (Dec 23) | Opens on the tab that's up, gone again when closed; the board never flips by itself |
+| + | Prep board: kickers and punters (Dec 23) | With their offense |
+| + | Prep board: making room (Dec 23) | Everyone else shrinks: the newest open player stays full size, teammates go down to number and last name if needed, older open players to name and season stats. Very long rosters shrink their backups the same way |

@@ -1,5 +1,5 @@
 import type { GameLine } from "@/lib/firstTeam";
-import type { ScheduleSource } from "@/lib/live/board";
+import { statItems, type ScheduleSource } from "@/lib/live/board";
 import { splitStoryline } from "./split";
 import { STORY_KINDS, type StorySide, type Storyline, type StoryText } from "./types";
 import { countWord, day, fit, hash, num, plain, possessive, source, support } from "./words";
@@ -142,7 +142,7 @@ const tableOf = (line: string) => line.match(/^([A-Za-z][A-Za-z /&-]{0,30}):/)?.
  */
 export function cellsOf(line: string): { label: string; value: string }[] {
   const body = line.replace(/^[A-Za-z][A-Za-z /&-]{0,30}:\s*/, "");
-  return body.split(/,\s*|\s+·\s+/).flatMap((raw) => {
+  return statItems(body).flatMap((raw) => {
     const item = raw.trim();
     const labelFirst = item.match(/^((?=[^\s]*[A-Za-z%])[A-Za-z0-9%][A-Za-z0-9%/+.-]*)\s+(-?[\d.,:%/-]+[A-Za-z%]*)$/);
     const valueFirst = item.match(/^(-?[\d.,:%/-]+)\s+([A-Za-z%][A-Za-z0-9%/+ .-]*)$/);

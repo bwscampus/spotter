@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, upcoming } from "./helpers";
+import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, upcomingPractice, openTile } from "./helpers";
 
 // The live screen (Phase 5, Jed, Dec 3), on the made-up practice teams:
 // Start game makes the game live, the first basketball game asks which board,
@@ -14,6 +14,8 @@ import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, upc
 // is made up.
 
 const ZONE = "America/Chicago";
+// The practice game, moved two weeks ahead so it is always still to come.
+const practice = upcomingPractice(data, ZONE);
 /** components/live/Frame.tsx, SCREEN_MAY_SLEEP. */
 const SCREEN_MAY_SLEEP = "This browser can't keep the screen awake. Set your computer to never sleep during the game.";
 test.use({ timezoneId: ZONE, viewport: { width: 1280, height: 800 } });
@@ -25,7 +27,7 @@ async function seed(email: string): Promise<{ teams: Record<string, string>; gam
     const {
       rows: [{ id }],
     } = await db.query("select id from users where email = $1", [email]);
-    return await seedPractice(db, id, upcoming(data), { timeZone: ZONE });
+    return await seedPractice(db, id, practice.data, { timeZone: ZONE });
   } finally {
     await db.end();
   }
@@ -63,13 +65,13 @@ async function stubWakeLock(page: Page) {
 test.describe("Live screen", () => {
   test.skip(!hasDatabase(), NO_DATABASE);
 
-  test("starts, picks a board once, opens tiles by tap, and ends", async ({ page }) => {
+  test("starts on the board with no picker, opens tiles by tap, switches to Rows, and ends", async ({ page }) => {
     test.setTimeout(120_000);
     await stubWakeLock(page);
     const email = await signIn(page, testEmail("live"));
     const { teams, gameId } = await seed(email);
 
-    // The scheduled Dec 11 game starts before its day too (Jed, Dec 7).
+    // The scheduled practice game starts before its day too (Jed, Dec 7).
     await page.goto(`/games/start?game=${gameId}`);
     await expect(page).toHaveURL(new RegExp(`/games/${gameId}/live$`));
     // Scheduled again, so it's the next game after this one's recap.
@@ -77,13 +79,12 @@ test.describe("Live screen", () => {
     await undo.connect();
     await undo.query("update called_games set status = 'draft', started_at = null where id = $1", [gameId]).finally(() => undo.end());
 
-    // The same two teams started from Create Game: a new live game, and the picker first.
+    // The same two teams started from Create Game: a new live game, straight on the board in Boxes, with no board of their own to pick (Jed, Dec 22).
     await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
-    await expect(page.getByRole("heading", { level: 1, name: "Pick your basketball board" })).toBeVisible();
-    await expect(page.getByText("Upload your own board")).toBeVisible();
-    await page.getByRole("button", { name: /Number rows/ }).click();
+    await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
     const liveUrl = page.url();
-    expect(liveUrl).toMatch(/\/games\/[0-9a-f-]+\/live$/);
+    await expect(page.locator("[data-live-board] [data-view=boxes]").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pick your basketball board" })).toHaveCount(0);
 
     // Everything there at once, at a laptop size: no side scroll, no small text, nothing moving.
     const board = page.locator("[data-live-board]");
@@ -103,14 +104,16 @@ test.describe("Live screen", () => {
     expect(await page.evaluate(() => (window as unknown as { wakeLocks: number }).wakeLocks)).toBeGreaterThan(0);
     await expect(page.getByText(SCREEN_MAY_SLEEP)).toHaveCount(0);
 
-    // The game's storylines (the top 5 until the announcer chooses, Phase 5) over each team's schedule.
-    await expect(page.getByRole("region", { name: "Falcons: storylines and schedule" })).toBeVisible();
+    // The game's storylines (the top 8 until the announcer chooses), each once on the left rail, over the matchup.
+    const rail = page.getByRole("complementary", { name: "Storylines and matchup" });
+    await expect(rail.locator("[data-story]")).toHaveCount(8);
+    await expect(rail.getByRole("heading", { name: "Matchup" })).toBeVisible();
 
     // A tap opens a tile; another of the same team replaces it; Esc closes the newest.
-    await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
+    await openTile(page, "Jaylen Pruitt");
     const pruitt = page.getByRole("article", { name: "Jaylen Pruitt, open" });
     await expect(pruitt).toBeVisible();
-    await expect(pruitt.getByText("Newest: Esc closes")).toBeVisible();
+    await expect(page.locator("[data-tile][data-newest]").filter({ has: pruitt })).toHaveCount(1);
     const before = await page.getByRole("button", { name: "Open Obinna Nwachukwu" }).boundingBox();
     expect(before?.height ?? 0).toBeGreaterThan(0);
     await page.keyboard.press("Escape");
@@ -135,15 +138,18 @@ test.describe("Live screen", () => {
     await story.click();
     await expect(story).toHaveAttribute("data-done", "");
 
-    // The board stays picked: back on the page, no picker.
     await page.reload();
     await expect(page.locator("[data-story]").first()).toHaveAttribute("data-done", "");
     await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Pick your basketball board" })).toHaveCount(0);
 
-    // The "…" menu switches the board for this game.
-    await page.getByRole("button", { name: /More: audio/ }).click();
-    await page.getByRole("menuitemradio", { name: /Card grid/ }).click();
+    // Boxes | Rows flips the board where it stands, and a reload opens it in Rows.
+    await page.getByRole("button", { name: "Rows", exact: true }).click();
+    await expect(page.locator("[data-live-board] [data-view=rows]").first()).toBeVisible();
+    await expect(page.locator("[data-story]").first()).toHaveAttribute("data-done", "");
+    await expect(async () => {
+      await page.reload();
+      await expect(page.locator("[data-live-board] [data-view=rows]").first()).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible();
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
 
@@ -223,11 +229,11 @@ test.describe("Live screen", () => {
     await expect(page.getByRole("region", { name: "Final score" }).getByLabel("Ashford Glen Falcons")).toHaveValue("58");
     await expect(page.getByText("2 tiles shown")).toBeVisible();
 
-    // Print board opens the game's print page, with the board picked above as My board (Jed, Dec 6).
+    // Print board opens the game's print page, in Rows as left above, one page a team (Jed, Dec 22).
     await page.getByRole("link", { name: "Print board" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Print" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^My board/ })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("[data-print-pages] [data-sheet]")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "My board (Rows)" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-print-pages] [data-sheet]")).toHaveCount(2);
   });
 
   test("the test board: the real board, nothing counted, Done testing; Start game only on the game's day (Jed, Dec 6)", async ({ page }) => {
@@ -236,7 +242,6 @@ test.describe("Live screen", () => {
     const email = await signIn(page, testEmail("test-board"));
     const { gameId } = await seed(email);
     await page.goto(`/games/${gameId}/test-board`);
-    await page.getByRole("button", { name: /Number rows/ }).click();
     await expect(page).toHaveURL(new RegExp(`/games/${gameId}/test-board$`));
     await expect(page.getByText("Test board: nothing is counted")).toBeVisible();
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
@@ -244,8 +249,7 @@ test.describe("Live screen", () => {
     await expect(page.getByRole("button", { name: "Start game" })).toHaveCount(0);
 
     // A tap opens a tile, as on the live board, and nothing is kept for a recap.
-    await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
-    await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toBeVisible();
+    await openTile(page, "Jaylen Pruitt");
     await page.waitForTimeout(2500);
     expect(
       await page.evaluate(() => Object.keys(localStorage).filter((k) => /checkpoint|recap/i.test(k) && (localStorage.getItem(k) ?? "").includes("Pruitt"))),
@@ -281,7 +285,6 @@ test.describe("Live screen", () => {
     const email = await signIn(page, testEmail("live-blocked"));
     const { teams } = await seed(email);
     await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
-    await page.getByRole("button", { name: /Number rows/ }).click();
     const help = page.getByRole("dialog", { name: "Your browser is blocking the mic" });
     await expect(help).toBeVisible();
     // Chrome's steps first (this is Chrome), with Edge and Safari a tab away.
@@ -307,7 +310,6 @@ test.describe("Live screen", () => {
     const email = await signIn(page, testEmail("live-sleep"));
     const { teams } = await seed(email);
     await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
-    await page.getByRole("button", { name: /Number rows/ }).click();
     await expect(page.getByText(SCREEN_MAY_SLEEP)).toBeVisible();
     expect(await smallText(page)).toEqual([]);
   });
@@ -316,7 +318,7 @@ test.describe("Live screen", () => {
     const owner = await signIn(page, testEmail("live-owner"));
     const { teams } = await seed(owner);
     await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
-    await page.getByRole("button", { name: /Number rows/ }).click();
+    await expect(page).toHaveURL(/\/live$/);
     const liveUrl = new URL(page.url()).pathname;
 
     const other = await browser.newPage();

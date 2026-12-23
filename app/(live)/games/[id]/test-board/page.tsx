@@ -9,7 +9,7 @@ import { getViewer } from "@/lib/server/auth";
 import { recordLater } from "@/lib/server/events";
 import { getTestBoard } from "@/lib/server/repo/live";
 import { liveHref, recapHref, START_ERRORS, testBoardHref } from "@/lib/startGame";
-import { endLiveGame, pickName, rememberLayout } from "../live/actions";
+import { endLiveGame, pickName, rememberLayout, saveOrder } from "../live/actions";
 
 export const metadata: Metadata = { title: "Test board" };
 
@@ -36,7 +36,16 @@ async function TestBoard({ params }: { params: PageProps<"/games/[id]/test-board
     );
   recordLater(viewer.user.id, "test_board_opened", {}, id);
   // End game and the name-pick save are never called in test mode (LiveScreen's `test`); they're passed because the screen takes them.
-  return <LiveScreen game={found.game} endGame={endLiveGame} rememberLayout={rememberLayout} pickName={pickName} test={{ gameDay: found.gameDay }} />;
+  return (
+    <LiveScreen
+      game={found.game}
+      endGame={endLiveGame}
+      rememberLayout={rememberLayout}
+      pickName={pickName}
+      saveOrder={saveOrder}
+      test={{ gameDay: found.gameDay }}
+    />
+  );
 }
 
 /**

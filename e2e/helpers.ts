@@ -13,7 +13,9 @@ export async function smallText(page: Page): Promise<string[]> {
         if (el.closest("[data-picture]")) return false;
         const hasText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
         const rect = el.getBoundingClientRect();
-        return hasText && rect.width > 0 && rect.height > 0 && parseFloat(getComputedStyle(el).fontSize) < 18;
+        // The prep board and its rail go down to 13px (Jed, Dec 21); everything else to 18.
+        const floor = el.closest(".pb, .pb-rail") ? 13 : 18;
+        return hasText && rect.width > 0 && rect.height > 0 && parseFloat(getComputedStyle(el).fontSize) < floor;
       })
       .map((el) => `${el.tagName} ${getComputedStyle(el).fontSize} "${el.textContent?.trim().slice(0, 30)}"`),
   );
@@ -139,6 +141,18 @@ export async function signIn(page: Page, email = testEmail("user"), { stayOnWelc
 }
 
 /**
+ * A page's first tap on a player, again until the tile opens: a tap that lands before the page's code is running does nothing,
+ * and on CI's dev server that takes a moment.
+ */
+export async function openTile(page: Page, name: string): Promise<void> {
+  const open = page.getByRole("article", { name: `${name}, open` });
+  await expect(async () => {
+    if (!(await open.isVisible())) await page.getByRole("button", { name: `Open ${name}` }).click({ timeout: 1_000 });
+    await expect(open).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
+/**
  * Stands in for Deepgram, so a test can say words without a key or a real call:
  * the token and the socket are both answered here. `say` sends settled words
  * to the page as Deepgram would. Call it before the mic turns on.
@@ -165,11 +179,12 @@ export async function fakeDeepgram(page: Page) {
 }
 
 /**
- * The practice data with its game a week from now. The real file's game has a fixed date
- * (Dec 11, 2026), and once that passed, "before its day" and "next game" stopped being true.
+ * The practice data with its game moved to `days` from today in `timeZone`, and the date as Games shows it ("Dec 25").
+ * The file's own game is on 2026-12-11; specs that need it still to come would fail once that day passed.
  */
-export function upcoming<T extends { matchup: { game_date: string } }>(data: T): T {
-  const day = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  const game_date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(day);
-  return { ...data, matchup: { ...data.matchup, game_date } };
+export function upcomingPractice<T extends { matchup: { game_date: string } }>(data: T, timeZone: string, days = 14): { data: T; label: string } {
+  const when = new Date(Date.now() + days * 86_400_000);
+  const date = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(when);
+  const label = new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric" }).format(when);
+  return { data: { ...data, matchup: { ...data.matchup, game_date: date } }, label };
 }

@@ -23,6 +23,8 @@ type Truth = {
   players?: Partial<Player>[];
   columns?: string[];
   rows?: { number: string | null; first: string | null; last: string | null; values: (string | null)[] }[];
+  /** Several tables, each found by its name: a spotting board's stats, which it prints by player. */
+  tables?: { name: string; columns: string[]; rows: NonNullable<Truth["rows"]> }[];
   schedule?: Partial<ScheduleGame>[];
   /** The team: its name and mascot as StatCast keeps them, and whether a color should come back. */
   team?: { school: string | null; mascot: string | null; color?: boolean };
@@ -96,6 +98,21 @@ function scoreStats(tables: StatTable[], truth: Truth) {
   return { rowsFound, rows: rows.length, extraRows: Math.max(0, foundRows - rowsFound), cells, total };
 }
 
+/** Every table scored against the one of its name, added up. */
+function scoreTables(tables: StatTable[], truth: NonNullable<Truth["tables"]>) {
+  const sum = { rowsFound: 0, rows: 0, extraRows: 0, cells: 0, total: 0 };
+  for (const want of truth) {
+    const score = scoreStats(
+      tables.filter((table) => flat(table.name) === flat(want.name)),
+      { kinds: [], ...want },
+    );
+    for (const key of Object.keys(sum) as (keyof typeof sum)[]) sum[key] += score[key];
+  }
+  const named = new Set(truth.map((want) => flat(want.name)));
+  for (const table of tables) if (!named.has(flat(table.name))) sum.extraRows += table.rows.length;
+  return sum;
+}
+
 function scoreSchedule(found: ScheduleGame[], truth: Partial<ScheduleGame>[]) {
   let games = 0;
   let fields = 0;
@@ -159,7 +176,7 @@ it.runIf(Boolean(folder))("reads every file in the folder", async () => {
       continue;
     }
     const players = truth?.players ? scorePlayers(file.players, truth.players) : null;
-    const stats = truth?.rows ? scoreStats(file.stats, truth) : null;
+    const stats = truth?.tables ? scoreTables(file.stats, truth.tables) : truth?.rows ? scoreStats(file.stats, truth) : null;
     const schedule = truth?.schedule ? scoreSchedule(file.schedule, truth.schedule) : null;
     const counts = new Map<string, number>();
     for (const problem of result.problems) counts.set(problem.code, (counts.get(problem.code) ?? 0) + 1);

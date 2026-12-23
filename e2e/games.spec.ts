@@ -93,10 +93,11 @@ test.describe("the Games tab", () => {
     ] as const) {
       await expect(scheduled.getByRole("link", { name, exact: true })).toHaveAttribute("href", path);
     }
-    // The test board is the game's real board (Jed, Dec 6): its sport's board picker comes first.
+    // The test board is the game's real board (Jed, Dec 6), open at once with nothing to pick (Jed, Dec 22).
     await scheduled.getByRole("link", { name: "Test board", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
-    await expect(page.getByRole("heading", { level: 1, name: /^Pick your .+ board$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Boxes", exact: true })).toBeVisible();
+    await expect(page.getByText("No players saved for the Lions. Add them on the team's page.")).toBeVisible();
     // An old Mic check link or bookmark lands on the test board too.
     await page.goto(`/games/${ids.scheduled}/mic-check`);
     await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));

@@ -1,18 +1,32 @@
 import type { CSSProperties, ReactNode } from "react";
-import { type LivePlayer, type LiveStat, type LiveTeam, fullName, nameSize } from "@/lib/live/board";
-import type { LiveStory } from "@/lib/storylines/types";
+import { type LivePlayer, type LiveStat, type LiveTeam, nameSize } from "@/lib/live/board";
+import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
+import type { View } from "@/lib/live/prep/place";
+import type { LiveStory, RailStory } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
 
 // =============================================================================
-// Pieces every live board shares (Phase 5), from the approved mockups
-// (app/dev/styleguide/live-board/board/parts.tsx), on real data. A tile is
-// drawn once with both faces; boardWriter.ts flips between them. What changes
+// Pieces every live board shares (Phase 5), on real data. A tile is drawn
+// once with both faces; boardWriter.ts flips between them. What changes
 // when a tile opens is CSS keyed on the tile's data-open and data-newest, so
 // no React render runs (TECH_RULES rule 1). No animation, no transition.
 // =============================================================================
 
-/** `stories`: each team's storylines, for a board that draws them itself (an uploaded sheet with them along the bottom). */
-export type BoardProps = { away: LiveTeam; home: LiveTeam; stories?: Record<"home" | "away", readonly LiveStory[]> };
+/**
+ * `stories`: each team's storylines, for a board that draws them itself (an uploaded sheet with them along the bottom).
+ * The rest is the built-in board's (./prep/PrepBoard.tsx): its view, every pinned storyline, the announcer's order, and football's tab.
+ */
+export type BoardProps = {
+  away: LiveTeam;
+  home: LiveTeam;
+  stories?: Record<"home" | "away", readonly LiveStory[]>;
+  view?: View;
+  rail?: readonly RailStory[];
+  orders?: TeamOrders;
+  /** Football's tab: whose offense is up. */
+  ball?: "home" | "away";
+  onOrder?: (side: "home" | "away", order: BoardOrder) => void;
+};
 
 /** A tile: one player in one place on the board. `place` tells two places apart (a two-way player in two units). */
 export function Tile({
@@ -205,55 +219,6 @@ export function Facts({ player, className }: { player: LivePlayer; className?: s
   );
 }
 
-/**
- * A resting chip and its open face in one tile: number block, slot and first
- * name on one line, the LAST name across the chip, then the lead stats if
- * asked. Open, it shows everything a board box carries, filling its space.
- */
-export function ChipTile({
-  team,
-  player,
-  place,
-  stats = 0,
-  label,
-  minName,
-  maxName = 26,
-  className,
-  style,
-}: {
-  team: LiveTeam;
-  player: LivePlayer;
-  place?: string;
-  stats?: number;
-  label?: string;
-  minName?: number;
-  maxName?: number;
-  className?: string;
-  style?: CSSProperties;
-}) {
-  return (
-    <Tile team={team} player={player} place={place} className={cn("flex min-h-0 min-w-0", className)} style={style}>
-      <RestFace
-        player={player}
-        className="flex min-h-0 min-w-0 flex-1 flex-col flex-wrap content-start justify-center gap-x-4 overflow-hidden border border-rule bg-surface px-1 text-left hover:border-edge [&>*]:w-full"
-      >
-        <span className="flex min-w-0 items-center gap-1.5 text-body leading-tight">
-          <NumberBlock team={team} player={player} className="h-8 min-w-8 text-lead" />
-          {label ? (
-            <span className="font-medium" style={{ color: team.textColor }}>
-              {label}
-            </span>
-          ) : null}
-          <span className="truncate text-slate">{player.first}</span>
-        </span>
-        <LastName player={player} max={maxName} min={minName} />
-        {stats ? <StatCells stats={player.lead.slice(0, stats)} className="h-[1.25em] gap-x-2 overflow-hidden" /> : null}
-      </RestFace>
-      <OpenFace team={team} player={player} />
-    </Tile>
-  );
-}
-
 /** An open player: everything a board box carries, filling the space it's given. Lines that don't fit are left out whole. */
 export function OpenFace({ team, player, className }: { team: LiveTeam; player: LivePlayer; className?: string }) {
   return (
@@ -295,28 +260,6 @@ export function Barrier({ team, className }: { team: LiveTeam; className?: strin
 /** "5-1, W3", or what of it there is. */
 export function recordLine(team: LiveTeam): string {
   return [team.record, team.streak].filter(Boolean).join(", ");
-}
-
-/** A team-colored bar: the team's name and a short line on the right. */
-export function TeamBar({ team, right, className }: { team: LiveTeam; right?: string; className?: string }) {
-  return (
-    <h2 className={cn("flex shrink-0 items-baseline gap-2 px-2", className)} style={{ background: team.color, color: team.onColor }}>
-      <span className="truncate text-lead font-medium">{fullName(team)}</span>
-      <span className="ml-auto text-body whitespace-nowrap tabular-nums">{right ?? team.record ?? ""}</span>
-    </h2>
-  );
-}
-
-/** A group's title on a chart: the team color as a thin bar, the name in it. */
-export function GroupBar({ team, name }: { team: LiveTeam; name: string }) {
-  return (
-    <p
-      className="shrink-0 px-1.5 text-body leading-snug font-medium"
-      style={{ background: team.tint, color: "#0e1116", borderLeft: `4px solid ${team.color}` }}
-    >
-      {name}
-    </p>
-  );
 }
 
 /** A board with no players for a team says so, plainly, where its players would be. */

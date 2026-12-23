@@ -1,0 +1,219 @@
+/* The board on paper (BoardPages.tsx; Jed, Dec 22). Fixed light colors: paper never follows Night booth. All in ems of the page's one type size. */
+.pp {
+  --ink: #0e1116;
+  --azure: #0763a6;
+  --tint: #eef4fa;
+  --line: #c9ced6;
+  --soft: #4a5260;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  /* As on screen (prep.css): the smaller the type, the more rounded letters add up. */
+  text-rendering: geometricPrecision;
+}
+.pp :is(h2, h3, h4, p, ol) {
+  margin: 0;
+}
+.pp > header {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.2em 0.6em;
+  background: var(--team);
+  color: var(--on-team);
+  white-space: nowrap;
+}
+.pp > header h2 {
+  font: 800 1.9em / 1.05 var(--barlow);
+  text-transform: uppercase;
+}
+.pp > header b {
+  font-size: 1.25em;
+}
+.pp > header p {
+  margin-left: auto;
+}
+.pp-top {
+  display: flex;
+  gap: 1.2em;
+  margin: 0.4em 0;
+}
+.pp-top ol {
+  flex: 1;
+  align-self: start;
+  columns: 24em;
+  column-gap: 1.2em;
+  padding-left: 1.4em;
+  list-style: decimal;
+}
+.pp-top li {
+  break-inside: avoid;
+  padding: 0.12em 0;
+}
+.pp-top li::marker {
+  color: var(--azure);
+  font-weight: 700;
+}
+.pp-matchup {
+  flex: none;
+  width: 21em;
+  font-size: 0.9em;
+}
+.pp-matchup .pb-band,
+.pp h3 {
+  height: auto;
+  padding: 0.12em 0.5em;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.9em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.pp-matchup .pb-matchup {
+  line-height: 1.15;
+}
+.pp-matchup .pb-matchup thead th {
+  max-width: none;
+  padding: 0.15em 0 0.05em 0.5em;
+  border-bottom-width: 0.18em;
+  font-size: 1em;
+}
+.pp-matchup .pb-matchup tbody :is(th, td) {
+  padding: 0.04em 0;
+  border-color: var(--line);
+  font-size: 1em;
+}
+
+/* Players: who they are, their numbers, then what to say about them. */
+.pp article {
+  break-inside: avoid;
+  min-width: 0;
+}
+.pp-who {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  min-width: 0;
+}
+.pp-who > div {
+  min-width: 0;
+}
+.pp-no {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.85em;
+  height: 1.85em;
+  border: 0.1em solid var(--team);
+  border-radius: 50%;
+  font: 800 1.3em / 1 var(--barlow);
+}
+.pp [data-first] .pp-no {
+  background: var(--team);
+  color: var(--on-team);
+}
+.pp h4 {
+  font: 800 1.6em / 0.95 var(--barlow);
+  text-transform: uppercase;
+}
+.pp h4 small {
+  color: var(--soft);
+  font-size: 0.7em;
+}
+.pp-who p {
+  color: var(--soft);
+  font-size: 0.9em;
+}
+.pp-who em {
+  display: block;
+  color: var(--azure);
+  font-size: 0.95em;
+  font-weight: 600;
+}
+.pp-stats table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pp-stats :is(th, td) {
+  padding: 0 0 0 0.3em;
+  text-align: right;
+  white-space: nowrap;
+}
+.pp-stats thead :is(th, td) {
+  border-bottom: 0.5pt solid var(--ink);
+  color: var(--soft);
+  font-size: 0.78em;
+  font-weight: 600;
+}
+.pp-stats tbody td {
+  font-weight: 700;
+}
+.pp-stats tbody th {
+  padding-left: 0;
+  font-size: 0.82em;
+  font-weight: 500;
+  text-align: left;
+}
+.pp-notes {
+  font-size: 0.92em;
+}
+.pp-story {
+  padding: 0.05em 0.35em;
+  background: var(--tint);
+  color: var(--azure);
+  font-weight: 700;
+}
+.pp-story b {
+  color: var(--ink);
+}
+
+/* Boxes: as many across as the type leaves room for. Short sections share a line. */
+.pp[data-view="boxes"] .pp-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.3em;
+}
+.pp[data-view="boxes"] section {
+  flex: var(--n) 1 calc(var(--n) * 21.3em);
+  min-width: 0;
+  max-width: 100%;
+}
+.pp[data-view="boxes"] section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(21em, 1fr));
+  gap: 0.3em;
+  padding: 0.3em 0;
+}
+.pp[data-view="boxes"] article {
+  padding: 0.25em 0.45em 0.35em;
+  border: 0.5pt solid #9aa3af;
+  border-top: 0.2em solid var(--line);
+}
+.pp[data-view="boxes"] [data-first] article {
+  border-top-color: var(--ink);
+}
+.pp[data-view="boxes"] :is(.pp-stats, .pp-notes) {
+  margin-top: 0.15em;
+}
+
+/* Rows: one player under another, in as many columns as the type leaves room for. */
+.pp[data-view="rows"] .pp-sections {
+  columns: 42em;
+  column-gap: 1em;
+}
+.pp[data-view="rows"] h3 {
+  break-after: avoid;
+}
+.pp[data-view="rows"] article {
+  display: grid;
+  grid-template-columns: 11.5em minmax(21em, 2fr) minmax(0, 1fr);
+  gap: 0.7em;
+  align-items: center;
+  padding: 0.2em 0;
+  border-bottom: 0.5pt solid var(--line);
+}
+.pp[data-view="rows"] article > .pp-notes {
+  grid-column: 3;
+}

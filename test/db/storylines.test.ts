@@ -131,7 +131,11 @@ describe("the setup saved with the game", () => {
       edits: { [rows[2].key]: { headline: "Hargrove's buzzer-beater", support: "" } },
       added: [mine("carter|23", darius.id)],
     };
-    const made = await startNewGame(owner, { homeId: home, awayId: away, neutral: false, timeZone: "America/Chicago", picks: [darius.id], storylines: setup }, db);
+    const made = await startNewGame(
+      owner,
+      { homeId: home, awayId: away, neutral: false, timeZone: "America/Chicago", picks: [darius.id], storylines: setup },
+      db,
+    );
     const game = await getLiveGame(owner, made!.id, db);
     if (!game || game === "ended") throw new Error("expected a live game");
     expect(game.voice.picks).toEqual([darius.id]);
@@ -150,14 +154,16 @@ describe("the setup saved with the game", () => {
     expect(again.stories.away[1].playerId).toBe(after.id);
   });
 
-  it("with no choices, the live screen shows the top 5", async () => {
+  it("with no choices, the live screen shows the top 8, each once on the rail", async () => {
     const { owner, home, away } = await practice("story-default");
     const rows = (await storylinesFor(owner, home, away, { date: new Date().toISOString().slice(0, 10) }, db))!.rows;
     const made = await startNewGame(owner, { homeId: home, awayId: away, neutral: false, timeZone: "UTC" }, db);
     const game = await getLiveGame(owner, made!.id, db);
     if (!game || game === "ended") throw new Error("expected a live game");
-    const top = rows.slice(0, 5).map((row) => row.key);
-    expect([...game.stories.home, ...game.stories.away].map((story) => story.key).sort()).toEqual(top.sort());
+    const top = rows.slice(0, 8).map((row) => row.key);
+    expect(top).toHaveLength(8);
+    expect(game.rail.map((story) => story.key)).toEqual(top);
+    expect([...new Set([...game.stories.home, ...game.stories.away].map((story) => story.key))].sort()).toEqual([...top].sort());
   });
 
   it("another account's game is left as it is", async () => {

@@ -1,24 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { LeftColumn, TopBar, TranscriptBar } from "@/components/live/Frame";
+import { TopBar, TranscriptBar } from "@/components/live/Frame";
 import { createBoardWriter } from "@/components/live/boardWriter";
 import { attachCheckOff } from "@/components/live/checkOff";
 import { lightStories } from "@/components/live/lightStories";
-import { BOARDS } from "@/components/live/layouts";
+import { builtInBoard } from "@/components/live/layouts";
+import { StoryRail } from "@/components/live/prep/StoryRail";
 import type { BoardProps } from "@/components/live/parts";
-import { layoutId } from "@/lib/live/layouts";
-import { PRACTICE_BOARD, PRACTICE_STORIES } from "@/lib/practice/liveTeams";
+import { PRACTICE_BOARD, PRACTICE_RAIL } from "@/lib/practice/liveTeams";
 
 // A live screen with the made-up practice teams for the mockups (Dec 6): the
 // real frame and board, tiles that open on a click, nothing heard or saved.
 
 const noop = () => undefined;
-const BoxBoard = BOARDS[layoutId("basketball", "a")];
+const BuiltIn = builtInBoard("basketball");
 
 export function MockLive({
-  Board = BoxBoard.Board,
-  arrange = BoxBoard.arrange,
+  Board = BuiltIn.Board,
+  arrange = BuiltIn.arrange,
   micOn = false,
   side = true,
   heard,
@@ -32,7 +32,7 @@ export function MockLive({
   Board?: ComponentType<BoardProps>;
   arrange?: (root: HTMLElement) => void;
   micOn?: boolean;
-  /** The left column; off for a sheet with its own storylines box. */
+  /** The left rail; off for a sheet with its own storylines box. */
   side?: boolean;
   /** A heard line along the bottom, the name marked. */
   heard?: { line: string; name: string };
@@ -90,10 +90,10 @@ export function MockLive({
         menuButton={null}
         before={before}
       />
-      <div className={side ? "grid min-h-0 grid-cols-[16.75rem_minmax(0,1fr)] gap-2 p-2 min-[1400px]:grid-cols-[18rem_minmax(0,1fr)]" : "grid min-h-0 p-2"}>
-        {side ? <LeftColumn teams={[PRACTICE_BOARD.away, PRACTICE_BOARD.home]} stories={PRACTICE_STORIES} /> : null}
+      <div className={side ? "grid min-h-0 grid-cols-[262px_minmax(0,1fr)] gap-2 p-2" : "grid min-h-0 p-2"}>
+        {side ? <StoryRail {...PRACTICE_BOARD} rail={PRACTICE_RAIL} /> : null}
         <main ref={main} className="min-h-0 min-w-0" aria-label="Board">
-          <Board away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} />
+          <Board {...PRACTICE_BOARD} rail={PRACTICE_RAIL} />
         </main>
       </div>
       <TranscriptBar error={null} micOn={on} note={note} />

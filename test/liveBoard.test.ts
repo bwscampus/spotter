@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { leadColumns, liveTeam, NO_TEAM_COLOR, playerStats, statCells, type PlayerSource } from "@/lib/live/board";
-import { isLayoutKey, layoutId, layoutsFor, savedLayout } from "@/lib/live/layouts";
+import { builtIn, isLayoutKey, layoutPatch, layoutsFor, mineKey, savedLayout, type LayoutKey } from "@/lib/live/layouts";
 import { cleanStartRequest } from "@/lib/startGame";
 
 // The live screen's data (Phase 5): saved stat lines read as cells, a team's
@@ -48,8 +48,19 @@ describe("playerStats", () => {
 describe("leadColumns", () => {
   it("picks the labels most players lead with, in their order", () => {
     const players = [
-      { lead: [{ label: "PPG", value: "1" }, { label: "RPG", value: "1" }, { label: "APG", value: "1" }] },
-      { lead: [{ label: "PPG", value: "1" }, { label: "APG", value: "1" }] },
+      {
+        lead: [
+          { label: "PPG", value: "1" },
+          { label: "RPG", value: "1" },
+          { label: "APG", value: "1" },
+        ],
+      },
+      {
+        lead: [
+          { label: "PPG", value: "1" },
+          { label: "APG", value: "1" },
+        ],
+      },
       { lead: [{ label: "SV%", value: "1" }] },
     ];
     expect(leadColumns(players, 2)).toEqual(["PPG", "APG"]);
@@ -89,7 +100,13 @@ describe("liveTeam", () => {
       "home",
       team,
       [],
-      [game("2026-11-24", 50, 60, true), game("2026-11-20", 70, 60), game("2026-11-28", 80, 70, true), game("2026-12-01", 66, 60), game("2026-12-11", null, null)],
+      [
+        game("2026-11-24", 50, 60, true),
+        game("2026-11-20", 70, 60),
+        game("2026-11-28", 80, 70, true),
+        game("2026-12-01", 66, 60),
+        game("2026-12-11", null, null),
+      ],
       "basketball",
       "2026-12-11",
     );
@@ -131,24 +148,47 @@ describe("liveTeam", () => {
   });
 });
 
-describe("board layouts", () => {
-  it("offers three basketball and football boards, one for the others, and number rows for the rest", () => {
-    expect(layoutsFor("basketball").map((l) => l.key)).toEqual(["a", "b", "c"]);
-    expect(layoutsFor("football").map((l) => l.key)).toEqual(["a", "b", "c"]);
-    expect(layoutsFor("ice_hockey").map((l) => l.key)).toEqual(["a"]);
-    expect(layoutId("softball", "a")).toBe("baseball-a");
-    expect(layoutId("lacrosse", "a")).toBe("rows-a");
+describe("board layouts (Jed, Dec 22: one board per sport, Boxes or Rows, and your own)", () => {
+  const MINE = [{ id: "00000000-0000-4000-8000-000000000001", name: "Old sheet" }];
+  const PREP = ["basketball", "baseball", "softball", "football", "volleyball", "ice_hockey"];
+
+  it("offers exactly one built-in board for each sport, first, then your own", () => {
+    for (const sport of [...PREP, "lacrosse"]) expect(layoutsFor(sport), sport).toHaveLength(1);
+    expect(layoutsFor("football", MINE).map((l) => l.name)).toEqual(["StatCast board", "Old sheet"]);
   });
 
-  it("opens a sport with the board used last, or none so the picker asks (no default)", () => {
-    expect(savedLayout({}, "basketball")).toBeNull();
-    expect(savedLayout({ basketball: "b" }, "basketball")).toBe("b");
-    expect(savedLayout({ basketball: "b" }, "football")).toBeNull();
-    expect(savedLayout({ volleyball: "c" }, "volleyball")).toBeNull();
-    expect(savedLayout(null, "basketball")).toBeNull();
-    expect(savedLayout(["a"], "basketball")).toBeNull();
-    expect(isLayoutKey("hockey", "a")).toBe(true);
-    expect(isLayoutKey("basketball", "d")).toBe(false);
+  it("with no board of your own, opens the built-in one with nothing to pick: Boxes until they switch", () => {
+    for (const sport of PREP) {
+      expect(savedLayout({}, sport), sport).toBe("boxes");
+      expect(savedLayout(null, sport), sport).toBe("boxes");
+      expect(savedLayout({ [sport]: "rows" }, sport), sport).toBe("rows");
+    }
+    expect(savedLayout({}, "lacrosse")).toBe("a");
+  });
+
+  it("with boards of your own, asks once", () => {
+    expect(savedLayout({}, "basketball", MINE)).toBeNull();
+    expect(savedLayout({ basketball: "rows" }, "basketball", MINE)).toBe("rows");
+  });
+
+  it("a saved board that was removed opens the built-in one in Boxes, with or without your own", () => {
+    for (const key of ["a", "b", "c", "basketball-c", "", 7]) {
+      expect(savedLayout({ basketball: key }, "basketball"), String(key)).toBe("boxes");
+      expect(isLayoutKey("basketball", key), String(key)).toBe(false);
+    }
+    for (const key of ["a", "b", "c"]) expect(savedLayout({ football: key }, "football", MINE), key).toBe("boxes");
+    expect(savedLayout(["a"], "basketball")).toBe("boxes");
+  });
+
+  it("keeps each sport's own view, and remembers it while a board of yours is the one used last", () => {
+    let saved: Record<string, string> = {};
+    const use = (sport: string, key: LayoutKey) => (saved = { ...saved, ...layoutPatch(sport, key) });
+    use("basketball", "rows");
+    use("football", "boxes");
+    expect([savedLayout(saved, "basketball"), savedLayout(saved, "football")]).toEqual(["rows", "boxes"]);
+    use("basketball", mineKey(MINE[0].id));
+    expect(savedLayout(saved, "basketball", MINE)).toBe(mineKey(MINE[0].id));
+    expect(builtIn("basketball", saved)).toBe("rows");
   });
 });
 

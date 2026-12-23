@@ -20,8 +20,7 @@ async function Print({ params }: { params: PageProps<"/games/[id]/print">["param
 
 /**
  * A game's Print page (SPEC, Print and Sharing; Jed, Dec 6): the announcer's own
- * board, the classic spotting board, or the partner sheet, on 11x17 or 8.5x11,
- * and Print. Reached from a scheduled game in Games and from the post-game page.
+ * board or the partner sheet, on Letter, and Print. Reached from a scheduled game in Games and from the post-game page.
  */
 export default function PrintPage({ params }: PageProps<"/games/[id]/print">) {
   return (

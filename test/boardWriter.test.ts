@@ -42,6 +42,8 @@ describe("createBoardWriter", () => {
     writer.open("away:a2");
     writer.open("home:h1");
     expect(writer.openKeys()).toEqual(["away:a1", "away:a2", "home:h1"]);
+    // Numbered in the order they came, for a board that gives a team's newest the most room.
+    expect(["away:a1", "away:a2", "home:h1"].map((key) => get(key).dataset.turn)).toEqual(["0", "1", "2"]);
     writer.open("home:h2");
     expect(isOpen("away:a1")).toBe(false);
     expect(get("away:a1").querySelector<HTMLElement>("[data-face=rest]")!.hidden).toBe(false);
@@ -49,6 +51,25 @@ describe("createBoardWriter", () => {
     expect(onClose).toHaveBeenCalledWith("a1", "board");
     expect(isNewest("home:h2")).toBe(true);
     expect(root.querySelectorAll("[data-newest]").length).toBe(1);
+  });
+
+  it("moves an open player to another of their places as they were: same turn, same marks, and nobody is told", () => {
+    const [onOpen, onClose, onShare] = [vi.fn(), vi.fn(), vi.fn()];
+    root.insertAdjacentHTML("beforeend", tile("away:a1-again", "away", "a1"));
+    const writer = createBoardWriter(root, { onOpen, onClose, onShare });
+    writer.open("away:a1", { scoring: true, from: "Sam" });
+    writer.open("home:h1");
+    for (const told of [onOpen, onShare]) told.mockClear();
+    writer.moveTo("away:a1", "away:a1-again");
+    expect([isOpen("away:a1"), isOpen("away:a1-again")]).toEqual([false, true]);
+    expect(writer.openKeys()).toEqual(["away:a1-again", "home:h1"]);
+    expect(isNewest("home:h1")).toBe(true);
+    expect([get("away:a1-again").hasAttribute("data-scoring"), get("away:a1-again").dataset.from]).toEqual([true, "partner"]);
+    expect(get("away:a1").dataset.from).toBeUndefined();
+    for (const told of [onOpen, onClose, onShare]) expect(told).not.toHaveBeenCalled();
+    // Someone who isn't open doesn't move.
+    writer.moveTo("away:a2", "home:h2");
+    expect(isOpen("home:h2")).toBe(false);
   });
 
   it("says when a closed tile opens, and how: a tap on it, or a call from the screen", () => {

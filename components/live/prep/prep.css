@@ -1,0 +1,999 @@
+/* The prep board and the live screen's left rail (Jed, Dec 22): printed paper on screen, warmer and dimmer in Night booth.
+   Nothing under 13px (Jed, Dec 21; test/designSystem.test.ts). Nothing scrolls (Jed, Dec 23): which row and
+   column each item is in, and how tall, comes from lib/live/prep/place.ts, and every box and row is a
+   container that sizes its type, and drops its least important line, by the space it was given. */
+.pb,
+.pb-rail {
+  --ink: #0e1116;
+  --azure: #0763a6;
+  --tint: #eef4fa;
+  --line: #c9ced6;
+  --soft: #4a5260;
+  --edge: #9aa3af;
+  --paper: #fff;
+  --wash: #f5f7f9;
+  --band: 20px;
+  min-height: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: max(13px, 0.8125rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+/* Night booth's own colors (app/globals.css), but never on paper. */
+[data-mode="night"] :is(.pb, .pb-rail):not([data-paper] *) {
+  --ink: var(--sc-ink);
+  --azure: var(--sc-azure);
+  --tint: color-mix(in srgb, var(--sc-azure) 9%, var(--sc-surface));
+  --line: var(--sc-rule);
+  --soft: var(--sc-slate);
+  --edge: var(--sc-edge);
+  --paper: var(--sc-surface);
+  --wash: color-mix(in srgb, var(--sc-ink) 4%, var(--sc-surface));
+}
+.pb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  height: 100%;
+  /* Letters at their real widths: Linux otherwise rounds each to a whole pixel, and a name that fits is cut. */
+  text-rendering: geometricPrecision;
+}
+/* Every box and row is a button, and browsers set a button's text-rendering back to auto. */
+.pb button {
+  text-rendering: inherit;
+}
+.pb [hidden] {
+  display: none !important;
+}
+:is(.pb, .pb-rail) :is(h2, h3, h4, p, ul, dl, dd) {
+  margin: 0;
+}
+.pb em {
+  color: var(--azure);
+  font-style: italic;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pb-band {
+  height: var(--band);
+  padding: 0 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: max(13px, 0.8125rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: var(--band);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Left rail */
+.pb-rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.pb-stories {
+  padding: 2px 0 6px;
+  list-style: none;
+}
+.pb-stories li {
+  display: grid;
+  grid-template-columns: 9px 1fr;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font-size: max(14px, 0.875rem);
+  line-height: 1.25;
+  text-align: left;
+}
+.pb-stories [data-lit] {
+  background: var(--tint);
+  box-shadow: inset 4px 0 0 var(--azure);
+}
+.pb-stories [data-lit] i {
+  visibility: hidden;
+}
+.pb-stories i {
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+}
+.pb-stories b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.pb-matchup {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.2;
+}
+.pb-matchup thead th {
+  max-width: 88px;
+  padding: 5px 0 2px 8px;
+  border-bottom: 3px solid;
+  font: 800 max(16px, 1rem) / 1 var(--barlow);
+  text-align: right;
+  text-transform: uppercase;
+}
+.pb-matchup tbody th {
+  font-weight: 500;
+  text-align: left;
+}
+.pb-matchup tbody :is(th, td) {
+  padding: 2.5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pb-matchup tbody td {
+  font-size: max(15px, 0.9375rem);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* Team panel */
+.pb-team {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.pb-team > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-bottom: 4px;
+  padding: 0 8px;
+  background: var(--team);
+  color: var(--on-team);
+  font-size: max(14px, 0.875rem);
+  white-space: nowrap;
+}
+.pb-team > header h2 {
+  font: 800 max(24px, 1.5rem) / 1 var(--barlow);
+  text-transform: uppercase;
+}
+.pb-team > header b {
+  font-size: max(16px, 1rem);
+}
+.pb-team > header strong {
+  padding: 0 7px;
+  border: 1px solid currentColor;
+  font: 800 max(18px, 1.125rem) / 22px var(--barlow);
+  text-transform: uppercase;
+}
+.pb-team > header p {
+  overflow: hidden;
+  margin-left: auto;
+  text-overflow: ellipsis;
+}
+.pb-panel {
+  container-type: size;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The grid every band, player and info tile sits in */
+.pb-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(60, minmax(0, 1fr));
+  height: 100%;
+}
+.pb-tile {
+  container-type: size;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+/* As tall as what it says: arrange.ts measures it. */
+.pb-tile[data-open] {
+  container-type: normal;
+  grid-template-rows: auto;
+  align-self: start;
+}
+
+/* Picking a player up and moving them (useDrag.ts): the only thing here that moves. */
+.pb-grid[data-drag] .pb-tile {
+  user-select: none;
+}
+.pb-grid[data-dragging],
+.pb-grid[data-dragging] * {
+  cursor: grabbing !important;
+}
+.pb-tile[data-lifted] {
+  position: relative;
+  z-index: 5;
+  scale: 1.015;
+  background: var(--paper);
+  box-shadow: 0 8px 22px rgb(14 17 22 / 0.24);
+}
+
+/* Boxes. --u is one design pixel, for a box 142 by 122. */
+.pb-grid[data-view="boxes"] {
+  gap: var(--gap, 4px);
+}
+.pb-box {
+  --u: min(100cqw / 142, 100cqh / 122);
+  --badge: max(26px, var(--u) * 34);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 3px 7px 4px;
+  border: 1px solid var(--edge);
+  border-top: 4px solid var(--line);
+  background: var(--paper);
+  text-align: left;
+  cursor: pointer;
+}
+.pb-tile[data-first] .pb-box {
+  border-top-color: var(--ink);
+}
+.pb-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pb-no {
+  flex: none;
+  font-family: var(--barlow);
+  font-weight: 800;
+}
+.pb-box .pb-no {
+  display: grid;
+  place-items: center;
+  width: var(--badge);
+  height: var(--badge);
+  border: 2px solid var(--team);
+  border-radius: 50%;
+  font-size: max(18px, var(--u) * 20);
+  line-height: 1;
+}
+.pb-tile[data-first] .pb-box .pb-no,
+.pb-open .pb-no {
+  background: var(--team);
+  color: var(--on-team);
+}
+.pb-box:has(.pb-ord) {
+  position: relative;
+}
+.pb-ord {
+  position: absolute;
+  top: 1px;
+  left: 3px;
+  color: var(--soft);
+  font-weight: 700;
+}
+.pb-who {
+  min-width: 0;
+}
+.pb-box:has(.pb-ord) .pb-no {
+  margin-left: 6px;
+}
+.pb-box .pb-who {
+  flex: 1;
+}
+.pb-first {
+  display: block;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: max(13px, var(--u) * 13);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+/* First name, then position, then year: what doesn't fit drops whole, never half a word. */
+.pb-first {
+  display: flex;
+  flex-wrap: wrap;
+  height: 1.15em;
+}
+.pb-first span + span::before {
+  content: "\00a0· ";
+  white-space: pre;
+}
+.pb-last {
+  display: block;
+  font: 800 1rem / 0.98 var(--barlow);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* The name takes the room beside the badge, and steps down when it's long. */
+.pb-box .pb-last {
+  font-size: clamp(13px, min(max(18px, var(--u) * 26), (100cqw - var(--badge) - 24px) / (var(--len) * 0.505)), 36px);
+}
+.pb-box:has(.pb-ord) .pb-last {
+  font-size: clamp(13px, min(max(18px, var(--u) * 26), (100cqw - var(--badge) - 30px) / (var(--len) * 0.505)), 36px);
+}
+.pb-box em {
+  font-size: max(13px, var(--u) * 13.5);
+  line-height: 1.15;
+}
+/* In a tall box, just above the tail, so a row's numbers line up. */
+.pb-stats {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  margin-top: auto;
+}
+.pb-stats b {
+  display: block;
+  white-space: nowrap;
+  font: 800 max(20px, var(--u) * 25) / 0.95 var(--barlow);
+}
+.pb-stats[data-long] b {
+  font-size: max(18px, var(--u) * 21);
+}
+.pb-stats small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+.pb-recent {
+  overflow: hidden;
+  font-weight: 500;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pb-recent b {
+  color: var(--azure);
+}
+.pb-chip {
+  overflow: hidden;
+  padding: 1px 5px;
+  background: var(--tint);
+  color: var(--azure);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Recent form and the story take what the name and the numbers leave (kept empty in a box with neither): both, or the story alone, or neither, never half a line. */
+.pb-tail {
+  container: tail / size;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1px;
+  min-height: 0;
+  max-height: calc(var(--u) * 48);
+  margin: 0 -3px;
+  font-size: max(13px, var(--u) * 13);
+}
+.pb-tail .pb-recent {
+  margin: 0 3px;
+}
+@container tail (max-height: 32.9px) {
+  .pb-recent:has(+ .pb-chip) {
+    display: none;
+  }
+}
+@container tail (max-height: 15.9px) {
+  .pb-tail > * {
+    display: none;
+  }
+}
+/* A tall box: the story gets a second line. */
+@container tail (min-height: 51px) {
+  .pb-chip {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+}
+/* A short box: the padding goes, then the first name where there's how to say the last, then that too. The numbers stay. */
+@container (max-height: 104.9px) {
+  .pb-box {
+    gap: 0;
+    padding: 1px 6px 2px;
+    border-top-width: 3px;
+  }
+}
+@container (max-height: 104.9px) and (max-width: 160px) {
+  .pb-box em[data-long] {
+    display: none;
+  }
+}
+@container (max-height: 89.9px) {
+  .pb-box:has(em) .pb-first {
+    display: none;
+  }
+}
+/* How to say it takes the first name's place beside the badge, if it fits there whole (--say is its length in letters). */
+@container (max-height: 80.9px) {
+  .pb-box {
+    position: relative;
+  }
+  .pb-box:has(em) .pb-first {
+    display: flex;
+    visibility: hidden;
+  }
+  .pb-box em,
+  .pb-box em[data-long] {
+    display: block;
+    position: absolute;
+    top: 1px;
+    right: 6px;
+    max-width: clamp(0px, (100cqw - var(--badge) - 26px - var(--say) * 6.7px) * 999, 100cqw - var(--badge) - 20px);
+    left: calc(var(--badge) + 12px);
+    overflow: hidden;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+@container (max-height: 74.9px) {
+  .pb-box :is(.pb-first, em, em[data-long]) {
+    display: none;
+  }
+}
+
+/* Down to a number and a surname, side by side, while the room is needed (place.ts). */
+.pb-grid .pb-tile[data-small] [data-face="rest"] :is(.pb-first, em, .pb-stats, .pb-tail, .pb-recent, .pb-chip, .pb-ord, small, b) {
+  display: none;
+}
+.pb-grid .pb-tile[data-small] :is(.pb-box, .pb-row) {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0 3px;
+  border: 1px solid var(--line);
+}
+.pb-grid .pb-tile[data-small] .pb-row {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+}
+.pb-grid .pb-tile[data-small] .pb-top {
+  gap: 4px;
+}
+.pb-grid .pb-tile[data-small] .pb-no {
+  display: block;
+  width: auto;
+  min-width: 17px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--team-text);
+  font-size: clamp(16px, 100cqh * 0.7, 24px);
+  line-height: 1;
+  text-align: right;
+}
+.pb-grid .pb-tile[data-small] .pb-who {
+  display: block;
+  flex: 1;
+}
+.pb-grid .pb-tile[data-small] .pb-last {
+  font-size: clamp(13px, min(100cqh * 0.7, (100cqw - 36px) / (var(--len) * 0.505)), 24px);
+  line-height: 1;
+}
+
+/* Team info in the space a section leaves */
+.pb-info {
+  container-type: size;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 3px 8px 0;
+  border-top: 4px solid var(--team);
+  background: var(--wash);
+}
+.pb-info h4 {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.pb-info dl {
+  display: flex;
+  flex-flow: column wrap;
+  height: calc(100cqh - 18px);
+  column-gap: 14px;
+}
+.pb-info dl > div {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 19px;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+.pb-info[data-wide] dl > div {
+  width: calc(50% - 7px);
+}
+.pb-info dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pb-info dd {
+  font-weight: 700;
+}
+
+/* Rows. A row's type goes by its own height, and by its column's width (--c0 to --c4, in hundredths of the row; the name has the rest). */
+.pb-grid[data-view="rows"] {
+  --c0: 9.5;
+  --c1: 12.5;
+  --c2: 10;
+  --c3: 10;
+  --c4: 20;
+}
+.pb-grid[data-view="rows"][data-compact] {
+  --c0: 9;
+  --c1: 10.5;
+  --c2: 9.5;
+  --c3: 9;
+  --c4: 19;
+}
+/* A quarterback's 158-244, and PTS over a kicker's column beside IN20 over a punter's. */
+.pb-grid[data-view="rows"][data-sport="football"] {
+  --c0: 9;
+  --c1: 15;
+  --c2: 11;
+  --c3: 13.5;
+  --c4: 14;
+}
+.pb-grid[data-view="rows"][data-sport="football"][data-compact] {
+  --c0: 8;
+  --c2: 10;
+}
+.pb-line {
+  display: grid;
+  grid-template-columns: calc(var(--c0) * 1cqw) minmax(0, 1fr) calc(var(--c1) * 1cqw) calc(var(--c2) * 1cqw) calc(var(--c3) * 1cqw) calc(var(--c4) * 1cqw);
+  align-items: center;
+}
+.pb-band.pb-line {
+  padding: 0 8px 0 0;
+}
+.pb-line > :nth-child(n + 3) {
+  text-align: right;
+}
+.pb-band.pb-line > :nth-child(n + 3) {
+  letter-spacing: 0;
+}
+.pb-row {
+  --r: 100cqh;
+  min-width: 0;
+  overflow: hidden;
+  padding-right: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  cursor: pointer;
+}
+.pb-row > .pb-no {
+  position: relative;
+  color: var(--team-text);
+  font-size: clamp(22px, var(--r) * 0.6, 34px);
+  line-height: 1;
+  text-align: center;
+}
+.pb-tile:not([data-first]) .pb-row > .pb-no {
+  color: var(--ink);
+}
+.pb-row .pb-no small {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  color: var(--soft);
+  font: 600 13px / 1 var(--font-sans);
+  translate: 0 -50%;
+}
+.pb-row:has(.pb-no small) > .pb-no {
+  padding-left: 10px;
+}
+.pb-row > b {
+  white-space: nowrap;
+  font: 800 clamp(16px, min(var(--r) * 0.58, var(--fit)), 33px) / 1 var(--barlow);
+}
+/* As big as its column allows: --n is its length. */
+.pb-row > b {
+  --fit: calc((var(--c) - 1.2) * 1cqw / (var(--n) * 0.45));
+}
+.pb-row > b:nth-child(3) {
+  --c: var(--c1);
+}
+.pb-row > b:nth-child(4) {
+  --c: var(--c2);
+}
+.pb-row > b:nth-child(5) {
+  --c: var(--c3);
+}
+.pb-row > b small {
+  margin-left: 2px;
+  color: var(--soft);
+  font: 600 13px / 1 var(--font-sans);
+}
+.pb-row .pb-who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 7px;
+  align-items: baseline;
+}
+.pb-row {
+  --name: calc((100 - var(--c0) - var(--c1) - var(--c2) - var(--c3) - var(--c4)) * 1cqw - 12px);
+}
+.pb-row .pb-last {
+  font-size: clamp(13px, min(var(--r) * 0.5, var(--name) / (var(--len) * 0.505)), 32px);
+}
+.pb-row em,
+.pb-row .pb-first {
+  font-size: clamp(13px, var(--r) * 0.25, 16px);
+}
+.pb-row em {
+  margin-right: 8px;
+  line-height: 1.1;
+}
+.pb-row .pb-chip {
+  justify-self: start;
+  max-width: 100%;
+}
+.pb-grid[data-view="rows"]:not([data-compact]) .pb-row :is(em, .pb-chip):last-child:nth-child(3) {
+  grid-column: 1 / -1;
+}
+/* One line: the name, with the first name and how to say it stacked beside it. */
+.pb-grid[data-compact] .pb-who {
+  grid-template-rows: auto auto;
+  align-items: center;
+}
+/* The name leaves room for how to say it, which is never cut (--say is its length in letters). */
+.pb-grid[data-compact] .pb-last {
+  grid-row: 1 / 3;
+  font-size: clamp(16px, min(var(--r) * 0.72, (var(--name) - 7px - var(--say) * 6.7px) / (var(--len) * 0.505)), 28px);
+}
+.pb-grid[data-compact] .pb-row :is(.pb-first, em) {
+  height: 14px;
+  font-size: 13px;
+  line-height: 14px;
+}
+.pb-grid[data-compact] .pb-first:last-child,
+.pb-grid[data-compact] .pb-first:has(+ .pb-chip) {
+  grid-row: 1 / 3;
+}
+.pb-grid[data-compact] .pb-row em {
+  grid-column: 2;
+}
+.pb-grid[data-compact] .pb-chip {
+  display: none;
+}
+.pb-grid[data-compact] .pb-row > .pb-no {
+  font-size: clamp(21px, var(--r) * 0.72, 28px);
+}
+.pb-grid[data-compact] .pb-row > b {
+  font-size: clamp(16px, min(var(--r) * 0.72, var(--fit)), 28px);
+}
+.pb-row .pb-recent {
+  font-size: clamp(13px, min(var(--r) * 0.26, 2.75cqw), 16px);
+}
+/* No room to stack them: how to say it, or the first name when there's nothing to say. */
+@container (max-height: 28.9px) {
+  .pb-grid[data-compact] .pb-row .pb-first:has(+ em) {
+    display: none;
+  }
+  .pb-grid[data-compact] .pb-row em {
+    grid-row: 1 / 3;
+  }
+}
+
+/* An open player: the full width of the panel, in its own place */
+.pb-open {
+  padding: 5px 10px 7px;
+  border: 2px solid var(--edge);
+  border-top-width: 7px;
+  background: var(--paper);
+}
+/* The newest, the one Esc closes. */
+.pb-tile[data-newest] .pb-open {
+  border-color: var(--azure);
+}
+.pb-partner {
+  display: none;
+  align-self: flex-end;
+  padding: 1px 6px;
+  border: 1px solid var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pb-tile[data-from="partner"] .pb-partner {
+  display: block;
+}
+.pb-open header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pb-open .pb-no {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  font-size: 30px;
+  line-height: 1;
+}
+.pb-open header p {
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.1;
+}
+.pb-open h4 {
+  font: 800 38px / 0.95 var(--barlow);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pb-open em {
+  align-self: flex-end;
+  min-width: 0;
+  font-size: 24px;
+  line-height: 1.1;
+}
+.pb-open header button {
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  align-self: flex-start;
+  border: 1px solid var(--edge);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pb-body {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+  align-items: flex-start;
+}
+.pb-notes {
+  flex: 1 1 32%;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.pb-notes p + p {
+  margin-top: 5px;
+}
+.pb-story::before {
+  color: var(--azure);
+  content: "» ";
+  font-weight: 700;
+}
+.pb-story {
+  padding: 5px 8px;
+  border-left: 4px solid var(--azure);
+  background: var(--tint);
+}
+.pb-tables {
+  flex: 1 1 66%;
+}
+.pb-tables:only-child {
+  flex-basis: 100%;
+}
+.pb-body table {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.2;
+}
+.pb-body table {
+  display: grid;
+  grid-template-columns: max-content repeat(var(--n), auto);
+}
+.pb-body :is(thead, tbody) {
+  display: contents;
+}
+.pb-body tr {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.pb-body tr > :first-child {
+  order: -2;
+}
+.pb-tile[data-scoring] [data-scoring-stat] {
+  order: -1;
+  color: var(--azure);
+}
+.pb-body table + table {
+  margin-top: 6px;
+}
+.pb-body thead th {
+  padding: 0 0 1px 6px;
+  border-bottom: 1px solid var(--ink);
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+.pb-body thead td {
+  border-bottom: 1px solid var(--ink);
+}
+.pb-body tbody :is(th, td) {
+  padding: 2px 0 2px 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+}
+.pb-body tbody th {
+  padding-left: 0;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* Opened before the newest on their team: the name and the season, on one line. */
+.pb-tile[data-older] .pb-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 8px 4px;
+  border-top-width: 4px;
+}
+.pb-tile[data-older] .pb-open header {
+  display: contents;
+}
+.pb-tile[data-older] .pb-open .pb-no {
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+}
+.pb-tile[data-older] .pb-open h4 {
+  font-size: clamp(15px, 125px / (var(--len) * 0.505), 24px);
+}
+.pb-tile[data-older] .pb-open header button {
+  order: 1;
+  margin: 0;
+  width: 24px;
+  height: 24px;
+  align-self: center;
+  font-size: 18px;
+}
+.pb-tile[data-older] :is(.pb-open header p, .pb-open em, .pb-notes, table + table, tbody tr + tr) {
+  display: none;
+}
+/* Whose laptop opened them goes under the name: beside it, the season would run off the side. */
+.pb-tile[data-older][data-from] .pb-open {
+  position: relative;
+}
+.pb-tile[data-older][data-from] .pb-open header > div {
+  min-width: 122px;
+  padding-bottom: 14px;
+}
+.pb-tile[data-older] .pb-partner {
+  position: absolute;
+  bottom: 3px;
+  left: 50px;
+  max-width: 122px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+}
+.pb-tile[data-older] .pb-body {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.pb-tile[data-older] .pb-body tbody :is(th, td) {
+  padding-block: 0;
+  border: 0;
+}
+/* Basketball's eight numbers, on a smaller laptop. */
+@media (max-width: 1400px) {
+  .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-open {
+    gap: 7px;
+  }
+  .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-body tbody td {
+    font-size: 14px;
+  }
+  .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-body tr > :first-child {
+    display: none;
+  }
+  .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-body table {
+    grid-template-columns: repeat(var(--n), auto);
+  }
+}
+
+/* The newest, when a panel is short of room: tighter, then its notes above the numbers. */
+.pb-tile[data-squeeze] .pb-open {
+  padding: 2px 8px 4px;
+  border-top-width: 4px;
+}
+.pb-tile[data-squeeze] .pb-open .pb-no {
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+}
+.pb-tile[data-squeeze] .pb-open h4 {
+  font-size: 28px;
+}
+.pb-tile[data-squeeze] .pb-open em {
+  font-size: 18px;
+}
+.pb-tile[data-squeeze] .pb-body {
+  margin-top: 2px;
+}
+.pb-tile[data-squeeze] .pb-body tbody :is(th, td) {
+  padding-block: 0;
+  font-size: 15px;
+}
+.pb-tile[data-squeeze] .pb-notes {
+  font-size: 13px;
+  line-height: 1.2;
+}
+.pb-tile[data-squeeze] .pb-notes p + p {
+  margin-top: 2px;
+}
+.pb-tile[data-squeeze] .pb-story {
+  padding: 2px 6px;
+}
+/* Long notes beside a wide table make a tall, thin column: above it instead, where that's shorter (arrange.ts). */
+.pb-tile:is([data-stack], [data-squeeze="2"]) .pb-body {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.pb-tile:is([data-stack], [data-squeeze="2"]) .pb-notes p + p {
+  margin-top: 3px;
+}
+
+/* A shorter laptop screen: the rail tightens, so every storyline still shows. */
+@media (max-height: 850px) {
+  .pb-stories li {
+    padding: 3px 0;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .pb-matchup tbody :is(th, td) {
+    padding: 1px 0;
+  }
+  .pb-matchup tbody td {
+    font-size: 14px;
+  }
+}
+@media (max-width: 1400px) {
+  .pb-team > header span {
+    display: none;
+  }
+}
+
+/* A long pronunciation wraps at a hyphen; it's never cut. */
+:is(.pb-box, .pb-open) em {
+  white-space: normal;
+}
+
+/* The rail, when it's all too much for the window (StoryRail.tsx). With support lines: tighter, then a shorter matchup, then none.
+   Then the bold sentences alone, which leaves room for the matchup again, until that goes too. */
+.pb-rail[data-fit]:not([data-fit="0"]) .pb-stories li {
+  padding: 2px 0;
+  font-size: max(13px, 0.8125rem);
+  line-height: 1.15;
+}
+.pb-rail:is([data-fit="2"], [data-fit="5"]) .pb-matchup tbody tr:nth-child(n + 5) {
+  display: none;
+}
+.pb-rail:is([data-fit="3"], [data-fit="6"]) :is(.pb-stories ~ .pb-band, .pb-matchup) {
+  display: none;
+}
+.pb-rail:is([data-fit="4"], [data-fit="5"], [data-fit="6"]) .pb-stories [data-support] {
+  display: none;
+}
+.pb-rail[data-fit="6"] .pb-stories li {
+  padding: 1px 0;
+  line-height: 1.05;
+}

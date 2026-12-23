@@ -1,124 +1,26 @@
 "use client";
 
-import { createContext, use, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { boardFor } from "@/components/live/layouts";
-import { fullName, type LivePlayer, type LiveStat, type LiveTeam } from "@/lib/live/board";
+import { fullName, type LiveTeam } from "@/lib/live/board";
+import { mineFor } from "@/lib/live/layouts";
+import { BOARD_PAPER, layoutSheets, PARTNER_PAPER, partnerColumns, type PrintGame, type PrintKind } from "@/lib/print/sheets";
 import { cn } from "@/lib/utils";
-import {
-  boardSheets,
-  layoutSheets,
-  PAPER,
-  PARTNER_PAPER,
-  partnerColumns,
-  PRINT_FOOTER,
-  unitLabel,
-  type BoardBlock,
-  type PaperSize,
-  type PrintGame,
-  type PrintKind,
-} from "@/lib/print/sheets";
+import { BoardPages } from "./BoardPages";
+import { Footer, FooterShown, GameLine, INK, RULE, Sheet, SLATE } from "./Sheet";
 
 // =============================================================================
-// The printed pages (SPEC, Print and Sharing; Jed, Dec 6), drawn at their real
-// size in inches. The board is a classic spotting board: each team under a band
-// in its color, every player's box showing at once. The partner sheet is both
-// rosters and their pinned storylines on one page. Paper is always light, even
-// in Night booth, and every page carries the footer line.
-//
-// A page that holds more than fits shrinks its type, a quarter point at a
-// time, down to MIN_PT (and starts big, so a short roster fills the page); the player boxes reflow into more columns as it does.
+// The printed pages (SPEC, Print and Sharing; Jed, Dec 22), drawn at their real
+// size in inches: the built-in board (BoardPages), an uploaded board as its own
+// design, or the partner sheet, both rosters and their pinned storylines on one
+// page. Paper is always light, even in Night booth.
 // =============================================================================
 
-/**
- * Paper colors, fixed: a printout never follows the screen's theme (Night booth), so these
- * stay hex rather than the --sc-* tokens (docs/DECISIONS.md, Dec 6).
- */
-const INK = "#15191f";
-const SLATE = "#5a6370";
-const RULE = "#cfd4db";
-
-const MIN_PT = 5.5;
-
-/** Shrinks a page's type until its content fits its box, from `max` points. The size it settles on is left in data-fit-pt. */
-export function fitType(box: HTMLElement, max: number) {
-  let pt = max;
-  box.style.fontSize = `${pt}pt`;
-  while (box.scrollHeight > box.clientHeight + 1 && pt > MIN_PT) {
-    pt -= 0.25;
-    box.style.fontSize = `${pt}pt`;
-  }
-  box.dataset.fitPt = String(pt);
-}
-
-function Sheet({
-  width,
-  height,
-  max,
-  fitKey,
-  top,
-  children,
-}: {
-  width: number;
-  height: number;
-  max: number;
-  fitKey: unknown;
-  top: ReactNode;
-  children: ReactNode;
-}) {
-  const content = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const box = content.current;
-    if (!box) return;
-    fitType(box, max);
-    // Albert Sans may land after the first measure.
-    let live = true;
-    void document.fonts?.ready.then(() => live && fitType(box, max));
-    return () => {
-      live = false;
-    };
-  }, [max, fitKey]);
-  return (
-    <section
-      data-sheet
-      className="relative flex shrink-0 flex-col overflow-hidden bg-white [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
-      style={{ width: `${width}in`, height: `${height}in`, padding: "0.4in 0.4in 0.3in", color: INK }}
-    >
-      <div className="flex items-baseline justify-between gap-6 pb-[0.12in] text-[9pt]" style={{ color: SLATE }}>
-        {top}
-      </div>
-      <div ref={content} data-sheet-content className="min-h-0 flex-1 overflow-hidden leading-[1.25]">
-        {children}
-      </div>
-      <p className="pt-[0.1in] text-right text-[7.5pt]" style={{ color: SLATE }}>
-        <Footer />
-      </p>
-    </section>
-  );
-}
-
-function GameLine({ game }: { game: PrintGame }) {
-  return (
-    <>
-      <span className="font-semibold" style={{ color: INK }}>
-        {game.matchup}
-      </span>
-      <span>{game.when}</span>
-    </>
-  );
-}
-
-// -----------------------------------------------------------------------------
-// The board
-// -----------------------------------------------------------------------------
-
-function TeamBand({ team, unit }: { team: LiveTeam; unit: string | null }) {
+function TeamBand({ team }: { team: LiveTeam }) {
   return (
     <header className="flex items-end justify-between gap-[1em] rounded-[0.35em] px-[0.9em] py-[0.6em]" style={{ background: team.color, color: team.onColor }}>
       <div className="min-w-0">
-        <h2 className="text-[1.75em] leading-[1.05] font-semibold tracking-[-0.01em]">
-          {fullName(team)}
-          {unit ? <span className="font-normal opacity-80"> {unit}</span> : null}
-        </h2>
+        <h2 className="text-[1.75em] leading-[1.05] font-semibold tracking-[-0.01em]">{fullName(team)}</h2>
         {team.coach ? <p className="mt-[0.2em] opacity-85">{team.coach}</p> : null}
       </div>
       {team.record ? (
@@ -129,101 +31,6 @@ function TeamBand({ team, unit }: { team: LiveTeam; unit: string | null }) {
       ) : null}
     </header>
   );
-}
-
-function Stats({ stats }: { stats: readonly LiveStat[] }) {
-  if (stats.length === 0) return null;
-  return (
-    <dl className="mt-[0.45em] grid grid-cols-4 gap-x-[0.5em] gap-y-[0.25em] tabular-nums">
-      {stats.map((stat, i) => (
-        <div key={`${i}-${stat.label}`} className="min-w-0">
-          <dt className="truncate text-[0.72em]" style={{ color: SLATE }}>
-            {stat.label}
-          </dt>
-          <dd className="font-semibold">{stat.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function PlayerBox({ player, team, stories }: { player: LivePlayer; team: LiveTeam; stories: string[] }) {
-  const about = [player.grade, player.height].filter(Boolean).join(", ");
-  return (
-    <article
-      data-print-player
-      className="break-inside-avoid rounded-[0.3em] border px-[0.6em] pt-[0.45em] pb-[0.55em]"
-      style={{ borderColor: RULE, borderTop: `0.28em solid ${team.color}` }}
-    >
-      <div className="flex items-start gap-[0.55em]">
-        <span className="min-w-[1.6em] text-[1.9em] leading-[0.95] font-bold tabular-nums" style={{ color: team.textColor }}>
-          {player.jersey}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[1.15em] leading-[1.1] font-semibold">{player.last}</p>
-          <p className="leading-[1.15]">{player.first}</p>
-        </div>
-        <div className="shrink-0 text-right leading-[1.2]">
-          <p className="font-semibold">{player.position}</p>
-          {about ? <p style={{ color: SLATE }}>{about}</p> : null}
-        </div>
-      </div>
-      <Stats stats={[...player.lead, ...player.more].slice(0, 8)} />
-      {stories.map((story, i) => (
-        <p key={i} className="mt-[0.45em] border-l-[0.2em] pl-[0.45em] text-[0.92em] leading-[1.25]" style={{ borderColor: team.color }}>
-          {story}
-        </p>
-      ))}
-    </article>
-  );
-}
-
-function TeamBlock({ block }: { block: BoardBlock }) {
-  const { team } = block;
-  return (
-    <div data-print-team={team.side} className="min-w-0">
-      <TeamBand team={team} unit={unitLabel(block.unit)} />
-      {team.numbers.length > 0 || block.teamStories.length > 0 ? (
-        <div className="mt-[0.5em] flex flex-wrap items-baseline gap-x-[1.4em] gap-y-[0.3em] px-[0.2em]">
-          {team.numbers.map((stat, i) => (
-            <span key={`number-${i}`} className="tabular-nums">
-              <span style={{ color: SLATE }}>{stat.label}</span> <span className="font-semibold">{stat.value}</span>
-            </span>
-          ))}
-          {block.teamStories.map((story, i) => (
-            <span key={`story-${i}`} className="border-l-[0.2em] pl-[0.45em]" style={{ borderColor: team.color }}>
-              {story}
-            </span>
-          ))}
-        </div>
-      ) : null}
-      <div className="mt-[0.6em] grid gap-[0.45em]" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(15.5em, 1fr))" }}>
-        {block.players.map((player) => (
-          <PlayerBox key={player.id} player={player} team={team} stories={block.playerStories[player.id] ?? []} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function BoardPages({ game, size }: { game: PrintGame; size: PaperSize }) {
-  const paper = PAPER[size];
-  return boardSheets(game, size).map((sheet, i) => (
-    <Sheet
-      key={`${size}-${i}`}
-      width={paper.width}
-      height={paper.height}
-      max={size === "tabloid" ? 16 : 14}
-      fitKey={`${size}-${i}-${game.away.id}-${game.home.id}`}
-      top={<GameLine game={game} />}
-    >
-      <div className="grid gap-[0.3in]" style={{ gridTemplateColumns: `repeat(${sheet.blocks.length}, minmax(0, 1fr))` }}>
-        {sheet.blocks.map((block) => (
-          <TeamBlock key={`${block.team.side}-${block.unit}`} block={block} />
-        ))}
-      </div>
-    </Sheet>
-  ));
 }
 
 // -----------------------------------------------------------------------------
@@ -245,7 +52,7 @@ function PartnerPage({ game }: { game: PrintGame }) {
       <div className="grid grid-cols-2 gap-[0.3in]">
         {partnerColumns(game).map(({ team, players, stories }) => (
           <div key={team.side} data-print-team={team.side} className="min-w-0">
-            <TeamBand team={team} unit={null} />
+            <TeamBand team={team} />
             {/* A long roster (a big football team) runs in two lists side by side, so it stays on one readable page. */}
             <div className={cn("mt-[0.5em] grid gap-x-[0.15in]", players.length > LONG_ROSTER ? "grid-cols-2" : "grid-cols-1")}>
               {halves(players, players.length > LONG_ROSTER ? 2 : 1).map((part, i) => (
@@ -295,19 +102,18 @@ const LAYOUT_WIDTH_PX = 1440;
 const LAYOUT_ROOM_IN = { across: 0.8, down: 1.25 };
 
 /**
- * The layout the announcer picked, drawn by the live board's own component at
+ * The board the announcer uploaded, drawn by the live board's own component at
  * rest (no tile open), laid out at a laptop's width and scaled to the paper.
  * Football prints one sheet per possession.
  */
-function LayoutPages({ game, size }: { game: PrintGame; size: PaperSize }) {
-  const paper = PAPER[size];
-  // Your own board prints with blank notes boxes to write in (Jed, Dec 6).
+function LayoutPages({ game }: { game: PrintGame }) {
+  const paper = BOARD_PAPER;
   const entry = game.layout ? boardFor(game.sport, game.layout, game.boards, { paper: true }) : null;
   const room = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (entry?.arrange)
       for (const board of room.current?.closest("[data-print-pages]")?.querySelectorAll<HTMLElement>("[data-paper]") ?? []) entry.arrange(board);
-  }, [entry, size]);
+  }, [entry]);
   if (!entry) return null;
   const { Board } = entry;
   const widthPx = (paper.width - LAYOUT_ROOM_IN.across) * 96;
@@ -315,7 +121,7 @@ function LayoutPages({ game, size }: { game: PrintGame; size: PaperSize }) {
   const scale = widthPx / LAYOUT_WIDTH_PX;
   return layoutSheets(game).map((teams, i) => (
     <section
-      key={`${size}-${i}`}
+      key={i}
       data-sheet
       className="relative flex shrink-0 flex-col overflow-hidden bg-white [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
       style={{ width: `${paper.width}in`, height: `${paper.height}in`, padding: "0.4in 0.4in 0.3in", color: INK }}
@@ -335,30 +141,14 @@ function LayoutPages({ game, size }: { game: PrintGame; size: PaperSize }) {
   ));
 }
 
-/** Whether the pages carry StatCast's line: Pro and free-forever accounts may leave it off (SPEC; lib/plans.ts). */
-const FooterShown = createContext(true);
-
-/** The footer line, or its empty room: the pages keep the same size either way, so nothing refits. */
-function Footer() {
-  return use(FooterShown) ? PRINT_FOOTER : null;
-}
-
 /** The pages for what's being printed, in order. */
-export function PrintSheets({ game, kind, size, footer = true }: { game: PrintGame; kind: PrintKind; size: PaperSize; footer?: boolean }) {
+export function PrintSheets({ game, kind, footer = true }: { game: PrintGame; kind: PrintKind; footer?: boolean }) {
   return (
     <FooterShown value={footer}>
-      <Pages game={game} kind={kind} size={size} />
+      {kind === "partner" ? <PartnerPage game={game} /> : mineFor(game.layout, game.boards) ? <LayoutPages game={game} /> : <BoardPages game={game} />}
     </FooterShown>
   );
 }
 
-function Pages({ game, kind, size }: { game: PrintGame; kind: PrintKind; size: PaperSize }) {
-  if (kind === "partner") return <PartnerPage game={game} />;
-  if (kind === "mine" && game.layout) return <LayoutPages game={game} size={size} />;
-  return <BoardPages game={game} size={size} />;
-}
-
 /** The paper the pages are, for the print window's @page rule. */
-export function pageSize(kind: PrintKind, size: PaperSize): { width: number; height: number } {
-  return kind === "partner" ? PARTNER_PAPER : PAPER[size];
-}
+export const pageSize = (kind: PrintKind): { width: number; height: number } => (kind === "partner" ? PARTNER_PAPER : BOARD_PAPER);
