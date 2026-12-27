@@ -38,7 +38,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teams/[id]/
   } catch (error) {
     const code = (error as { code?: string })?.code;
     // Codes only in the log (TECH_RULES 4).
-    console.error(`[StatCast] Player not added (${code ?? "threw"}).`);
+    console.error(`[StatSpot] Player not added (${code ?? "threw"}).`);
     // 23505: that id is taken (the player is already back, from a second tab). The same answer as a missing
     // team, so it never tells whether an id exists in someone else's account (TECH_RULES 7).
     return code === "23505"

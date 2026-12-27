@@ -2,7 +2,7 @@ import { APP_NAME } from "@/lib/brand";
 import { escapeHtml } from "./layout";
 import { addDays, localDate, localHour, zonedTime } from "./schedule";
 
-// The daily "who signed up" email to StatCast itself (Jed, Dec 14). His morning brief reads the subject
+// The daily "who signed up" email to StatSpot itself (Jed, Dec 14). His morning brief reads the subject
 // and the lines, so their format is a contract: don't reword them. It carries a time, the account's name
 // and how it signed up, and nothing else: no address, no team, no player.
 

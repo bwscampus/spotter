@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) {
-    console.error("[StatCast] Board read refused: OPENROUTER_API_KEY is not set.");
+    console.error("[StatSpot] Board read refused: OPENROUTER_API_KEY is not set.");
     return fail(503, "not_set_up", "Uploads aren't available right now. Try again in a few minutes.");
   }
 
@@ -60,13 +60,13 @@ export async function POST(request: Request) {
     file.bytes = new Uint8Array(0);
     totals = read.totals;
     if (!read.result.ok) {
-      console.info(`[StatCast] Board read: ${read.result.code}.`);
+      console.info(`[StatSpot] Board read: ${read.result.code}.`);
       return fail(422, read.result.code);
     }
     ok = true;
     return Response.json({ template: read.result.template }, { headers: NO_STORE });
   } catch {
-    console.error("[StatCast] Board read failed unexpectedly.");
+    console.error("[StatSpot] Board read failed unexpectedly.");
     return fail(500, "ai_failed");
   } finally {
     await finishUsage(gate.user.id, usage.ticket, { ok, provider: "openrouter", ...totals });

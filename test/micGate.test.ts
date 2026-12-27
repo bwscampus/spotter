@@ -15,7 +15,7 @@ const SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.
 
 describe("the mic screen", () => {
   it("says the spec's words", () => {
-    expect(MIC_ASK_LINE).toBe("StatCast listens for player names so it can open the right tile. Audio is processed live and never stored.");
+    expect(MIC_ASK_LINE).toBe("StatSpot listens for player names so it can open the right tile. Audio is processed live and never stored.");
   });
 
   it("opens our screen when the browser hasn't asked yet, the help when it's blocked, nothing once allowed", () => {

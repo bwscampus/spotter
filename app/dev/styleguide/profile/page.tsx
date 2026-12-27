@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { drawnAt } from "@/lib/teams";
 import { ProfileDemo } from "./ProfileDemo";
 
-export const metadata: Metadata = { title: "Sample profile window: StatCast styleguide" };
+export const metadata: Metadata = { title: "Sample profile window: StatSpot styleguide" };
 
 async function Demo() {
   await connection();

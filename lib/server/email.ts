@@ -4,7 +4,7 @@ import { Resend } from "resend";
 import { continueEmail } from "@/lib/email/continueEmail";
 import { signInEmail } from "@/lib/email/signInEmail";
 
-// Emails the app sends, through Resend, from EMAIL_FROM (StatCast
+// Emails the app sends, through Resend, from EMAIL_FROM (StatSpot
 // <team@updates.thestatcast.com>, Jed, Dec 1). Server only.
 //
 // Logs carry no address and no link in production (TECH_RULES rule 4). Without
@@ -42,7 +42,7 @@ async function send(kind: EmailKind, to: string, url: string): Promise<void> {
   const resendClient = client();
   if (!resendClient) {
     if (production) throw new Error("RESEND_API_KEY is not set.");
-    console.info(`[StatCast] ${kind} email not sent (no RESEND_API_KEY). Link: ${url}`);
+    console.info(`[StatSpot] ${kind} email not sent (no RESEND_API_KEY). Link: ${url}`);
     return;
   }
 
@@ -50,7 +50,7 @@ async function send(kind: EmailKind, to: string, url: string): Promise<void> {
   const { error } = await resendClient.emails.send({ from: process.env.EMAIL_FROM ?? "", to, subject: email.subject, html: email.html, text: email.text });
   if (error) {
     // Resend's error name only: never the address or the link.
-    console.error(`[StatCast] ${kind} email refused by Resend (${error.name}).`);
+    console.error(`[StatSpot] ${kind} email refused by Resend (${error.name}).`);
     throw new Error("The email was not sent.");
   }
 }
@@ -90,7 +90,7 @@ export async function sendGameDayEmail(message: GameDaySend): Promise<boolean> {
   const resendClient = client();
   if (!resendClient) {
     if (production) return false;
-    console.info(`[StatCast] ${message.kind} email not sent (no RESEND_API_KEY).`);
+    console.info(`[StatSpot] ${message.kind} email not sent (no RESEND_API_KEY).`);
     return true;
   }
 
@@ -109,7 +109,7 @@ export async function sendGameDayEmail(message: GameDaySend): Promise<boolean> {
   );
   if (error) {
     // Resend's error name only: never the address, the subject or the link.
-    console.error(`[StatCast] ${message.kind} email refused by Resend (${error.name}).`);
+    console.error(`[StatSpot] ${message.kind} email refused by Resend (${error.name}).`);
     return false;
   }
   return true;
@@ -131,7 +131,7 @@ export async function sendPartnerInvite(to: string, email: { subject: string; ht
   const resendClient = client();
   if (!resendClient) {
     if (production) return false;
-    console.info("[StatCast] invite email not sent (no RESEND_API_KEY).");
+    console.info("[StatSpot] invite email not sent (no RESEND_API_KEY).");
     return true;
   }
   const replyTo = process.env.EMAIL_REPLY_TO?.trim();
@@ -145,14 +145,14 @@ export async function sendPartnerInvite(to: string, email: { subject: string; ht
   });
   if (error) {
     // Resend's error name only: never the address, the subject or the link.
-    console.error(`[StatCast] invite email refused by Resend (${error.name}).`);
+    console.error(`[StatSpot] invite email refused by Resend (${error.name}).`);
     return false;
   }
   return true;
 }
 
 /**
- * A Contact form message (lib/contact.ts) to StatCast's own inbox (EMAIL_REPLY_TO),
+ * A Contact form message (lib/contact.ts) to StatSpot's own inbox (EMAIL_REPLY_TO),
  * with Reply-To set to the sender. Kept nowhere: the outbox line in tests carries the
  * subject only. False when it wasn't sent.
  */
@@ -166,7 +166,7 @@ export async function sendContactMessage(inbox: string, email: { subject: string
   const resendClient = client();
   if (!resendClient) {
     if (production) return false;
-    console.info("[StatCast] contact email not sent (no RESEND_API_KEY).");
+    console.info("[StatSpot] contact email not sent (no RESEND_API_KEY).");
     return true;
   }
   const { error } = await resendClient.emails.send({
@@ -178,14 +178,14 @@ export async function sendContactMessage(inbox: string, email: { subject: string
     text: email.text,
   });
   if (error) {
-    console.error(`[StatCast] contact email refused by Resend (${error.name}).`);
+    console.error(`[StatSpot] contact email refused by Resend (${error.name}).`);
     return false;
   }
   return true;
 }
 
 /**
- * The daily "who signed up" email to StatCast's own reader (DAILY_SIGNUPS_TO; lib/server/signupDigest.ts).
+ * The daily "who signed up" email to StatSpot's own reader (DAILY_SIGNUPS_TO; lib/server/signupDigest.ts).
  * True when Resend took it (or, off Railway without a key, when it was written to the outbox). The key is
  * one per day, so Resend drops a second copy.
  */
@@ -199,7 +199,7 @@ export async function sendSignupDigest(to: string, email: { subject: string; htm
   const resendClient = client();
   if (!resendClient) {
     if (production) return false;
-    console.info("[StatCast] signup digest not sent (no RESEND_API_KEY).");
+    console.info("[StatSpot] signup digest not sent (no RESEND_API_KEY).");
     return true;
   }
   const { error } = await resendClient.emails.send(
@@ -208,7 +208,7 @@ export async function sendSignupDigest(to: string, email: { subject: string; htm
   );
   // The same key with different words: an earlier try did reach Resend, so today's has gone.
   if (error && error.name !== "invalid_idempotent_request") {
-    console.error(`[StatCast] signup digest refused by Resend (${error.name}).`);
+    console.error(`[StatSpot] signup digest refused by Resend (${error.name}).`);
     return false;
   }
   return true;

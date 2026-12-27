@@ -49,7 +49,7 @@ export function builtIn(sport: string, saved: unknown = null): LayoutKey {
 export function layoutsFor(sport: string, mine: readonly Named[] = [], key: LayoutKey = builtIn(sport)): LayoutOption[] {
   const own = mine.map((board): LayoutOption => ({ key: mineKey(board.id), name: board.name, from: "Your own board" }));
   const board: LayoutOption = hasPrepBoard(sport)
-    ? { key, name: "StatCast board", from: "Every player, their stats and storylines, in boxes or rows" }
+    ? { key, name: "StatSpot board", from: "Every player, their stats and storylines, in boxes or rows" }
     : { key, name: "Number rows", from: "Both rosters in number order" };
   return [board, ...own];
 }

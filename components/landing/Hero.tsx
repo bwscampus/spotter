@@ -208,7 +208,7 @@ export function Hero({ children }: { children: ReactNode }) {
             src="/landing/frame.webp"
             srcSet="/landing/frame-768.webp 768w, /landing/frame.webp 1280w"
             sizes="100vw"
-            alt="A high school press box at sunset, with a laptop running StatCast's live board"
+            alt="A high school press box at sunset, with a laptop running StatSpot's live board"
             width={1280}
             height={720}
             fetchPriority="high"

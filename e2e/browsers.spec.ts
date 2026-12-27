@@ -37,7 +37,7 @@ test.describe("laptops that get in", () => {
   ] as const) {
     test(`${name} sees the usual Sign-In screen, with no Safari line`, async ({ browser }) => {
       const { context, page } = await open(browser, laptop(ua), "/sign-in");
-      await expect(page.getByRole("heading", { level: 1, name: "Welcome to StatCast" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Welcome to StatSpot" })).toBeVisible();
       await expect(page.getByText(/Safari works with one extra step/)).toHaveCount(0);
       await context.close();
     });
@@ -46,7 +46,7 @@ test.describe("laptops that get in", () => {
   test("Safari signs up with no extra line and no extra step (Jed, Dec 6)", async ({ browser }) => {
     test.skip(!hasDatabase(), NO_DATABASE);
     const { context, page } = await open(browser, laptop(UA.safari), "/sign-in");
-    await expect(page.getByRole("heading", { level: 1, name: "Welcome to StatCast" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Welcome to StatSpot" })).toBeVisible();
     await expect(page.getByText(/mic check/i)).toHaveCount(0);
     const email = testEmail("safari");
     await page.goto(await requestLink(page, email));
@@ -69,7 +69,7 @@ test.describe("laptops that see Use Chrome or Edge", () => {
       const { context, page } = await open(browser, laptop(ua), "/sign-in");
       await expect(page).toHaveURL(/\/sign-in$/);
       await expect(page.getByRole("heading", { level: 1, name: "Use Chrome or Edge" })).toBeVisible();
-      await expect(page.getByText("StatCast’s live board listens through your microphone, and Chrome and Edge handle that best.")).toBeVisible();
+      await expect(page.getByText("StatSpot’s live board listens through your microphone, and Chrome and Edge handle that best.")).toBeVisible();
       await expect(page.getByRole("link", { name: "Download Chrome" })).toHaveAttribute("href", "https://www.google.com/chrome/");
       await expect(page.getByRole("link", { name: "Download Edge" })).toHaveAttribute("href", "https://www.microsoft.com/edge/download");
       await expect(page.getByRole("button", { name: "Copy this page's link" })).toBeVisible();
@@ -113,9 +113,9 @@ test.describe("phones and tablets are never blocked", () => {
     ["an iPhone", UA.iPhone],
     ["Firefox on Android", UA.androidFirefox],
   ] as const) {
-    test(`${name} sees Send StatCast to your laptop`, async ({ browser }) => {
+    test(`${name} sees Send StatSpot to your laptop`, async ({ browser }) => {
       const { context, page } = await open(browser, { ...PHONE, userAgent: ua }, "/sign-in");
-      await expect(page.getByRole("heading", { level: 1, name: "Send StatCast to your laptop" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Send StatSpot to your laptop" })).toBeVisible();
       await expect(page.getByText("Sign up here and we’ll email you a link that opens on your laptop.")).toBeVisible();
       await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
       expect(await sideScroll(page)).toBeLessThanOrEqual(0);
@@ -129,7 +129,7 @@ test.describe("phones and tablets are never blocked", () => {
   ] as const) {
     test(`an iPad asking for the desktop site ${name} (a Mac with a touch screen) is a tablet`, async ({ browser }) => {
       const { context, page } = await open(browser, { userAgent: ua, viewport: { width: 1024, height: 1366 }, hasTouch: true }, "/sign-in");
-      await expect(page.getByRole("heading", { level: 1, name: "Send StatCast to your laptop" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Send StatSpot to your laptop" })).toBeVisible();
       await context.close();
     });
   }

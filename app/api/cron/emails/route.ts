@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const result = await runEmailJob();
     return Response.json({ ok: true, ...result }, { headers: NO_STORE });
   } catch (error) {
-    console.error(`[StatCast] email job failed (${(error as { code?: string })?.code ?? (error instanceof Error ? error.name : "threw")}).`);
+    console.error(`[StatSpot] email job failed (${(error as { code?: string })?.code ?? (error instanceof Error ? error.name : "threw")}).`);
     return Response.json({ ok: false }, { status: 500, headers: NO_STORE });
   }
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FoundingDemo } from "./FoundingDemo";
 
-export const metadata: Metadata = { title: "Sample Founding Announcer pages: StatCast styleguide" };
+export const metadata: Metadata = { title: "Sample Founding Announcer pages: StatSpot styleguide" };
 
 // /join, its confirmation, the Home notice and /admin/codes, with made-up codes (Jed, Dec 7).
 // ?state=code (default), unknown, used, limit, confirmed, home, admin, admin-empty

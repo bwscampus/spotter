@@ -10,7 +10,7 @@ const FOOTER = ["Privacy", "Terms", "Contact", "About"];
 
 async function expectHeader(page: Page, current: string | null) {
   const header = page.getByRole("banner");
-  await expect(header.getByRole("link", { name: "StatCast", exact: true })).toHaveAttribute("href", "/home");
+  await expect(header.getByRole("link", { name: "StatSpot", exact: true })).toHaveAttribute("href", "/home");
   const nav = header.getByRole("navigation", { name: "Main" });
   for (const tab of TABS) {
     const link = nav.getByRole("link", { name: tab, exact: true });
@@ -23,10 +23,10 @@ async function expectHeader(page: Page, current: string | null) {
 
 async function expectBottomBar(page: Page) {
   const footer = page.getByRole("contentinfo");
-  await expect(footer.getByRole("link", { name: "StatCast", exact: true })).toHaveAttribute("href", "/home");
+  await expect(footer.getByRole("link", { name: "StatSpot", exact: true })).toHaveAttribute("href", "/home");
   const site = footer.getByRole("navigation", { name: "Site" });
   for (const name of FOOTER) await expect(site.getByRole("link", { name, exact: true })).toBeVisible();
-  await expect(footer.getByText("StatCast 2026", { exact: true })).toBeVisible();
+  await expect(footer.getByText("StatSpot 2026", { exact: true })).toBeVisible();
   // The social links' spot holds Instagram (Jed, Dec 11), opening in a new tab.
   const instagram = footer.locator('[data-slot="social"]').getByRole("link", { name: "Instagram" });
   await expect(instagram).toHaveAttribute("href", "https://www.instagram.com/stat_cast/");
@@ -56,9 +56,9 @@ test.describe("signed in", () => {
       await expectHeader(page, current);
       const title = path.slice(1, 2).toUpperCase() + path.slice(2);
       // About's heading names the product (Dec 6); its tab title is "About".
-      await expect(page.getByRole("heading", { level: 1, name: path === "/about" ? "About StatCast" : title })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: path === "/about" ? "About StatSpot" : title })).toBeVisible();
       await expect(page.getByText("Coming soon.")).toHaveCount(0);
-      await expect(page).toHaveTitle(`${title} · StatCast`);
+      await expect(page).toHaveTitle(`${title} · StatSpot`);
       await expectBottomBar(page);
     });
   }
@@ -87,7 +87,7 @@ test.describe("signed in", () => {
       await page.getByRole("contentinfo").getByRole("link", { name, exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     }
-    await page.getByRole("banner").getByRole("link", { name: "StatCast", exact: true }).click();
+    await page.getByRole("banner").getByRole("link", { name: "StatSpot", exact: true }).click();
     await expect(page).toHaveURL(/\/home$/);
   });
 

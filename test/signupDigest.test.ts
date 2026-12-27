@@ -46,7 +46,7 @@ describe("the email", () => {
       ],
       "https://thestatcast.com/",
     );
-    expect(got.subject).toBe("StatCast sign-ups for 2026-12-13: 3");
+    expect(got.subject).toBe("StatSpot sign-ups for 2026-12-13: 3");
     expect(got.text).toBe(
       "12:05 AM | Dana Reyes | Google\n1:30 PM | (no name yet) | Email link\n11:59 PM | (no name yet) | Email link\nFull details: https://thestatcast.com/admin",
     );
@@ -56,7 +56,7 @@ describe("the email", () => {
 
   it("says so on a day with none", () => {
     const got = signupDigestEmail("2026-12-13", [], "https://thestatcast.com");
-    expect(got.subject).toBe("StatCast sign-ups for 2026-12-13: 0");
+    expect(got.subject).toBe("StatSpot sign-ups for 2026-12-13: 0");
     expect(got.text).toBe("No new accounts.\nFull details: https://thestatcast.com/admin");
     expect(got.html).toContain("No new accounts.");
   });
@@ -90,11 +90,11 @@ describe("a tick", () => {
     await sendDueSignupDigest(SIX, ENV);
     expect(email.sendSignupDigest).toHaveBeenCalledWith(
       "reader@example.com",
-      expect.objectContaining({ subject: "StatCast sign-ups for 2026-12-13: 1" }),
+      expect.objectContaining({ subject: "StatSpot sign-ups for 2026-12-13: 1" }),
       "signups/2026-12-13",
     );
     expect(repo.markDigestSent).toHaveBeenCalledWith("2026-12-13");
-    expect(console.info).toHaveBeenCalledWith("[StatCast] signup digest sent: 1");
+    expect(console.info).toHaveBeenCalledWith("[StatSpot] signup digest sent: 1");
   });
 
   it.each([

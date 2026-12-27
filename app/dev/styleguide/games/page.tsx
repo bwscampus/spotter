@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { drawnAt } from "@/lib/teams";
 import { GamesDemo } from "./GamesDemo";
 
-export const metadata: Metadata = { title: "Sample Games: StatCast styleguide" };
+export const metadata: Metadata = { title: "Sample Games: StatSpot styleguide" };
 
 async function Demo() {
   await connection();

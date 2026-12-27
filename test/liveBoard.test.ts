@@ -154,7 +154,7 @@ describe("board layouts (Jed, Dec 22: one board per sport, Boxes or Rows, and yo
 
   it("offers exactly one built-in board for each sport, first, then your own", () => {
     for (const sport of [...PREP, "lacrosse"]) expect(layoutsFor(sport), sport).toHaveLength(1);
-    expect(layoutsFor("football", MINE).map((l) => l.name)).toEqual(["StatCast board", "Old sheet"]);
+    expect(layoutsFor("football", MINE).map((l) => l.name)).toEqual(["StatSpot board", "Old sheet"]);
   });
 
   it("with no board of your own, opens the built-in one with nothing to pick: Boxes until they switch", () => {

@@ -4,7 +4,7 @@ import { createContext, use, useLayoutEffect, useRef, type ReactNode } from "rea
 import { PRINT_FOOTER, type PrintGame } from "@/lib/print/sheets";
 
 // One printed page at its real size in inches, with the game's line on top and
-// StatCast's at the foot. A page that holds more than fits shrinks its type, a
+// StatSpot's at the foot. A page that holds more than fits shrinks its type, a
 // quarter point at a time (and starts big, so a short roster fills the page).
 
 /**
@@ -17,14 +17,29 @@ export const RULE = "#cfd4db";
 
 const MIN_PT = 5.5;
 
-/** Shrinks a page's type until its content fits its box, from `max` points down to `min`. The size it settles on is left in data-fit-pt. */
+const STEP = 0.25;
+
+/**
+ * Finds the biggest type its content fits its box at, from `max` points down to `min` in quarter points, and leaves it
+ * in data-fit-pt. Halving, not stepping: each try lays the whole page out again, and 110 players took dozens of them.
+ */
 export function fitType(box: HTMLElement, max: number, min = MIN_PT) {
-  let pt = max;
-  box.style.fontSize = `${pt}pt`;
-  while ((box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && pt > min) {
-    pt -= 0.25;
+  const fits = (pt: number) => {
     box.style.fontSize = `${pt}pt`;
+    return box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1;
+  };
+  // The size found last time, still right: two tries (a font landing asks again).
+  const last = Number(box.dataset.fitPt);
+  if (last && last <= max && last >= min && (last === max || !fits(Math.min(max, last + STEP))) && fits(last)) return;
+  let [low, high] = [0, Math.floor((max - min) / STEP)];
+  // `low` steps under the most is the size: the fewest that fit, or the smallest type there is.
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (fits(max - middle * STEP)) high = middle;
+    else low = middle + 1;
   }
+  const pt = max - low * STEP;
+  box.style.fontSize = `${pt}pt`;
   box.dataset.fitPt = String(pt);
 }
 
@@ -90,7 +105,7 @@ export function GameLine({ game }: { game: PrintGame }) {
   );
 }
 
-/** Whether the pages carry StatCast's line: Pro and free-forever accounts may leave it off (SPEC; lib/plans.ts). */
+/** Whether the pages carry StatSpot's line: Pro and free-forever accounts may leave it off (SPEC; lib/plans.ts). */
 export const FooterShown = createContext(true);
 
 /** The footer line, or its empty room: the pages keep the same size either way, so nothing refits. */

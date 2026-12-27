@@ -26,7 +26,7 @@ export async function GET() {
     if (!account) return fail(404, "not_found", "Your account wasn't found.");
     return Response.json({ ok: true, account: { ...account, now } }, { headers: NO_STORE });
   } catch (error) {
-    console.error(`[StatCast] Account not read (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatSpot] Account not read (${(error as { code?: string })?.code ?? "threw"}).`);
     return fail(500, "not_read", "That didn't load. Try again in a moment.");
   }
 }
@@ -62,7 +62,7 @@ export async function PATCH(request: Request) {
     if (!(await updateAccount(gate.user.id, patch))) return fail(404, "not_found", "Your account wasn't found.");
     return Response.json({ ok: true }, { headers: NO_STORE });
   } catch (error) {
-    console.error(`[StatCast] Account not saved (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatSpot] Account not saved (${(error as { code?: string })?.code ?? "threw"}).`);
     return fail(500, "not_saved", NOT_SAVED);
   }
 }
@@ -81,10 +81,10 @@ export async function DELETE(request: Request) {
   }
   try {
     await deleteAccount(gate.user.id);
-    console.info("[StatCast] An account was deleted.");
+    console.info("[StatSpot] An account was deleted.");
     return Response.json({ ok: true }, { headers: NO_STORE });
   } catch (error) {
-    console.error(`[StatCast] Account not deleted (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatSpot] Account not deleted (${(error as { code?: string })?.code ?? "threw"}).`);
     return fail(500, "not_deleted", "Your account wasn't deleted. Try again in a moment.");
   }
 }

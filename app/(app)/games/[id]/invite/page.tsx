@@ -43,7 +43,7 @@ async function Invite({ params }: { params: PageProps<"/games/[id]/invite">["par
 
 /**
  * The Invite page (SPEC, Booth Partner Invite; Jed, Dec 6): the game's one
- * link, to copy or to email from StatCast after seeing the exact email; who
+ * link, to copy or to email from StatSpot after seeing the exact email; who
  * joined, with Remove; and Make a new link. Up to 2 partners, until the game ends.
  */
 export default function InvitePage({ params }: PageProps<"/games/[id]/invite">) {
