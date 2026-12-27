@@ -476,6 +476,11 @@
     display: none;
   }
 }
+@container (max-height: 104.9px) and (max-width: 130px) {
+  .pb-box em[data-wide] {
+    display: none;
+  }
+}
 @container (max-height: 89.9px) {
   .pb-box:has(em) .pb-first {
     display: none;
@@ -490,8 +495,8 @@
     display: flex;
     visibility: hidden;
   }
-  .pb-box em,
-  .pb-box em[data-long] {
+  .pb-tile .pb-box em,
+  .pb-tile .pb-box em[data-long] {
     display: block;
     position: absolute;
     top: 1px;
@@ -679,16 +684,12 @@
     --c4: 0;
   }
   .pb-grid[data-view="rows"]:not([data-sport="football"]) .pb-band > :nth-child(6) {
-    visibility: hidden;
-    width: 0;
-    overflow: hidden;
+    display: none;
   }
 }
 @container (max-width: 480px) {
   .pb-grid:not([data-sport="football"]) .pb-row .pb-recent {
-    visibility: hidden;
-    width: 0;
-    overflow: hidden;
+    display: none;
   }
   .pb-grid[data-view="rows"]:not([data-compact], [data-sport="football"]) .pb-row .pb-last {
     grid-column: 1 / -1;
@@ -1032,6 +1033,52 @@
   }
   .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-body table {
     grid-template-columns: repeat(var(--n), auto);
+  }
+}
+
+/* Between two storyline boards: the first numbers of the season, without its name, and a smaller surname. */
+@container (max-width: 480px) {
+  .pb-tile[data-older] .pb-open,
+  .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-open {
+    gap: 6px;
+  }
+  .pb-tile[data-older] .pb-open h4 {
+    font-size: clamp(13px, 96px / (var(--len) * 0.505), 24px);
+  }
+  .pb-tile[data-older][data-from] .pb-open header > div {
+    min-width: 96px;
+  }
+  .pb-tile[data-older] .pb-partner {
+    left: 46px;
+    max-width: 96px;
+  }
+  .pb-tile[data-older] .pb-body table,
+  .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-body table {
+    grid-template-columns: repeat(min(var(--n), 8), auto);
+  }
+  .pb-tile[data-older] .pb-body tr > :first-child {
+    display: none;
+  }
+  .pb-tile[data-older] .pb-body thead th {
+    padding-left: 4px;
+  }
+  .pb-tile[data-older] .pb-body tbody td {
+    padding-left: 4px;
+    font-size: 14px;
+  }
+  .pb-tile[data-newest] .pb-partner {
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.1;
+  }
+}
+@container (max-width: 420px) {
+  .pb-tile[data-older] .pb-body table,
+  .pb-grid[data-sport="basketball"] .pb-tile[data-older] .pb-body table {
+    grid-template-columns: repeat(min(var(--n), 5), auto);
+  }
+  .pb-tile[data-older] .pb-body tr > :nth-child(n + 7) {
+    display: none;
   }
 }
 

@@ -346,6 +346,8 @@ const First = ({ placed: { player, position } }: { placed: Placed }) => (
 
 /** Past this many letters a pronunciation can take two lines in a narrow box. */
 const LONG_RESPELLING = 15;
+/** Longer than this wraps in a box between two storyline boards on a small laptop. */
+const WIDE_RESPELLING = 13;
 
 type FaceProps = { placed: Placed; numbers: PlayerNumbers; story?: string; spot: number | null };
 
@@ -362,7 +364,11 @@ function BoxFace({ placed, numbers, story, spot }: FaceProps) {
           <span className="pb-last">{player.last}</span>
         </span>
       </span>
-      {player.respelling ? <em data-long={player.respelling.length > LONG_RESPELLING || undefined}>{player.respelling}</em> : null}
+      {player.respelling ? (
+        <em data-long={player.respelling.length > LONG_RESPELLING || undefined} data-wide={player.respelling.length > WIDE_RESPELLING || undefined}>
+          {player.respelling}
+        </em>
+      ) : null}
       {cells.length ? (
         <span className="pb-stats" data-long={cells.map((cell) => cell.value).join("").length > 12 || undefined}>
           {cells.map((cell) => (

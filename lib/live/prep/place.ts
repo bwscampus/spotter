@@ -101,6 +101,9 @@ function lines(sections: readonly Section[], empty: boolean): Child[] {
 
 export type Grid = { cols: 3 | 4; share: boolean };
 
+/** TUNING, in px: a box narrower than this cuts a long surname. */
+const NAME_WIDTH = 120;
+
 /**
  * Three or four across, and whether short sections share a row: whichever lets
  * the type be bigger on a 1440x900 screen, where a panel is `width` across. When it's all the same, fewer
@@ -114,7 +117,7 @@ export function gridFor(sections: readonly Section[], width = 550): Grid {
     const bands = new Set(all.filter((c) => c.kind === "band").map((c) => c.row)).size;
     return Math.min(width / grid.cols / 145, (735 - bands * 22) / rows / 128);
   };
-  const grids: Grid[] = ([3, 4] as const).flatMap((cols) => [
+  const grids: Grid[] = (width / 4 < NAME_WIDTH ? ([3] as const) : ([3, 4] as const)).flatMap((cols) => [
     { cols, share: false },
     { cols, share: true },
   ]);
