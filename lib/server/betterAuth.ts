@@ -26,7 +26,7 @@ export const LINKS_PER_HOUR = 5;
 
 function createAuth() {
   return betterAuth({
-    appName: "StatSpot",
+    appName: "StatCast",
     baseURL: process.env.APP_URL || "http://localhost:3000",
     secret: process.env.BETTER_AUTH_SECRET,
     database: getPool(),

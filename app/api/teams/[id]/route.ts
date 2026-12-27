@@ -32,7 +32,7 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/teams/[id]
     return Response.json({ ok: true, ...saved }, { headers: NO_STORE });
   } catch (error) {
     // Codes only in the log (TECH_RULES 4).
-    console.error(`[StatSpot] Team notes not saved (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatCast] Team notes not saved (${(error as { code?: string })?.code ?? "threw"}).`);
     return Response.json({ ok: false, code: "not_saved", error: NOT_SAVED }, { status: 500, headers: NO_STORE });
   }
 }
@@ -48,7 +48,7 @@ export async function DELETE(request: Request, ctx: RouteContext<"/api/teams/[id
     }
   } catch (error) {
     // Codes only in the log (TECH_RULES 4).
-    console.error(`[StatSpot] Team not deleted (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatCast] Team not deleted (${(error as { code?: string })?.code ?? "threw"}).`);
     return Response.json({ ok: false, code: "not_deleted", error: "That team wasn't deleted. Try again in a moment." }, { status: 500, headers: NO_STORE });
   }
   return new Response(null, { status: 204, headers: NO_STORE });

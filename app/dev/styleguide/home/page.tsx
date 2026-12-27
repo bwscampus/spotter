@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { drawnAt } from "@/lib/teams";
 import { HomeSample } from "./HomeSample";
 
-export const metadata: Metadata = { title: "Sample Home: StatSpot styleguide" };
+export const metadata: Metadata = { title: "Sample Home: StatCast styleguide" };
 
 async function Demo() {
   await connection();

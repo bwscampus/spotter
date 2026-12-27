@@ -60,7 +60,7 @@ export async function POST(request: Request) {
 
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) {
-    console.error("[StatSpot] Upload refused: OPENROUTER_API_KEY is not set.");
+    console.error("[StatCast] Upload refused: OPENROUTER_API_KEY is not set.");
     return fail(503, "not_set_up", "Uploads aren't available right now. Try again in a few minutes.");
   }
 
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     totals = read.totals;
     ok = read.result.files.some((file) => file.ok);
     const failed = read.result.files.length - read.result.files.filter((file) => file.ok).length;
-    console.info(`[StatSpot] Upload read: ${read.result.files.length} files, ${failed} not read, ${read.result.problems.length} problems.`);
+    console.info(`[StatCast] Upload read: ${read.result.files.length} files, ${failed} not read, ${read.result.problems.length} problems.`);
     recordLater(gate.user.id, "roster_uploaded", {
       files: read.result.files.length,
       not_read: failed,
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     });
     return Response.json(read.result, { headers: NO_STORE });
   } catch {
-    console.error("[StatSpot] Upload failed unexpectedly.");
+    console.error("[StatCast] Upload failed unexpectedly.");
     return fail(500, "upload_failed", "Something went wrong reading that. Try again in a moment.");
   } finally {
     await finishUsage(gate.user.id, usage.ticket, { ok, provider: "openrouter", ...totals });

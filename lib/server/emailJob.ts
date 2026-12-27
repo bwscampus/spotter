@@ -160,7 +160,7 @@ export async function runEmailJob(now = new Date(), env: Record<string, string |
         });
       }
     } catch (error) {
-      console.error(`[StatSpot] ${email.kind} email failed (${error instanceof Error ? error.name : "error"}).`);
+      console.error(`[StatCast] ${email.kind} email failed (${error instanceof Error ? error.name : "error"}).`);
     }
     await finishSend(email.ownerId, email.kind, email.key, sent);
     if (sent) await record(email.ownerId, "reminder_email_sent", { kind: email.kind });
@@ -168,7 +168,7 @@ export async function runEmailJob(now = new Date(), env: Record<string, string |
   }
 
   console.info(
-    `[StatSpot] email job: ${result.due} due, ${result.sent} sent, ${result.failed} failed, ${result.skipped} skipped, ${result.held} held, ${result.deferred} deferred.`,
+    `[StatCast] email job: ${result.due} due, ${result.sent} sent, ${result.failed} failed, ${result.skipped} skipped, ${result.held} held, ${result.deferred} deferred.`,
   );
   return result;
 }

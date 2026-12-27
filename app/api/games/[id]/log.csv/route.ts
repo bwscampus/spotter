@@ -26,7 +26,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/games/[id]/
       },
     });
   } catch {
-    console.error("[StatSpot] Game log not read.");
+    console.error("[StatCast] Game log not read.");
     return new Response("Something went wrong. Try again in a moment.", { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8", ...NO_STORE } });
   }
 }

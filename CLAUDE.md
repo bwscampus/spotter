@@ -1,8 +1,8 @@
 @AGENTS.md
 
-# StatSpot
+# StatCast (working name: Boothwise)
 
-StatSpot is an announcer's spotting board on screen: rosters, stats and storylines go in before the game, and a player's tile opens the moment the announcer says the name. It's a website used in a normal Chrome or Edge tab on a laptop, rebuilt from a clean slate on `testrun2` for a mid-December 2026 launch.
+StatCast is an announcer's spotting board on screen: rosters, stats and storylines go in before the game, and a player's tile opens the moment the announcer says the name. It's a website used in a normal Chrome or Edge tab on a laptop, rebuilt from a clean slate on `testrun2` for a mid-December 2026 launch.
 
 ## Where things live
 

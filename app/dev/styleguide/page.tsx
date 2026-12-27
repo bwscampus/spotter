@@ -26,7 +26,7 @@ const typeClass: Record<(typeof typeScale)[number]["token"], string> = {
   body: "text-body",
 };
 
-export const metadata: Metadata = { title: "Styleguide: StatSpot" };
+export const metadata: Metadata = { title: "Styleguide: StatCast" };
 
 // Every token and component of the design system, in one place. Local and testrun2
 // only (proxy.ts answers 404 on production). Fake data only.

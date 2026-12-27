@@ -23,7 +23,7 @@ export type CodeAnswer =
   | { ok: true; used: true; goTo: string }
   | { ok: false; problem: CodeProblem };
 
-export const FOUNDING_LINE = "You're in. StatSpot is free for you, for life.";
+export const FOUNDING_LINE = "You're in. StatCast is free for you, for life.";
 
 export function CodePanel({
   submit,

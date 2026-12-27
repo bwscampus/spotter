@@ -9,12 +9,12 @@ const LINK = "text-azure underline underline-offset-2 hover:text-azure-hover";
 
 /** The same three steps as the home page's How it works. */
 const STEPS = [
-  { title: "Upload rosters and stats", text: "Any format: MaxPreps printouts, school PDFs, a coach's spreadsheet, a phone photo. StatSpot builds the board." },
+  { title: "Upload rosters and stats", text: "Any format: MaxPreps printouts, school PDFs, a coach's spreadsheet, a phone photo. StatCast builds the board." },
   { title: "Check the names", text: "Teach it how a name is said once, and it's right for the season." },
   { title: "Call the game", text: "Talk like you always do. Say a name and that player's tile opens with their stats and storylines." },
 ] as const;
 
-/** About (Claude's call, Dec 6; Jed delegated): what StatSpot is, who it's for, how it works, the privacy promises in a line, and Contact. No bio. */
+/** About (Claude's call, Dec 6; Jed delegated): what StatCast is, who it's for, how it works, the privacy promises in a line, and Contact. No bio. */
 export default function AboutPage() {
   return (
     <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">

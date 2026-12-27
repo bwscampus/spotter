@@ -4,7 +4,7 @@ import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
 import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, openTile } from "./helpers";
 
-// Upload your own board (Jed, Dec 7: several, each named; "StatSpot should use team
+// Upload your own board (Jed, Dec 7: several, each named; "StatCast should use team
 // colors no matter what"), with the AI's answer stubbed: the file goes in, the
 // preview shows what it copied, Use this board saves it, and the game's board
 // opens as your board. Every school and player is made up.

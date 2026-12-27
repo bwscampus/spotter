@@ -26,7 +26,7 @@ type Truth = {
   /** Several tables, each found by its name: a spotting board's stats, which it prints by player. */
   tables?: { name: string; columns: string[]; rows: NonNullable<Truth["rows"]> }[];
   schedule?: Partial<ScheduleGame>[];
-  /** The team: its name and mascot as StatSpot keeps them, and whether a color should come back. */
+  /** The team: its name and mascot as StatCast keeps them, and whether a color should come back. */
   team?: { school: string | null; mascot: string | null; color?: boolean };
 };
 

@@ -1,5 +1,5 @@
 // =============================================================================
-// How long StatSpot keeps things, in one place: the Privacy page says these
+// How long StatCast keeps things, in one place: the Privacy page says these
 // numbers and lib/server/housekeeping.ts deletes by them, so the page can't
 // promise one thing while the code does another (test/legal.test.ts).
 // =============================================================================

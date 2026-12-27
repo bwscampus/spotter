@@ -147,6 +147,6 @@ async function readOne(
 
 /** A file that didn't read. The log line is its place, its type and the code: never its name or anything in it (TECH_RULES 4). */
 function fail(index: number, source: SourceType, code: FileCode): Outcome {
-  console.info(`[StatSpot] Upload file ${index + 1} (${source}) not read: ${code}.`);
+  console.info(`[StatCast] Upload file ${index + 1} (${source}) not read: ${code}.`);
   return { ok: false, source, code };
 }

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PageFrame } from "@/components/shell/PageFrame";
 import { WelcomeDemo } from "./WelcomeDemo";
 
-export const metadata: Metadata = { title: "Sample onboarding: StatSpot styleguide" };
+export const metadata: Metadata = { title: "Sample onboarding: StatCast styleguide" };
 
 // Reading the address is request data: under Cache Components it waits inside Suspense.
 async function WithOptions({ searchParams }: { searchParams: PageProps<"/dev/styleguide/welcome">["searchParams"] }) {

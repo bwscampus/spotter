@@ -15,7 +15,7 @@ import "@/components/landing/landing.css";
 
 // =============================================================================
 // The landing page (SPEC, Landing Screen; Jed's demo, Dec 3). The press box
-// opens it; under it, the demo, Paper vs StatSpot, How it works, Upload your
+// opens it; under it, the demo, Paper vs StatCast, How it works, Upload your
 // own template, Never butcher a name, Storylines, and the closing call to
 // action. Every board on it is the real live board with the made-up practice
 // teams (components/landing/PracticeBoard.tsx).

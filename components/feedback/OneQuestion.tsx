@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 // The spec's two optional questions (Usage Analytics): one line and Send, no
 // box, nothing asked twice. Skipping is simply not answering. The words go to
-// StatSpot's own table for job stories and nowhere else.
+// StatCast's own table for job stories and nowhere else.
 
 const MAX = 280;
 
