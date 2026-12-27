@@ -113,7 +113,7 @@ export function MyBoardDemo() {
         ) : (
           <>
             <p className="mt-3 max-w-[60ch] text-lead text-slate">
-              A photo or PDF of a board you used before. StatCast copies its stats, where players sit, its notes boxes and its look. Colors always come from
+              A photo or PDF of a board you used before. StatSpot copies its stats, where players sit, its notes boxes and its look. Colors always come from
               your teams.
             </p>
             <div className="mt-block max-w-[44rem]">

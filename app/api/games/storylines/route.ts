@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     return Response.json({ ok: true, ...found }, { headers: NO_STORE });
   } catch (error) {
     // Codes only in the log (TECH_RULES 4).
-    console.error(`[StatCast] Storylines not read (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatSpot] Storylines not read (${(error as { code?: string })?.code ?? "threw"}).`);
     return fail(500, "not_read", "That didn't load. Try again in a moment.");
   }
 }

@@ -10,7 +10,7 @@ import { sportLabel } from "@/lib/rosters/types";
 import { BoardPicture, BoardsList, type MyBoardItem } from "./BoardsList";
 
 // Your boards (SPEC, Upload your own template; Jed, Dec 7: several, each with a
-// name; Dec 6: "StatCast should use team colors no matter what"). One file goes
+// name; Dec 6: "StatSpot should use team colors no matter what"). One file goes
 // to /api/my-board/read, which answers the old board's layout; the preview
 // draws it with the practice teams; Save board keeps it under its name. The
 // approved mockup is /dev/styleguide/my-board.
@@ -166,7 +166,7 @@ export function MyBoard({ saved, upload, back, actions }: { saved: MyBoardItem[]
     <>
       <h1 className="text-hero font-light">Upload your old board</h1>
       <p className="mt-3 max-w-[60ch] text-lead text-slate">
-        A photo or PDF of a board you used before. StatCast copies its rows or boxes, its cells, its fonts and lines, and where your storylines go. Colors
+        A photo or PDF of a board you used before. StatSpot copies its rows or boxes, its cells, its fonts and lines, and where your storylines go. Colors
         always come from your teams.
       </p>
       <div className="mt-block max-w-[44rem]">

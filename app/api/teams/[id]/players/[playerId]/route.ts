@@ -26,7 +26,7 @@ async function guard(request: Request): Promise<{ ok: false; response: Response 
 
 const logged = (what: string, error: unknown) => {
   // Codes only in the log (TECH_RULES 4).
-  console.error(`[StatCast] Player not ${what} (${(error as { code?: string })?.code ?? "threw"}).`);
+  console.error(`[StatSpot] Player not ${what} (${(error as { code?: string })?.code ?? "threw"}).`);
   return fail(500, "not_saved", NOT_SAVED);
 };
 

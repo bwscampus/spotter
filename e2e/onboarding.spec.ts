@@ -54,7 +54,7 @@ test.describe("a new account", () => {
     await page.goto("/teams");
     await page.goto(await requestLink(page, email));
     await expect(page).toHaveURL(/\/welcome\?next=%2Fteams$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Welcome to StatCast" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Welcome to StatSpot" })).toBeVisible();
     // No header here (Jed, Dec 2); the bottom bar stays.
     await expect(page.getByRole("banner")).toHaveCount(0);
     await expect(page.getByRole("contentinfo")).toBeVisible();
@@ -80,7 +80,7 @@ test.describe("a new account", () => {
 
     // Screen 2, on the way to the same page. Screen 1 can't be opened again.
     await expect(page).toHaveURL(/\/welcome\/how-heard\?next=%2Fteams$/);
-    await expect(page.getByRole("heading", { level: 1, name: "How did you hear about StatCast?" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "How did you hear about StatSpot?" })).toBeVisible();
     await expect(page.getByRole("banner")).toHaveCount(0);
     expect((await account(email)).how_heard_at).toBeNull();
     await page.goto("/welcome?next=%2Fteams");
@@ -162,7 +162,7 @@ test.describe("a new account", () => {
     // Screen 1 to screen 2, and screen 2 to screen 3, swap without it.
     await watch();
     await passWelcome(page, "Continue", { stayOnHowHeard: true });
-    await expect(page.getByRole("heading", { level: 1, name: "How did you hear about StatCast?" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "How did you hear about StatSpot?" })).toBeVisible();
     expect(await seen()).toEqual({ opacity: 1, x: 0 });
     await watch();
     await expect(pill(page, "Another announcer")).toBeEnabled();

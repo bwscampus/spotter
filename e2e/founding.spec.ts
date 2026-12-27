@@ -90,7 +90,7 @@ test.describe("/join", () => {
     await page.goto(await requestLink(page, email));
     await passWelcome(page);
     await expect(page).toHaveURL(/\/home/);
-    await expect(page.getByText("You're in. StatCast is free for you, for life.")).toBeVisible();
+    await expect(page.getByText("You're in. StatSpot is free for you, for life.")).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByText("You're in.")).toHaveCount(0);
 
@@ -119,7 +119,7 @@ test.describe("/join", () => {
     const code = await card();
     await page.goto("/join?next=/teams");
     await typeCode(page, code);
-    await expect(page.getByText("You're in. StatCast is free for you, for life.")).toBeVisible();
+    await expect(page.getByText("You're in. StatSpot is free for you, for life.")).toBeVisible();
     expect(await owner(async (db) => (await db.query("select founding_announcer from users where email = $1", [email])).rows[0])).toEqual({
       founding_announcer: true,
     });
@@ -165,7 +165,7 @@ test.describe("/join", () => {
     await typeCode(phone, code);
     await expect(phone).toHaveURL(/\/sign-in\?next=/);
     expect(decodeURIComponent(phone.url())).toContain(`/join?c=${code}`);
-    await expect(phone.getByRole("heading", { name: /Send StatCast to your laptop/ })).toBeVisible();
+    await expect(phone.getByRole("heading", { name: /Send StatSpot to your laptop/ })).toBeVisible();
     await context.close();
   });
 });

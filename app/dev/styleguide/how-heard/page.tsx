@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageFrame } from "@/components/shell/PageFrame";
 import { HowHeardDemo } from "./HowHeardDemo";
 
-export const metadata: Metadata = { title: "Sample onboarding screen 2: StatCast styleguide" };
+export const metadata: Metadata = { title: "Sample onboarding screen 2: StatSpot styleguide" };
 
 // Onboarding screen 2 with a fake save.
 export default function SampleHowHeardPage() {

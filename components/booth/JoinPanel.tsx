@@ -49,7 +49,7 @@ export function JoinPanel({ invite, closed, as, home }: { invite: JoinInvite | n
           {invite ? <p className="mt-4 text-lead">{invite.matchup}</p> : null}
           <p className="mt-3 text-lead text-slate">{words.lead}</p>
           <ButtonLink href={home} variant="glass" className="mt-10 self-start">
-            Go to StatCast
+            Go to StatSpot
           </ButtonLink>
         </main>
       </MotionRoot>

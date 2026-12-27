@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, id: saved.id }, { status: 201, headers: NO_STORE });
   } catch (error) {
     // Codes only in the log (TECH_RULES 4).
-    console.error(`[StatCast] Game not scheduled (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatSpot] Game not scheduled (${(error as { code?: string })?.code ?? "threw"}).`);
     return fail(500, "not_saved", SCHEDULE_ERRORS.unreadable);
   }
 }

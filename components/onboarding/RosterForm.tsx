@@ -199,7 +199,7 @@ export function RosterForm({
           <StepLine step="roster" />
           <h1 className="mt-2 text-hero font-light text-balance">Upload Your First Roster to Get Started</h1>
           <p className="mt-4 max-w-[34rem] text-lead text-slate">
-            Drop in the roster of any team you call. StatCast reads it and makes that team&apos;s board, ready for your first game.
+            Drop in the roster of any team you call. StatSpot reads it and makes that team&apos;s board, ready for your first game.
           </p>
         </div>
         <div className="min-h-[19rem] content-center">{panel}</div>

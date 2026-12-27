@@ -8,7 +8,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* =============================================================================
-   StatCast design system: "Clear booth" (Jed, Dec 1).
+   StatSpot design system: "Clear booth" (Jed, Dec 1).
    Booth · Azure colours (docs/reference/palette/booth-azure.png), Albert Sans
    light, generous space, frosted glass. Two modes, both dark text on a light
    page: light (default) and Night booth (data-mode="night" on <html>).

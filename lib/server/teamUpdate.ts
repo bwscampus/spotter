@@ -97,7 +97,7 @@ export async function updateTeamFromFiles(
   } catch (error) {
     if (error instanceof Stop) return error.result;
     // Codes only in the log (TECH_RULES 4): never the team or a player.
-    console.error(`[StatCast] Team not updated (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatSpot] Team not updated (${(error as { code?: string })?.code ?? "threw"}).`);
     return { ok: false, code: "not_saved", message: sayable(error) };
   }
 }

@@ -11,7 +11,7 @@ import { MAX_FILE_BYTES } from "./types";
 // Your own board (SPEC, Upload your own template; Jed, Dec 6): Sonnet 5.5
 // reads a photo or PDF of an announcer's old board and says how it's laid
 // out, as the small description lib/live/template.ts holds. It never reads
-// colors (Jed: "StatCast should use team colors no matter what") and never
+// colors (Jed: "StatSpot should use team colors no matter what") and never
 // names: only the layout comes back. The file is read in memory and dropped
 // (TECH_RULES 3); the same privacy settings as every model call (TECH_RULES 5).
 // =============================================================================

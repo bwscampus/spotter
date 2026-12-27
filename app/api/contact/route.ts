@@ -9,7 +9,7 @@ import { readJsonBody } from "@/lib/usage/body";
 // =============================================================================
 // The Contact form (Claude's call, Dec 6). Anyone may send one, signed in or
 // not, so it's same-origin only, small, and 5 an hour per network. The message
-// is emailed to StatCast's inbox and kept nowhere else. Logs carry a code only,
+// is emailed to StatSpot's inbox and kept nowhere else. Logs carry a code only,
 // never an address or a word of the message (TECH_RULES 4).
 // =============================================================================
 
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   if (!read.ok) return fail(400, "bad_fields", "Some of the form needs fixing.", { fields: read.fields });
   const inbox = inboxAddress();
   if (!inbox) {
-    console.error("[StatCast] Contact refused: EMAIL_REPLY_TO is not set.");
+    console.error("[StatSpot] Contact refused: EMAIL_REPLY_TO is not set.");
     return fail(503, "not_set_up", "Messages can't be sent right now. Try again later.");
   }
   if (!(await sendContactMessage(inbox, contactEmail(read.message)))) return fail(502, "not_sent", "That didn't send. Try again in a moment.");
