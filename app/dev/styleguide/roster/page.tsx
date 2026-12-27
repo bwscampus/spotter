@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PageFrame } from "@/components/shell/PageFrame";
 import { RosterDemo } from "./RosterDemo";
 
-export const metadata: Metadata = { title: "Sample onboarding screen 3: StatCast styleguide" };
+export const metadata: Metadata = { title: "Sample onboarding screen 3: StatSpot styleguide" };
 
 // Onboarding screen 3 with fake reading and saving. ?state=reading|ask|board|failed opens on that view.
 export default function SampleRosterPage() {

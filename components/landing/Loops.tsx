@@ -130,7 +130,7 @@ export function DemoBoard() {
         focus={phone ? "[data-open], [data-next]" : undefined}
         maxScale={1}
         className={phone ? "aspect-[4/3]" : "aspect-[16/10]"}
-        label="StatCast's live board for a made-up basketball game, Kettle Creek at Ashford Glen. As each name is called, that player's tile opens with the pronunciation, stats and notes."
+        label="StatSpot's live board for a made-up basketball game, Kettle Creek at Ashford Glen. As each name is called, that player's tile opens with the pronunciation, stats and notes."
       >
         <PracticeBoard running={running} still={reduced} start={2} />
       </BoardCanvas>

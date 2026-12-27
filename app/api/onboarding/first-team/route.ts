@@ -43,6 +43,6 @@ export async function POST(request: Request) {
   if (!saved.ok) return fail(saved.message ? 409 : 500, "not_saved", saved.message ?? SAVE_FAILED);
   recordLater(gate.user.id, "board_built", { sport: choice.sport, players: planned.plan.players.length, first: true, seconds: boardSeconds(seconds) });
   recordLater(gate.user.id, "onboarding_screen_completed", { screen: "roster" });
-  console.info(`[StatCast] First team saved: ${planned.plan.players.length} players, ${planned.plan.schedule.length} games.`);
+  console.info(`[StatSpot] First team saved: ${planned.plan.players.length} players, ${planned.plan.schedule.length} games.`);
   return Response.json({ ok: true, board: planned.plan.board, teamId: saved.teamId }, { headers: NO_STORE });
 }

@@ -60,7 +60,7 @@ export function WelcomeForm({ initialName = "", nameOnly = false, actions }: { i
         {nameOnly ? null : <StepLine step="about" />}
         <h1 className="text-heading font-light">Welcome to {APP_NAME}</h1>
         <p className="mt-3 text-lead text-slate">
-          {nameOnly ? "Your name is all we need." : "Tell us what you call. Then you'll try StatCast with your own voice and make your first board."}
+          {nameOnly ? "Your name is all we need." : "Tell us what you call. Then you'll try StatSpot with your own voice and make your first board."}
         </p>
 
         <LineInput

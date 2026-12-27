@@ -61,7 +61,7 @@ describe("the Privacy page", () => {
 describe("contactAddress", () => {
   it("is EMAIL_REPLY_TO when it's an address, and nothing otherwise", () => {
     expect(contactAddress({ EMAIL_REPLY_TO: " hello@thestatcast.com " })).toBe("hello@thestatcast.com");
-    expect(contactAddress({ EMAIL_REPLY_TO: "StatCast <hello@thestatcast.com>" })).toBeNull();
+    expect(contactAddress({ EMAIL_REPLY_TO: "StatSpot <hello@thestatcast.com>" })).toBeNull();
     expect(contactAddress({})).toBeNull();
   });
 

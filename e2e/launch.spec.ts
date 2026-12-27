@@ -26,7 +26,7 @@ test.describe("the bottom-bar pages", () => {
   for (const [path, heading] of [
     ["/privacy", "Privacy"],
     ["/terms", "Terms"],
-    ["/about", "About StatCast"],
+    ["/about", "About StatSpot"],
     ["/contact", "Contact"],
   ] as const) {
     test(`${path} says what it is, with no side scroll at 1280`, async ({ page }) => {

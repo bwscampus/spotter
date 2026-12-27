@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     if (!saved) return answer(404, { ok: false, code: "bad_link" });
     return answer(200, { ok: true, kind: named.kind, on });
   } catch (error) {
-    console.error(`[StatCast] email switch not saved (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatSpot] email switch not saved (${(error as { code?: string })?.code ?? "threw"}).`);
     return answer(500, { ok: false, code: "not_saved" });
   }
 }

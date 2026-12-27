@@ -4,7 +4,7 @@ import { SEASON_STARTS, seasonStartEmail, TIPS, tipEmail } from "@/lib/email/off
 import type { RecapPlayer, RecapView } from "@/lib/recap/view";
 import { fakeRecap } from "../recap/fakeRecap";
 
-// Every email StatCast sends about games, with made-up games and players
+// Every email StatSpot sends about games, with made-up games and players
 // (docs/TECH_RULES.md rule 10), for Jed to see before any is sent (Dec 6).
 // Nothing here sends or saves.
 

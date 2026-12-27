@@ -18,13 +18,13 @@ export interface Tip {
   button: { text: string; path: string };
 }
 
-/** Each about something StatCast really does. Sent in this order, one a month at most. */
+/** Each about something StatSpot really does. Sent in this order, one a month at most. */
 export const TIPS: readonly Tip[] = [
   {
-    subject: "Tip: teach StatCast a hard name",
+    subject: "Tip: teach StatSpot a hard name",
     lines: [
       "On a team's page, type how you say a name, with the stressed syllable in capitals: mar-TEE-nez.",
-      "It shows on the player's tile, and StatCast listens for it too.",
+      "It shows on the player's tile, and StatSpot listens for it too.",
     ],
     button: { text: "Open your teams", path: "/teams" },
   },
@@ -44,14 +44,14 @@ export const TIPS: readonly Tip[] = [
   {
     subject: "Tip: pin the storylines you want on the board",
     lines: [
-      "When you set up a game, StatCast finds storylines in your uploads: streaks, milestones and season highs.",
+      "When you set up a game, StatSpot finds storylines in your uploads: streaks, milestones and season highs.",
       "Pin the ones you want on the board, hide the rest, or write your own.",
     ],
     button: { text: "Set up a game", path: CREATE_GAME_PATH },
   },
   {
     subject: "Tip: Night booth for a dark press box",
-    lines: ["Night booth makes StatCast dimmer and warmer, easier on your eyes in a dark booth.", "Turn it on in your profile, under Personalization."],
+    lines: ["Night booth makes StatSpot dimmer and warmer, easier on your eyes in a dark booth.", "Turn it on in your profile, under Personalization."],
     button: { text: `Open ${APP_NAME}`, path: "/home" },
   },
   {
@@ -85,7 +85,7 @@ export interface SeasonStart {
 
 /**
  * When each sport's season usually starts (my draft for Jed to correct, Dec 6).
- * Only the sports StatCast calls today. The email goes SEASON_NOTICE_DAYS before.
+ * Only the sports StatSpot calls today. The email goes SEASON_NOTICE_DAYS before.
  */
 export const SEASON_STARTS: readonly SeasonStart[] = [
   { sport: "baseball", label: "Baseball", month: 3, day: 9, firstWord: "first pitch" },

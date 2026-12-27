@@ -26,8 +26,8 @@ export async function sendDueSignupDigest(now = new Date(), env: Record<string, 
     }
     if (!sent) return;
     await markDigestSent(day);
-    console.info(`[StatCast] signup digest sent: ${count}`);
+    console.info(`[StatSpot] signup digest sent: ${count}`);
   } catch (error) {
-    console.error(`[StatCast] signup digest failed (${(error as { code?: string }).code ?? "unknown"}).`);
+    console.error(`[StatSpot] signup digest failed (${(error as { code?: string }).code ?? "unknown"}).`);
   }
 }

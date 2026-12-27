@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ContinueOnLaptop } from "@/components/auth/ContinueOnLaptop";
 import { PageFrame } from "@/components/shell/PageFrame";
 
-export const metadata: Metadata = { title: "Sample continue on laptop: StatCast styleguide" };
+export const metadata: Metadata = { title: "Sample continue on laptop: StatSpot styleguide" };
 
 // Rendered per visit, like the real page: its reminder reads the clock, which
 // Cache Components won't allow in a prerendered shell.

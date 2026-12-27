@@ -430,7 +430,7 @@ test("an order that didn't save is said beside the bottom bar's own line, for th
 test("a board of your own is offered after the built-in one", async ({ page }) => {
   await page.goto(`${DEMO}?sport=basketball&own=1`);
   await expect(page.getByRole("heading", { level: 1, name: "Pick your basketball board" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /StatCast board|Old sheet|Playoff/ }).first()).toContainText("StatCast board");
+  await expect(page.getByRole("button", { name: /StatSpot board|Old sheet|Playoff/ }).first()).toContainText("StatSpot board");
 });
 
 test.describe("saved", () => {

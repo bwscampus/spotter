@@ -59,7 +59,7 @@ export function LayoutPicker({
             >
               <span className="text-title font-medium text-ink group-hover:text-azure">Upload your own board</span>
               <span className="mt-1 text-body text-slate">
-                A photo or PDF of a board you used before. StatCast copies its layout, in your teams&apos; colors.
+                A photo or PDF of a board you used before. StatSpot copies its layout, in your teams&apos; colors.
               </span>
             </Link>
           </li>

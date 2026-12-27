@@ -31,7 +31,7 @@ describe("game-day emails", () => {
 
   it("the 90-minute email says to turn on the mic, and its button opens the board (Jed, Dec 6)", () => {
     const email = preGameEmail([game], links);
-    expect(email.text).toContain("When you get to the press box, open StatCast on your laptop and turn on your mic.");
+    expect(email.text).toContain("When you get to the press box, open StatSpot on your laptop and turn on your mic.");
     expect(email.text).not.toMatch(/mic check/i);
     expect(email.html).toContain("Open your board");
     expect(email.html).toContain("/games/g1/test-board");
@@ -54,7 +54,7 @@ describe("game-day emails", () => {
   });
 
   it("put the mailing address on tips only", () => {
-    expect(tipEmail(0, links, "1 Main St").text).toContain("StatCast, 1 Main St");
+    expect(tipEmail(0, links, "1 Main St").text).toContain("StatSpot, 1 Main St");
     expect(
       footerFor("reminders", links, "1 Main St")
         .map((line) => line.text)

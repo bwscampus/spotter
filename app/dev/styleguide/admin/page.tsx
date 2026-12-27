@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Admin, type AdminData } from "@/components/admin/Admin";
 import { EVENT_NAMES } from "@/lib/analytics/events";
 
-export const metadata: Metadata = { title: "Sample Admin page: StatCast styleguide" };
+export const metadata: Metadata = { title: "Sample Admin page: StatSpot styleguide" };
 
 // /admin with made-up numbers and made-up announcers (Claude's call, Dec 6).
 const MONTH = [412, 96, 31, 58, 41, 39, 37, 33, 30, 12, 26, 19, 44, 21, 9, 22, 18, 7, 19, 15, 6, 8, 5, 3, 4, 1];

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { UseChromeOrEdge } from "@/components/auth/UseChromeOrEdge";
 import { PageFrame } from "@/components/shell/PageFrame";
 
-export const metadata: Metadata = { title: "Sample Use Chrome or Edge: StatCast styleguide" };
+export const metadata: Metadata = { title: "Sample Use Chrome or Edge: StatSpot styleguide" };
 
 // What Firefox and other laptop browsers see instead of sign-in and the app.
 export default function SampleUseChromePage() {

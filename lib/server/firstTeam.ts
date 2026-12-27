@@ -54,7 +54,7 @@ export async function saveFirstTeam(
     return { ok: true, teamId };
   } catch (error) {
     // Codes only in the log (TECH_RULES 4): never the team or a player.
-    console.error(`[StatCast] First team not saved (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatSpot] First team not saved (${(error as { code?: string })?.code ?? "threw"}).`);
     return { ok: false, message: sayable(error) };
   }
 }

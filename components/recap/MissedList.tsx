@@ -11,7 +11,7 @@ import { MISSED_SHOWN, playerName, reasonLine, type MissedRow, type RecapPlayer 
 
 // "Missed or unsure" (SPEC, Post-Game Screen; Jed, Dec 5): the players the
 // board missed, most missed first, five at a time. Fix pronunciation opens in
-// place, two ways: one tap teaches StatCast the spelling the mic wrote, when
+// place, two ways: one tap teaches StatSpot the spelling the mic wrote, when
 // this laptop knows it, and a line takes how the announcer says the name. Both
 // are saved on the player for every later game.
 
@@ -132,7 +132,7 @@ function Fix({
     <div className="pt-2 pb-3">
       {heard ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p>StatCast heard “{heard}”.</p>
+          <p>StatSpot heard “{heard}”.</p>
           <Button variant="glass" working={busy === "teach"} disabled={busy !== null} onClick={() => void run("teach", () => onTeach(player, heard))}>
             Teach it as {player.last}
           </Button>

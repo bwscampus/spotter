@@ -10,7 +10,7 @@ import { presets } from "@/lib/motion/presets";
 
 // =============================================================================
 // The Invite page (SPEC, Booth Partner Invite; Jed, Dec 6): one link for the
-// game, copied to text or emailed from StatCast after the announcer sees the
+// game, copied to text or emailed from StatSpot after the announcer sees the
 // exact email (never from their contacts); who joined, with Remove; and
 // "Make a new link". Up to 2 partners, until the game ends. The page hands it
 // data and what each action does, so the styleguide draws the same screen
@@ -191,7 +191,7 @@ export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteV
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                         error={error}
-                        hint="StatCast sends it once and doesn't keep the address."
+                        hint="StatSpot sends it once and doesn't keep the address."
                       />
                       <p className="mt-6 text-slate">The email they get:</p>
                       <dl className="mt-2 grid grid-cols-[5rem_minmax(0,1fr)] gap-y-1">
