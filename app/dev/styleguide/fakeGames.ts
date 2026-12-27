@@ -627,6 +627,34 @@ export function fakeGame(sport: FakeSport, layout: LayoutKey = "boxes"): LiveGam
   };
 }
 
+/** More made-up surnames, for a roster bigger than the usual. */
+const MORE =
+  "Alder Birch Castellanos Dunmore Eastwick Fontaine Garrity Hollander Ingram Jessup Kingsley Larkin Montgomery Norwood Ormond Pemberton Quigley Rutherford Stanhope Thackeray Underhill Vandermeer Wainwright Yarborough".split(
+    " ",
+  );
+
+/** The same game with this many players a team: each extra one is a backup, at a real one's position with their numbers. */
+export function crowded(game: LiveGame, size: number): LiveGame {
+  const fill = (team: LiveTeam): LiveTeam => {
+    const extra = Array.from({ length: Math.max(0, size - team.players.length) }, (_, i) => {
+      const like = team.players[i % team.players.length];
+      const last = MORE[i % MORE.length];
+      return {
+        ...like,
+        id: `${team.side}-more-${i}`,
+        last,
+        jersey: String((i * 7 + 3) % 100),
+        who: `${last.toLowerCase()}|more-${i}`,
+        respelling: "",
+        facts: [],
+        starter: false,
+      };
+    });
+    return { ...team, players: [...team.players, ...extra] };
+  };
+  return { ...game, away: fill(game.away), home: fill(game.home) };
+}
+
 /** Who is open in the "open" screenshots: one per team. */
 export const OPENED: Record<FakeSport, string[]> = {
   basketball: ["w-11", "c-13"],

@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { LiveScreen } from "@/components/live/LiveScreen";
 import type { BoardTemplate } from "@/lib/live/template";
-import { FAKE_SPORTS, fakeGame, OPENED } from "../fakeGames";
+import { crowded, FAKE_SPORTS, fakeGame, OPENED } from "../fakeGames";
 
 const yes = async () => true;
 const no = async () => false;
@@ -15,6 +15,8 @@ const stay = async () => ({ ok: false as const, message: "This is a sample game.
  *   ?sport=basketball|baseball|football|volleyball|ice_hockey  &view=boxes|rows
  *   &open=1 (one player from each team) or player ids ("w-3,c-2")
  *   &save=no (a dragged order fails to save)
+ *   &size=60 (a roster this big: the extra players are backups)
+ *   &long=1 (storylines as long as they can be)
  *   &own=1 (someone with a board of their own who never chose: the picker)
  */
 export function PrepDemo() {
@@ -30,7 +32,9 @@ export function PrepDemo() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, [open, sport]);
-  const game = fakeGame(sport, view);
+  const game = crowded(fakeGame(sport, view), Number(query.get("size")) || 0);
+  if (query.get("long") === "1")
+    game.rail = game.rail.map((story) => ({ ...story, headline: `${story.headline} ${LONG}`.slice(0, 120), support: LONG.repeat(3).slice(0, 120) }));
   const own =
     query.get("own") === "1"
       ? { layout: null, boards: [{ id: "00000000-0000-4000-8000-000000000001", name: "My old board", template: ownTemplate(sport) }] }
@@ -46,6 +50,8 @@ export function PrepDemo() {
     />
   );
 }
+
+const LONG = "and nobody from either school has come close to that since 2011, ";
 
 const ownTemplate = (sport: string): BoardTemplate => ({
   sport,
