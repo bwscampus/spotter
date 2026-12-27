@@ -16,12 +16,10 @@ import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 // Keys: Space picks up and drops, arrows move, Esc puts everyone back.
 // =============================================================================
 
-/** TUNING: how far a press moves before it's a drag, the slide, and how near a panel's edge scrolls it. */
+/** TUNING: how far a press moves before it's a drag, and the slide. */
 const START_PX = 6;
 export const SLIDE_MS = 180;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-const EDGE_PX = 36;
-const SCROLL_PX = 9;
 
 export type DropTarget = { kind: "tile" | "band" | "info"; key: string };
 
@@ -53,13 +51,16 @@ function slide(grid: HTMLElement, dragged: HTMLElement | null, change: () => voi
     for (const animation of tile.getAnimations()) animation.cancel();
     const to = tile.getBoundingClientRect();
     if (!from || !from.width || !to.width) continue;
-    const [x, y] = [from.left - to.left, from.top - to.top];
+    const [x, y] = [(from.left - to.left) / zoomOf(grid), (from.top - to.top) / zoomOf(grid)];
     if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) continue;
     tile.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], { duration: SLIDE_MS, easing: EASE });
   }
 }
 
-type Held = { id: string; tile: HTMLElement; grab: { x: number; y: number }; at: { x: number; y: number }; over: string | null; frame: number };
+/** A panel too full for its window is drawn smaller (arrange.ts): the pointer moves in the screen's pixels, the tiles in the grid's own. */
+const zoomOf = (grid: HTMLElement) => parseFloat(grid.style.zoom) || 1;
+
+type Held = { id: string; tile: HTMLElement; grab: { x: number; y: number }; at: { x: number; y: number }; over: string | null };
 
 export function useDrag(ref: RefObject<HTMLElement | null>, enabled: boolean, actions: DragActions) {
   const act = useEffectEvent((name: keyof DragActions, ...args: unknown[]) => (actions[name] as (...a: unknown[]) => void)(...args));
@@ -81,8 +82,9 @@ export function useDrag(ref: RefObject<HTMLElement | null>, enabled: boolean, ac
       if (!held) return;
       const box = grid.getBoundingClientRect();
       const { tile, grab, at } = held;
-      const x = at.x - box.left - tile.offsetLeft - grab.x * tile.offsetWidth;
-      const y = at.y - box.top - tile.offsetTop - grab.y * Math.min(tile.offsetHeight, tile.dataset.open === undefined ? Infinity : 80);
+      const zoom = zoomOf(grid);
+      const x = (at.x - box.left) / zoom - tile.offsetLeft - grab.x * tile.offsetWidth;
+      const y = (at.y - box.top) / zoom - tile.offsetTop - grab.y * Math.min(tile.offsetHeight, tile.dataset.open === undefined ? Infinity : 80);
       tile.style.transform = `translate(${x}px, ${y}px)`;
     };
 
@@ -90,7 +92,7 @@ export function useDrag(ref: RefObject<HTMLElement | null>, enabled: boolean, ac
     const under = (): HTMLElement | null => {
       if (!held) return null;
       const box = grid.getBoundingClientRect();
-      const [x, y] = [held.at.x - box.left, held.at.y - box.top];
+      const [x, y] = [(held.at.x - box.left) / zoomOf(grid), (held.at.y - box.top) / zoomOf(grid)];
       for (const el of grid.querySelectorAll<HTMLElement>(":scope > [data-item]:not([data-off])")) {
         if (el === held.tile || el.style.display === "none") continue;
         if (x >= el.offsetLeft && x < el.offsetLeft + el.offsetWidth && y >= el.offsetTop && y < el.offsetTop + el.offsetHeight) return el;
@@ -113,34 +115,17 @@ export function useDrag(ref: RefObject<HTMLElement | null>, enabled: boolean, ac
       follow();
     };
 
-    /** Near the panel's top or bottom edge it scrolls, for a roster longer than the screen. */
-    const edge = () => {
-      if (!held) return;
-      const panel = grid.parentElement;
-      if (panel) {
-        const box = panel.getBoundingClientRect();
-        const by = held.at.y < box.top + EDGE_PX ? -SCROLL_PX : held.at.y > box.bottom - EDGE_PX ? SCROLL_PX : 0;
-        const was = panel.scrollTop;
-        if (by) panel.scrollTop += by;
-        if (panel.scrollTop !== was) {
-          follow();
-          consider();
-        }
-      }
-      held.frame = requestAnimationFrame(edge);
-    };
-
     const lift = (event: PointerEvent) => {
       const { tile, x, y } = press!;
+      const top = 80 * zoomOf(grid);
       const box = tile.getBoundingClientRect();
       const open = tile.hasAttribute("data-open");
       held = {
         id: tile.dataset.key!,
         tile,
-        grab: { x: (x - box.left) / box.width, y: Math.min(1, (y - box.top) / (open ? Math.min(box.height, 80) : box.height)) },
+        grab: { x: (x - box.left) / box.width, y: Math.min(1, (y - box.top) / (open ? Math.min(box.height, top) : box.height)) },
         at: { x: event.clientX, y: event.clientY },
         over: null,
-        frame: 0,
       };
       act("start", held.id);
       tile.setAttribute("data-lifted", "");
@@ -148,7 +133,6 @@ export function useDrag(ref: RefObject<HTMLElement | null>, enabled: boolean, ac
       act("say", held.id, "up");
       follow();
       held.over = keyOf(under());
-      held.frame = requestAnimationFrame(edge);
     };
 
     const drop = (keep: boolean) => {
@@ -156,7 +140,6 @@ export function useDrag(ref: RefObject<HTMLElement | null>, enabled: boolean, ac
       held = null;
       press = null;
       if (!done) return;
-      cancelAnimationFrame(done.frame);
       const { tile, id } = done;
       const from = tile.getBoundingClientRect();
       grid.removeAttribute("data-dragging");
@@ -177,7 +160,7 @@ export function useDrag(ref: RefObject<HTMLElement | null>, enabled: boolean, ac
     };
 
     const onDown = (event: PointerEvent) => {
-      // A finger scrolls a long roster; a mouse or trackpad drags.
+      // A finger taps; a mouse or trackpad drags.
       if (event.button !== 0 || event.pointerType === "touch" || held) return;
       if ((event.target as Element).closest("[data-close]")) return;
       const tile = tileOf(event.target);
@@ -250,7 +233,6 @@ export function useDrag(ref: RefObject<HTMLElement | null>, enabled: boolean, ac
           for (let i = 0; i < places; i++) act("step", up.id, by);
         });
         refocus(up.tile);
-        up.tile.scrollIntoView({ block: "nearest" });
         act("say", up.id, "moved");
       } else if (event.key === " " || event.key === "Enter") putDown(true);
       else if (event.key === "Escape") putDown(false);
@@ -278,7 +260,6 @@ export function useDrag(ref: RefObject<HTMLElement | null>, enabled: boolean, ac
     window.addEventListener("blur", onCancel);
     window.addEventListener("keydown", onKey, true);
     return () => {
-      if (held) cancelAnimationFrame(held.frame);
       held = null;
       keys.current = null;
       grid.removeEventListener("pointerdown", onDown);

@@ -147,7 +147,8 @@ Many name files the clean slate removed (they are at `mvp-testrun2-final`); the 
 - **A redirect in `next.config.ts` keeps the old address's query and adds its own**, so `/login?error=recovery` lands on `/forgot-password?error=recovery&expired=1`. Read the one parameter you need; don't match the whole address.
 - **`email_tokens` refuses a link that ends before it was made.** A test's "expired" link needs `created_at` in the past too.
 - **Two saves to one row at the same instant can hang the in-memory test database (PGlite).** Real Postgres is fine, but a form that saves in two calls should make them one after the other.
-- **Football's F3 "Number order" still has an offense and a defense**, so it still flips possession. Only a roster with too few positions falls back to one list with nothing to flip.
+- **Football's board draws both tabs' players and hides the other side's** (`data-off`), so a test that counts tiles must leave those out: `[data-tile]:not([data-off])`. Tab switches the tabs there instead of moving the focus; Shift+Tab still moves it.
+- **Nothing on the prep board may scroll or be cut.** After a change to it, run `e2e/prepBoard.spec.ts`: it opens 0, 1 and 3 players on one team in every sport and view at three laptop sizes. To look, use `/dev/styleguide/prep-board` with `&size=60` (a big roster) or `&long=1` (the longest storylines).
 - **A screen-reader-only label inside a scrolling table can widen the whole page**: an absolutely placed element escapes a scroll box that isn't positioned. Give the scroll box `relative`.
 - **The database's `current_date` is UTC, the browser's "today" is local.** Test data with dates must be made in local time (`e2e/session.ts` `localDay`).
 - **Port 55433 may already hold another session's PGlite.** Start your own on another port and pass both database URLs on the command line.

@@ -293,7 +293,7 @@ const KINDS: Record<string, readonly StatKind[]> = {
 /** The three labels a section of this kind rests with. */
 export const restLabels = (kind: StatKind): string[] => SPECS[kind].cols.slice(0, 3).map((col) => col.rest ?? col.label);
 /** "Last 5", or what recent form is called for this kind. */
-export const recentName = (kind: StatKind): string => (kind === "pitch" ? "Last outing" : SPECS[kind].recent ? `Last ${SPECS[kind].recent}` : "");
+export const recentName = (kind: StatKind): string => (kind === "pitch" ? "Last" : SPECS[kind].recent ? `Last ${SPECS[kind].recent}` : "");
 
 // -----------------------------------------------------------------------------
 // Reading lines
