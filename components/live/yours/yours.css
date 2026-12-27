@@ -335,6 +335,7 @@
   font: 800 14px / 14px var(--barlow);
   text-align: right;
   text-transform: uppercase;
+  white-space: normal;
 }
 .yb-matchup tbody :is(th, td) {
   height: 21px;
@@ -516,9 +517,13 @@
 .yb-chips dd {
   font: 800 18px / 1 var(--barlow);
 }
+/* As tall as this when there's room; less, and everyone moves in. */
+.yb-field::before {
+  content: "";
+  display: block;
+  height: 186px;
+}
 .yb-field {
-  min-height: 186px;
-  max-height: 100%;
   border: 1px solid var(--edge);
 }
 .yb-field svg {
@@ -850,6 +855,14 @@
   grid-row: 1 / span 2;
 }
 
+/* Wide letters in a narrow box draw in before they're cut. */
+@container (max-width: 96px) {
+  .yb[data-name="wide"] .yb-last {
+    --nw: 0.57;
+    font-stretch: 65%;
+  }
+}
+
 /* The number, the way the board has it */
 .yb[data-number="block"] .yb-main > .yb-top .yb-no {
   min-width: 42px;
@@ -1148,6 +1161,13 @@
 .yb .yb-face[data-shape="name"] .yb-last {
   font-size: clamp(13px, calc(100cqw / (var(--len) * (var(--nw) + 0.02))), 18px);
 }
+@container (max-width: 132px) {
+  .yb[data-number="block"] .yb-main > .yb-top .yb-no {
+    min-width: 33px;
+    padding-inline: 2px;
+    font-size: 25px;
+  }
+}
 @container (min-height: 42px) and (max-width: 128px) {
   .yb-face[data-shape="name"] .yb-top {
     flex-direction: column;
@@ -1241,6 +1261,23 @@
 .yb-face[data-under] > .yb-notes {
   padding: 1px 6px 1px 50px;
   background: var(--wash);
+}
+.yb-face[data-under] > .yb-notes {
+  flex-flow: row nowrap;
+  gap: 0 14px;
+  max-height: 18px;
+}
+.yb-face[data-under] > .yb-notes > span {
+  width: auto;
+  flex: 0 1 auto;
+  -webkit-line-clamp: 1;
+}
+/* A row that's one line of text */
+.yb-face[data-slim] .yb-no {
+  font-size: 23px;
+}
+.yb-face[data-slim] .yb-name {
+  padding-top: 1px;
 }
 
 /* Open: everything we have on them */

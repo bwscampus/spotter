@@ -18,6 +18,7 @@ const players = (id: string, n: number, more: Partial<PlayersZone> = {}): Player
     down: false,
     least: 40,
     want: 80,
+    noted: 40,
     wide: 90,
     gap: 4,
     spots: null,

@@ -315,7 +315,8 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
 /** The least a box of team info says anything at: its heading, whose it is, the columns' names and a line. */
 const leastInfo = ({ parts, named }: Extract<Item, { is: "info" }>) => {
   const boxed = parts.flatMap((part) => part.infos).some((info) => info.table || info.pairs.length || info.lines.length > 1);
-  return 22 + 18 * (1 + (named && boxed ? 1 : 0) + (parts.some((part) => part.infos.some((info) => info.table?.cols.length)) ? 1 : 0));
+  const both = named && parts.length > 1;
+  return 22 + 18 * (1 + ((named && boxed) || both ? 1 : 0) + (parts.some((part) => part.infos.some((info) => info.table?.cols.length)) ? 1 : 0));
 };
 
 /** Shows a box of team info whole, over what's beside it, or puts it back. Straight to the DOM, like opening a player. */

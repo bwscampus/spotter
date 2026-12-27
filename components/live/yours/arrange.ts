@@ -179,9 +179,17 @@ function choose(el: HTMLElement, lines: number, width: number) {
   if (el.dataset.chosen === key) return;
   el.dataset.chosen = key;
   const notes = [...el.querySelectorAll<HTMLElement>(".yb-notes > [data-w]")];
+  // A wide table keeps them on one line under the numbers, one after another.
+  const flat = el.querySelector(".yb-face[data-under]") !== null;
   let left = lines;
+  let room = width;
   const shown = notes.map((note) => {
     const wide = Number(note.dataset.w);
+    if (flat) {
+      if (wide > room) return false;
+      room -= wide + 14;
+      return true;
+    }
     const takes = wide <= width ? 1 : Math.ceil((wide * 1.07) / Math.max(40, width));
     if (takes > left) return false;
     left -= takes;
@@ -194,11 +202,12 @@ function choose(el: HTMLElement, lines: number, width: number) {
 /** The last storylines give up their support lines first, until the rest fit. Each is still on its player. */
 function brief(el: HTMLElement, over: number, parts: readonly [number, number][]) {
   const list = [...el.querySelectorAll<HTMLElement>("[data-story]")];
-  // Side by side, a line is as tall as its tallest: all or none.
-  const across = storyColumns(el.offsetWidth, list.length) > 1;
+  // Side by side, a line of them is as tall as its tallest: all of it, or none.
+  const across = storyColumns(el.offsetWidth, list.length);
   let left = over;
-  for (let i = list.length - 1; i >= 0; i--) {
-    list[i].toggleAttribute("data-brief", across ? over > 1 : left > 1);
-    if (left > 1) left -= parts[i][0] - parts[i][1];
+  for (let row = Math.ceil(list.length / across) - 1; row >= 0; row--) {
+    const from = row * across;
+    for (let i = from; i < Math.min(list.length, from + across); i++) list[i].toggleAttribute("data-brief", left > 1);
+    if (left > 1) left -= parts[from][0] - parts[from][1];
   }
 }

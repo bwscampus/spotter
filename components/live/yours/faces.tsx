@@ -171,8 +171,8 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
   const { player } = item.placed;
   const { face, dress, stacked } = item;
   const alone = face.shape === "name";
-  const above = look.first === "above";
-  const oneLine = isOneLine(face);
+  const oneLine = isOneLine(face, look);
+  const above = look.first === "above" && !oneLine;
   const inline = dress.say === "name" && !stacked;
   const row = face.shape === "row";
   // Over a last name there's room for where they play, and which way they bat; the rest goes under it.
@@ -191,7 +191,7 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
         </span>
       ) : null}
       <span className="yb-name">
-        {(look.first === "before" || look.first === "with") && !alone ? given : null}
+        {(look.first === "before" || look.first === "with" || (oneLine && look.first === "above")) && !alone ? given : null}
         <span className="yb-last">{player.last}</span>
         {look.first === "after" && !alone ? given : null}
         {above || alone || !inline ? null : <Say player={player} />}
@@ -370,7 +370,7 @@ function RowFace({
   );
   if (!face.bar)
     return (
-      <span className="yb-face" data-shape="row">
+      <span className="yb-face" data-shape="row" data-slim={isOneLine(face, look) || undefined}>
         {row}
       </span>
     );
@@ -553,9 +553,41 @@ function InfoBody({ info }: { info: Info }) {
 
 const isLine = (info: Info) => info.lines.length === 1 && !info.pairs.length && !info.table;
 
+/** Both teams' lines in one box, a team's first line under its name, turn about, so the start of the box has both. */
+function Turns({ parts }: { parts: readonly InfoPart[] }) {
+  const lines = parts.map(({ team, infos }) => infos.flatMap((info) => info.lines).map((line, i) => ({ team, line, first: i === 0 })));
+  const turns = Array.from({ length: Math.max(...lines.map((l) => l.length)) }, (_, i) => lines.flatMap((l) => l[i] ?? [])).flat();
+  return turns.map(({ team, line, first }, i) => (
+    <p key={i} data-check="fact">
+      <i aria-hidden style={{ background: team.color }} />
+      {first ? <b>{team.school} </b> : <span className="sr-only">{team.school} </span>}
+      <Note text={leadNote(line, null)} />
+    </p>
+  ));
+}
+
 /** A box of team info: one team's, or both teams' of the same kind, each under its own name. */
 export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named: boolean }) {
   const short = parts.every(({ infos }) => infos.every(isLine));
+  if (named && !short && parts.length > 1 && parts.every(({ infos }) => infos.every((info) => !info.pairs.length && !info.table)))
+    return (
+      <div className="yb-parts">
+        <Turns parts={parts} />
+      </div>
+    );
+  // The same columns for both (score by quarter): one table, one heading.
+  const tables = parts.flatMap(({ infos }) => infos.flatMap((info) => (info.table && !info.pairs.length && !info.lines.length ? [info.table] : [])));
+  if (named && parts.length > 1 && tables.length === parts.length && tables.every((t) => t.cols.join() === tables[0].cols.join())) {
+    const names = tables.map((t) => new Set(t.rows.map((row) => row[0].toLowerCase())));
+    const rows = tables.flatMap((t, i) =>
+      t.rows.map((row) => [names.some((n, j) => j !== i && n.has(row[0].toLowerCase())) ? `${parts[i].team.school} ${row[0]}` : row[0], ...row.slice(1)]),
+    );
+    return (
+      <div className="yb-parts">
+        <InfoBody info={{ ...parts[0].infos[0], lines: [], pairs: [], table: { ...tables[0], rows } }} />
+      </div>
+    );
+  }
   return (
     <div className="yb-parts" data-side-by-side={named && !short && parts.length > 1 ? "" : undefined}>
       {parts.map(({ team, infos }) =>

@@ -6,6 +6,40 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "dev-localdb",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "RESEND_API_KEY=",
+        "DATABASE_URL=postgresql://postgres:postgres@localhost:55434/postgres",
+        "APP_URL=http://localhost:3002",
+        "BETTER_AUTH_URL=http://localhost:3002",
+        "npx",
+        "next",
+        "dev",
+        "-p",
+        "3002"
+      ],
+      "port": 3002
+    },
+    {
+      "name": "voice-dev",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/jedsandler/code/spotter-voice && RESEND_API_KEY= DATABASE_URL=postgresql://postgres:postgres@localhost:55434/postgres APP_URL=http://localhost:3004 BETTER_AUTH_URL=http://localhost:3004 exec npx next dev -p 3004"
+      ],
+      "port": 3004
+    },
+    {
+      "name": "storylines-dev",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/jedsandler/code/spotter-storylines && RESEND_API_KEY= DATABASE_URL=postgresql://postgres:postgres@localhost:55434/postgres APP_URL=http://localhost:3005 BETTER_AUTH_URL=http://localhost:3005 exec npx next dev -p 3005"
+      ],
+      "port": 3005
     }
   ]
 }

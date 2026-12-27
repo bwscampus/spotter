@@ -70,7 +70,8 @@ export type Part = {
   down: boolean;
   byNumber: boolean;
   spots: string[];
-  shape: Face["shape"] | null;
+  /** "line": each player is one line of text. */
+  shape: Face["shape"] | "line" | null;
   form: Face["form"] | null;
   at: Face["at"] | null;
   /** Their bio in a bar across the top, when this part differs from the rest. */
@@ -163,9 +164,9 @@ function half(team: Team, all: readonly Part[], facts: BoardFacts): Area {
               spots: part.spots.length ? part.spots : null,
               face: cleanFace({
                 ...facts.player,
-                ...(part.shape ? { shape: part.shape } : {}),
-                ...(part.form ? { form: part.form } : {}),
-                ...(part.at ? { at: part.at } : {}),
+                ...(part.shape === "line" ? { shape: "row", form: "line", at: "beside", bar: false, slim: true } : part.shape ? { shape: part.shape } : {}),
+                ...(part.form && part.shape !== "line" ? { form: part.form } : {}),
+                ...(part.at && part.shape !== "line" ? { at: part.at } : {}),
                 ...(part.bar === null ? {} : { bar: part.bar }),
                 ...(part.stats.length || part.shape === "name" ? { stats: part.stats } : {}),
               }),
@@ -248,7 +249,7 @@ const ROWS: Record<"offense" | "defense", number[]> = { offense: [0, 0, 1, 2, 3,
 
 function otherUnit(unit: "offense" | "defense", like: readonly Part[]): Part[] {
   // Rows stay rows: a board of one line a player gets the same for its other unit.
-  const shape = like.filter((p) => p.has === "players" && p.shape !== "name").every((p) => p.shape === "row") ? "row" : null;
+  const shape = like.filter((p) => p.has === "players" && p.shape !== "name").every((p) => p.shape === "row" || p.shape === "line") ? "row" : null;
   const row = shape === "row";
   return OTHER[unit].map((part, i) => ({
     ...PART,
@@ -363,7 +364,7 @@ export function cleanFacts(raw: unknown): BoardFacts | null {
           down: p.down === true,
           byNumber: p.byNumber === true,
           spots: spots.length > 1 ? spots : [],
-          shape: oneOf(p.shape, ["box", "row", "name"] as const),
+          shape: oneOf(p.shape, ["box", "row", "name", "line"] as const),
           form: oneOf(p.form, ["strip", "columns", "grid", "list", "line"] as const),
           at: oneOf(p.at, ["under", "beside", "before"] as const),
           bar: typeof p.bar === "boolean" ? p.bar : null,
