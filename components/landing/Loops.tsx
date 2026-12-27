@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useSyncExternalStore } from "react";
-import { StoryRail } from "@/components/live/prep/StoryRail";
+import { StoryBoard } from "@/components/live/prep/StoryBoards";
+import { storiesOn } from "@/lib/storylines/types";
 import { PRACTICE_BOARD, PRACTICE_RAIL } from "@/lib/practice/liveTeams";
 import { cn } from "@/lib/utils";
 import { BoardCanvas } from "./BoardCanvas";
@@ -152,16 +153,16 @@ export function OpenTile() {
   );
 }
 
-/** "Storylines, not just stats": the board's real left rail (both teams' storylines and the matchup). */
+/** "Storylines, not just stats": the home team's real storyline board. */
 export function StoryColumn() {
   return (
     <div
       role="img"
-      aria-label="The live board's left rail for Kettle Creek at Ashford Glen: four storylines and the two teams side by side."
+      aria-label="Ashford Glen's storyline board on the live screen: ten storylines, with the jersey number on each one about a player."
       className="mx-auto w-fit overflow-hidden rounded-tile border border-rule"
     >
       <div data-live-board inert aria-hidden className="grid h-[460px] w-[20rem] bg-page p-2 text-left text-ink">
-        <StoryRail {...PRACTICE_BOARD} rail={PRACTICE_RAIL} />
+        <StoryBoard team={PRACTICE_BOARD.home} stories={storiesOn(PRACTICE_RAIL, "home")} />
       </div>
     </div>
   );

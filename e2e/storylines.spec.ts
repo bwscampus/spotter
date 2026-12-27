@@ -7,7 +7,7 @@ import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } fr
 // Storylines (Phase 5, Jed, Dec 4), on the made-up practice teams: Create
 // Game lists what the two teams' uploads give, the announcer pins, hides,
 // edits, moves and adds their own, and Start game carries it all (and the
-// "Same or similar names" pick) to the live screen, whose left rail shows
+// "Same or similar names" pick) to the live screen, whose storyline boards show
 // exactly the pinned headlines, lit while their player's tile is open. Every
 // school and player is made up.
 
@@ -31,10 +31,10 @@ async function seed(email: string): Promise<{ owner: string; teams: Record<strin
 /** One storyline's row on Create Game. */
 const row = (page: Page, headline: string) => page.getByRole("region", { name: "Storylines" }).getByRole("listitem").filter({ hasText: headline });
 
-/** Every storyline on the live screen's left rail, as shown (the headline, then its support). */
+/** Every storyline on the live screen, the away team's board first, as shown (the headline, then its support). */
 async function shown(page: Page): Promise<string[]> {
   return page
-    .getByRole("complementary", { name: "Storylines and matchup" })
+    .getByRole("complementary", { name: /storylines$/ })
     .locator("[data-story] b")
     .evaluateAll((items) => items.map((item) => item.textContent ?? ""));
 }

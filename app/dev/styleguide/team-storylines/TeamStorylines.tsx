@@ -16,29 +16,42 @@ import { designGame } from "../designTeams";
 import "./teamStorylines.css";
 
 // =============================================================================
-// Mockups, not the product (Jed, Dec 27): the built-in basketball and baseball
-// boards with a storyline board for each team, 12 to a team, in five places.
-//   ?v=1..5  &sport=basketball|baseball  &open=h1Moreau,r0Calloway  &view=boxes|rows
+// Mockups, not the product (Jed, Dec 27): the built-in basketball, baseball
+// and football boards with a storyline board for each team, 12 to a team, in five places.
+//   ?v=1..5  &sport=basketball|baseball|football  &ball=away|home  &open=h1Moreau,r0Calloway  &view=boxes|rows
 // The players are the real board; only where the storylines go is new. Nothing
 // is heard or saved.
 // =============================================================================
 
 const noop = () => undefined;
+const SPORTS = ["basketball", "baseball", "football"] as const;
+type MockSport = (typeof SPORTS)[number];
+type Side = "away" | "home";
 
 export function TeamStorylines() {
   const query = useSearchParams();
   const v = ["1", "2", "3", "4", "5"].find((n) => n === query.get("v")) ?? "1";
-  const sport = query.get("sport") === "baseball" ? "baseball" : "basketball";
+  const sport = SPORTS.find((s) => s === query.get("sport")) ?? "basketball";
   const open = query.get("open");
   const asked = query.get("view");
   // Four boxes across cut long names where the players' columns are narrow: Rows there.
-  const narrow = v === "4" || (sport === "baseball" && (v === "1" || v === "2"));
-  return <Mock key={`${v}${sport}`} v={v} sport={sport} open={open} start={asked === "rows" || asked === "boxes" ? asked : narrow ? "rows" : "boxes"} />;
+  const narrow = v === "4" || (sport !== "basketball" && (v === "1" || v === "2"));
+  return (
+    <Mock
+      key={`${v}${sport}`}
+      v={v}
+      sport={sport}
+      ball={query.get("ball") === "home" ? "home" : "away"}
+      open={open}
+      start={asked === "rows" || asked === "boxes" ? asked : narrow ? "rows" : "boxes"}
+    />
+  );
 }
 
-function Mock({ v, sport, open, start }: { v: string; sport: "basketball" | "baseball"; open: string | null; start: View }) {
+function Mock({ v, sport, ball: first, open, start }: { v: string; sport: MockSport; ball: Side; open: string | null; start: View }) {
   const main = useRef<HTMLElement | null>(null);
   const [view, setView] = useState<View>(start);
+  const [ball, setBall] = useState<Side>(first);
   const game = useMemo(() => designGame(sport, null), [sport]);
   const { Board, arrange } = useMemo(() => builtInBoard(sport), [sport]);
   useEffect(() => {
@@ -81,12 +94,14 @@ function Mock({ v, sport, open, start }: { v: string; sport: "basketball" | "bas
         menuButton={null}
         view={view}
         onView={setView}
+        ball={sport === "football" ? ball : undefined}
+        onBall={setBall}
       />
-      <main ref={main} className="ts" data-v={v} aria-label="Board">
+      <main ref={main} className="ts" data-v={v} data-sport={sport} aria-label="Board">
         {[away, home].map((team) => (
           <TeamStories key={team.side} team={team} stories={rail.filter((story) => story.side === team.side)} />
         ))}
-        <Board key={view} away={away} home={home} view={view} rail={rail} orders={game.orders} />
+        <Board key={view} away={away} home={home} view={view} rail={rail} orders={game.orders} ball={ball} />
         {v === "2" ? (
           <aside className="pb-rail ts-matchup" aria-label="Matchup" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
             <Matchup away={away} home={home} />

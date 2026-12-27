@@ -6,7 +6,7 @@ import { fullName, type LiveTeam } from "@/lib/live/board";
 import { teamInfo } from "@/lib/live/prep/info";
 import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
 import { layOut, place, type Child, type View } from "@/lib/live/prep/place";
-import { hasUnits, inOrder, moved, onTab, orderOf, startingSections, type Placed, type Section, type Unit } from "@/lib/live/prep/sections";
+import { hasStoryBoards, hasUnits, inOrder, moved, onTab, orderOf, startingSections, type Placed, type Section, type Unit } from "@/lib/live/prep/sections";
 import type { Cell, PlayerNumbers, StatTable } from "@/lib/live/prep/stats";
 import type { RailStory } from "@/lib/storylines/types";
 import { NoPlayers } from "../parts";
@@ -32,7 +32,7 @@ export type PrepBoardProps = {
   away: LiveTeam;
   home: LiveTeam;
   view?: View;
-  /** Every pinned storyline: a player's own go on their box and first on their open tile. */
+  /** Every pinned storyline: a player's own go first on their open tile, and on their box in football. */
   rail?: readonly RailStory[];
   orders?: TeamOrders;
   /** Football's tab: whose offense is up, against the other's defense. */
@@ -64,6 +64,9 @@ export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders
 /** A section that shares its last row is named again there: its first band keeps its key as the board changes. */
 const firstRow = (children: readonly Child[], section: Section) => children.find((c) => c.kind === "band" && c.section.key === section.key)?.row;
 
+/** TUNING, in px: a panel between two storyline boards on a 1440x900 screen. */
+const BETWEEN = 454;
+
 const vars = (values: Record<string, number>) => values as unknown as CSSProperties;
 
 function TeamPanel({
@@ -92,7 +95,7 @@ function TeamPanel({
   const [draft, setDraft] = useState<Section[] | null>(null);
   const live = useRef<Section[] | null>(null);
   const sections = draft ?? saved;
-  const panel = layOut(sections, view, info, { empty: draft !== null });
+  const panel = layOut(sections, view, info, { empty: draft !== null, width: hasStoryBoards(sport) ? BETWEEN : undefined });
   const { template, spots } = place(panel.children, panel.cols, () => false);
 
   const root = useRef<HTMLElement | null>(null);
@@ -208,6 +211,8 @@ function TeamPanel({
               const { player } = placed;
               const numbers = numbersOf(placed, sport);
               const stories = rail.filter((story) => story.playerId === player.id);
+              // On the team's storyline board right beside them, so the box and the row don't say it again.
+              const chip = hasStoryBoards(sport) ? undefined : stories[0]?.headline;
               const spotNumber = section.ordered ? child.index + 1 : null;
               return (
                 <div
@@ -229,9 +234,9 @@ function TeamPanel({
                     draggable={false}
                   >
                     {view === "boxes" ? (
-                      <BoxFace placed={placed} numbers={numbers} story={stories[0]?.headline} spot={spotNumber} />
+                      <BoxFace placed={placed} numbers={numbers} story={chip} spot={spotNumber} />
                     ) : (
-                      <RowFace placed={placed} numbers={numbers} story={stories[0]?.headline} spot={spotNumber} band={bandOf(section, sport)} />
+                      <RowFace placed={placed} numbers={numbers} story={chip} spot={spotNumber} band={bandOf(section, sport)} />
                     )}
                   </button>
                   <OpenFace placed={placed} numbers={numbers} stories={stories} />

@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { TopBar, TranscriptBar } from "@/components/live/Frame";
 import { createBoardWriter, type BoardWriter } from "@/components/live/boardWriter";
 import { builtInBoard } from "@/components/live/layouts";
-import { StoryRail } from "@/components/live/prep/StoryRail";
+import { BesideStories } from "@/components/live/prep/StoryBoards";
 import { lightStories } from "@/components/live/lightStories";
 import { PRACTICE_BOARD, PRACTICE_CALLS, PRACTICE_RAIL, type PracticeCall } from "@/lib/practice/liveTeams";
 
@@ -153,13 +153,12 @@ export function PracticeBoard({
         menuButton={null}
         listening
       />
-      <div className="grid min-h-0 grid-cols-[262px_minmax(0,1fr)] gap-2 p-2">
-        <StoryRail {...PRACTICE_BOARD} rail={PRACTICE_RAIL} />
+      <BesideStories sport="basketball" {...PRACTICE_BOARD} rail={PRACTICE_RAIL}>
         {/* A div, not the live screen's <main>: the landing page has its own, and several boards. */}
         <div ref={main} className="min-h-0 min-w-0">
           <Board {...PRACTICE_BOARD} rail={PRACTICE_RAIL} />
         </div>
-      </div>
+      </BesideStories>
       <TranscriptBar error={null} micOn />
     </div>
   );

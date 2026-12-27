@@ -244,7 +244,7 @@ describe("the board writer, the DOM writes on the path", () => {
   const MAKES_ELEMENTS = /createElement|cloneNode|innerHTML|outerHTML|insertAdjacent|appendChild|append\(|prepend\(|replaceChildren|insertBefore/;
 
   it("reads no layout, creates no element, and imports no React: opening a tile can't ask for a render", () => {
-    // The writer, and the storylines it lights in the left column (Phase 5).
+    // The writer, and the storylines it lights on the storyline boards (Phase 5).
     for (const file of [WRITER, "components/live/lightStories.ts"]) {
       const text = withoutComments(source(file));
       expect(text, file).not.toMatch(LAYOUT_READ);

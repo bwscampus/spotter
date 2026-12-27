@@ -7,19 +7,36 @@ import type { LiveStory, RailStory } from "@/lib/storylines/types";
 import { barlow } from "./font";
 import "./prep.css";
 
-// The live screen's left rail (Jed, Dec 22): every pinned storyline as one bold
+// Football's left rail (Jed, Dec 22; every other sport has ./StoryBoards.tsx): every pinned storyline as one bold
 // sentence with its short support, then the two teams side by side. A click
 // checks a storyline off (../checkOff.ts); a player's are lit while their tile
 // is open (../lightStories.ts). Nothing scrolls (Jed, Dec 23) and no storyline
 // is left out: when it's all too much for the window, it tightens, then the
 // matchup gives way, then the support lines (each is still on its player).
 
+const sentence = (headline: string) => (/[.!?]$/.test(headline) ? headline : `${headline}.`);
+
+/** A storyline as plain text, as StoryText draws it. */
+export const storyWords = ({ headline, support }: Pick<LiveStory, "headline" | "support">) => [sentence(headline), support].filter(Boolean).join(" ");
+
+/** Its words with every score and record ("8-0", "61-58") kept on one line. */
+const whole = (text: string) =>
+  text.split(/(\d+(?:-\d+)+)/).map((part, i) =>
+    i % 2 ? (
+      <span key={i} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+
 /** A storyline's words, the same on the rail, on an open player and on paper. */
 export function StoryText({ story }: { story: Pick<LiveStory, "headline" | "support"> }) {
   return (
     <>
-      <b>{/[.!?]$/.test(story.headline) ? story.headline : `${story.headline}.`}</b>
-      {story.support ? <span data-support> {story.support}</span> : null}
+      <b>{whole(sentence(story.headline))}</b>
+      {story.support ? <span data-support> {whole(story.support)}</span> : null}
     </>
   );
 }

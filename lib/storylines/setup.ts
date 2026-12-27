@@ -1,8 +1,8 @@
-import { MAX_PINNED, PINNED_BY_DEFAULT, type LiveStory, type RailStory, type StorySide, type Storyline, type StorylineSetup, type StoryText } from "./types";
+import { boardOf, PINNED_PER_TEAM, type LiveStory, type RailStory, type StorySide, type Storyline, type StorylineSetup, type StoryText } from "./types";
 
 // =============================================================================
 // The announcer's choices applied to a game's storylines (Jed, Dec 4): their
-// order, pins (8 at most; the top 8 until they choose), hidden ones, their
+// order, pins (12 a team at most; each team's top 12 until they choose), hidden ones, their
 // own wording, and their own storylines. Pure: Create Game shows the result,
 // and the live screen takes the pinned ones.
 // =============================================================================
@@ -36,8 +36,9 @@ export function arrange(rows: readonly Storyline[], setup: StorylineSetup | null
   const list = ordered(rows, setup ?? NO_SETUP);
   const hidden = new Set(setup?.hidden ?? []);
   const shown = list.filter((row) => !hidden.has(row.key));
-  const pins = new Set(setup ? setup.pinned : shown.slice(0, PINNED_BY_DEFAULT).map((row) => row.key));
-  const pinned = shown.filter((row) => pins.has(row.key)).slice(0, MAX_PINNED);
+  const pins = setup && new Set(setup.pinned);
+  const room = { home: PINNED_PER_TEAM, away: PINNED_PER_TEAM };
+  const pinned = shown.filter((row) => (!pins || pins.has(row.key)) && room[boardOf(row)]-- > 0);
   const on = new Set(pinned.map((row) => row.key));
   return { pinned, unpinned: shown.filter((row) => !on.has(row.key)), hidden: list.filter((row) => hidden.has(row.key)) };
 }
@@ -57,13 +58,14 @@ export function settle(rows: readonly Storyline[], setup: StorylineSetup | null)
 export type SetupChange =
   { kind: "pin" | "unpin" | "hide" | "show" | "up" | "down"; key: string } | { kind: "edit"; key: string; text: StoryText } | { kind: "add"; row: Storyline };
 
-/** One change from Create Game. A pin past 8, or a move past the end of its group, changes nothing. */
+/** One change from Create Game. A pin past a team's 12, or a move past the end of its group, changes nothing. */
 export function change(rows: readonly Storyline[], setup: StorylineSetup | null, what: SetupChange): StorylineSetup {
   const next = settle(rows, setup);
+  const isFull = (row: Storyline | undefined) => !row || arrange(rows, setup).pinned.filter((p) => boardOf(p) === boardOf(row)).length >= PINNED_PER_TEAM;
   const without = (list: string[], key: string) => list.filter((k) => k !== key);
   switch (what.kind) {
     case "pin":
-      if (next.pinned.length >= MAX_PINNED || next.pinned.includes(what.key)) return next;
+      if (next.pinned.includes(what.key) || isFull([...rows, ...next.added].find((row) => row.key === what.key))) return next;
       // Pinned ones lead the list, so a new pin goes to the end of them.
       return { ...next, pinned: [...next.pinned, what.key], order: placeAfter(without(next.order, what.key), what.key, next.pinned.at(-1)) };
     case "unpin":
@@ -82,7 +84,7 @@ export function change(rows: readonly Storyline[], setup: StorylineSetup | null,
     case "edit":
       return { ...next, edits: { ...next.edits, [what.key]: what.text } };
     case "add": {
-      const pin = next.pinned.length < MAX_PINNED;
+      const pin = !isFull(what.row);
       const added = [...next.added, what.row];
       const pinned = pin ? [...next.pinned, what.row.key] : next.pinned;
       return { ...next, added, pinned, order: placeAfter(next.order, what.row.key, pin ? next.pinned.at(-1) : next.order.at(-1)) };
@@ -97,11 +99,13 @@ function placeAfter(order: string[], key: string, after: string | undefined): st
   return [...list.slice(0, at), key, ...list.slice(at)];
 }
 
-/** Swaps a storyline with its neighbor in its own group (pinned, not pinned, hidden). */
+/** Swaps a storyline with its neighbor on the same team's board, in its own group (pinned, not pinned, hidden). */
 function move(rows: readonly Storyline[], setup: StorylineSetup, key: string, by: -1 | 1): string[] {
   const { pinned, unpinned, hidden } = arrange(rows, setup);
-  const group = [pinned, unpinned, hidden].find((list) => list.some((row) => row.key === key));
-  if (!group) return setup.order;
+  const mine = [pinned, unpinned, hidden].find((list) => list.some((row) => row.key === key));
+  const board = mine && boardOf(mine.find((row) => row.key === key)!);
+  if (!mine) return setup.order;
+  const group = mine.filter((row) => boardOf(row) === board);
   const i = group.findIndex((row) => row.key === key);
   const other = group[i + by];
   if (!other) return setup.order;
@@ -122,6 +126,6 @@ export function onAir(pinned: readonly Storyline[], side: StorySide): LiveStory[
     });
 }
 
-/** Every pinned storyline once, in the announcer's order: the live screen's left rail and the top of a printed page. */
+/** Every pinned storyline once, in the announcer's order: the live screen's storyline boards and the top of each printed page. */
 export const onRail = (pinned: readonly Storyline[]): RailStory[] =>
   pinned.map((row) => ({ key: row.key, headline: row.headline, support: row.support, playerId: row.playerId, side: row.side }));

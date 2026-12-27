@@ -2,7 +2,7 @@ import { byNumber, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import type { MatchupRow } from "@/lib/live/prep/info";
 import type { BoardOrder } from "@/lib/live/prep/order";
 import { inOrder, startingSections, type Placed, type Unit } from "@/lib/live/prep/sections";
-import type { RailStory } from "@/lib/storylines/types";
+import { boardOf, type RailStory } from "@/lib/storylines/types";
 import { noteParts, noteWords } from "./contents";
 import { BAND_H, type PlayersZone, type Tall, type Zone } from "./fit";
 import { infoFor, matchupRows, nextGameOf, type Info } from "./info";
@@ -566,7 +566,7 @@ export function planBoard(
       case "stories": {
         const side = block.of === "both" ? null : who[block.of].team.side;
         const told = blocks.some((b) => b.is === "stories" && b.of === "both");
-        const stories = rail.filter((story) => (side === null ? true : story.side === side || (!told && story.side === "both" && block.of === "a")));
+        const stories = rail.filter((story) => (side === null ? true : story.side === side || (!told && boardOf(story) === side)));
         return stories.length
           ? {
               z: "block",

@@ -205,12 +205,14 @@ test("in a window far too short for them, the storylines are drawn smaller, neve
   await openDemo(page, "sport=basketball&view=boxes&long=1");
   const rail = () =>
     page.evaluate(() => {
-      const el = document.querySelector(".pb-rail")!;
-      const last = [...el.querySelectorAll("[data-story]")].at(-1)!;
-      return {
+      const each = [...document.querySelectorAll(".pb-rail")].map((el) => ({
         over: el.scrollHeight - el.clientHeight,
-        past: last.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
-        scroll: getComputedStyle(el).overflowY,
+        past: [...el.querySelectorAll("[data-story]")].at(-1)!.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
+      }));
+      return {
+        over: Math.max(...each.map((el) => el.over)),
+        past: Math.max(...each.map((el) => el.past)),
+        scroll: getComputedStyle(document.querySelector(".pb-rail")!).overflowY,
       };
     });
   await expect.poll(async () => (await rail()).past).toBeLessThanOrEqual(1);
@@ -218,7 +220,7 @@ test("in a window far too short for them, the storylines are drawn smaller, neve
   expect((await rail()).scroll).toBe("hidden");
 });
 
-test("the longest storylines all fit the rail: the matchup gives way first, and none is left out", async ({ page }) => {
+test("the longest storylines all fit, 12 a team, and none is left out", async ({ page }) => {
   for (const [width, height] of [
     [1440, 900],
     [1280, 800],
@@ -226,12 +228,12 @@ test("the longest storylines all fit the rail: the matchup gives way first, and 
   ]) {
     await page.setViewportSize({ width, height });
     await openDemo(page, "sport=basketball&view=boxes&long=1");
-    await expect(page.locator(".pb-rail [data-story]")).toHaveCount(8);
+    await expect(page.locator(".pb-rail [data-story]")).toHaveCount(24);
     await expect.poll(() => misfits(page), { message: `${width}x${height}` }).toEqual([]);
     const past = () =>
       page.evaluate(() => {
-        const edge = document.querySelector(".pb-rail")!.getBoundingClientRect().bottom + 1;
-        return [...document.querySelectorAll(".pb-rail [data-story]")].filter((el) => el.getBoundingClientRect().bottom > edge).length;
+        const past = (el: Element) => el.getBoundingClientRect().bottom > el.closest(".pb-rail")!.getBoundingClientRect().bottom + 1;
+        return [...document.querySelectorAll(".pb-rail [data-story]")].filter(past).length;
       });
     expect(await past()).toBe(0);
     // A long story open beside a wide stat table still leaves teammates their numbers.
@@ -330,7 +332,7 @@ for (const sport of SPORTS)
           rounded: [...document.querySelectorAll(".pb-last")].filter((el) => getComputedStyle(el).textRendering !== "geometricprecision").length,
         };
       });
-      expect(seen, `${sport} ${view}`).toMatchObject({ small: 0, cut: [], rounded: 0, fields: 0, stories: 8 });
+      expect(seen, `${sport} ${view}`).toMatchObject({ small: 0, cut: [], rounded: 0, fields: 0, stories: 24 });
       expect(seen.page).toBeLessThanOrEqual(0);
       for (const over of seen.panels) expect(over, `${sport} ${view} panels ${seen.panels}`).toBeLessThanOrEqual(1);
     }

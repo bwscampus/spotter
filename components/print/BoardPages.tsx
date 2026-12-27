@@ -7,6 +7,7 @@ import { viewOf } from "@/lib/live/layouts";
 import { hasPrepBoard } from "@/lib/live/prep/sections";
 import type { StatTable } from "@/lib/live/prep/stats";
 import { BOARD_PAPER, teamPage, type PrintGame, type PrintPlayer, type PrintSection } from "@/lib/print/sheets";
+import { storiesOn } from "@/lib/storylines/types";
 import { GameLine, Sheet } from "./Sheet";
 import "./board.css";
 
@@ -33,9 +34,9 @@ export function BoardPages({ game }: { game: PrintGame }) {
             <p>{line}</p>
           </header>
           <div className="pp-top">
-            {game.rail.length ? (
+            {storiesOn(game.rail, side).length ? (
               <ol data-print-stories>
-                {game.rail.map((story) => (
+                {storiesOn(game.rail, side).map((story) => (
                   <li key={story.key}>
                     <StoryText story={story} />
                   </li>

@@ -103,16 +103,16 @@ export type Grid = { cols: 3 | 4; share: boolean };
 
 /**
  * Three or four across, and whether short sections share a row: whichever lets
- * the type be bigger on a 1440x900 screen. When it's all the same, fewer
+ * the type be bigger on a 1440x900 screen, where a panel is `width` across. When it's all the same, fewer
  * across and a row for each section, whose space takes team info.
  */
-export function gridFor(sections: readonly Section[]): Grid {
+export function gridFor(sections: readonly Section[], width = 550): Grid {
   const shown = sections.filter((s) => !s.hidden && s.players.length);
   const size = (grid: Grid) => {
     const all = boxes(shown, grid, [], false);
     const rows = new Set(all.map((c) => c.row)).size || 1;
     const bands = new Set(all.filter((c) => c.kind === "band").map((c) => c.row)).size;
-    return Math.min(550 / grid.cols / 145, (735 - bands * 22) / rows / 128);
+    return Math.min(width / grid.cols / 145, (735 - bands * 22) / rows / 128);
   };
   const grids: Grid[] = ([3, 4] as const).flatMap((cols) => [
     { cols, share: false },
@@ -121,8 +121,13 @@ export function gridFor(sections: readonly Section[]): Grid {
   return grids.reduce((best, grid) => (size(grid) > size(best) + 0.01 ? grid : best));
 }
 
-export function layOut(sections: readonly Section[], view: View, info: readonly Info[], { empty = false }: { empty?: boolean } = {}): Panel {
-  const grid = gridFor(sections);
+export function layOut(
+  sections: readonly Section[],
+  view: View,
+  info: readonly Info[],
+  { empty = false, width }: { empty?: boolean; width?: number } = {},
+): Panel {
+  const grid = gridFor(sections, width);
   const cols = view === "boxes" ? grid.cols : 1;
   const children = view === "boxes" ? boxes(sections, grid, info, empty) : lines(sections, empty);
   return { cols, children };

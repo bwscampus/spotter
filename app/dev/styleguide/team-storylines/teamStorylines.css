@@ -177,3 +177,19 @@
 .ts[data-v="4"] .pb-body thead th {
   padding-left: 3px;
 }
+/* Football's kickers have two-part column names, and its header says which side of the ball. */
+.ts:is([data-v="1"], [data-v="2"], [data-v="4"]) .pb-grid[data-view="rows"][data-sport="football"] {
+  --c0: 10;
+  --c1: 15;
+  --c2: 11;
+  --c3: 15;
+}
+.ts[data-v="4"][data-sport="football"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr);
+}
+.ts[data-v="4"] .pb-team > header {
+  overflow: hidden;
+}
+.ts[data-v="4"] .pb-team > header :is(span, p) {
+  display: none;
+}

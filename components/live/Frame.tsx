@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils";
 // What every live board sits in (Phase 5, Jed, Dec 3; mockup:
 // tag mvp-testrun2-final): the top bar (Turn on
 // mic, the sound level, the listening light, the matchup, Boxes | Rows, Full
-// screen, "…", End game) and the transcript along the bottom. The left rail is
-// ./prep/StoryRail.tsx. No glass, no blur, no animation: flat surfaces and rules.
+// screen, "…", End game) and the transcript along the bottom. The storylines
+// are ./prep/StoryBoards.tsx. No glass, no blur, no animation: flat surfaces and rules.
 // =============================================================================
 
 export const TRANSCRIPT_OFF = "Turn on the mic, and the names it hears open their tiles.";

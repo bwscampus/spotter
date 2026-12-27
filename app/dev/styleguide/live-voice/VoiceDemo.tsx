@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { createBoardWriter } from "@/components/live/boardWriter";
 import { TopBar, TranscriptBar } from "@/components/live/Frame";
 import { builtInBoard } from "@/components/live/layouts";
-import { StoryRail } from "@/components/live/prep/StoryRail";
+import { BesideStories } from "@/components/live/prep/StoryBoards";
 import { byNumber, type LivePlayer } from "@/lib/live/board";
 import type { LiveGame } from "@/lib/server/repo/live";
 import { FAKE_SPORTS, fakeGame, type FakeSport } from "../fakeGames";
@@ -111,8 +111,7 @@ export function VoiceDemo() {
         onEnd={() => undefined}
         menuButton={null}
       />
-      <div className="grid min-h-0 grid-cols-[262px_minmax(0,1fr)] gap-2 p-2">
-        <StoryRail away={game.away} home={game.home} rail={game.rail} />
+      <BesideStories sport="basketball" away={game.away} home={game.home} rail={game.rail}>
         <main
           ref={(el) => {
             root.current = el;
@@ -122,7 +121,7 @@ export function VoiceDemo() {
         >
           <Board key={key} away={game.away} home={game.home} view={view} rail={game.rail} />
         </main>
-      </div>
+      </BesideStories>
       <div ref={bar}>
         <TranscriptBar error={null} micOn />
       </div>

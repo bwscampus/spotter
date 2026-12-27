@@ -6,7 +6,7 @@ import { createBoardWriter } from "@/components/live/boardWriter";
 import { attachCheckOff } from "@/components/live/checkOff";
 import { lightStories } from "@/components/live/lightStories";
 import { builtInBoard } from "@/components/live/layouts";
-import { StoryRail } from "@/components/live/prep/StoryRail";
+import { BesideStories } from "@/components/live/prep/StoryBoards";
 import type { BoardProps } from "@/components/live/parts";
 import { PRACTICE_BOARD, PRACTICE_RAIL } from "@/lib/practice/liveTeams";
 
@@ -32,7 +32,7 @@ export function MockLive({
   Board?: ComponentType<BoardProps>;
   arrange?: (root: HTMLElement) => void;
   micOn?: boolean;
-  /** The left rail; off for a sheet with its own storylines box. */
+  /** The storyline boards; off for a sheet with its own storylines box. */
   side?: boolean;
   /** A heard line along the bottom, the name marked. */
   heard?: { line: string; name: string };
@@ -90,12 +90,11 @@ export function MockLive({
         menuButton={null}
         before={before}
       />
-      <div className={side ? "grid min-h-0 grid-cols-[262px_minmax(0,1fr)] gap-2 p-2" : "grid min-h-0 p-2"}>
-        {side ? <StoryRail {...PRACTICE_BOARD} rail={PRACTICE_RAIL} /> : null}
+      <BesideStories sport="basketball" {...PRACTICE_BOARD} rail={PRACTICE_RAIL} bare={!side}>
         <main ref={main} className="min-h-0 min-w-0" aria-label="Board">
           <Board {...PRACTICE_BOARD} rail={PRACTICE_RAIL} />
         </main>
-      </div>
+      </BesideStories>
       <TranscriptBar error={null} micOn={on} note={note} />
       {children}
     </div>

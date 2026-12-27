@@ -34,7 +34,7 @@ import { createNotice } from "./notice";
 import { LayoutPicker } from "./LayoutPicker";
 import { MicGatePanel, useMicGate } from "./MicGate";
 import { boardFor } from "./layouts";
-import { StoryRail } from "./prep/StoryRail";
+import { BesideStories } from "./prep/StoryBoards";
 
 // =============================================================================
 // The live screen (Phase 5, Jed, Dec 3). Everything is here when it first
@@ -349,7 +349,7 @@ function Live({
       onClose: (id, how) => onClose.current(id, how),
       onOpen: (id, how) => tally.current.opened(id, how, performance.now()),
       onShare: (id, how) => shareOpen.current(id, how),
-      // A player's storylines in the left column stay lit while their tile is open (Jed, Dec 4). Attribute flips only.
+      // A player's storylines on the storyline boards stay lit while their tile is open (Jed, Dec 4). Attribute flips only.
       onOpenChange: (open) => lightStories(document.querySelector("[data-live-board]"), open),
     });
     writer.current = made;
@@ -597,8 +597,7 @@ function Live({
           ) : null
         }
       />
-      <div className={cn("grid min-h-0 gap-2 p-2", below ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[262px_minmax(0,1fr)]")}>
-        {below ? null : <StoryRail away={game.away} home={game.home} rail={game.rail} />}
+      <BesideStories sport={game.sport} away={game.away} home={game.home} rail={game.rail} bare={below}>
         <main
           ref={(el) => {
             boardRoot.current = el;
@@ -618,7 +617,7 @@ function Live({
             onOrder={onOrder}
           />
         </main>
-      </div>
+      </BesideStories>
       <TranscriptBar
         error={mic.status === "error" ? micGate.error : mic.status === "on" && connection.status === "failed" ? connection.reason : null}
         warning={lost.length ? orderLostLine(lost) : null}

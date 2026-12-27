@@ -1,4 +1,4 @@
-/* The prep board and the live screen's left rail (Jed, Dec 22): printed paper on screen, warmer and dimmer in Night booth.
+/* The prep board, its storyline boards and football's left rail (Jed, Dec 22 and 27): printed paper on screen, warmer and dimmer in Night booth.
    Nothing under 13px (Jed, Dec 21; test/designSystem.test.ts). Nothing scrolls (Jed, Dec 23): which row and
    column each item is in, and how tall, comes from lib/live/prep/place.ts, and every box and row is a
    container that sizes its type, and drops its least important line, by the space it was given. */
@@ -132,6 +132,74 @@
   font-size: max(15px, 0.9375rem);
   font-weight: 700;
   text-align: right;
+}
+
+/* A team's storyline board (StoryBoards.tsx). --told is its type, as big as fits both. */
+.pb-told > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  background: var(--team);
+  color: var(--on-team);
+  font-size: max(14px, 0.875rem);
+  white-space: nowrap;
+}
+.pb-told h2 {
+  overflow: hidden;
+  font: 800 max(20px, 1.25rem) / 1.1 var(--barlow);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+.pb-told header span {
+  flex: none;
+  margin-left: auto;
+}
+/* A short list stays at the top; a full one fills the board. */
+.pb-told ul {
+  display: grid;
+  flex: 0 0 auto;
+  list-style: none;
+}
+.pb-told:has(li:nth-child(10)) ul {
+  flex-grow: 1;
+}
+.pb-told li {
+  display: grid;
+  grid-template-columns: calc(var(--told, 15px) * 1.9) minmax(0, 1fr);
+  align-content: start;
+  gap: 7px;
+  padding: calc(var(--told, 15px) - 10px) 4px calc(var(--told, 15px) - 10px) 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font-size: var(--told, 15px);
+  line-height: 1.18;
+  text-align: left;
+}
+.pb-told b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.pb-told-no {
+  color: var(--team-text);
+  font: 800 calc(var(--told, 15px) * 1.4) / 1 var(--barlow);
+  text-align: right;
+}
+.pb-told-no i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin: 3px 4px 3px 0;
+  background: var(--team);
+}
+.pb-told [data-brief] [data-support] {
+  display: none;
+}
+.pb-told [data-lit] {
+  background: var(--tint);
+  box-shadow: inset 4px 0 0 var(--azure);
 }
 
 /* Team panel */
@@ -601,6 +669,41 @@
   white-space: nowrap;
   font: 800 clamp(16px, min(var(--r) * 0.58, var(--fit)), 33px) / 1 var(--barlow);
 }
+/* A panel between two storyline boards: the name, how to say it and the three numbers. Recent form is on the open player. */
+@container (max-width: 480px) {
+  .pb-grid[data-view="rows"]:not([data-sport="football"]) {
+    --c0: 14;
+    --c1: 15;
+    --c2: 12;
+    --c3: 12;
+    --c4: 0;
+  }
+  .pb-grid[data-view="rows"]:not([data-sport="football"]) .pb-band > :nth-child(6) {
+    visibility: hidden;
+    width: 0;
+    overflow: hidden;
+  }
+}
+@container (max-width: 480px) {
+  .pb-grid:not([data-sport="football"]) .pb-row .pb-recent {
+    visibility: hidden;
+    width: 0;
+    overflow: hidden;
+  }
+  .pb-grid[data-view="rows"]:not([data-compact], [data-sport="football"]) .pb-row .pb-last {
+    grid-column: 1 / -1;
+  }
+  .pb-grid[data-view="rows"]:not([data-compact], [data-sport="football"]) .pb-row em {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .pb-grid[data-view="rows"]:not([data-compact], [data-sport="football"]) .pb-row .pb-first {
+    grid-row: 2;
+  }
+  .pb-grid[data-view="rows"]:not([data-compact], [data-sport="football"]) .pb-row .pb-first:not(:has(~ em)) {
+    grid-column: 1 / -1;
+  }
+}
 /* As big as its column allows: --n is its length. */
 .pb-row > b {
   --fit: calc((var(--c) - 1.2) * 1cqw / (var(--n) * 0.45));
@@ -643,8 +746,10 @@
   justify-self: start;
   max-width: 100%;
 }
-.pb-grid[data-view="rows"]:not([data-compact]) .pb-row :is(em, .pb-chip):last-child:nth-child(3) {
-  grid-column: 1 / -1;
+@container (min-width: 480.1px) {
+  .pb-grid[data-view="rows"]:not([data-compact]) .pb-row :is(em, .pb-chip):last-child:nth-child(3) {
+    grid-column: 1 / -1;
+  }
 }
 /* One line: the name, with the first name and how to say it stacked beside it. */
 .pb-grid[data-compact] .pb-who {
@@ -655,6 +760,14 @@
 .pb-grid[data-compact] .pb-last {
   grid-row: 1 / 3;
   font-size: clamp(16px, min(var(--r) * 0.72, (var(--name) - 7px - var(--say) * 6.7px) / (var(--len) * 0.505)), 28px);
+}
+@container (max-width: 480px) {
+  .pb-grid[data-compact] .pb-row .pb-last {
+    font-size: clamp(13px, min(var(--r) * 0.72, (var(--name) - 7px - var(--say) * 7.5px) / (var(--len) * 0.505)), 28px);
+  }
+}
+.pb-grid[data-compact] .pb-row em {
+  margin-right: 0;
 }
 .pb-grid[data-compact] .pb-row :is(.pb-first, em) {
   height: 14px;
@@ -743,6 +856,15 @@
   font-size: 24px;
   line-height: 1.1;
 }
+@container (max-width: 480px) {
+  .pb-open em {
+    font-size: 17px;
+  }
+  /* A long name leaves room to say it on two lines. */
+  .pb-tile:not([data-older]) .pb-open header:has(em) h4 {
+    font-size: clamp(28px, (100cqw - 230px) / (var(--len) * 0.505), 38px);
+  }
+}
 .pb-open header button {
   width: 32px;
   height: 32px;
@@ -809,6 +931,10 @@
 }
 .pb-body table + table {
   margin-top: 6px;
+}
+/* A record or its label ("4-1", "W-L") is never split: the notes give up the width. */
+.pb-body :is(th, td) {
+  white-space: nowrap;
 }
 .pb-body thead th {
   padding: 0 0 1px 6px;

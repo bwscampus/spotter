@@ -104,10 +104,10 @@ test.describe("Live screen", () => {
     expect(await page.evaluate(() => (window as unknown as { wakeLocks: number }).wakeLocks)).toBeGreaterThan(0);
     await expect(page.getByText(SCREEN_MAY_SLEEP)).toHaveCount(0);
 
-    // The game's storylines (the top 8 until the announcer chooses), each once on the left rail, over the matchup.
-    const rail = page.getByRole("complementary", { name: "Storylines and matchup" });
-    await expect(rail.locator("[data-story]")).toHaveCount(8);
-    await expect(rail.getByRole("heading", { name: "Matchup" })).toBeVisible();
+    // The game's storylines (each team's top 12 until the announcer chooses), each once, on its team's own board.
+    const boards = page.getByRole("complementary", { name: /storylines$/ });
+    await expect(boards).toHaveCount(2);
+    expect(await boards.locator("[data-story]").count()).toBeGreaterThan(8);
 
     // A tap opens a tile; another of the same team replaces it; Esc closes the newest.
     await openTile(page, "Jaylen Pruitt");

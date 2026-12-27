@@ -189,6 +189,9 @@ export const hasPrepBoard = (sport: string): boolean => Object.hasOwn(SPORTS, sp
 /** The sports whose board has two tabs, one for each team with the ball (Jed, Dec 23). */
 export const hasUnits = (sport: string): boolean => sport === "football";
 
+/** The sports with a storyline board down each team's side (Jed, Dec 27): all but football, whose layout he hasn't picked. */
+export const hasStoryBoards = (sport: string): boolean => sport !== "football";
+
 /** The sections with one side resting on the board. The other side's go last: called, a player shows at the bottom of the team, on the tab that's up. */
 export function onTab(sections: Section[], unit: Unit | null): Section[] {
   if (!unit) return sections;
