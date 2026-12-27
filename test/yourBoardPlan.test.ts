@@ -76,6 +76,19 @@ describe("the approved layouts", () => {
     for (const size of SIZES) for (const ball of ["away", "home"] as const) everyone({ ...teamsOf(layout.sport), ball }, layout, size);
   });
 
+  it.each(layouts)("$preset.id: each team's storylines are on a board of their own", ({ layout }) => {
+    for (const size of SIZES) {
+      const { plan, made } = draw(layout, teamsOf(layout.sport), size);
+      const boards = plan.items.filter((item) => item.is === "stories");
+      expect(boards.map((b) => b.team?.side).sort()).toEqual(["away", "home"]);
+      for (const board of boards) {
+        expect(made.boxes.has(board.id)).toBe(true);
+        expect(board.stories.length).toBeGreaterThanOrEqual(10);
+        expect(board.stories.every((story) => story.side === board.team?.side)).toBe(true);
+      }
+    }
+  });
+
   it.each(layouts)("$preset.id: every pinned storyline is on the board", ({ layout }) => {
     const { plan } = draw(layout, teamsOf(layout.sport));
     const told = plan.items.flatMap((item) => (item.is === "stories" ? item.stories.map((s) => s.key) : []));
