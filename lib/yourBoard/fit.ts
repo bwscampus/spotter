@@ -14,8 +14,8 @@
 // =============================================================================
 
 export type Rect = { x: number; y: number; w: number; h: number };
-/** chip: a number and a name. behind: the same, in the heading over the one they back up. open: grown. */
-export type Mode = "rest" | "chip" | "behind" | "open";
+/** chip: a number and a name. behind: the same, in the heading over the one they back up. beside: squeezed next to an open teammate. open: grown. */
+export type Mode = "rest" | "chip" | "behind" | "beside" | "open";
 
 export type PlayersZone = {
   z: "players";
@@ -39,6 +39,8 @@ export type PlayersZone = {
   /** One player's height: the least that reads, and what shows their notes. */
   least: number;
   want: number;
+  /** Where their notes start: a line of them needs this and a line more. */
+  noted: number;
   /** One player's least width. */
   wide: number;
   gap: number;
@@ -75,6 +77,9 @@ export const CHIP_H = 23;
 /** The least an open player is wide, and a teammate squeezed beside them. */
 export const OPEN_W = 336;
 const BESIDE_W = 86;
+/** They get up to this when the open player has a comfortable width without it. */
+const BESIDE_MOST = 112;
+const OPEN_EASY = 420;
 const BESIDE_H = 92;
 const DROPPED_H = 22;
 const LEAD = 1.22;
@@ -169,7 +174,8 @@ function widthsFor(root: Zone, room: Pick<Room, "open">, width: number) {
 type Widths = ReturnType<typeof widthsFor>;
 
 /** An open player beside their squeezed teammates, or on a line of their own when there isn't the width. */
-const besideWidth = (w: number, n: number, gap: number) => w - (n - 1) * (BESIDE_W + gap);
+const besideEach = (w: number, n: number, gap: number) => Math.min(BESIDE_MOST, Math.max(BESIDE_W, (w - OPEN_EASY) / (n - 1) - gap));
+const besideWidth = (w: number, n: number, gap: number) => w - (n - 1) * (besideEach(w, n, gap) + gap);
 const isBeside = (row: readonly string[], w: number, gap: number, open: ReadonlySet<string>) =>
   row.length > 1 && row.filter((id) => open.has(id)).length === 1 && besideWidth(w, row.length, gap) >= OPEN_W;
 
@@ -185,6 +191,9 @@ function rowsOf(zone: PlayersZone, kept: number): Row[] {
     return { ids, lead: ids.some((id) => zone.lead.has(id)) };
   });
 }
+
+/** How much everything gets, from the least up: storylines in full, a line of notes after another, all their notes, team info in full. */
+const LEVELS = [0, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 2, 3];
 
 /** What has to be measured before fit() can run: every block at its width, and each open player at theirs. */
 export function asks(root: Zone, room: Pick<Room, "open">, width: number): [id: string, width: number][] {
@@ -253,7 +262,14 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
   // ---------------------------------------------------------------------------
   const rowNeed = (zone: PlayersZone, row: Row, level: number): { height: number; grows: boolean } => {
     const w = wide(zone);
-    const one = level >= 2 ? Math.max(zone.least, zone.want * (row.lead ? 1.1 : 1)) : zone.least;
+    // Between 1 and 2: a line of notes for everyone, then two.
+    const lines = level > 1 && level < 2 ? Math.round((level - 1) * 10) : 0;
+    const one =
+      level >= 2
+        ? Math.max(zone.least, zone.want * (row.lead ? 1.1 : 1))
+        : lines
+          ? Math.max(zone.least, Math.min(zone.want, zone.noted + lines * LINE))
+          : zone.least;
     const up = row.ids.filter((id) => open.has(id));
     if (!up.length) return { height: one, grows: true };
     if (isBeside(row.ids, w, zone.gap, open))
@@ -269,7 +285,7 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
   const stripOf = (zone: PlayersZone) => {
     const rows = rowsOf(zone, kept.get(zone)!);
     const inFull = new Set(rows.flatMap((row) => row.ids));
-    const band = over(zone) && rows.length ? new Set(zone.spots!.behind.filter((id): id is string => id !== null)) : new Set<string>();
+    const band = zone.spots && rows.length ? new Set(zone.spots!.behind.filter((id): id is string => id !== null)) : new Set<string>();
     const rest = placedIn(zone).filter((id) => !inFull.has(id) && !band.has(id));
     const up = placedIn(zone).filter((id) => !inFull.has(id) && open.has(id));
     const down = rest.filter((id) => !open.has(id));
@@ -332,7 +348,8 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
   const give = (zone: Zone): boolean => {
     if (zone.z === "rows" || zone.z === "cols") {
       const parts = zone.z === "rows" ? zone.of.filter((part) => gives(part) !== null) : [tallest(zone.of)];
-      const best = parts.sort((a, b) => gives(b)! - gives(a)!)[0];
+      // Between equals the later one: kickers before a secondary.
+      const best = parts.reverse().sort((a, b) => gives(b)! - gives(a)!)[0];
       return best ? give(best) : false;
     }
     if (zone.z === "block") return Boolean(zone.drops) && !dropped.has(zone.id) && Boolean(dropped.add(zone.id));
@@ -405,27 +422,26 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
       case "rows": {
         const parts = zone.of.filter(isShown);
         const room = h - zone.gap * (parts.length - 1);
-        const needs = [0, 1, 2, 3].map((level) => parts.map((part) => need(part, level)));
-        let level = 0;
-        while (level < 3 && sum(needs[level + 1]) <= room + 0.01) level++;
-        const base = needs[level];
-        const spare = Math.max(0, room - sum(base));
-        // Team info in full from the top, one box after another: a few whole ones say more than all of them cut short.
-        let left = spare;
-        const by =
-          level === 2
-            ? base.map((n, i) => {
-                const more = Math.min(left, needs[3][i] - n);
-                left -= more;
-                return more;
-              })
-            : level < 2
-              ? base.map((n, i) => needs[level + 1][i] - n)
-              : parts.map(weight);
-        const total = sum(by);
+        const needs = LEVELS.map((level) => parts.map((part) => need(part, level)));
+        let step = 0;
+        while (step < LEVELS.length - 1 && sum(needs[step + 1]) <= room + 0.01) step++;
+        const base = needs[step];
+        // What's left goes toward the next step from the top, one part after another: a few whole boxes say more than all
+        // of them cut short, and a player's row that can't have a whole line of notes gets none of it.
+        let left = Math.max(0, room - sum(base));
+        const next = needs[step + 1];
+        const whole = LEVELS[step] >= 1 && LEVELS[step] < 2;
+        const more = parts.map((_, i) => {
+          const wants = next ? next[i] - base[i] : 0;
+          const takes = wants <= left + 0.01 ? wants : whole ? 0 : left;
+          left -= takes;
+          return takes;
+        });
+        const weights = parts.map(weight);
+        const total = sum(weights);
         let top = y;
         parts.forEach((part, i) => {
-          const height = base[i] + (total > 0 ? (by[i] / total) * spare : 0);
+          const height = base[i] + more[i] + (total > 0 ? (weights[i] / total) * left : 0);
           place(part, x, top, height);
           top += height + zone.gap;
         });
@@ -472,8 +488,9 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
       let y0 = at;
       let ids = row.ids;
       let rowHeight = height;
-      if (isBeside(row.ids, w, gap, open)) {
-        widthsHere = row.ids.map((id) => (open.has(id) ? besideWidth(w, row.ids.length, gap) : BESIDE_W));
+      const squeezed = isBeside(row.ids, w, gap, open);
+      if (squeezed) {
+        widthsHere = row.ids.map((id) => (open.has(id) ? besideWidth(w, row.ids.length, gap) : besideEach(w, row.ids.length, gap)));
       } else {
         // On lines of their own, with the headings over the ones who are left.
         if (upHere.length) y0 = top;
@@ -518,7 +535,7 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
       let left = x;
       ids.forEach((id, i) => {
         if (zone.spots && zone.down && !open.has(id)) listed(zone, id, left, y0, widthsHere[i], rowHeight);
-        else put(id, left, y0, widthsHere[i], rowHeight, open.has(id) ? "open" : "rest");
+        else put(id, left, y0, widthsHere[i], rowHeight, open.has(id) ? "open" : squeezed ? "beside" : "rest");
         if (over(zone)) spot(zone, id, left, at - BAND_H, widthsHere[i]);
         left += widthsHere[i] + gap;
       });

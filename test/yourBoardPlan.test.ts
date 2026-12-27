@@ -44,7 +44,8 @@ function everyone(teams: Teams, layout: BoardLayout, size = SIZES[0], open: stri
     expect((b.y + b.h) * made.zoom, b.id).toBeLessThanOrEqual(size[1] + 1);
   }
   // A spot's second string is written on its label.
-  const written = (a: string, b: string) => (a.startsWith("spot:") && made.modes.get(b) === "behind") || (b.startsWith("spot:") && made.modes.get(a) === "behind");
+  const written = (a: string, b: string) =>
+    (a.startsWith("spot:") && made.modes.get(b) === "behind") || (b.startsWith("spot:") && made.modes.get(a) === "behind");
   boxes.forEach((a, i) => {
     for (const b of boxes.slice(i + 1)) {
       if (written(a.id, b.id)) continue;

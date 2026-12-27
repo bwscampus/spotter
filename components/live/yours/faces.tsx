@@ -6,13 +6,13 @@ import { leadNote, noteParts, noteWords, type Mark } from "@/lib/yourBoard/conte
 import type { Info } from "@/lib/yourBoard/info";
 import type { BioPart, Face, Look } from "@/lib/yourBoard/layout";
 import { chipStat, isOneLine, noteWidth, WIDE_TABLE, type InfoPart, type Item } from "@/lib/yourBoard/plan";
-import { numbersFor, openNumbers, restStats, secondStats, statParts, telling, type Stat } from "@/lib/yourBoard/stats";
+import { apart, numbersFor, openNumbers, restStats, SAYS_ITSELF, secondStats, statParts, telling, type Stat } from "@/lib/yourBoard/stats";
 import { chipText, nameRoom } from "../prep/numbers";
 import { StoryText } from "../prep/StoryRail";
 
 // What goes in each piece of an uploaded board. Every player is drawn once
-// with three faces (a number and a name, their place at rest, and open), and
-// opening only flips which one shows.
+// with four faces (a number and a name, their place at rest, a narrow one
+// beside an open teammate, and open), and opening only flips which one shows.
 
 type TileItem = Extract<Item, { is: "tile" }>;
 export const vars = (values: Record<string, string | number>) => values as unknown as CSSProperties;
@@ -171,8 +171,8 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
   const { player } = item.placed;
   const { face, dress, stacked } = item;
   const alone = face.shape === "name";
-  const above = look.first === "above";
-  const oneLine = isOneLine(face);
+  const oneLine = isOneLine(face, look);
+  const above = look.first === "above" && !oneLine;
   const inline = dress.say === "name" && !stacked;
   const row = face.shape === "row";
   // Over a last name there's room for where they play, and which way they bat; the rest goes under it.
@@ -191,11 +191,18 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
         </span>
       ) : null}
       <span className="yb-name">
-        {(look.first === "before" || look.first === "with") && !alone ? given : null}
+        {(look.first === "before" || look.first === "with" || (oneLine && look.first === "above")) && !alone ? given : null}
         <span className="yb-last">{player.last}</span>
         {look.first === "after" && !alone ? given : null}
-        {above || alone || !inline ? null : <Say player={player} />}
-        {oneLine && rest.length ? <span className="yb-given yb-aside">{rest.join(" ")}</span> : null}
+        {above || alone || !inline || oneLine ? null : <Say player={player} />}
+        {oneLine && ((inline && player.respelling) || rest.length) ? (
+          <span className="yb-aside">
+            {inline ? <Say player={player} /> : null}
+            {rest.map((part, i) => (
+              <span key={i}>{part}</span>
+            ))}
+          </span>
+        ) : null}
       </span>
       {oneLine || alone || !(row || below) || (inline && !rest.length) ? null : (
         <span className="yb-sub">
@@ -250,6 +257,7 @@ export function RestFace({ item, stories, sport, look }: { item: TileItem; stori
         <span>{player.last}</span>
         {chip ? <small>{chip}</small> : null}
       </span>
+      <Beside player={player} stats={apart(telling(stats, sport)).slice(0, 4)} />
       {face.shape === "row" ? (
         <RowFace item={item} look={look} sport={sport} stats={stats} second={second} cells={cells} bio={bio} notes={notes} />
       ) : (
@@ -273,6 +281,21 @@ export function RestFace({ item, stories, sport, look }: { item: TileItem; stori
   );
 }
 
+/** Squeezed next to an open teammate: the number, the name and a few numbers, one under another. */
+const Beside = ({ player, stats }: { player: LivePlayer; stats: readonly Stat[] }) => (
+  <span className="yb-beside">
+    <b>{player.jersey}</b>
+    <span>{player.last}</span>
+    <span>
+      {stats.map(({ label, value }) => (
+        <span key={label}>
+          <b>{value}</b> {SAYS_ITSELF.test(label) ? null : <small>{label}</small>}
+        </span>
+      ))}
+    </span>
+  </span>
+);
+
 const SecondLine = ({ second }: { second: NonNullable<ReturnType<typeof secondStats>> }) => (
   <span className="yb-second">
     <small>{second.name}</small> {second.values.filter(Boolean).join(" · ")}
@@ -280,7 +303,17 @@ const SecondLine = ({ second }: { second: NonNullable<ReturnType<typeof secondSt
 );
 
 /** A row's second line, said the way its first one is: "Career 112 rec, 1,640 yds, 12 TD". */
-function SecondRun({ second, stats, face, player }: { second: NonNullable<ReturnType<typeof secondStats>>; stats: readonly Stat[]; face: Face; player: LivePlayer }) {
+function SecondRun({
+  second,
+  stats,
+  face,
+  player,
+}: {
+  second: NonNullable<ReturnType<typeof secondStats>>;
+  stats: readonly Stat[];
+  face: Face;
+  player: LivePlayer;
+}) {
   const labels = face.stats.length ? face.stats : stats.map((s) => s.label);
   const parts = statParts(second.values.flatMap((value, i) => (value ? [{ label: labels[i] ?? "", value }] : [])));
   return <Run parts={[`${second.name} ${parts[0]}`, ...parts.slice(1)]} className="yb-second" key={player.id} />;
@@ -370,7 +403,7 @@ function RowFace({
   );
   if (!face.bar)
     return (
-      <span className="yb-face" data-shape="row">
+      <span className="yb-face" data-shape="row" data-slim={isOneLine(face, look) || undefined}>
         {row}
       </span>
     );
@@ -500,7 +533,8 @@ function Stats({ table }: { table: StatTable }) {
 
 const LEADS: Partial<Record<Info["kind"], string>> = { coach: "Coach", last: "Last game", next: "Next game", starters: "Starters" };
 
-function InfoBody({ info }: { info: Info }) {
+/** `colors`: a square of whose row it is, when a table has both teams'. */
+function InfoBody({ info, colors }: { info: Info; colors?: readonly string[] }) {
   return (
     <>
       {info.lines.map((line, i) => (
@@ -536,6 +570,7 @@ function InfoBody({ info }: { info: Info }) {
                 {row.map((cell, i) =>
                   i === 0 ? (
                     <th key={i} scope="row">
+                      {colors ? <i aria-hidden style={{ background: colors[r] }} /> : null}
                       {cell}
                     </th>
                   ) : (
@@ -553,9 +588,44 @@ function InfoBody({ info }: { info: Info }) {
 
 const isLine = (info: Info) => info.lines.length === 1 && !info.pairs.length && !info.table;
 
+/** Both teams' lines in one box, a team's first line under its name, turn about, so the start of the box has both. */
+function Turns({ parts }: { parts: readonly InfoPart[] }) {
+  const lines = parts.map(({ team, infos }) => infos.flatMap((info) => info.lines).map((line, i) => ({ team, line, first: i === 0 })));
+  const turns = Array.from({ length: Math.max(...lines.map((l) => l.length)) }, (_, i) => lines.flatMap((l) => l[i] ?? [])).flat();
+  return turns.map(({ team, line, first }, i) => (
+    <p key={i} data-check="fact">
+      <i aria-hidden style={{ background: team.color }} />
+      {first ? <b>{team.school} </b> : <span className="sr-only">{team.school} </span>}
+      <Note text={leadNote(line, null)} />
+    </p>
+  ));
+}
+
 /** A box of team info: one team's, or both teams' of the same kind, each under its own name. */
 export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named: boolean }) {
   const short = parts.every(({ infos }) => infos.every(isLine));
+  if (named && !short && parts.length > 1 && parts.every(({ infos }) => infos.every((info) => !info.pairs.length && !info.table)))
+    return (
+      <div className="yb-parts">
+        <Turns parts={parts} />
+      </div>
+    );
+  // The same columns for both (score by quarter): one table, one heading.
+  const tables = parts.flatMap(({ infos }) => infos.flatMap((info) => (info.table && !info.pairs.length && !info.lines.length ? [info.table] : [])));
+  if (named && parts.length > 1 && tables.length === parts.length && tables.every((t) => t.cols.join() === tables[0].cols.join())) {
+    const names = tables.map((t) => new Set(t.rows.map((row) => row[0].toLowerCase())));
+    const rows = tables.flatMap((t, i) =>
+      t.rows.map((row) => [names.some((n, j) => j !== i && n.has(row[0].toLowerCase())) ? `${parts[i].team.school} ${row[0]}` : row[0], ...row.slice(1)]),
+    );
+    return (
+      <div className="yb-parts">
+        <InfoBody
+          info={{ ...parts[0].infos[0], lines: [], pairs: [], table: { ...tables[0], rows } }}
+          colors={tables.flatMap((t, i) => t.rows.map(() => parts[i].team.color))}
+        />
+      </div>
+    );
+  }
   return (
     <div className="yb-parts" data-side-by-side={named && !short && parts.length > 1 ? "" : undefined}>
       {parts.map(({ team, infos }) =>

@@ -7,7 +7,7 @@ import { noteParts, noteWords } from "./contents";
 import { BAND_H, type PlayersZone, type Tall, type Zone } from "./fit";
 import { infoFor, matchupRows, nextGameOf, type Info } from "./info";
 import { blocksOf, type Area, type Block, type BoardLayout, type Face, type Fact, type Look, type Team } from "./layout";
-import { labelsOf, restStats, statOf, statParts, telling, type Stat } from "./stats";
+import { SAYS_ITSELF, labelsOf, restStats, statOf, statParts, telling, type Stat } from "./stats";
 import { groupsFor, says, spotFits, type Group } from "./who";
 
 // =============================================================================
@@ -81,7 +81,8 @@ const figures = (text: string, size: number) =>
 const words13 = (text: string) => [...text].reduce((w, c) => w + (/[ .,:'il|]/.test(c) ? 3.8 : /[A-Z%MWmw]/.test(c) ? 9 : 7.2), 0);
 
 /** How wide a note is on one line, in px: 13px, its marked words bold. */
-export const noteWidth = (note: string) => Math.ceil(noteParts(note).reduce((w, { text, mark }) => w + words13(text) * (mark ? 0.98 : 0.92) + (mark && mark !== "bold" ? 6 : 0), 0));
+export const noteWidth = (note: string) =>
+  Math.ceil(noteParts(note).reduce((w, { text, mark }) => w + words13(text) * (mark ? 0.98 : 0.92) + (mark && mark !== "bold" ? 6 : 0), 0));
 
 /** What a group's players show at rest, worked out once for all of them so their boxes and rows line up. */
 export type Dress = {
@@ -113,11 +114,14 @@ const STACKED_W = 215;
 /** How wide a line of stats is: 13.5px bold, each with its comma. */
 const lineWidth = (stats: readonly Stat[]) => statParts(stats).reduce((w, part) => w + words13(part) * 1.03 + 8, 0);
 /** One line rows say everything beside the name: "MOREAU Jaylen 6-2 Sr. mor-OH". */
-export const isOneLine = (face: Face) => face.shape === "row" && face.form === "line" && face.at !== "under" && !face.bar;
+export const isOneLine = (face: Face, look: Look) =>
+  face.shape === "row" && face.form === "line" && face.at !== "under" && !face.bar && (face.slim || look.first !== "above");
 
 type GroupDress = Omit<Dress, "say"> & {
   /** Whose pronunciation doesn't fit beside their name. */
   under: ReadonlySet<string>;
+  /** Whose stats fit on one line in a group that has two. */
+  short: ReadonlySet<string>;
   stacked: boolean;
 };
 
@@ -135,15 +139,24 @@ function dressGroup(group: Pick<Group, "players">, face: Face, look: Look, sport
         Math.max(...labels.filter((_, i) => i % cols === c).map((label) => words13(label) + 7 + longest(label, 15) + 10)),
       );
       cells = widths.map((w) => (face.shape === "row" ? `${Math.round(w)}px` : `minmax(0, ${Math.round(w)}fr)`)).join(" ");
-    } else if (face.form === "strip") cells = labels.map((label) => `${Math.round(Math.max(words13(label), longest(label, 21)) + 9)}px`).join(" ");
+    } else if (face.form === "strip") {
+      // `--tight`, set on a narrow row, draws the figures in to 17px so its notes keep a readable width.
+      const column = (label: string, size: number, gap: number) => Math.round(Math.max(words13(label), longest(label, size)) + gap);
+      cells = labels
+        .map((label) => {
+          const width = column(label, 21, 9);
+          return face.shape === "row" ? `calc(${width}px - var(--tight, 0) * ${width - column(label, 17, 6)}px)` : `${width}px`;
+        })
+        .join(" ");
+    }
   }
   const last = (p: LivePlayer) => p.last.length * NAME_SIZE[look.name];
   const given = (p: LivePlayer) => (look.first === "none" ? 0 : look.first === "with" ? p.first.length * NAME_SIZE[look.name] : words13(p.first)) + 6;
   const say = (p: LivePlayer) => (p.respelling ? words13(p.respelling) + 6 : 0);
-  const over = look.first === "above";
+  const over = look.first === "above" && !isOneLine(face, look);
   const all = group.players.map((p) => p.player);
   const most = (of: (p: LivePlayer) => number) => Math.max(0, ...all.map(of));
-  const line = isOneLine(face);
+  const line = isOneLine(face, look);
   const bio =
     face.bar || !face.bio.length
       ? 0
@@ -165,7 +178,9 @@ function dressGroup(group: Pick<Group, "players">, face: Face, look: Look, sport
   const says = face.form === "line" && !face.bar && face.shape !== "name" ? most((p) => lineWidth(shownOf(p, group, face, sport))) : 0;
   const beside = face.at === "beside";
   const tail = wide * NARROW * (1 - share / 100) - NUMBER_W - 18;
-  const lines = !beside && says > (face.shape === "row" ? tail : box - 16 - (look.number === "cell" ? 56 : 0)) ? 2 : 1;
+  const full = face.shape === "row" ? tail : box - 16 - (look.number === "cell" ? 56 : 0);
+  const lines = !beside && says > full ? 2 : 1;
+  const short = new Set(lines === 2 ? all.filter((p) => lineWidth(shownOf(p, group, face, sport)) <= full).map((p) => p.id) : []);
   const lineAt = says && beside ? Math.round(Math.min(says + 4, face.shape === "row" ? wide * 0.4 : box * 0.5)) : null;
 
   // Beside the name there's what the number and the stats leave.
@@ -177,12 +192,21 @@ function dressGroup(group: Pick<Group, "players">, face: Face, look: Look, sport
       : box - (look.number === "cell" ? 74 : 54) - (beside ? (lineAt ?? (face.form === "list" ? 86 : 0)) : 0);
   const extra = face.shape === "row" && over && face.bio.includes("position") ? 24 : 0;
   const under = new Set(
-    line || face.shape === "name" ? [] : all.filter((p) => p.respelling && (stacked || (over ? given(p) : last(p) + given(p)) + say(p) + extra > room)).map((p) => p.id),
+    line || face.shape === "name"
+      ? []
+      : all.filter((p) => p.respelling && (stacked || (over ? given(p) : last(p) + given(p)) + say(p) + extra > room)).map((p) => p.id),
   );
-  return { under, stacked, labels, cells, who: share, lines, line: lineAt };
+  return { under, short, stacked, labels, cells, who: share, lines, line: lineAt };
 }
 const shownOf = (player: LivePlayer, group: Pick<Group, "players">, face: Face, sport: string) =>
-  telling(restStats(group.players.find((p) => p.player === player)!, face, sport), sport);
+  telling(
+    restStats(
+      group.players.find((p) => p.player === player)!,
+      face,
+      sport,
+    ),
+    sport,
+  );
 
 /**
  * `least` is what a player always gets: their number, name and stats. `extra` is their bio and second stat line, the first
@@ -212,7 +236,7 @@ export function sizeOf(
 ): Size {
   const inBox = { share: 1, less: 16 + (look.number === "cell" ? 56 : 0) };
   if (face.shape === "name") return { least: 28, want: across >= 5 ? 48 : 34, wide: across >= 5 ? 74 : 92, base: 28, extra: 0, top: null, notes: inBox };
-  const over = look.first === "above";
+  const over = look.first === "above" && !isOneLine(face, look);
   const name = over ? 38 : 26;
   const bar = face.bar ? 19 : 0;
   const under = said ? NOTE_H : 0;
@@ -239,7 +263,7 @@ export function sizeOf(
     const second = !beside && face.second ? 18 : 0;
     const base = bar + 4 + (beside ? 0 : numbers) + second;
     const used = line ?? (!beside ? 0 : face.form === "grid" ? 270 : face.form === "list" ? 86 : stats * 46);
-    const bio = isOneLine(face) || face.bar || !face.bio.length ? 0 : NOTE_H;
+    const bio = isOneLine(face, look) || face.bar || !face.bio.length ? 0 : NOTE_H;
     return {
       least,
       want: Math.max(least, top + under + bio, base + NOTE_H * Math.min(4, notes)),
@@ -307,8 +331,11 @@ export function chipWidth(player: LivePlayer, stat: string | null): number {
 
 /** The one number that says how much a backup does: "41 car". */
 export function chipStat(placed: Placed, face: Face, sport: string): string | null {
-  const [first] = restStats(placed, face, sport);
-  return first ? `${first.value} ${first.label.toLowerCase()}` : null;
+  const stats = restStats(placed, face, sport);
+  // Games played say less about a backup than anything else the board shows.
+  const first = stats.find(({ label }) => !/^(GP|GS|GP[/-]GS)$/i.test(label)) ?? stats[0];
+  if (!first) return null;
+  return SAYS_ITSELF.test(first.label) ? first.value : `${first.value} ${first.label.toLowerCase()}`;
 }
 
 /** How much someone plays, for who keeps a full place on a board in number order: starters, then minutes, points or games. */
@@ -406,7 +433,7 @@ export function planBoard(
     const spots0 = bench ? null : block.spots;
     const below = look.first === "with" && look.number !== "cell";
     const down = !bench && block.flow === "down";
-    const { under, stacked, ...dressed } = dressGroup(group, face, look, sport, spots0 && down ? 2 : across, room, shares.get(shareOf(face, room)));
+    const { under, short, stacked, ...dressed } = dressGroup(group, face, look, sport, spots0 && down ? 2 : across, room, shares.get(shareOf(face, room)));
     const columns = table ? dressed.labels : null;
     const n = dressed.labels?.length ?? shownStats(group, face, sport);
     const size0 = sizeOf(face, look, n, across, { under: under.size > 0, stacked, lines: dressed.lines, line: dressed.line, who: dressed.who });
@@ -414,10 +441,11 @@ export function planBoard(
     const listed = Boolean(spots0) && down;
     const least = listed ? 25 : size0.least;
     // The line kept for pronunciations is a line of notes for someone without one.
-    const sizeFor = (placed: Placed): Size =>
-      under.size > 0 && size0.top === null && !under.has(placed.player.id) && !(face.bio.length && !face.bar) && !below
-        ? { ...size0, base: size0.base - NOTE_H }
-        : size0;
+    const sizeFor = ({ player: { id } }: Placed): Size => {
+      const free =
+        (under.size > 0 && size0.top === null && !under.has(id) && !(face.bio.length && !face.bar) && !below ? NOTE_H : 0) + (short.has(id) ? 18 : 0);
+      return free ? { ...size0, base: size0.base - free } : size0;
+    };
     const template = columns ? templateOf(group, columns, face, look, sport, dressed.who) : null;
     const id = (placed: Placed) => `${side}:${placed.player.id}`;
     const spots = !bench && block.spots ? block.spots.slice(0, Math.max(1, group.players.length)) : null;
@@ -472,6 +500,7 @@ export function planBoard(
       down,
       least,
       want: listed ? 30 : want,
+      noted: size0.base + size0.extra,
       wide: listed ? 210 : wide,
       gap: listed ? -1 : gap,
       spots: spots
@@ -537,12 +566,12 @@ export function planBoard(
         const side = block.of === "both" ? null : who[block.of].team.side;
         const told = blocks.some((b) => b.is === "stories" && b.of === "both");
         const stories = rail.filter((story) => (side === null ? true : story.side === side || (!told && story.side === "both" && block.of === "a")));
-        return stories.length ? { z: "block", id: add({ is: "stories", id, title: block.title ?? "Storylines", stories }), size, rank: 1, wide: 150 } : null;
+        return stories.length ? { z: "block", id: add({ is: "stories", id, title: block.title ?? "Storylines", stories }), size, rank: 1, wide: 206 } : null;
       }
       case "matchup": {
         const rows = compared?.rows ?? [];
         return rows.length
-          ? { z: "block", id: add({ is: "matchup", id, title: block.title ?? "Matchup", rows }), size, rank: 3, drops: true, wide: 150 }
+          ? { z: "block", id: add({ is: "matchup", id, title: block.title ?? "Matchup", rows }), size, rank: 3, drops: true, wide: 206 }
           : null;
       }
       case "facts": {
@@ -550,9 +579,14 @@ export function planBoard(
         if (!found.length) return null;
         // One team's few words (the coach, the last game, the next one) are a line, as boards print them; the rest get a box.
         const few = block.of === "both" ? [] : found.filter(({ info }) => isFew(info));
-        if (few.length && few.length < found.length && block.as === "cards") {
+        if (few.length && few.length < found.length && block.as !== "chips") {
           const { team } = who[few[0].of];
-          const row: Zone = { z: "block", id: add({ is: "line", id: `${id}:${team.side}:few`, side: team.side, team, infos: few.map((f) => f.info) }), size: 1, rank: 0 };
+          const row: Zone = {
+            z: "block",
+            id: add({ is: "line", id: `${id}:${team.side}:few`, side: team.side, team, infos: few.map((f) => f.info) }),
+            size: 1,
+            rank: 0,
+          };
           const cards = cardsOf(found.filter((f) => !few.includes(f))).map(({ title, parts }, i) =>
             card(
               `${id}:${i}`,
@@ -579,14 +613,17 @@ export function planBoard(
           });
           return { z: "rows", size, gap: 4, of: parts };
         }
-        const cards = cardsOf(found).map(({ title, parts }, i) =>
-          card(
-            `${id}:${i}`,
-            title,
-            parts.map(({ of, infos }) => ({ team: who[of].team, infos })),
-            block.of === "both",
-          ),
-        );
+        const cards = cardsOf(found).map(({ title, parts }, i): Zone & { z: "block" } => {
+          const rows = compare(parts, who);
+          return rows
+            ? { z: "block", id: add({ is: "matchup", id: `${id}:${i}:both`, title, rows }), size: 1.4, rank: 3, drops: true, wide: 150 }
+            : card(
+                `${id}:${i}`,
+                title,
+                parts.map(({ of, infos }) => ({ team: who[of].team, infos })),
+                block.of === "both",
+              );
+        });
         return { z: "rows", size, gap: 4, of: inLines(cards, wide) };
       }
       case "players":
@@ -617,7 +654,14 @@ export function planBoard(
         return list.length
           ? {
               z: "block",
-              id: add({ is: "list", id: `${id}:${team.side}`, side: team.side, title: block.title ?? "Roster", players: list, across }),
+              id: add({
+                is: "list",
+                id: `${id}:${team.side}`,
+                side: team.side,
+                title: block.title ?? (team.school || team.mascot || "Roster"),
+                players: list,
+                across,
+              }),
               size: 0.01,
               rank: 0,
               stretch: true,
@@ -668,7 +712,7 @@ function holesIn(block: Extract<Block, { is: "players" }>, group: Group): number
 }
 
 const UNDRESSED: Dress = { say: "name", labels: null, cells: null, who: 30, lines: 1, line: null };
-const PLAIN: Face = { shape: "box", stats: [], form: "strip", at: "under", second: null, bio: [], bar: false, notes: 2, last: false, blanks: [] };
+const PLAIN: Face = { shape: "box", stats: [], form: "strip", at: "under", second: null, bio: [], bar: false, slim: false, notes: 2, last: false, blanks: [] };
 
 /** The spots' second string: whoever is next there, never a guard over a tackle's spot. */
 function secondString(rest: readonly Placed[], spots: readonly string[]): (Placed | null)[] {
@@ -688,12 +732,25 @@ const fieldSpot = (position: string) => {
   return { RHP: "P", LHP: "P", SP: "P", RP: "P", PITCHER: "P", CATCHER: "C", SHORTSTOP: "SS" }[first] ?? first;
 };
 
+/** Both teams' numbers of one kind, side by side under one set of labels, when they mostly have the same ones. */
+function compare(parts: readonly { of: Team; infos: Info[] }[], who: Record<Team, { team: LiveTeam }>): MatchupRow[] | null {
+  if (parts.length !== 2 || parts.some(({ infos }) => infos.some((info) => !info.pairs.length || info.lines.length || info.table))) return null;
+  const pairs = (side: Side) => parts.filter((p) => who[p.of].team.side === side).flatMap((p) => p.infos.flatMap((info) => info.pairs));
+  const [away, home] = [pairs("away"), pairs("home")];
+  const value = (list: [string, string][], label: string) => list.find(([l]) => l.toLowerCase() === label.toLowerCase())?.[1] ?? "";
+  const labels = away.map(([label]) => label);
+  const more = home.map(([label]) => label).filter((label) => !value(away, label));
+  if (labels.length - more.length < labels.length / 2 || labels.filter((label) => value(home, label)).length < 2) return null;
+  return [...labels, ...more].map((label) => ({ label, away: value(away, label), home: value(home, label) }));
+}
+
 const letters = (info: Info) =>
   info.lines.reduce((n, line) => n + noteWords(line).length + 10, 0) +
   info.pairs.reduce((n, [a, b]) => n + a.length + b.length + 8, 0) +
   (info.table?.rows.length ?? 0) * 36;
 const SMALL: Partial<Record<Info["kind"], string>> = { coach: "coach", last: "last game", next: "next game", starters: "starters" };
-const isFew = (info: Info) => Boolean(SMALL[info.kind]) && !info.table && !info.pairs.length && info.lines.length === 1 && noteWords(info.lines[0]).length <= 90;
+const isFew = (info: Info) =>
+  Boolean(SMALL[info.kind]) && !info.table && !info.pairs.length && info.lines.length === 1 && noteWords(info.lines[0]).length <= 90;
 /**
  * Team info as the boxes it's drawn in. Both teams' coaches are one box, and so
  * are the lines that are only a few words each: "Coach, last game, next game".

@@ -315,7 +315,8 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
 /** The least a box of team info says anything at: its heading, whose it is, the columns' names and a line. */
 const leastInfo = ({ parts, named }: Extract<Item, { is: "info" }>) => {
   const boxed = parts.flatMap((part) => part.infos).some((info) => info.table || info.pairs.length || info.lines.length > 1);
-  return 22 + 18 * (1 + (named && boxed ? 1 : 0) + (parts.some((part) => part.infos.some((info) => info.table?.cols.length)) ? 1 : 0));
+  const both = named && parts.length > 1;
+  return 22 + 18 * (1 + ((named && boxed) || both ? 1 : 0) + (parts.some((part) => part.infos.some((info) => info.table?.cols.length)) ? 1 : 0));
 };
 
 /** Shows a box of team info whole, over what's beside it, or puts it back. Straight to the DOM, like opening a player. */
@@ -344,8 +345,7 @@ function TeamLayer({
   children: React.ReactNode;
 }) {
   const layer = useRef<HTMLDivElement | null>(null);
-  const said = useRef<HTMLParagraphElement | null>(null);
-  useMoves(layer, said, saved, onDraft, onOrder);
+  const said = useMoves(layer, saved, onDraft, onOrder);
   return (
     <div
       ref={layer}
@@ -364,13 +364,9 @@ function TeamLayer({
   );
 }
 
-function useMoves(
-  layer: RefObject<HTMLDivElement | null>,
-  said: RefObject<HTMLParagraphElement | null>,
-  saved: Group[],
-  onDraft: (groups: Group[] | null) => void,
-  onOrder?: (order: BoardOrder) => void,
-) {
+function useMoves(layer: RefObject<HTMLDivElement | null>, saved: Group[], onDraft: (groups: Group[] | null) => void, onOrder?: (order: BoardOrder) => void) {
+  /** Where each move is said for a screen reader. */
+  const said = useRef<HTMLParagraphElement | null>(null);
   const live = useRef<Section[] | null>(null);
   const change = (next: Section[] | null) => {
     live.current = next;
@@ -421,6 +417,7 @@ function useMoves(
       }[what];
     },
   });
+  return said;
 }
 
 function TeamBar({ item, ...rest }: { item: Extract<Item, { is: "team" }>; style: CSSProperties }) {

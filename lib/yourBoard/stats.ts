@@ -251,11 +251,11 @@ const WORDS: Record<string, string> = {
   AST: "ast",
 };
 /** Numbers that say what they are without a label: "14-11-25", "8-1". */
-const PLAIN = /^(G-A-P(TS)?|W-L(-[TO]L?)?|\+\/-)$/i;
+export const SAYS_ITSELF = /^(G-A-P(TS)?|W-L(-[TO]L?)?|\+\/-)$/i;
 /** "148 car", "811 yds", "9 TD". */
 export const statParts = (stats: readonly Stat[]): string[] =>
   stats.map(({ label, value }) =>
-    PLAIN.test(label) || (/^sv%?$/i.test(label) && value.startsWith(".")) ? value : `${value} ${WORDS[label.toUpperCase()] ?? label}`,
+    SAYS_ITSELF.test(label) || (/^sv%?$/i.test(label) && value.startsWith(".")) ? value : `${value} ${WORDS[label.toUpperCase()] ?? label}`,
   );
 /** "148 car, 811 yds, 9 TD, 5.5 avg". */
 export const statLine = (stats: readonly Stat[]): string => statParts(stats).join(", ");
@@ -270,6 +270,14 @@ export function telling(stats: readonly Stat[], sport: string): readonly Stat[] 
   const some = stats.filter(({ value }) => /[1-9]/.test(value));
   return some.length ? some : stats;
 }
+
+/** "9-8-17 G-A-PTS" as three stats, for a face too narrow for it on one line. */
+export const apart = (stats: readonly Stat[]): readonly Stat[] =>
+  stats.flatMap((stat) => {
+    const labels = stat.label.split("-");
+    const values = stat.value.split("-");
+    return /^G-A-P/i.test(stat.label) && values.length === labels.length ? labels.map((label, i) => ({ label, value: values[i] })) : [stat];
+  });
 
 /** The labels at least one of a group has a number for, in the board's order: where numbers stand in columns, each keeps its place. */
 export function labelsOf(players: readonly Pick<Placed, "player" | "kind">[], face: Pick<Face, "stats">, sport: string): string[] {
@@ -350,15 +358,31 @@ export function openNumbers(placed: Pick<Placed, "player" | "kind">, face: Pick<
     else if (!lines.some((l) => l.text === line.text)) lines.push(line);
   }
   const tables = main ? [main, ...others] : others;
-  const shown = new Set(tables.flatMap((t) => t.cols.flatMap((col) => namesOf(col.label))));
+  // A column the season has no number in (kills, when only the last game counted them) shows nothing of it.
+  const shown = new Set(
+    tables.flatMap((t) =>
+      t.cols.flatMap((col, i) =>
+        t.rows.some((r) => r.name === "Season") && !t.rows.some((r) => r.name === "Season" && r.cells[i] !== null) ? [] : namesOf(col.label),
+      ),
+    ),
+  );
   const more: Stat[] = [];
   const add = (label: string, value: string | null) => {
     const names = namesOf(label);
-    if (value === null || names.some((n) => shown.has(n)) || more.some((s) => names.includes(tidy(s.label)))) return;
+    if (
+      value === null ||
+      names.some((n) => shown.has(n)) ||
+      (/^[^/-]+(-[^/-]+)+$/.test(label) && label.split("-").every((part) => shown.has(tidy(part)))) ||
+      more.some((s) => names.includes(tidy(s.label)))
+    )
+      return;
     more.push({ label, value });
   };
   for (const label of face.stats) add(label, statOf(player, label, kind, sport));
-  for (const line of linesOf(player)) if (!line.table || !TOTALS.test(line.table)) for (const [label, value] of line.cells) add(label, value);
+  for (const line of linesOf(player))
+    if (!line.table || !TOTALS.test(line.table))
+      // An AVG is saved twice, once with the column before it ("TD AVG"): the same number, said once.
+      for (const [label, value] of line.cells) if (!(label.endsWith(" AVG") && line.cells.get("AVG") === value)) add(label, value);
   // No table and nothing readable: the numbers as the upload saved them.
   if (!tables.length && !more.length) for (const { label, value } of [...player.lead, ...player.more]) add(label, value);
   const all = { tables, more: more.slice(0, 18), lines };

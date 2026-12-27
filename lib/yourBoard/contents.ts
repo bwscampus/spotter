@@ -72,7 +72,6 @@ export function leadNote(note: string, mark: Mark | null): string {
 /** One line of text with its marks closed and known, cut at a word when it's over `max` letters; "" when there are no words. */
 export function cleanNote(raw: unknown, max: number): string {
   if (typeof raw !== "string") return "";
-  // eslint-disable-next-line no-control-regex -- control characters have no place in a note
   const line = raw
     .replace(/[\u0000-\u001f\u007f]+/g, " ")
     .replace(/\s+/g, " ")

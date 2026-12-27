@@ -18,6 +18,7 @@ const players = (id: string, n: number, more: Partial<PlayersZone> = {}): Player
     down: false,
     least: 40,
     want: 80,
+    noted: 40,
     wide: 90,
     gap: 4,
     spots: null,
@@ -102,6 +103,9 @@ describe("the uploaded board's placing", () => {
     expect(made.modes.get("wr1")).toBe("open");
     expect(open.w).toBeGreaterThan(400);
     expect(open.h).toBeGreaterThanOrEqual(220);
+    expect(made.modes.get("wr0")).toBe("beside");
+    expect(left.w).toBeGreaterThanOrEqual(86);
+    expect(made.modes.get("wr3")).toBe("rest");
     expect(left.y).toBe(open.y);
     expect(right.x).toBeGreaterThan(open.x);
     sound(made, 620, 700);

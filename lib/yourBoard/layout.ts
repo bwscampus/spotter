@@ -46,6 +46,8 @@ export type Face = {
   bio: BioPart[];
   /** The bio is a bar across the top of the player. */
   bar: boolean;
+  /** The whole row is one line of text: "5 Cam OSTROWSKI G Jr., 5.1 pts, 1.6 reb". */
+  slim: boolean;
   /** How many notes show at rest, room allowing. An open player shows them all. */
   notes: number;
   /** The last game leads the notes. */
@@ -173,6 +175,7 @@ export function cleanFace(raw: unknown): Face {
     second: (SECONDS as readonly unknown[]).includes(r.second) ? (r.second as Face["second"]) : null,
     bio: some(r.bio, BIO),
     bar: r.bar === true,
+    slim: r.slim === true,
     notes: whole(r.notes, 0, 9, 2),
     last: r.last === true,
     blanks: cleanStats(r.blanks).slice(0, 8),

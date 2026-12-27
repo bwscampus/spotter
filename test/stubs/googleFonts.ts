@@ -1,5 +1,6 @@
 // next/font/google is filled in by Next's own compiler; in Vitest (vitest.config.ts) each font is just its name.
 const named = (family: string) => () => ({ className: "", style: { fontFamily: family } });
+export const Archivo = named("Archivo");
 export const Archivo_Black = named("Archivo Black");
 export const Bebas_Neue = named("Bebas Neue");
 export const Comfortaa = named("Comfortaa");
