@@ -261,6 +261,23 @@
 }
 
 /* Storylines, the matchup and team info */
+/* A team's own storylines (Jed, Dec 27): in its color, so the two are never mixed up. What doesn't fit beside the school drops whole. */
+.yb-whose {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 7px;
+  background: var(--team);
+  color: var(--on-team);
+}
+.yb-whose b {
+  overflow: hidden;
+  max-width: 100%;
+  font-weight: 800;
+  text-overflow: ellipsis;
+}
+.yb-whose span {
+  font-weight: 600;
+}
 .yb-stories {
   display: flex;
   flex-wrap: wrap;
@@ -287,6 +304,20 @@
 .yb-stories b {
   color: var(--ink);
   font-weight: 700;
+}
+/* Without their support lines they sit closer, so more players keep a full place. */
+.yb-stories li[data-brief] {
+  padding-block: 2px;
+}
+/* Two to a line on a laptop's half: a headline of 8 words stays on one line. */
+@container (min-width: 620.1px) and (max-width: 660px) {
+  .yb-stories li {
+    padding-right: 0;
+    font-size: 13px;
+  }
+}
+.yb-stories li[data-brief] > i {
+  top: 7px;
 }
 .yb-stories [data-brief] [data-support] {
   display: none;
@@ -1242,6 +1273,49 @@
 }
 .yb-main > .yb-stats[data-form="list"] {
   width: 100%;
+}
+/* Boxes between two rails of storylines (Jed, Dec 27): the number and the stats draw in before a name is cut. */
+@container (max-width: 145px) {
+  .yb-face[data-stacked] .yb-top {
+    gap: 0 4px;
+  }
+  .yb-face[data-stacked] .yb-stats[data-form="list"] {
+    width: auto;
+    min-width: 56px;
+  }
+}
+@container (max-width: 112px) {
+  .yb[data-number="box"] .yb-main > .yb-top .yb-no {
+    min-width: 28px;
+    padding: 3px 2px 1px;
+    font-size: 21px;
+  }
+  .yb-main > .yb-top {
+    gap: 5px;
+  }
+}
+@container (max-width: 100px) {
+  .yb[data-number="block"] .yb-main > .yb-top .yb-no {
+    min-width: 27px;
+    padding-inline: 1px;
+    font-size: 21px;
+  }
+  .yb[data-number="block"] .yb-main > .yb-top {
+    gap: 3px;
+    padding-right: 1px;
+  }
+  /* Wide letters won't fit here at a size anyone can read: the condensed ones do. */
+  .yb[data-name="wide"] .yb-main > .yb-top .yb-last {
+    --nw: 0.5;
+    font: 800 clamp(13px, calc(100cqw / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: -0.02em;
+  }
+}
+:is(.yb-bio, .yb-sub) .yb-say {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
 }
 .yb-line {
   display: block;

@@ -306,8 +306,8 @@ function beside(area: Area, team: Team, block: Block, where: "above" | "below"):
 
 /**
  * Puts back what every board has: each team's bar, everyone who's left at the
- * end of their team, storylines (a left rail when there's no place for them)
- * and, under those, whatever team info no other block shows.
+ * end of their team, storylines (one rail for each team, down its own side, when there's no place
+ * for them) and, under those, whatever team info no other block shows.
  */
 function complete(page: Area): Area {
   let out = page;
@@ -318,8 +318,9 @@ function complete(page: Area): Area {
   const told = blocksOf(out).flatMap((b) => (b.is === "stories" ? [b.of] : []));
   const rest = (of: Whose): Area => alone({ is: "facts", of, shows: ["rest"], as: "cards" });
   if (!told.includes("both") && !(told.includes("a") && told.includes("b"))) {
-    const rail: Area = { size: 0.45, rows: [alone({ is: "stories", of: "both", title: null }), alone({ is: "matchup", title: null }), rest("both")] };
-    return { size: 1, cols: [rail, { ...out, size: 2.4 }] };
+    // One down each side, a team's own (Jed, Dec 27).
+    const rail = (of: Team, under: Area): Area => ({ size: 0.42, rows: [alone({ is: "stories", of, title: null }), under] });
+    return { size: 1, cols: [rail("a", alone({ is: "matchup", title: null })), { ...out, size: 2 }, rail("b", rest("both"))] };
   }
   const facts = blocksOf(out).filter((b) => b.is === "facts");
   if (facts.some((b) => b.shows.includes("rest"))) return out;

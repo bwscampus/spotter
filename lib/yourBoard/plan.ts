@@ -40,7 +40,8 @@ export type Item =
       dress: Dress;
       stacked: boolean;
     }
-  | { is: "stories"; id: string; title: string; stories: readonly RailStory[] }
+  /** `team`: whose they are, or null for a board saved with one box for both. */
+  | { is: "stories"; id: string; title: string; team: LiveTeam | null; stories: readonly RailStory[] }
   | { is: "matchup"; id: string; title: string; rows: MatchupRow[] }
   /** `parts`: one team's, or both teams' of the same kind, each named. */
   | { is: "info"; id: string; title: string; parts: InfoPart[]; named: boolean }
@@ -566,7 +567,15 @@ export function planBoard(
         const side = block.of === "both" ? null : who[block.of].team.side;
         const told = blocks.some((b) => b.is === "stories" && b.of === "both");
         const stories = rail.filter((story) => (side === null ? true : story.side === side || (!told && story.side === "both" && block.of === "a")));
-        return stories.length ? { z: "block", id: add({ is: "stories", id, title: block.title ?? "Storylines", stories }), size, rank: 1, wide: 206 } : null;
+        return stories.length
+          ? {
+              z: "block",
+              id: add({ is: "stories", id, title: block.title ?? "Storylines", team: side === null ? null : who[block.of as Team].team, stories }),
+              size,
+              rank: 1,
+              wide: side === null ? 206 : 164,
+            }
+          : null;
       }
       case "matchup": {
         const rows = compared?.rows ?? [];
@@ -808,7 +817,7 @@ export function guessTall(items: readonly Item[]): (id: string, width: number) =
       case "stories": {
         const across = storyColumns(width, item.stories.length);
         const tall = (story: RailStory, support: boolean) =>
-          11 + 18 * lines(story.headline.length + (support ? (story.support?.length ?? 0) + 1 : 0), width / across - 14);
+          (support ? 11 : 7) + 18 * lines(story.headline.length + (support ? (story.support?.length ?? 0) + 1 : 0), width / across - 14);
         const sum = (support: boolean) => BAND_H + item.stories.reduce((n, s) => n + tall(s, support), 0) / across + 8;
         return flat(sum(true), sum(false));
       }

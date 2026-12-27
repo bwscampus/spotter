@@ -92,8 +92,21 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
         return <TeamBar key={item.id} {...base} item={item} style={{ ...base.style, ...teamStyle(item.team) }} />;
       case "stories":
         return (
-          <section key={item.id} {...base} className="yb-block" aria-label={item.title}>
-            <h3 className="yb-band">{item.title}</h3>
+          <section
+            key={item.id}
+            {...base}
+            className="yb-block"
+            aria-label={item.team ? `${item.team.school || item.team.mascot} ${item.title.toLowerCase()}` : item.title}
+            style={item.team ? { ...base.style, ...teamStyle(item.team) } : base.style}
+          >
+            {item.team ? (
+              <h3 className="yb-band yb-whose">
+                <b>{item.team.school || item.team.mascot}</b>
+                <span>{item.title}</span>
+              </h3>
+            ) : (
+              <h3 className="yb-band">{item.title}</h3>
+            )}
             <ul data-stories className="yb-stories" data-many={item.stories.length > 4 ? "" : undefined}>
               {item.stories.map((story) => (
                 <li key={story.key} data-story data-check="story" data-story-player={story.playerId ?? undefined}>

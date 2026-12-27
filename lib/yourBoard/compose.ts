@@ -110,6 +110,9 @@ const FACT: Partial<Record<PartKind, Fact>> = {
 
 /** What a shared column takes beside the teams, whose own part is 1 each, when the read didn't say. */
 const SIDE_COLUMN = 0.38;
+/** A team's storylines down the outside of the page, and both teams' next to each other between them (Jed, Dec 27: storylines are the focus). */
+const STORY_RAIL = 0.42;
+const STORY_MIDDLE = 0.9;
 const MIDDLE = 0.42;
 
 const area = (block: Block, size = 1): Area => ({ size, block });
@@ -131,7 +134,7 @@ function sharedColumn(has: readonly PartKind[], of: Team | "both", wide: boolean
     if (fact) {
       if (last?.is === "facts") last.shows = [...new Set([...last.shows, fact])];
       else out.push({ is: "facts", of, shows: [fact], as: "cards" });
-    } else if (kind === "storylines") out.push({ is: "stories", of, title: null });
+    } else if (kind === "storylines" && of !== "both") out.push({ is: "stories", of, title: null });
     else if (kind === "matchup" && of === "both") out.push({ is: "matchup", title: null });
   }
   return wide ? [line(out.map((block) => area(block)))] : out.map((block) => area(block));
@@ -433,19 +436,44 @@ export function compose(facts: BoardFacts): BoardLayout | null {
         ),
       ]
     : [half("a", parts, facts), half("b", parts, facts)];
+  const stories = (of: Team, size = 1) => area({ is: "stories", of, title: null }, size);
+  /** The two teams in the order the page has them: left to right, or top to bottom. */
+  const order: [Team, Team] = facts.teams === "b over a" ? ["b", "a"] : ["a", "b"];
+  const pair = () => order.map((of) => stories(of));
   const at = (where: string) => facts.shared.find((s) => s.at === where);
+  // The two teams' storylines never share a box (Jed, Dec 27): where a board has one for both, it's two.
+  const told = facts.shared.find((s) => s.has.includes("storylines"))?.at;
+  const rest = (where: string) => (at(where)?.has ?? []).filter((kind) => kind !== "storylines");
   const column = (where: string, size: number) => {
     const s = at(where);
-    return s ? [stack(sharedColumn(s.has, "both", false), s.width ? Math.min(0.9, Math.max(0.36, s.width)) : size)] : [];
+    if (!s) return [];
+    const wide = Math.min(0.9, Math.max(0.36, s.width ?? size));
+    const under = sharedColumn(rest(where), "both", false);
+    if (told !== where) return under.length ? [stack(under, wide)] : [];
+    return [stack([where === "middle" && facts.teams === "beside" ? line(pair()) : stack(pair(), 2), ...under], where === "middle" ? STORY_MIDDLE : wide)];
   };
   const band = (where: string) => {
-    const s = at(where);
-    return s ? sharedColumn(s.has, "both", true) : [];
+    const under = sharedColumn(rest(where), "both", true).filter((part) => !("cols" in part) || part.cols.length);
+    return told === where ? [line(pair()), ...under] : at(where) ? under : [];
   };
   const middle = column("middle", facts.teams === "beside" ? MIDDLE : 1);
-  let page: Area = facts.teams === "beside" ? line([a, ...middle, b]) : stack(facts.teams === "stacked" ? [a, ...middle, b] : [b, ...middle, a]);
-  const [left, right] = [column("left", SIDE_COLUMN), column("right", SIDE_COLUMN)];
-  if (left.length || right.length) page = line([...left, { ...page, size: 2 }, ...right]);
+  let page: Area = facts.teams === "beside" ? line([a, ...middle, b]) : stack(order[0] === "a" ? [a, ...middle, b] : [b, ...middle, a]);
+  // A rail of storylines is one down each side, each team's on its own, and what was under them goes along: how the two compare, then the rest.
+  if ((told === "left" || told === "right") && facts.teams !== "stacked") {
+    const under = rest(told);
+    const [first, last] = [under.filter((kind) => kind === "matchup"), under.filter((kind) => kind !== "matchup")];
+    page = line([
+      stack([stories("a"), ...sharedColumn(first, "both", false)], STORY_RAIL),
+      { ...page, size: 2 },
+      stack([stories("b"), ...sharedColumn(last, "both", false)], STORY_RAIL),
+    ]);
+    const other = told === "left" ? "right" : "left";
+    const more = column(other, SIDE_COLUMN);
+    if (more.length) page = line(other === "right" ? [{ ...page, size: 2.6 }, ...more] : [...more, { ...page, size: 2.6 }]);
+  } else {
+    const [left, right] = [column("left", SIDE_COLUMN), column("right", SIDE_COLUMN)];
+    if (left.length || right.length) page = line([...left, { ...page, size: 2 }, ...right]);
+  }
   const [top, bottom] = [band("top"), band("bottom")];
   if (top.length || bottom.length) page = stack([...top, page, ...bottom]);
   return cleanLayout({ v: 2, sport: facts.sport, page, look: facts.look });
@@ -515,7 +543,7 @@ export function layoutSummary(layout: BoardLayout): string[] {
   };
   const facts = [...new Set(blocks.flatMap((b) => (b.is === "facts" ? b.shows : [])))].flatMap((f) => told[f] ?? []);
   if (facts.length) out.push(`Boxes for ${and(facts)}`);
-  out.push(blocks.some((b) => b.is === "stories") ? "Storylines where your board keeps its notes" : "Storylines down the left");
+  out.push(blocks.some((b) => b.is === "stories") ? "Storylines for each team, where your board keeps its notes" : "Each team's storylines down its own side");
   const blanks = [...new Set(faces.flatMap((g) => g.face.blanks))];
   if (blanks.length) out.push(`${blanks.join(", ")}: real stats on screen, blank when you print`);
   if (layout.look.mark && MARKS.includes(layout.look.mark)) out.push("Your highlighting, in your colors");
