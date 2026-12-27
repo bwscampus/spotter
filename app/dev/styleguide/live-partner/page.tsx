@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PartnerDemo } from "./PartnerDemo";
 
-export const metadata: Metadata = { title: "Sample live board with a booth partner: StatSpot styleguide" };
+export const metadata: Metadata = { title: "Sample live board with a booth partner: StatCast styleguide" };
 
 // The live board with a booth partner (SPEC, Booth Partner Invite; Jed, Dec 6), with made-up teams.
 // ?state=joined, left, partner, ended or removed shows each look.

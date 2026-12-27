@@ -31,7 +31,7 @@ export async function DELETE(request: Request, ctx: RouteContext<"/api/games/[id
     if (host) publish(id, { type: "ended", by: host }, { except: gate.user.id });
     return Response.json({ ok: true }, { headers: NO_STORE });
   } catch (error) {
-    console.error(`[StatSpot] Game not deleted (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatCast] Game not deleted (${(error as { code?: string })?.code ?? "threw"}).`);
     return fail(500, "not_deleted", "That didn't delete. Try again in a moment.");
   }
 }
@@ -60,7 +60,7 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/games/[id]
     if (!(await updateScheduledGame(gate.user.id, id, clean.game))) return fail(404, "not_found", "That game or one of its teams is gone.");
     return Response.json({ ok: true, id }, { headers: NO_STORE });
   } catch (error) {
-    console.error(`[StatSpot] Game not changed (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatCast] Game not changed (${(error as { code?: string })?.code ?? "threw"}).`);
     return fail(500, "not_saved", SCHEDULE_ERRORS.unreadable);
   }
 }

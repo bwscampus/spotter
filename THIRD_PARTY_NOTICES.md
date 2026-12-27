@@ -1,6 +1,6 @@
 # Third-party notices
 
-The packages StatSpot ships keep their own licenses. As of the clean slate (Dec 1, 2026), nothing sent to the browser needs a notice here: the browser code is React, Next.js, Base UI, shadcn's `cn`, `class-variance-authority`, lucide icons and the engine's two matching libraries (`double-metaphone`, `fastest-levenshtein`), under MIT, ISC or Apache-2.0, and none of them ships a NOTICE file.
+The packages StatCast ships keep their own licenses. As of the clean slate (Dec 1, 2026), nothing sent to the browser needs a notice here: the browser code is React, Next.js, Base UI, shadcn's `cn`, `class-variance-authority`, lucide icons and the engine's two matching libraries (`double-metaphone`, `fastest-levenshtein`), under MIT, ISC or Apache-2.0, and none of them ships a NOTICE file.
 
 The two entries this file used to hold went with the code that used them:
 

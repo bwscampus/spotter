@@ -13,7 +13,7 @@ async function Privacy() {
   return (
     <LegalPage
       title="Privacy"
-      lede="What StatSpot keeps, why, who else sees it, and how to delete it. In plain words."
+      lede="What StatCast keeps, why, who else sees it, and how to delete it. In plain words."
       short={PRIVACY_SHORT}
       sections={privacySections(contactAddress())}
       other={{ href: "/terms", label: "Terms" }}

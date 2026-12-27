@@ -3,7 +3,7 @@ import { cleanSheet, type Sheet } from "./sheet";
 
 // =============================================================================
 // Your own board (SPEC, Upload your own template; Jed, Dec 7: several,
-// each with a name; Dec 6: "StatSpot should use team colors no matter what"). The upload reads an
+// each with a name; Dec 6: "StatCast should use team colors no matter what"). The upload reads an
 // old board (a photo or PDF) into this small description: which stats each
 // player shows, how the players sit on the page, whether each had a notes
 // box, and the look. Colors are never part of it: they always come from the

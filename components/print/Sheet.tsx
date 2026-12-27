@@ -4,7 +4,7 @@ import { createContext, use, useLayoutEffect, useRef, type ReactNode } from "rea
 import { PRINT_FOOTER, type PrintGame } from "@/lib/print/sheets";
 
 // One printed page at its real size in inches, with the game's line on top and
-// StatSpot's at the foot. A page that holds more than fits shrinks its type, a
+// StatCast's at the foot. A page that holds more than fits shrinks its type, a
 // quarter point at a time (and starts big, so a short roster fills the page).
 
 /**
@@ -105,7 +105,7 @@ export function GameLine({ game }: { game: PrintGame }) {
   );
 }
 
-/** Whether the pages carry StatSpot's line: Pro and free-forever accounts may leave it off (SPEC; lib/plans.ts). */
+/** Whether the pages carry StatCast's line: Pro and free-forever accounts may leave it off (SPEC; lib/plans.ts). */
 export const FooterShown = createContext(true);
 
 /** The footer line, or its empty room: the pages keep the same size either way, so nothing refits. */

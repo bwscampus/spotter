@@ -155,7 +155,7 @@ export async function mayStartGame(userId: string, client?: Queryable): Promise<
   return canStart({ plan: row.plan, freeForever: row.free_forever, passes: row.game_passes, gamesStarted: row.started, gamesThisMonth: row.this_month });
 }
 
-/** Whether the account may leave StatSpot's line off its printouts (Pro, or free forever). */
+/** Whether the account may leave StatCast's line off its printouts (Pro, or free forever). */
 export async function footerOptional(userId: string, client?: Queryable): Promise<boolean> {
   const row = await queryOne<{ plan: Plan; free_forever: boolean }>("select plan, free_forever from users where id = $1", [userId], client);
   return row ? mayHideFooter({ plan: row.plan, freeForever: row.free_forever }) : false;

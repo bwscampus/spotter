@@ -4,7 +4,7 @@ import { gameDayEmail, type FooterLine } from "./layout";
 
 // =============================================================================
 // The booth-partner invite (SPEC, Booth Partner Invite; Jed, Dec 6): the host
-// types an address on the Invite page, sees this exact email, and StatSpot
+// types an address on the Invite page, sees this exact email, and StatCast
 // sends it. Never from the host's contacts. The host is named by their profile
 // name, never their email; with no name, "Your booth partner". One button,
 // the link the Invite page shows. Plain functions: the words are tested and

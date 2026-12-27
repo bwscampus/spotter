@@ -157,7 +157,7 @@ export async function chat(
   try {
     response = await client.fetch(OPENROUTER_URL, {
       method: "POST",
-      headers: { Authorization: `Bearer ${client.apiKey}`, "Content-Type": "application/json", "X-Title": "StatSpot" },
+      headers: { Authorization: `Bearer ${client.apiKey}`, "Content-Type": "application/json", "X-Title": "StatCast" },
       body: JSON.stringify(chatBody(request)),
       signal,
     });

@@ -42,7 +42,7 @@ export async function GET(request: Request) {
     );
     return Response.json(row, { headers: NO_STORE });
   } catch (error) {
-    console.error(`[StatSpot] stats widget query failed (${(error as { code?: string })?.code ?? (error instanceof Error ? error.name : "threw")}).`);
+    console.error(`[StatCast] stats widget query failed (${(error as { code?: string })?.code ?? (error instanceof Error ? error.name : "threw")}).`);
     return Response.json({ ok: false }, { status: 503, headers: NO_STORE });
   }
 }

@@ -5,7 +5,7 @@ import { SPORTS } from "@/lib/rosters/types";
 // shared by the browser queue (lib/analytics/track.ts), the route that takes its
 // batches (app/api/events/route.ts) and the server's own recording
 // (lib/server/repo/events.ts). Every event goes through the same filter, so the
-// rule holds even for a request that didn't come from StatSpot's own code.
+// rule holds even for a request that didn't come from StatCast's own code.
 //
 // PRIVACY (TECH_RULES rule 4): codes and counts only. Never a player's name, a
 // jersey, a heard word, a transcript, or anything read from a file. A string

@@ -267,7 +267,7 @@ describe("the invite's words", () => {
     expect(email.html).toContain(url);
     expect(email.text).toContain(url);
     expect(email.text).toContain("Questions? Reply to this email.");
-    expect(email.text).toContain("Dana Reyes asked StatSpot to send you this.");
+    expect(email.text).toContain("Dana Reyes asked StatCast to send you this.");
     expect(inviteEmail({ host: null, game: { ...game, home: "A", away: "B", startsAt: game.startsAt! } as never }, url, false).text).not.toContain("Reply");
   });
 

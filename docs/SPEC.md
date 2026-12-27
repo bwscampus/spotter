@@ -50,7 +50,7 @@ Bottom Bar
 | \[Product Name\]        Privacy  Terms  Contact  About      Social Media Links (will give to you at some point)                  \[Product Name\] 2026 (when incorporated, copyrighted, this will change) |
 | :---- |
 
-* The four pages (Claude's call, Dec 6; Jed delegated). Privacy: a short version at the top, then what is kept, who processes it (Railway, Deepgram, OpenRouter with Anthropic's Claude, Resend, Google), minors, cookies, how long each thing is kept, and how to delete everything; accounts are for people 13 and older, under 18 with a parent's or school's OK. Terms: the short rules, free while we launch. Both say a lawyer hasn't read them yet. Contact: topic, email and message, sent to the domain's shared inbox (never a personal address) and not stored, "usually within two days." About: what StatSpot is, who it's for, the three steps, the privacy promise in one line. No personal bio.
+* The four pages (Claude's call, Dec 6; Jed delegated). Privacy: a short version at the top, then what is kept, who processes it (Railway, Deepgram, OpenRouter with Anthropic's Claude, Resend, Google), minors, cookies, how long each thing is kept, and how to delete everything; accounts are for people 13 and older, under 18 with a parent's or school's OK. Terms: the short rules, free while we launch. Both say a lawyer hasn't read them yet. Contact: topic, email and message, sent to the domain's shared inbox (never a personal address) and not stored, "usually within two days." About: what StatCast is, who it's for, the three steps, the privacy promise in one line. No personal bio.
 
 ———————————————————————————————————————  
 Sign-In Screen
@@ -113,7 +113,7 @@ This is also a landfill of text at the moment.
 —————————————————————————————————————  
 Top-Right Corner Profile  
 No longer a dropdown. Users click it, and a pop-up window in the browser comes up, center aligned. A bit like how Claude’s website does that. Includes sections on profile info, analytics, personalization, and subscription. Personalization is uploading your board, light mode and a dimmer, warmer "Night booth" tone (still dark text on a light page, no white-on-black), etc.  
-Notifications: turn the reminder and recap emails on or off. Subscription: shows the user's plan and, for early users, their free-forever status. No price is shown yet. Account (Claude's call, Dec 6; Jed delegated): the email signed in with, and Delete my account. It says what goes (n teams, n games, settings, sign-in, and partners lose those games), the user types DELETE, and the account and everything kept with it are deleted at once; the browser's StatSpot storage is cleared and the home page says "Your account was deleted."  
+Notifications: turn the reminder and recap emails on or off. Subscription: shows the user's plan and, for early users, their free-forever status. No price is shown yet. Account (Claude's call, Dec 6; Jed delegated): the email signed in with, and Delete my account. It says what goes (n teams, n games, settings, sign-in, and partners lose those games), the user types DELETE, and the account and everything kept with it are deleted at once; the browser's StatCast storage is cleared and the home page says "Your account was deleted."  
 —————————————————————————————————————  
 Live Screen  
 The most important thing, and it’s not really close. This is the product. Quick note: whatever the “no words are coming through” time amount is, triple it. It happens a lot to me during games when I take short breaks. 
@@ -151,7 +151,7 @@ When the user ends a game they see a short recap (names said most, tiles shown, 
 The Invite button on a scheduled game gives a link the user can text or email (they choose; we never send from their contacts). The partner lands on a page that says who invited them and for which game, signs in with Google or an email link, enters only their name (everything else in onboarding is skipped, as above) and opens straight into that game with their own mic. The partner seat is always free. The "partner?" column in Games turns to Y once the partner joins. Ask for the partner on the post-game screen.
 
 **Emails**  
-The two reminders are sent only for scheduled games with a tip-off time; the recap also goes for a game started on the spot (Jed, Dec 6). The day before: "Your board for Friday vs. Central is ready." About 90 minutes before the day's first game: "Tonight vs. Central. When you get to the press box, open StatSpot on your laptop and turn on your mic.", with an "Open your board" button. The morning after: the recap with a Set up your next game button. Each email names the real opponent and time, and has one button. All are on by default, with an unsubscribe link and a toggle in Profile under Notifications. Off-season: at most one email a month, plus one when the season is about to start. Sign-in links and partner invites are separate, always sent when asked for.
+The two reminders are sent only for scheduled games with a tip-off time; the recap also goes for a game started on the spot (Jed, Dec 6). The day before: "Your board for Friday vs. Central is ready." About 90 minutes before the day's first game: "Tonight vs. Central. When you get to the press box, open StatCast on your laptop and turn on your mic.", with an "Open your board" button. The morning after: the recap with a Set up your next game button. Each email names the real opponent and time, and has one button. All are on by default, with an unsubscribe link and a toggle in Profile under Notifications. Off-season: at most one email a month, plus one when the season is about to start. Sign-in links and partner invites are separate, always sent when asked for.
 
 **Print and Sharing**  
 Print from the browser's print window (Jed, Dec 6). The print page opens from Print on a scheduled game in Games and from Print board after a game, and offers two choices, both on 8.5 x 11 (Jed, Dec 21):
@@ -168,9 +168,9 @@ Free trial: the first 2 full games, no card, with everything in Pay-Per-Game.
 Free forever for the first 12 users: everything, including Pro.  
 Pay-Per-Game, \$5 a game: starting a live game uses one game pass. Includes the live board, storylines, partner seat, recap and game log download.  
 Pro, \$24 a month: 12 live games a month, then \$2 each **(confirm these numbers)**. Adds the prep power features: researched storylines (later phase), no footer line on printouts, and full past-game history.  
-Upload your own template (Jed, Dec 6 and 7): as many as you like (up to 30), each with a name you choose, all free ("Everything is free at the moment"). A photo or PDF of an old board is read into its layout: the stats each player shows, players across and their order, notes boxes, and the look (lines, corners, type, spacing). "StatSpot should use team colors no matter what": colors always come from the teams. The upload page shows it with the practice teams and "What it copied"; "Use this board" makes it that sport's board. Your boards lists them all: pick the one your games open with, rename or delete one, or upload another. Profile (Personalization) has "Upload your own board" and "See your boards", and the board picker shows each of yours by name; they print like the other boards.  
+Upload your own template (Jed, Dec 6 and 7): as many as you like (up to 30), each with a name you choose, all free ("Everything is free at the moment"). A photo or PDF of an old board is read into its layout: the stats each player shows, players across and their order, notes boxes, and the look (lines, corners, type, spacing). "StatCast should use team colors no matter what": colors always come from the teams. The upload page shows it with the practice teams and "What it copied"; "Use this board" makes it that sport's board. Your boards lists them all: pick the one your games open with, rename or delete one, or upload another. Profile (Personalization) has "Upload your own board" and "See your boards", and the board picker shows each of yours by name; they print like the other boards.  
 A sheet with one player per row is copied as itself (Jed, Dec 7): its columns and their widths, typefaces, spacing and style, with the two teams side by side. Storylines go along the bottom, or on the side when the sheet has them there or has none. Columns left blank to tally by hand show season stats on screen and print blank. Names written the way they sound are the big ones when the sheet does that.  
-Founding Announcer cards (Jed, Dec 7): printed one-sided cards left in press boxes, each with a unique code like SC-2774 and the address thestatcast.com/join. On /join, a page with only the heading "Redeem your free lifetime code", one code field and a Continue button, an announcer types the code and signs up. The code is read however it is typed (lowercase, no dash, spaces, or just the 4 digits). One plain line under the field says "We don't recognize that code" or "That code has already been used", and never how many codes exist; a code with no Date dropped yet answers exactly like a made-up one. After 10 tries from one network in an hour it says to try again later. Signed out, a valid code is kept through sign-in and onboarding, including the emailed-link round trip, and used when the account is made; signed in, it is used at once. A code works once, and an account takes one. The account becomes a Founding Announcer and is free for life (free_forever is set with it, so no pricing added later changes that), which does not use up one of the first 12 places. The announcer sees "You're in. StatSpot is free for you, for life." with one Continue button (the same line on Home, once), and Profile > Subscription says "Free for life". Codes are entered only on /join, nowhere else. On a phone the sign-up follows Send to my laptop and the code travels with it. /admin/codes, for the addresses in ADMIN_EMAILS only (a 404 for everyone else), shows cards dropped, sign-ups and the sign-up rate, and a table of Code, Venue, Date dropped (both editable in place), Signed up and Account. Setting a Date dropped is what turns a card on. Built Dec 7 (migration 0058); the printed card says "Your free lifetime code" (Dec 9), and only 25 of the 40 codes were printed (migration 0059 removes the other 15 if unused).  
+Founding Announcer cards (Jed, Dec 7): printed one-sided cards left in press boxes, each with a unique code like SC-2774 and the address thestatcast.com/join. On /join, a page with only the heading "Redeem your free lifetime code", one code field and a Continue button, an announcer types the code and signs up. The code is read however it is typed (lowercase, no dash, spaces, or just the 4 digits). One plain line under the field says "We don't recognize that code" or "That code has already been used", and never how many codes exist; a code with no Date dropped yet answers exactly like a made-up one. After 10 tries from one network in an hour it says to try again later. Signed out, a valid code is kept through sign-in and onboarding, including the emailed-link round trip, and used when the account is made; signed in, it is used at once. A code works once, and an account takes one. The account becomes a Founding Announcer and is free for life (free_forever is set with it, so no pricing added later changes that), which does not use up one of the first 12 places. The announcer sees "You're in. StatCast is free for you, for life." with one Continue button (the same line on Home, once), and Profile > Subscription says "Free for life". Codes are entered only on /join, nowhere else. On a phone the sign-up follows Send to my laptop and the code travels with it. /admin/codes, for the addresses in ADMIN_EMAILS only (a 404 for everyone else), shows cards dropped, sign-ups and the sign-up rate, and a table of Code, Venue, Date dropped (both editable in place), Signed up and Account. Setting a Date dropped is what turns a card on. Built Dec 7 (migration 0058); the printed card says "Your free lifetime code" (Dec 9), and only 25 of the 40 codes were printed (migration 0059 removes the other 15 if unused).  
 Pricing shown to visitors: "Free while we launch." No price anywhere yet, no countdowns, no "only X spots left." Profile \> Subscription shows the user's plan and, for early users, their free-forever status.
 
 **Backend and Payments (my picks, nothing you need to do now)**  
@@ -193,15 +193,15 @@ General fixes from MVP
 * Too confusing  
 * Don’t include HS or High School (but something nicher like prep is ok) in a team name
 
-# **StatSpot: Design, UI and UX Decisions That Get Announcers to a Second Game and to a Partner Invite**
+# **StatCast: Design, UI and UX Decisions That Get Announcers to a Second Game and to a Partner Invite**
 
-The change most likely to raise "called a second game" is to get each new announcer's first real game set up for them, with their own roster, before game night. Do it yourself by hand if you have to, then follow up with a reminder on game day and a short recap afterward. Landing-page polish matters much less. At your scale (tens of users, word of mouth, older and skeptical audience), the evidence points to removing setup work, earning trust in the live board on game one, and making the booth partner the main way StatSpot spreads.
+The change most likely to raise "called a second game" is to get each new announcer's first real game set up for them, with their own roster, before game night. Do it yourself by hand if you have to, then follow up with a reminder on game day and a short recap afterward. Landing-page polish matters much less. At your scale (tens of users, word of mouth, older and skeptical audience), the evidence points to removing setup work, earning trust in the live board on game one, and making the booth partner the main way StatCast spreads.
 
 ## **TL;DR**
 
 * **Biggest lever: a concierge first game.** Build or fix each new user's first real board for them, try the board and mic with them, and send a game-day reminder that names the specific game. Research on reminders and on "head start" progress backs this. So does a 2013 Nielsen Norman Group study that found users 65+ were 43% slower on websites than users 21-55, and the finding that older users are often unsure of tech terms.  
 * **Trust in the live board decides game two.** One embarrassing false pop-up on air can end it. Make "listening" visible, let a tap always work as a backup, and tune the board to miss a name before it ever opens a wrong player. Put specific privacy promises right next to the mic and upload steps, not in a banner.  
-* **Spread through the booth, not a referral program.** The partner seat is your built-in loop. Peer-reviewed referral research says rewards help most for weak ties and unknown brands but can make the person receiving the referral more suspicious. So keep the free partner seat as the "reward," add a printable board and recap with a quiet "made with StatSpot" line, and skip cash or points.
+* **Spread through the booth, not a referral program.** The partner seat is your built-in loop. Peer-reviewed referral research says rewards help most for weak ties and unknown brands but can make the person receiving the referral more suspicious. So keep the free partner seat as the "reward," add a printable board and recap with a quiet "made with StatCast" line, and skip cash or points.
 
 ## **Key Findings**
 
@@ -210,7 +210,7 @@ The change most likely to raise "called a second game" is to get each new announ
 3. **Forced account creation costs real people.** In a 2022 Baymard Institute survey of 4,384 US adults, about 24% of shoppers said they abandoned checkout because "the site wanted me to create an account." Baymard's current 2026 statistics page puts it at 18%. Either way it is one of the biggest reasons. Baymard also found that asking for the account at the end performs better than asking at the start. This is shopping data, so it transfers loosely, but it supports letting people try first.  
 4. **Privacy messages can backfire if they are vague and early.** Carnegie Mellon experiments (John, Acquisti and Loewenstein) found that calling attention to privacy made people more guarded. A separate CMU experiment (Tsai, Egelman, Cranor and Acquisti, 2011\) found that when clear, compact privacy information was shown at the moment of choice, people picked the more private seller and would even pay a little more. The lesson is to be specific and well-timed, not loud.  
 5. **Mic permission is winnable but fragile.** In Google's Chrome data, microphone prompts were allowed 60.9% of the time with no prior click and 65.1% after a user action. About 24.8% were dismissed. A "Block" is permanent until the user digs into site settings. Sites that explain the request before triggering it saw much higher grant rates in a CHI 2025 analysis (about \+41% for overlays), though that study is observational.  
-6. **Reminders work when they name the specific thing.** Three randomized field experiments with banks (Karlan, McConnell, Mullainathan and Zinman, Management Science 2016\) found reminders increased saving, and reminders that named a specific goal worked better. "Your Friday game vs. Central is set up, tap to check the roster" beats "Don't forget StatSpot\!"  
+6. **Reminders work when they name the specific thing.** Three randomized field experiments with banks (Karlan, McConnell, Mullainathan and Zinman, Management Science 2016\) found reminders increased saving, and reminders that named a specific goal worked better. "Your Friday game vs. Central is set up, tap to check the roster" beats "Don't forget StatCast\!"  
 7. **Light backgrounds read better, even for older eyes.** Experiments by Piepenbrock and colleagues found dark text on a light background beat light-on-dark for both younger and older adults, especially at small text sizes. Your "paper and ink" look is on the right side of the evidence. Offer a dimmer paper tone for dark press boxes rather than a full dark mode.  
 8. **Dark patterns work short term, then backfire.** In Luguri and Strahilevitz's first experiment (Journal of Legal Analysis, 2021), 11.3% of the control group signed up for a dubious service, compared with 25.8% under mild dark patterns and 41.9% under aggressive ones, which the authors describe as a 371 percent increase. The aggressive version also caused strong backlash, and less educated people were more susceptible. In a tight-knit, word-of-mouth community, that backlash is the cost you can't afford.
 
@@ -250,7 +250,7 @@ The home checklist should start partly done ("Account created ✓, Practice done
 **What to do.** When someone sets up a game, ask one question: "When is tip-off?" Then send three emails, each opt-in, each with one button.
 
 * The day before: "Your board for Friday vs. Central is ready. 2 things to check: pronunciations for 3 new names."  
-* About 90 minutes before tip-off: "Tonight vs. Central. When you get to the press box, open StatSpot on your laptop and turn on your mic.", with an "Open your board" button.  
+* About 90 minutes before tip-off: "Tonight vs. Central. When you get to the press box, open StatCast on your laptop and turn on your mic.", with an "Open your board" button.  
 * The morning after: the recap (see \#4).
 
 Between seasons, send at most one email a month, with something useful (a pronunciation tip, the next sport's template), and one "season starts in 2 weeks, want me to build your first board?" email.
@@ -263,7 +263,7 @@ Between seasons, send at most one email a month, with something useful (a pronun
 
 ### **3\. A mic that builds calibrated trust**
 
-**What to do.** Before the browser's mic prompt, show your own short screen: "StatSpot listens for player names so it can open the right box. Audio is processed live and never saved. You can mute any time with the big button." Then a button that says "Turn on my mic." Only after that tap should Chrome's prompt appear.
+**What to do.** Before the browser's mic prompt, show your own short screen: "StatCast listens for player names so it can open the right box. Audio is processed live and never saved. You can mute any time with the big button." Then a button that says "Turn on my mic." Only after that tap should Chrome's prompt appear.
 
 On the live board:
 
@@ -297,7 +297,7 @@ A CHI 2025 study by Elbitar and colleagues (CISPA and Google) found sites that e
 * Names that missed or were hard to hear, with a one-click "fix pronunciation."  
 * A big "Set up your next game" button.
 
-Offer a clean printable version of the board: the board they call from, one page a team (Jed, Dec 21; see Print and Sharing). Announcers already print boards, and a good-looking printout gets seen by partners, sports information directors and other announcers. Put a small, quiet "Made with StatSpot · thestatcast.com" line in the footer of printouts only, with an option to remove it.
+Offer a clean printable version of the board: the board they call from, one page a team (Jed, Dec 21; see Print and Sharing). Announcers already print boards, and a good-looking printout gets seen by partners, sports information directors and other announcers. Put a small, quiet "Made with StatCast · thestatcast.com" line in the footer of printouts only, with an option to remove it.
 
 **Why.** Your north star is the second game, so the moment right after game one is when to ask for it. Fixing missed names also makes game two better, which builds trust (see \#3). Printed output is the "made with" moment that fits this audience, because spotting boards are already shared, physical objects in the booth.
 
@@ -332,7 +332,7 @@ I found no controlled research on phone-to-laptop handoff for web apps. What exi
 
 **Evidence.** **Weak** (practitioner examples only). Flagged: no data on which option converts best.
 
-**How to measure.** Of mobile sign-ups, what share open StatSpot on a laptop within 7 days? Track which handoff button was used.
+**How to measure.** Of mobile sign-ups, what share open StatCast on a laptop within 7 days? Track which handoff button was used.
 
 ### **7\. Minimal sign-up, questions after the first win**
 
@@ -462,7 +462,7 @@ On tools: choose cookieless, privacy-focused analytics for the website. Use sess
   * KYP sells a basketball Excel board for \$39.99 as a one-time download.  
   * Play-By-Play Spotting Boards charges \$65 a season.  
   * Game Spotter charges \$29.95 per sport.  
-* I could not verify a "\$19 a game" competitor price or PrepOne's pricing, so don't use those numbers until you can link to them. A fair comparison line is something like "Most spotting-board tools cost \$15 to \$40 a month, or more per sport. StatSpot is about \$5 a game, and you only pay for games you call."
+* I could not verify a "\$19 a game" competitor price or PrepOne's pricing, so don't use those numbers until you can link to them. A fair comparison line is something like "Most spotting-board tools cost \$15 to \$40 a month, or more per sport. StatCast is about \$5 a game, and you only pay for games you call."
 
 ## **Avoid List**
 
@@ -487,7 +487,7 @@ On tools: choose cookieless, privacy-focused analytics for the website. Use sess
 * Competitor prices change. The figures above were what their pages showed during this research.  
 * With tens of users, your own interviews and recordings will beat every benchmark in this report. Use the research to pick what to try first, then let your announcers tell you what's true.
 
-![StatSpot color system: Booth · Azure](reference/palette/booth-azure.png)  
+![StatCast color system: Booth · Azure](reference/palette/booth-azure.png)  
 [Example spotting board (a photo; not in the repo, because it shows real players' names)](reference/boards/example-board.jpg)
 
 

@@ -46,7 +46,7 @@ async function run(name: string, statements: readonly string[]): Promise<void> {
       await query(sql);
     } catch (error) {
       // A code, never the statement's data.
-      console.error(`[StatSpot] ${name} cleanup step failed (${(error as { code?: string }).code ?? "unknown"}).`);
+      console.error(`[StatCast] ${name} cleanup step failed (${(error as { code?: string }).code ?? "unknown"}).`);
     }
   }
 }

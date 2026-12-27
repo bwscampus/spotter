@@ -15,7 +15,7 @@ import { SHEET_FONTS } from "./sheetFonts";
 // your own template; Jed, Dec 6). One component draws every template: the
 // stats each player shows, how many players sit across, their order, a notes
 // box if the old board had one, and its look (lines, corners, type, spacing).
-// Colors always come from the teams (Jed: "StatSpot should use team colors no
+// Colors always come from the teams (Jed: "StatCast should use team colors no
 // matter what"). Built only from the shared parts, and like the card grid an
 // open player takes two columns and three rows by CSS alone (TECH_RULES 1, 2).
 // =============================================================================

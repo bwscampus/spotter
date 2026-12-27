@@ -42,7 +42,7 @@ export function canStart(state: PlanState, charging = CHARGING): StartDecision {
   return { ok: false, reason: "needs_pass" };
 }
 
-/** Pro and free-forever accounts may leave StatSpot's line off a printout (SPEC: "which Pro can remove"). */
+/** Pro and free-forever accounts may leave StatCast's line off a printout (SPEC: "which Pro can remove"). */
 export function mayHideFooter(state: Pick<PlanState, "plan" | "freeForever">): boolean {
   return state.plan === "pro" || state.freeForever;
 }

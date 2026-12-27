@@ -33,7 +33,7 @@ export function PrintScreen({
   game: PrintGame;
   start?: PrintStart;
   onPrint?: () => void;
-  /** Pro and free-forever accounts may leave StatSpot's line off (SPEC: "which Pro can remove"; lib/plans.ts). */
+  /** Pro and free-forever accounts may leave StatCast's line off (SPEC: "which Pro can remove"; lib/plans.ts). */
   footerOptional?: boolean;
 }) {
   const mine = mineFor(game.layout, game.boards)?.name;

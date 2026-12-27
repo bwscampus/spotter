@@ -5,7 +5,7 @@
 // =============================================================================
 
 /** The app's name, on screen, in tab titles and in the emails it sends. */
-export const APP_NAME = "StatSpot";
+export const APP_NAME = "StatCast";
 
 /**
  * The bottom bar's social links (SPEC, Bottom Bar). Instagram came from Jed on

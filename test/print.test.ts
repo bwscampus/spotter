@@ -115,6 +115,6 @@ describe("printWhen", () => {
   });
 });
 
-it("names StatSpot and its address in the footer", () => {
-  expect(PRINT_FOOTER).toBe("Made with StatSpot · thestatcast.com");
+it("names StatCast and its address in the footer", () => {
+  expect(PRINT_FOOTER).toBe("Made with StatCast · thestatcast.com");
 });

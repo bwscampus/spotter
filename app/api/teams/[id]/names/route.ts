@@ -17,7 +17,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/teams/[id]/
     if (!players) return Response.json({ ok: false, code: "not_found", error: "That team is gone." }, { status: 404, headers: NO_STORE });
     return Response.json({ ok: true, players }, { headers: NO_STORE });
   } catch (error) {
-    console.error(`[StatSpot] Team names not read (${(error as { code?: string })?.code ?? "threw"}).`);
+    console.error(`[StatCast] Team names not read (${(error as { code?: string })?.code ?? "threw"}).`);
     return Response.json({ ok: false, code: "not_read", error: "That didn't load. Try again in a moment." }, { status: 500, headers: NO_STORE });
   }
 }

@@ -1,6 +1,6 @@
 import { APP_NAME } from "@/lib/brand";
 
-// The one look every StatSpot email shares: the name, a short paragraph, one
+// The one look every StatCast email shares: the name, a short paragraph, one
 // azure button, and a quiet closing line. Inline styles only, because email
 // apps ignore stylesheets. Colours are the design system's light mode
 // (lib/design/tokens.ts).
