@@ -16,7 +16,7 @@ import { isMine, layoutsFor, mineFor, viewOf, type LayoutKey, type LayoutOption 
 import type { BoardOrder } from "@/lib/live/prep/order";
 import { hasUnits } from "@/lib/live/prep/sections";
 import { readChecked, writeChecked } from "@/lib/live/checkedStore";
-import { storiesBelow } from "@/lib/live/template";
+import { isBoardLayout, storiesBelow } from "@/lib/live/template";
 import { GAME_LINKS } from "@/lib/gameLinks";
 import { MY_BOARD_PATH } from "@/lib/nav";
 import { clearCheckpoint, readCheckpoint, writeCheckpoint } from "@/lib/recap/checkpoint";
@@ -179,22 +179,25 @@ function Live({
   // Boxes and Rows are one board: a switch keeps its tiles, so whoever is open stays open (Jed, Dec 22).
   const drawn = isMine(layout) ? layout : "built-in";
   const view = viewOf(layout);
+  const own = mineFor(layout, game.boards)?.template ?? null;
   // Football's two tabs (Jed, Dec 23): one team's offense beside the other's defense. The away team has the ball first (Dec 3).
-  const tabs = view !== null && hasUnits(game.sport);
+  const tabs = (view !== null || isBoardLayout(own)) && hasUnits(game.sport);
   const [ball, setBall] = useState<"away" | "home">("away");
   // The order players were dragged into. Drawn at once, saved behind it; a partner's is never saved.
   const [orders, setOrders] = useState(game.orders);
   const [orderLost, setOrderLost] = useState({ home: false, away: false });
   const onOrder = (side: "home" | "away", order: BoardOrder) => {
-    setOrders((had) => ({ ...had, [side]: order }));
+    // Each board, and each of football's tabs, has groups of its own: one's order never drops another's.
+    const all = { ...orders[side], ...order };
+    setOrders((had) => ({ ...had, [side]: all }));
     if (saveOrder)
-      void saveOrder(game.id, side, order)
+      void saveOrder(game.id, side, all)
         .catch(() => false)
         .then((saved) => setOrderLost((had) => ({ ...had, [side]: !saved })));
   };
   const lost = (["away", "home"] as const).filter((side) => orderLost[side]).map((side) => game[side].mascot || game[side].school);
   // Your own sheet with its storylines along the bottom takes the whole width (Jed, Dec 7).
-  const below = storiesBelow(mineFor(layout, game.boards)?.template ?? null);
+  const below = storiesBelow(own);
 
   // ---------------------------------------------------------------------------
   // Voice. Everything the path needs is made here, before the mic turns on:

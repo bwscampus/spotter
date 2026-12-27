@@ -19,7 +19,7 @@ export const DESIGN_SPORTS = Object.keys(data) as DesignSport[];
 
 type Side = "away" | "home";
 /** `who` is "12|Cole|Merritt|how to say it|QB|Sr.|6-3|212|Fresno, Calif."; `games` are stat lines, newest first. */
-type Row = { id: string; who: string; starter?: boolean; facts: string[]; season: string[]; games: string[] };
+type Row = { id: string; who: string; bats?: string; throws?: string; starter?: boolean; facts: string[]; extra?: unknown; season: string[]; games: string[] };
 type Told = [side: Side, playerId: string | null, headline: string, support: string];
 
 const TEAM = {
@@ -64,7 +64,16 @@ function season(sport: DesignSport, side: Side): ScheduleSource[] {
       return { opponent: EARLIER[(i * 2 + r) % EARLIER.length], site: i % 2 ? "A" : "H", team_score: ours, opponent_score: theirs, is_league: i < inLeague[r] };
     }),
   );
-  const all = [...earlier.reverse(), ...named];
+  // Losses here and there among the wins, not all at the start: a 31-14 team isn't on a 31-game streak.
+  const spread = earlier
+    .map((game) => ({ game, r: result(game) }))
+    .map(({ game, r }, _, list) => {
+      const same = list.filter((x) => x.r === r);
+      return { game, at: (same.findIndex((x) => x.game === game) + 0.5) / same.length };
+    })
+    .sort((x, y) => x.at - y.at)
+    .map(({ game }) => game);
+  const all = [...spread, ...named];
   const next = "next" in rest ? (rest.next as Record<Side, string>)[side] : null;
   return [
     ...all.map((g, i) => ({ ...g, game_date: day(today, (i - all.length) * every) })),
@@ -86,7 +95,7 @@ function season(sport: DesignSport, side: Side): ScheduleSource[] {
 function players(sport: DesignSport, side: Side, schedule: readonly ScheduleSource[]): PlayerSource[] {
   const past = schedule.filter((g) => g.team_score !== null).reverse();
   return (data[sport][side] as Row[]).map((row) => {
-    const [jersey, first_name, last_name, say, position, grade, height, weight] = row.who.split("|");
+    const [jersey, first_name, last_name, say, position, grade, height, weight, hometown] = row.who.split("|");
     return {
       id: row.id,
       jersey,
@@ -100,6 +109,10 @@ function players(sport: DesignSport, side: Side, schedule: readonly ScheduleSour
       starter: Boolean(row.starter),
       facts: row.facts,
       season_lines: row.season,
+      hometown,
+      bats: row.bats,
+      throws: row.throws,
+      extra: row.extra,
       who: `${last_name.toLowerCase()}|${jersey}`,
       game_lines: row.games.map((line, i) => ({ date: past[i].game_date, opponent: past[i].opponent, line })),
     };
@@ -112,7 +125,7 @@ export function designGame(sport: DesignSport, board: SavedBoard | null): LiveGa
     const schedule = season(sport, side);
     return liveTeam(
       side,
-      { id: `design-${side}`, ...TEAM[side], coach: data[sport].coach[side], storylines: [] },
+      { id: `design-${side}`, ...TEAM[side], coach: data[sport].coach[side], storylines: [], cards: data[sport].cards[side] },
       players(sport, side, schedule),
       schedule,
       sport,

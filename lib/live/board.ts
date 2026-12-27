@@ -1,6 +1,7 @@
 import { contrast } from "@/lib/design/tokens";
 import { isScoringStat } from "./scoringWords";
 import { readableColor } from "@/lib/teams";
+import { cleanCards, cleanExtra, type PlayerExtra, type TeamCard } from "@/lib/yourBoard/contents";
 
 // =============================================================================
 // The live screen's data (Phase 5, Jed, Dec 3): both teams as the board draws
@@ -40,6 +41,14 @@ export interface LivePlayer {
   /** Their stat lines as the upload saved them, and their game-by-game lines before this game: the prep board's numbers (lib/live/prep/stats.ts). */
   season?: string[];
   games?: { date: string; opponent: string; line: string }[];
+  /** Their career lines, as saved. */
+  career?: string[];
+  /** Kept only when an upload had them (0062; Jed, Dec 26). */
+  hometown?: string | null;
+  bats?: string | null;
+  throws?: string | null;
+  /** Their tag, notes and other stat lines from an uploaded board. */
+  extra?: PlayerExtra | null;
 }
 
 export type GameResult = { date: string; opponent: string; site: "vs" | "at" | "vs*"; result: string | null; league: boolean; today: boolean };
@@ -66,6 +75,8 @@ export interface LiveTeam {
   storylines: string[];
   results: GameResult[];
   players: LivePlayer[];
+  /** The headed boxes of an uploaded board: the coach, team stats, the next game (0062). */
+  cards?: TeamCard[];
 }
 
 // -----------------------------------------------------------------------------
@@ -227,6 +238,11 @@ export type PlayerSource = {
   season_lines: string[];
   who?: string;
   game_lines?: { date: string; opponent: string; line: string }[];
+  career_lines?: string[] | null;
+  hometown?: string | null;
+  bats?: string | null;
+  throws?: string | null;
+  extra?: unknown;
 };
 
 export type TeamSource = {
@@ -236,6 +252,7 @@ export type TeamSource = {
   color: string | null;
   coach: string | null;
   storylines: string[];
+  cards?: unknown;
 };
 
 export type ScheduleSource = {
@@ -286,6 +303,11 @@ function livePlayer(p: PlayerSource, sport: string, today: string | null): LiveP
     season: p.season_lines,
     // A line from this game or later isn't recent form.
     games: (Array.isArray(p.game_lines) ? p.game_lines : []).filter((g) => !today || !g.date || g.date < today),
+    career: p.career_lines ?? [],
+    hometown: p.hometown?.trim() || null,
+    bats: p.bats?.trim() || null,
+    throws: p.throws?.trim() || null,
+    extra: cleanExtra(p.extra),
   };
 }
 
@@ -357,6 +379,7 @@ export function liveTeam(
       today: g.game_date === today,
     })),
     players: players.map((p) => livePlayer(p, sport, today)),
+    cards: cleanCards(team.cards),
   };
 }
 

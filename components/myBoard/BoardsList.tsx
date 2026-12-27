@@ -5,7 +5,8 @@ import { Button, ButtonLink } from "@/components/ds/Button";
 import { LineInput } from "@/components/ds/LineInput";
 import { BoardCanvas } from "@/components/landing/BoardCanvas";
 import { TemplateBoard } from "@/components/live/layouts/TemplateBoard";
-import { BOARD_NAME_MAX, type BoardTemplate, type SavedBoard } from "@/lib/live/template";
+import { YourBoard } from "@/components/live/yours/YourBoard";
+import { BOARD_NAME_MAX, isBoardLayout, type SavedBoard } from "@/lib/live/template";
 import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
 import { sportLabel } from "@/lib/rosters/types";
 import { cn } from "@/lib/utils";
@@ -13,11 +14,15 @@ import { cn } from "@/lib/utils";
 export type MyBoardItem = SavedBoard & { opensWith: boolean };
 
 /** A board as it's drawn, with the practice teams. A picture: nothing in it can be pressed. */
-export function BoardPicture({ template, label, className }: { template: BoardTemplate; label: string; className?: string }) {
+export function BoardPicture({ template, label, className }: { template: SavedBoard["template"]; label: string; className?: string }) {
   return (
     <BoardCanvas label={label} className={cn("aspect-[1280/800] w-full border border-rule bg-page", className)}>
       <div inert className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
-        <TemplateBoard away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} template={template} />
+        {isBoardLayout(template) ? (
+          <YourBoard away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} layout={template} />
+        ) : (
+          <TemplateBoard away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} template={template} />
+        )}
       </div>
     </BoardCanvas>
   );

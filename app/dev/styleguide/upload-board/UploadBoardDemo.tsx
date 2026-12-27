@@ -3,7 +3,9 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { LiveScreen } from "@/components/live/LiveScreen";
-import { cleanTemplate, type BoardTemplate } from "@/lib/live/template";
+import { cleanSavedBoard, type SavedBoard } from "@/lib/live/template";
+import { compose } from "@/lib/yourBoard/compose";
+import { ALL_PRESETS } from "@/lib/yourBoard/presets";
 import { DESIGN_SPORTS, designGame } from "../designTeams";
 
 const yes = async () => true;
@@ -11,14 +13,18 @@ const stay = async () => ({ ok: false as const, message: "This is a sample game.
 
 /**
  * The real live screen with the designs' made-up teams: nothing is saved.
- *   ?spec={a saved board layout as JSON}; without one, the built-in board
+ *   ?spec={a saved board layout as JSON} or ?type=fb1 (one of lib/yourBoard/presets.ts); without one, the built-in board
  *   &sport=football|basketball|baseball|ice_hockey|volleyball (only without a spec: a layout has its own)
  *   &open=h12Merritt,r2Sato (player ids)
  */
 export function UploadBoardDemo() {
   const query = useSearchParams();
   const spec = query.get("spec");
-  const template = useMemo(() => read(spec), [spec]);
+  const type = query.get("type");
+  const template = useMemo(() => {
+    const preset = ALL_PRESETS.find((p) => p.id === type);
+    return preset ? compose(preset.facts) : read(spec);
+  }, [spec, type]);
   const sport = DESIGN_SPORTS.find((s) => s === (template?.sport ?? query.get("sport"))) ?? "basketball";
   const open = query.get("open");
   useEffect(() => {
@@ -37,9 +43,9 @@ export function UploadBoardDemo() {
   return <LiveScreen key={sport} game={game} endGame={stay} rememberLayout={yes} pickName={yes} saveOrder={yes} />;
 }
 
-function read(spec: string | null): BoardTemplate | null {
+function read(spec: string | null): SavedBoard["template"] | null {
   try {
-    return spec ? cleanTemplate(JSON.parse(spec)) : null;
+    return spec ? cleanSavedBoard(JSON.parse(spec)) : null;
   } catch {
     return null;
   }
