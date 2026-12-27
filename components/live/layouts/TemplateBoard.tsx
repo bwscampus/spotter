@@ -171,7 +171,7 @@ function Box({ team, player, template, paper }: { team: LiveTeam; player: LivePl
       <span className="block shrink-0 [container-type:inline-size]">
         <span
           className={cn("block truncate leading-[1.05] uppercase", NAME_TYPE[template.type])}
-          style={{ fontSize: nameSize(name.last, 30), fontFamily: font(sheet?.fonts.name) }}
+          style={{ fontSize: nameSize(name.last, 30, 13), fontFamily: font(sheet?.fonts.name) }}
         >
           {name.last}
         </span>

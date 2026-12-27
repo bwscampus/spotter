@@ -5,9 +5,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { createBoardWriter } from "@/components/live/boardWriter";
 import { attachCheckOff } from "@/components/live/checkOff";
 import { TopBar, TranscriptBar } from "@/components/live/Frame";
-import { builtInBoard } from "@/components/live/layouts";
 import { lightStories } from "@/components/live/lightStories";
+import { arrangePrep } from "@/components/live/prep/arrange";
 import { barlow } from "@/components/live/prep/font";
+import { BETWEEN, PrepBoard } from "@/components/live/prep/PrepBoard";
 import { Matchup, StoryText } from "@/components/live/prep/StoryRail";
 import type { LiveTeam } from "@/lib/live/board";
 import type { View } from "@/lib/live/prep/place";
@@ -34,8 +35,6 @@ export function TeamStorylines() {
   const sport = SPORTS.find((s) => s === query.get("sport")) ?? "basketball";
   const open = query.get("open");
   const asked = query.get("view");
-  // Four boxes across cut long names where the players' columns are narrow: Rows there.
-  const narrow = v === "4" || (sport !== "basketball" && (v === "1" || v === "2"));
   return (
     <Mock
       key={`${v}${sport}`}
@@ -43,7 +42,7 @@ export function TeamStorylines() {
       sport={sport}
       ball={query.get("ball") === "home" ? "home" : "away"}
       open={open}
-      start={asked === "rows" || asked === "boxes" ? asked : narrow ? "rows" : "boxes"}
+      start={asked === "rows" ? "rows" : "boxes"}
     />
   );
 }
@@ -53,18 +52,19 @@ function Mock({ v, sport, ball: first, open, start }: { v: string; sport: MockSp
   const [view, setView] = useState<View>(start);
   const [ball, setBall] = useState<Side>(first);
   const game = useMemo(() => designGame(sport, null), [sport]);
-  const { Board, arrange } = useMemo(() => builtInBoard(sport), [sport]);
+  // Three boxes across where the storylines take some of the players' width: four would cut long names.
+  const narrow = v === "1" || v === "2" || v === "4";
   useEffect(() => {
     const root = main.current;
     if (!root) return;
-    const writer = createBoardWriter(root, { arrange, onOpenChange: (ids) => lightStories(root, ids) });
+    const writer = createBoardWriter(root, { arrange: arrangePrep, onOpenChange: (ids) => lightStories(root, ids) });
     for (const id of open?.split(",") ?? []) writer.openPlayer(id);
     const checks = attachCheckOff(root);
     return () => {
       checks.destroy();
       writer.destroy();
     };
-  }, [arrange, open, view]);
+  }, [open, view]);
   useLayoutEffect(() => {
     if (main.current) fitStories(main.current);
   });
@@ -101,7 +101,17 @@ function Mock({ v, sport, ball: first, open, start }: { v: string; sport: MockSp
         {[away, home].map((team) => (
           <TeamStories key={team.side} team={team} stories={rail.filter((story) => story.side === team.side)} />
         ))}
-        <Board key={view} away={away} home={home} view={view} rail={rail} orders={game.orders} ball={ball} />
+        <PrepBoard
+          key={view}
+          sport={sport}
+          away={away}
+          home={home}
+          view={view}
+          rail={rail}
+          orders={game.orders}
+          ball={ball}
+          width={narrow ? BETWEEN : undefined}
+        />
         {v === "2" ? (
           <aside className="pb-rail ts-matchup" aria-label="Matchup" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
             <Matchup away={away} home={home} />

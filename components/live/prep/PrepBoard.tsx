@@ -39,9 +39,24 @@ export type PrepBoardProps = {
   ball?: "home" | "away";
   /** Called when a player is dropped. Without it nobody can be dragged. */
   onOrder?: (side: "home" | "away", order: BoardOrder) => void;
+  /** About how wide a team's panel is, in px, which decides three or four boxes across. */
+  width?: number;
 };
 
-export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders, ball = "away", onOrder }: PrepBoardProps) {
+/** TUNING, in px: a panel between two storyline boards on a 1440x900 screen. */
+export const BETWEEN = 454;
+
+export function PrepBoard({
+  sport,
+  away,
+  home,
+  view = "boxes",
+  rail = [],
+  orders,
+  ball = "away",
+  onOrder,
+  width = hasStoryBoards(sport) ? BETWEEN : undefined,
+}: PrepBoardProps) {
   return (
     <div className="pb" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
       {[away, home].map((team) => (
@@ -55,6 +70,7 @@ export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders
           order={orders?.[team.side] ?? null}
           unit={hasUnits(sport) ? (team.side === ball ? "offense" : "defense") : null}
           onOrder={onOrder}
+          width={width}
         />
       ))}
     </div>
@@ -63,9 +79,6 @@ export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders
 
 /** A section that shares its last row is named again there: its first band keeps its key as the board changes. */
 const firstRow = (children: readonly Child[], section: Section) => children.find((c) => c.kind === "band" && c.section.key === section.key)?.row;
-
-/** TUNING, in px: a panel between two storyline boards on a 1440x900 screen. */
-const BETWEEN = 454;
 
 const vars = (values: Record<string, number>) => values as unknown as CSSProperties;
 
@@ -78,6 +91,7 @@ function TeamPanel({
   order,
   unit,
   onOrder,
+  width,
 }: {
   sport: string;
   team: LiveTeam;
@@ -87,6 +101,7 @@ function TeamPanel({
   order: BoardOrder | null;
   unit: Unit | null;
   onOrder: PrepBoardProps["onOrder"];
+  width: number | undefined;
 }) {
   const start = useMemo(() => startingSections(team.players, sport), [team.players, sport]);
   const saved = useMemo(() => onTab(inOrder(start, order), unit), [start, order, unit]);
@@ -95,7 +110,7 @@ function TeamPanel({
   const [draft, setDraft] = useState<Section[] | null>(null);
   const live = useRef<Section[] | null>(null);
   const sections = draft ?? saved;
-  const panel = layOut(sections, view, info, { empty: draft !== null, width: hasStoryBoards(sport) ? BETWEEN : undefined });
+  const panel = layOut(sections, view, info, { empty: draft !== null, width });
   const { template, spots } = place(panel.children, panel.cols, () => false);
 
   const root = useRef<HTMLElement | null>(null);

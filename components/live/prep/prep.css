@@ -406,6 +406,15 @@
   font-weight: 600;
   line-height: 1;
 }
+/* Long numbers ("168-251 2,214 19") stay apart in a narrow box. */
+@container (max-width: 130px) {
+  .pb-stats {
+    column-gap: 4px;
+  }
+  .pb-stats[data-long] b {
+    font-size: 15px;
+  }
+}
 .pb-recent {
   overflow: hidden;
   font-weight: 500;
