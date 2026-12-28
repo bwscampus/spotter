@@ -13,16 +13,12 @@ const opened = (sport: DesignSport, last: string, stats: string[]) => {
 const labels = (made: ReturnType<typeof openNumbers>) => made.more.map((s) => s.label);
 
 describe("an open player's numbers under the table", () => {
-  it("keeps a season number whose column only the last game fills", () => {
-    const { more } = opened("volleyball", "Trevino", ["K/S", "HIT%", "B/S", "D/S", "ACE"]);
-    expect(more).toEqual(
-      expect.arrayContaining([
-        { label: "K/S", value: "4.31" },
-        { label: "B/S", value: "0.41" },
-        { label: "D/S", value: "2.90" },
-      ]),
-    );
-    expect(more.filter((s) => s.label === "HIT%")).toEqual([]);
+  it("keeps volleyball's per-set numbers, in the table's Season row and not again under it", () => {
+    const { tables, more } = opened("volleyball", "Trevino", ["K/S", "HIT%", "B/S", "D/S", "ACE"]);
+    const season = tables[0].rows.find((row) => row.name === "Season")!;
+    const said = Object.fromEntries(tables[0].cols.map((col, i) => [col.label, season.cells[i]]));
+    expect(said).toMatchObject({ "K/S": "4.31", "B/S": "0.41", "D/S": "2.90", "HIT%": ".287" });
+    expect(more).toEqual([]);
   });
 
   it("doesn't say an average again under another name", () => {
