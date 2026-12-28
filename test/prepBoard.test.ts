@@ -294,25 +294,11 @@ describe("storylines", () => {
       const own = game.rail.filter((s) => s.playerId === story.playerId);
       expect(text(tile(story.playerId!).querySelector("[data-face=open] .pb-notes"))).toContain(story.headline);
       expect(text(tile(story.playerId!).querySelector("[data-face=open] .pb-notes > :first-child"))).toContain(own[0].headline);
-      const chip = tile(story.playerId!).querySelector("[data-face=rest] .pb-chip");
-      // On the team's own storyline board right beside it, so only football's box says it too.
-      if (sport !== "football") {
-        expect(chip).toBeNull();
-        continue;
-      }
-      const last = [...game.away.players, ...game.home.players].find((p) => p.id === story.playerId)!.last;
-      expect(text(chip)).toBe(chipText(own[0].headline, last));
     }
     const { away, home, rail } = game;
-    const beside = (stories = rail) => act(() => root.render(createElement(BesideStories, { sport, away, home, rail: stories }, createElement("main"))));
+    const beside = (stories = rail) => act(() => root.render(createElement(BesideStories, { away, home, rail: stories }, createElement("main"))));
     beside();
     const rows = (box: Element) => [...box.querySelectorAll("[data-stories] > [data-story]")].map(text);
-    if (sport === "football") {
-      expect(rows(host)).toHaveLength(rail.length);
-      rail.forEach((story, i) => expect(rows(host)[i]).toContain(story.headline));
-      expect(text(host)).toContain("Matchup");
-      return;
-    }
     // One down each side, the players between them; each player's storyline starts with their number.
     expect([...host.firstElementChild!.children].map((el) => el.getAttribute("data-side") ?? el.tagName)).toEqual(["away", "MAIN", "home"]);
     for (const team of [away, home]) {

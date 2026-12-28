@@ -474,31 +474,31 @@ test.describe("saved", () => {
   });
 });
 
-test("a board uploaded before keeps its boxes, and whole surnames, between the two storyline boards", async ({ page }) => {
-  const spec = {
-    sport: "basketball",
-    columns: 4,
-    stats: ["PPG", "RPG", "APG"],
-    order: "position",
-    units: false,
-    notes: "small",
-    lines: "thin",
-    corners: "square",
-    type: "condensed",
-    density: "tight",
-  };
-  for (const [width, height] of [
-    [1440, 900],
-    [1280, 800],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await page.goto(`/dev/styleguide/upload-board?spec=${encodeURIComponent(JSON.stringify(spec))}`);
-    await expect(page.getByRole("complementary", { name: /storylines$/ })).toHaveCount(2);
-    await page.evaluate(() => document.fonts.ready);
-    const names = await page
-      .locator("[data-tile] [data-face=rest] .uppercase")
-      .evaluateAll((els) => els.map((el) => [el.textContent, el.scrollWidth - el.clientWidth] as const));
-    expect(names.length).toBeGreaterThan(20);
-    expect(names.filter(([, over]) => over > 1)).toEqual([]);
-  }
+test("a board uploaded before keeps its boxes, everyone on it with a whole surname, between the two storyline boards", async ({ page }) => {
+  const look = { columns: 4, order: "position", notes: "small", lines: "thin", corners: "square", type: "condensed", density: "tight" };
+  for (const board of [
+    { ...look, sport: "basketball", stats: ["PPG", "RPG", "APG"], units: false },
+    // 40 players a team, in three groups: short boxes.
+    { ...look, sport: "football", stats: ["YDS", "TD"], units: true },
+  ])
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 800],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/dev/styleguide/upload-board?spec=${encodeURIComponent(JSON.stringify(board))}`);
+      await expect(page.getByRole("complementary", { name: /storylines$/ })).toHaveCount(2);
+      await page.evaluate(() => document.fonts.ready);
+      const names = await page.locator("[data-tile] [data-face=rest] .uppercase").evaluateAll((els) =>
+        els.map((el) => {
+          const [name, box] = [el, el.closest("[data-face=rest]")!].map((e) => e.getBoundingClientRect());
+          return { name: el.textContent, cut: el.scrollWidth > el.clientWidth + 1 || name.bottom > box.bottom + 1 || box.bottom > innerHeight };
+        }),
+      );
+      expect(names.length).toBeGreaterThan(20);
+      expect(
+        names.filter(({ cut }) => cut),
+        `${board.sport} at ${width}x${height}`,
+      ).toEqual([]);
+    }
 });

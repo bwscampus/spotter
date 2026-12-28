@@ -6,14 +6,14 @@ import { fullName, type LiveTeam } from "@/lib/live/board";
 import { teamInfo } from "@/lib/live/prep/info";
 import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
 import { layOut, place, type Child, type View } from "@/lib/live/prep/place";
-import { hasStoryBoards, hasUnits, inOrder, moved, onTab, orderOf, startingSections, type Placed, type Section, type Unit } from "@/lib/live/prep/sections";
+import { hasUnits, inOrder, moved, onTab, orderOf, startingSections, type Placed, type Section, type Unit } from "@/lib/live/prep/sections";
 import type { Cell, PlayerNumbers, StatTable } from "@/lib/live/prep/stats";
 import type { RailStory } from "@/lib/storylines/types";
 import { NoPlayers } from "../parts";
 import { arrangePrep } from "./arrange";
 import { barlow } from "./font";
-import { chipText, nameRoom, numbersOf } from "./numbers";
-import { StoryText } from "./StoryRail";
+import { nameRoom, numbersOf } from "./numbers";
+import { StoryText } from "./pieces";
 import { useDrag, type DropTarget } from "./useDrag";
 import "./prep.css";
 
@@ -32,31 +32,19 @@ export type PrepBoardProps = {
   away: LiveTeam;
   home: LiveTeam;
   view?: View;
-  /** Every pinned storyline: a player's own go first on their open tile, and on their box in football. */
+  /** Every pinned storyline: a player's own go first on their open tile. Their storyline board has them too, so the box and the row don't. */
   rail?: readonly RailStory[];
   orders?: TeamOrders;
   /** Football's tab: whose offense is up, against the other's defense. */
   ball?: "home" | "away";
   /** Called when a player is dropped. Without it nobody can be dragged. */
   onOrder?: (side: "home" | "away", order: BoardOrder) => void;
-  /** About how wide a team's panel is, in px, which decides three or four boxes across. */
-  width?: number;
 };
 
 /** TUNING, in px: a panel between two storyline boards on a 1440x900 screen. */
-export const BETWEEN = 454;
+const BETWEEN = 454;
 
-export function PrepBoard({
-  sport,
-  away,
-  home,
-  view = "boxes",
-  rail = [],
-  orders,
-  ball = "away",
-  onOrder,
-  width = hasStoryBoards(sport) ? BETWEEN : undefined,
-}: PrepBoardProps) {
+export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders, ball = "away", onOrder }: PrepBoardProps) {
   return (
     <div className="pb" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
       {[away, home].map((team) => (
@@ -70,7 +58,6 @@ export function PrepBoard({
           order={orders?.[team.side] ?? null}
           unit={hasUnits(sport) ? (team.side === ball ? "offense" : "defense") : null}
           onOrder={onOrder}
-          width={width}
         />
       ))}
     </div>
@@ -91,7 +78,6 @@ function TeamPanel({
   order,
   unit,
   onOrder,
-  width,
 }: {
   sport: string;
   team: LiveTeam;
@@ -101,7 +87,6 @@ function TeamPanel({
   order: BoardOrder | null;
   unit: Unit | null;
   onOrder: PrepBoardProps["onOrder"];
-  width: number | undefined;
 }) {
   const start = useMemo(() => startingSections(team.players, sport), [team.players, sport]);
   const saved = useMemo(() => onTab(inOrder(start, order), unit), [start, order, unit]);
@@ -110,7 +95,7 @@ function TeamPanel({
   const [draft, setDraft] = useState<Section[] | null>(null);
   const live = useRef<Section[] | null>(null);
   const sections = draft ?? saved;
-  const panel = layOut(sections, view, info, { empty: draft !== null, width });
+  const panel = layOut(sections, view, info, { empty: draft !== null, width: BETWEEN });
   const { template, spots } = place(panel.children, panel.cols, () => false);
 
   const root = useRef<HTMLElement | null>(null);
@@ -226,8 +211,6 @@ function TeamPanel({
               const { player } = placed;
               const numbers = numbersOf(placed, sport);
               const stories = rail.filter((story) => story.playerId === player.id);
-              // On the team's storyline board right beside them, so the box and the row don't say it again.
-              const chip = hasStoryBoards(sport) ? undefined : stories[0]?.headline;
               const spotNumber = section.ordered ? child.index + 1 : null;
               return (
                 <div
@@ -249,9 +232,9 @@ function TeamPanel({
                     draggable={false}
                   >
                     {view === "boxes" ? (
-                      <BoxFace placed={placed} numbers={numbers} story={chip} spot={spotNumber} />
+                      <BoxFace placed={placed} numbers={numbers} spot={spotNumber} />
                     ) : (
-                      <RowFace placed={placed} numbers={numbers} story={chip} spot={spotNumber} band={bandOf(section, sport)} />
+                      <RowFace placed={placed} numbers={numbers} spot={spotNumber} band={bandOf(section, sport)} />
                     )}
                   </button>
                   <OpenFace placed={placed} numbers={numbers} stories={stories} />
@@ -364,9 +347,9 @@ const LONG_RESPELLING = 15;
 /** Longer than this wraps in a box between two storyline boards on a small laptop. */
 const WIDE_RESPELLING = 13;
 
-type FaceProps = { placed: Placed; numbers: PlayerNumbers; story?: string; spot: number | null };
+type FaceProps = { placed: Placed; numbers: PlayerNumbers; spot: number | null };
 
-function BoxFace({ placed, numbers, story, spot }: FaceProps) {
+function BoxFace({ placed, numbers, spot }: FaceProps) {
   const { player } = placed;
   const cells = numbers.rest.filter((cell) => cell !== null);
   return (
@@ -406,13 +389,12 @@ function BoxFace({ placed, numbers, story, spot }: FaceProps) {
             )}
           </span>
         ) : null}
-        {story ? <span className="pb-chip">{chipText(story, player.last)}</span> : null}
       </span>
     </>
   );
 }
 
-function RowFace({ placed, numbers, story, spot, band }: FaceProps & { band: ReturnType<typeof bandOf> }) {
+function RowFace({ placed, numbers, spot, band }: FaceProps & { band: ReturnType<typeof bandOf> }) {
   const { player } = placed;
   return (
     <>
@@ -424,7 +406,6 @@ function RowFace({ placed, numbers, story, spot, band }: FaceProps & { band: Ret
         <span className="pb-last">{player.last}</span>
         <First placed={placed} />
         {player.respelling ? <em>{player.respelling}</em> : null}
-        {story ? <span className="pb-chip">{chipText(story, player.last)}</span> : null}
       </span>
       {[0, 1, 2].map((i) => (
         <RowStat key={i} cell={numbers.rest[i]} label={band.labels[i]} totals={band.totals} />

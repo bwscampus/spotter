@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { barlow } from "@/components/live/prep/font";
 import { chipText } from "@/components/live/prep/numbers";
-import { Matchup, StoryText } from "@/components/live/prep/StoryRail";
+import { Matchup, StoryText } from "@/components/live/prep/pieces";
 import { fullName } from "@/lib/live/board";
 import { viewOf } from "@/lib/live/layouts";
 import { hasPrepBoard } from "@/lib/live/prep/sections";

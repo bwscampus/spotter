@@ -2,10 +2,9 @@
 
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { LiveTeam } from "@/lib/live/board";
-import { hasStoryBoards } from "@/lib/live/prep/sections";
 import { storiesOn, type RailStory } from "@/lib/storylines/types";
 import { barlow } from "./font";
-import { StoryRail, StoryText, storyWords } from "./StoryRail";
+import { StoryText, storyWords } from "./pieces";
 import "./prep.css";
 
 // =============================================================================
@@ -13,12 +12,10 @@ import "./prep.css";
 // screen with the players between them (Jed, Dec 27). A player's storyline
 // starts with their number, and is lit while their tile is open
 // (../lightStories.ts); a click checks one off (../checkOff.ts). Nothing
-// scrolls and no storyline is left out (Jed, Dec 23). Football still has the
-// one shared rail, until Jed picks its layout.
+// scrolls and no storyline is left out (Jed, Dec 23).
 // =============================================================================
 
 type Props = {
-  sport: string;
   away: LiveTeam;
   home: LiveTeam;
   rail: readonly RailStory[];
@@ -28,9 +25,9 @@ type Props = {
 };
 
 /** The live screen's middle: the players (`children`, always in the same place, so a new storyline never draws them again) with the storylines beside them. */
-export function BesideStories({ sport, away, home, rail, bare = false, children }: Props) {
+export function BesideStories({ away, home, rail, bare = false, children }: Props) {
   const root = useRef<HTMLDivElement | null>(null);
-  const split = !bare && hasStoryBoards(sport);
+  const split = !bare;
   useLayoutEffect(() => {
     if (split && root.current) fitBoards(root.current);
   }, [split, away, home, rail]);
@@ -48,11 +45,10 @@ export function BesideStories({ sport, away, home, rail, bare = false, children 
     const stories = split ? storiesOn(rail, team.side) : [];
     return stories.length ? <StoryBoard team={team} stories={stories} /> : null;
   });
-  const shared = !bare && !split;
-  const columns = [shared && "262px", left && "244px", "minmax(0,1fr)", right && "244px"].filter(Boolean).join(" ");
+  const columns = [left && "244px", "minmax(0,1fr)", right && "244px"].filter(Boolean).join(" ");
   return (
     <div ref={root} className="grid min-h-0 gap-2 p-2" style={{ gridTemplateColumns: columns }}>
-      {shared ? <StoryRail away={away} home={home} rail={rail} /> : left}
+      {left}
       {children}
       {right}
     </div>

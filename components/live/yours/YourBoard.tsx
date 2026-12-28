@@ -13,7 +13,7 @@ import type { Group } from "@/lib/yourBoard/who";
 import type { BoardProps } from "../parts";
 import { barlow } from "../prep/font";
 import { nameRoom } from "../prep/numbers";
-import { StoryText } from "../prep/StoryRail";
+import { StoryText } from "../prep/pieces";
 import { useDrag, type DropTarget } from "../prep/useDrag";
 import { archivo } from "./font";
 import { arrangeYours, forget, keepBoard } from "./arrange";

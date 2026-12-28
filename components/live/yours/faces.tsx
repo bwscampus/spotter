@@ -8,7 +8,7 @@ import type { BioPart, Face, Look } from "@/lib/yourBoard/layout";
 import { chipStat, isOneLine, noteWidth, WIDE_TABLE, type InfoPart, type Item } from "@/lib/yourBoard/plan";
 import { apart, numbersFor, openNumbers, restStats, SAYS_ITSELF, secondStats, statParts, telling, type Stat } from "@/lib/yourBoard/stats";
 import { chipText, nameRoom } from "../prep/numbers";
-import { StoryText } from "../prep/StoryRail";
+import { StoryText } from "../prep/pieces";
 
 // What goes in each piece of an uploaded board. Every player is drawn once
 // with four faces (a number and a name, their place at rest, a narrow one

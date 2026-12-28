@@ -73,12 +73,11 @@ describe("type never goes under 18px", () => {
   // file upload, a tile being typed in) sit inside [data-picture] with
   // aria-hidden, and their writing is drawn to scale (DECISIONS, Dec 3).
   const PICTURES = new Set([join("components", "landing", "landing.css")]);
-  // The prep board packs a whole roster on one screen, so its floor is 13px (Jed, Dec 21). So does an uploaded board,
-  // and the mockups of the prep board with a storyline board per team.
+  // The prep board packs a whole roster on one screen, so its floor is 13px (Jed, Dec 21). So does an uploaded board, in either format.
   const PREP_BOARD = new Set([
     join("components", "live", "prep", "prep.css"),
     join("components", "live", "yours", "yours.css"),
-    join("app", "dev", "styleguide", "team-storylines", "teamStorylines.css"),
+    join("components", "live", "layouts", "TemplateBoard.tsx"),
   ]);
 
   it.each(files)("%s asks for no small text", (file) => {

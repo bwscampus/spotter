@@ -597,7 +597,7 @@ function Live({
           ) : null
         }
       />
-      <BesideStories sport={game.sport} away={game.away} home={game.home} rail={game.rail} bare={below}>
+      <BesideStories away={game.away} home={game.home} rail={game.rail} bare={below}>
         <main
           ref={(el) => {
             boardRoot.current = el;
