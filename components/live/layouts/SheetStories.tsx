@@ -48,10 +48,10 @@ export function SheetStories({ team, stories, sheet }: { team: LiveTeam; stories
     >
       <p className="truncate font-bold underline underline-offset-2">{heading(team)}</p>
       <ul
+        data-stories
         {...(small
-          ? { className: "columns-2 gap-x-3" }
+          ? { "data-whole": true, className: "columns-2 gap-x-3" }
           : {
-              "data-stories": true,
               className: "flex flex-col flex-wrap content-start overflow-hidden before:h-0 before:w-full before:shrink-0",
               style: { height: `${storyLines(stories.map((s) => s.headline)) * LINE_PX}px` },
             })}

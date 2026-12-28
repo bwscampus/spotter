@@ -11,10 +11,10 @@
 //   the last one's place (CSS in app/globals.css).
 // =============================================================================
 
-/** Marks what fits in each team's list. A storyline is shown when it sits in the list's first column. */
+/** Marks what fits in each team's list ([data-whole]: one that always shows all of them, so nothing is cut). A storyline is shown when it sits in the list's first column. */
 export function fitStories(root: ParentNode | null) {
   if (!root) return;
-  for (const list of root.querySelectorAll<HTMLElement>("[data-stories]")) {
+  for (const list of root.querySelectorAll<HTMLElement>("[data-stories]:not([data-whole])")) {
     const items = [...list.querySelectorAll<HTMLElement>(":scope > [data-story]")];
     // Measured as drawn without a swap in place.
     list.setAttribute("data-measuring", "");

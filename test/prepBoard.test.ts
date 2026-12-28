@@ -537,6 +537,15 @@ describe("totals among averages", () => {
     expect(leaders(team, "basketball")).toEqual([["Points", "Vance 25.0"]]);
   });
 
+  it("never ranks kills a set against kills a match", () => {
+    const hitters = [
+      made("1", "Sets", "1", "OH", { season: ["K/S 4.31"] }),
+      made("2", "Match", "2", "OH", { season: ["K/M 9.0"] }),
+      made("3", "Third", "3", "OH", { season: ["K/S 2.10"] }),
+    ];
+    expect(leaders(hitters, "volleyball")).toContainEqual(["Kills", "Sets 4.31"]);
+  });
+
   it("says what it is in its Rows column", () => {
     const { away } = fakeGame("basketball");
     draw("basketball", { view: "rows", away: { ...away, players: team }, rail: [] });

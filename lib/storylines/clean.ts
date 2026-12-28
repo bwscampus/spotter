@@ -84,8 +84,13 @@ export function cleanSetup(input: unknown): { setup: StorylineSetup | null } | n
   if (!Array.isArray(input.added) || input.added.length > MAX_ADDED) return null;
   const mine = input.added.map(added);
   if (mine.some((row) => row === null)) return null;
-  const setup: StorylineSetup = { order, pinned, hidden, edits, added: mine as Storyline[] };
-  return JSON.stringify(setup).length > MAX_SETUP_CHARS ? null : { setup };
+  return { setup: { order, pinned, hidden, edits, added: mine as Storyline[] } };
+}
+
+/** A setup on its way to being saved: the same check, and small enough for the column. One already saved is read with cleanSetup, whatever its size. */
+export function setupToSave(input: unknown): { setup: StorylineSetup | null } | null {
+  const clean = cleanSetup(input);
+  return clean && JSON.stringify(clean.setup).length > MAX_SETUP_CHARS ? null : clean;
 }
 
 /** The setup as a game saves it: {} for none. */

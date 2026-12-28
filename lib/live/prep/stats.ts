@@ -560,11 +560,12 @@ export function leaders(players: readonly LivePlayer[], sport: string): [string,
       .map((player) => ({ player, cell: build(kind, player, sport).rest[i] }))
       .flatMap(({ player, cell }) => {
         const n = number(cell?.value ?? null);
-        return n ? [{ last: player.last, value: cell!.value, n, total: Boolean(cell!.total) }] : [];
+        return n ? [{ last: player.last, value: cell!.value, n, unit: `${cell!.label}${cell!.total ? " total" : ""}` }] : [];
       });
-    // A total and an average can't be ranked together: whichever most of the team has.
-    const totals = all.filter((row) => row.total).length * 2 > all.length;
-    const ranked = all.filter((row) => row.total === totals).sort((a, b) => b.n - a.n);
+    // A total, a per-match average and a per-set one can't be ranked together: whichever most of the team has, an average when it's even.
+    const count = (unit: string) => all.filter((row) => row.unit === unit).length;
+    const [unit] = [...new Set(all.map((row) => row.unit))].sort((a, b) => count(b) - count(a) || Number(a.endsWith(" total")) - Number(b.endsWith(" total")));
+    const ranked = all.filter((row) => row.unit === unit).sort((a, b) => b.n - a.n);
     // A lead needs someone to lead, and a tie isn't one.
     return ranked.length > 1 && ranked[0].n > ranked[1].n ? [[name, `${ranked[0].last} ${ranked[0].value}`] as [string, string]] : [];
   });
