@@ -383,6 +383,46 @@
     font-size: 15px;
   }
 }
+/* A backup with no numbers yet: who they are, in whole lines (one that doesn't fit wraps into a hidden second column). */
+.pb-box .pb-bio {
+  display: flex;
+  flex: 1 1 0;
+  flex-flow: column wrap;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: max(13px, var(--u) * 13);
+  line-height: 14px;
+}
+.pb-box .pb-bio span {
+  flex: none;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pb-box:has(.pb-bio) .pb-tail:empty {
+  display: none;
+}
+/* In Rows, across the columns their numbers would take: what doesn't fit drops whole. */
+.pb-row .pb-bio {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 3 / 6;
+  justify-content: flex-end;
+  height: 1.2em;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: clamp(13px, var(--r) * 0.3, 16px);
+  white-space: nowrap;
+}
+.pb-row .pb-bio span + span::before {
+  content: "\00a0· ";
+  white-space: pre;
+}
+.pb-small {
+  display: none;
+}
 .pb-recent {
   overflow: hidden;
   font-weight: 500;
@@ -467,7 +507,7 @@
 }
 
 /* Down to a number and a surname, side by side, while the room is needed (place.ts). */
-.pb-grid .pb-tile[data-small] [data-face="rest"] :is(.pb-first, em, .pb-stats, .pb-tail, .pb-recent, .pb-ord, small, b) {
+.pb-grid .pb-tile[data-small] [data-face="rest"] :is(.pb-first, em, .pb-stats, .pb-bio, .pb-tail, .pb-recent, .pb-ord, small, b) {
   display: none;
 }
 .pb-grid .pb-tile[data-small] :is(.pb-box, .pb-row) {
@@ -503,9 +543,33 @@
   display: block;
   flex: 1;
 }
+/* What the name leaves at 14px goes to one number, else to what they play, else to neither: never half of one. */
+.pb-grid .pb-tile[data-small] :is(.pb-small, .pb-last) {
+  --free: 100cqw - 40px - var(--len) * 7.2px;
+  --one-w: clamp(0px, (var(--free) - var(--one) * 7.5px) * 999, var(--one) * 7.5px);
+  --plays-w: clamp(0px, min(var(--free) - var(--plays) * 11.5px, var(--one) * 7.5px - (var(--free))) * 999, var(--plays) * 11.5px);
+}
 .pb-grid .pb-tile[data-small] .pb-last {
-  font-size: clamp(13px, min(100cqh * 0.7, (100cqw - 36px) / (var(--len) * 0.505)), 24px);
+  font-size: clamp(13px, min(100cqh * 0.7, (100cqw - 36px - var(--one-w) - var(--plays-w)) / (var(--len) * 0.505)), 24px);
   line-height: 1;
+}
+.pb-grid .pb-tile[data-small] .pb-small {
+  display: flex;
+  flex: none;
+  align-self: center;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: right;
+  white-space: nowrap;
+}
+.pb-grid .pb-tile[data-small] .pb-small span {
+  overflow: hidden;
+  max-width: var(--one-w);
+}
+.pb-grid .pb-tile[data-small] .pb-small [data-plays] {
+  max-width: var(--plays-w);
 }
 
 /* Team info in the space a section leaves */

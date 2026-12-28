@@ -20,6 +20,19 @@ export function nameRoom(last: string): number {
   return Math.max(5, last.length + 0.4 * wide(/w/gi) + 0.1 * wide(/m/gi));
 }
 
+/** Who a player with no numbers is, a line each: what they play, their size, where they're from, and the first note on them. */
+export function bioOf({ player, position }: Placed): string[] {
+  const line = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
+  return [line(position, player.grade), line(player.height, player.weight), line(player.hometown), line(player.facts[0])].filter(Boolean);
+}
+
+/** The one number a player shrunk to a name still has room for: "8.1 PPG". */
+export function oneNumber(numbers: PlayerNumbers): string {
+  const cell = numbers.rest.find((c) => c && number(c.value));
+  return cell ? `${cell.value} ${cell.label}` : "";
+}
+const number = (value: string) => Number(value.replace(/[^\d.]/g, "")) || 0;
+
 /** A storyline as the chip on a player's own box: without the name the box already says. */
 export function chipText(headline: string, last: string): string {
   const name = last.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

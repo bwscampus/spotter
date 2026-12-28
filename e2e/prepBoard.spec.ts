@@ -502,3 +502,30 @@ test("a board uploaded before keeps its boxes, everyone on it with a whole surna
       ).toEqual([]);
     }
 });
+
+test("backups say something: who they are at rest, a number or a position when shrunk, never half a word", async ({ page }) => {
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const open of ["", "&open=r2Sato,h22Brandt"]) {
+      await page.goto(`/dev/styleguide/upload-board?sport=football${open}`);
+      await expect(page.locator("[data-player] .pb-bio").first()).toBeAttached();
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(400);
+      const said = await page
+        .locator(".pb-small span, .pb-box .pb-bio span")
+        .evaluateAll((els) =>
+          els
+            .filter((el) => el.getClientRects().length && el.clientWidth > 0)
+            .map((el) => ({ text: el.textContent, small: Boolean(el.closest(".pb-small")), cut: el.scrollWidth > el.clientWidth + 1 })),
+        );
+      expect(said.filter(({ small }) => small === Boolean(open)).length, `${width} ${open}`).toBeGreaterThan(0);
+      expect(
+        said.filter(({ cut }) => cut),
+        `${width} ${open}`,
+      ).toEqual([]);
+    }
+  }
+});

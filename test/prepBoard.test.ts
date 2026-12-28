@@ -6,7 +6,7 @@ import { crowded, FAKE_SPORTS, fakeGame, OPENED, type FakeSport } from "@/app/de
 import { createBoardWriter } from "@/components/live/boardWriter";
 import { builtInBoard } from "@/components/live/layouts";
 import type { BoardProps } from "@/components/live/parts";
-import { chipText, nameRoom } from "@/components/live/prep/numbers";
+import { bioOf, chipText, nameRoom, oneNumber } from "@/components/live/prep/numbers";
 import { BesideStories } from "@/components/live/prep/StoryBoards";
 import { storiesOn } from "@/lib/storylines/types";
 import { cleanOrder } from "@/lib/live/prep/order";
@@ -286,6 +286,25 @@ for (const view of ["boxes", "rows"] as const)
       expect(text(tile(start[0].players[0].player.id).querySelector(".pb-ord, .pb-no small"))).toBe("2");
     });
   });
+
+describe("backups", () => {
+  const backup = {
+    player: { grade: "Fr.", height: "6-3", weight: "241", hometown: "Yuma, Ariz.", facts: ["Walk-on"] } as unknown as LivePlayer,
+    position: "DE",
+  };
+
+  it("say who they are when they have no numbers, and only what the roster gave", () => {
+    expect(bioOf(backup as Parameters<typeof bioOf>[0])).toEqual(["DE · Fr.", "6-3 · 241", "Yuma, Ariz.", "Walk-on"]);
+    const bare = { player: { grade: "", height: "", weight: "", hometown: null, facts: [] } as unknown as LivePlayer, position: "" };
+    expect(bioOf(bare as Parameters<typeof bioOf>[0])).toEqual([]);
+  });
+
+  it("keep one real number when shrunk to a name", () => {
+    const numbers = { rest: [{ label: "TD", value: "0" }, null, { label: "YDS", value: "52" }], recent: null, tables: [], other: null };
+    expect(oneNumber(numbers as unknown as Parameters<typeof oneNumber>[0])).toBe("52 YDS");
+    expect(oneNumber({ ...numbers, rest: [] })).toBe("");
+  });
+});
 
 describe("storylines", () => {
   it.each(FAKE_SPORTS)("%s: every pinned one is told once beside the players and first on its open player", (sport) => {

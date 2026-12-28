@@ -73,7 +73,7 @@ function SectionBlock({ section }: { section: PrintSection }) {
 
 function Player({ entry }: { entry: PrintPlayer }) {
   const { player, position, spot, tables, other, stories, notes } = entry;
-  const about = [player.first, position, player.grade, player.height, player.weight].filter(Boolean).join(" · ");
+  const about = [player.first, position, player.grade, player.height, player.weight, tables.length ? null : player.hometown].filter(Boolean).join(" · ");
   return (
     <article data-print-player={player.id}>
       <div className="pp-who">

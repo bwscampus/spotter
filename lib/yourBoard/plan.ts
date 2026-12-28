@@ -330,12 +330,13 @@ export function chipWidth(player: LivePlayer, stat: string | null): number {
   return Math.round(28 + (player.jersey.length > 2 ? 8 : 0) + player.last.length * 8 + wide + (stat ? stat.length * 6.6 + 8 : 0) + 10);
 }
 
-/** The one number that says how much a backup does: "41 car". */
+/** The one number that says how much a backup does ("41 car"), else what they play. */
 export function chipStat(placed: Placed, face: Face, sport: string): string | null {
   const stats = restStats(placed, face, sport);
   // Games played say less about a backup than anything else the board shows.
   const first = stats.find(({ label }) => !/^(GP|GS|GP[/-]GS)$/i.test(label)) ?? stats[0];
-  if (!first) return null;
+  // With no numbers, what they play.
+  if (!first) return placed.position || null;
   return SAYS_ITSELF.test(first.label) ? first.value : `${first.value} ${first.label.toLowerCase()}`;
 }
 
