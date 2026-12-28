@@ -16,6 +16,9 @@ export const MAX_ADDED = 40;
 export const MAX_HEADLINE_CHARS = 120;
 const MAX_ABOUT_CHARS = 120;
 
+/** What the column takes as text (0051), with room for the spaces Postgres writes between things. */
+const MAX_SETUP_CHARS = 22_000;
+
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 const tidy = (value: string) => value.replace(/\s+/g, " ").trim();
@@ -81,7 +84,8 @@ export function cleanSetup(input: unknown): { setup: StorylineSetup | null } | n
   if (!Array.isArray(input.added) || input.added.length > MAX_ADDED) return null;
   const mine = input.added.map(added);
   if (mine.some((row) => row === null)) return null;
-  return { setup: { order, pinned, hidden, edits, added: mine as Storyline[] } };
+  const setup: StorylineSetup = { order, pinned, hidden, edits, added: mine as Storyline[] };
+  return JSON.stringify(setup).length > MAX_SETUP_CHARS ? null : { setup };
 }
 
 /** The setup as a game saves it: {} for none. */

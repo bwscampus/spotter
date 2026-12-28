@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { fakeGame } from "@/app/dev/styleguide/fakeGames";
+import { SheetStories } from "@/components/live/layouts/SheetStories";
 import { TemplateBoard } from "@/components/live/layouts/TemplateBoard";
 import { cleanSheet, rowsFor, sheetName, storyLines, type Sheet } from "@/lib/live/sheet";
 import { cleanTemplate, storiesBelow, templateSummary, type BoardTemplate } from "@/lib/live/template";
@@ -133,12 +134,23 @@ describe("the drawn sheet", () => {
     expect(out).not.toMatch(/<button(?:(?!<\/button>)[^])*<button/);
   });
 
+  it("leaves out none of a team's 12 storylines along the bottom, in smaller type", () => {
+    const team = { school: "Falcons", mascot: "", coach: "", record: "", color: "#123456" } as unknown as Parameters<typeof SheetStories>[0]["team"];
+    const stories = Array.from({ length: 12 }, (_, i) => ({ key: `k${i}`, headline: `Story ${i} here` })) as unknown as Parameters<
+      typeof SheetStories
+    >[0]["stories"];
+    const drawn = (n: number) => renderToStaticMarkup(createElement(SheetStories, { team, sheet: SHEET, stories: stories.slice(0, n) }));
+    expect(drawn(12).match(/<li/g)).toHaveLength(12);
+    expect(drawn(12)).not.toContain("data-stories");
+    expect(drawn(3)).toContain("data-stories");
+  });
+
   it("has storylines along the bottom only when the sheet does", () => {
-    expect(html(BOARD)).toContain("data-stories");
+    expect(html(BOARD)).toContain("data-story=");
     expect(storiesBelow(BOARD)).toBe(true);
     for (const stories of ["side", "none"] as const) {
       const other = { ...BOARD, sheet: { ...SHEET, stories } };
-      expect(html(other)).not.toContain("data-stories");
+      expect(html(other)).not.toContain("data-story=");
       expect(storiesBelow(other)).toBe(false);
     }
   });

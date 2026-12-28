@@ -8,7 +8,7 @@ import type { Fact } from "./layout";
 // =============================================================================
 // A team's own boxes on an uploaded board: the coach, team stats, score by
 // quarter, results, the last game and the next one (Jed, Dec 26). From the
-// boxes its upload had (0062) and from the schedule and stats we keep. A box
+// boxes its upload had (a migration still to come) and from the schedule and stats we keep. A box
 // with nothing in it isn't drawn. Pure.
 // =============================================================================
 

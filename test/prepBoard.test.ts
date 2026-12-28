@@ -287,6 +287,26 @@ for (const view of ["boxes", "rows"] as const)
     });
   });
 
+describe("volleyball stats per set", () => {
+  it("rest on the board under their own label, and never mix with per-match games", () => {
+    const player = {
+      position: "L",
+      lead: [],
+      more: [],
+      season: ["D/S 5.48, ACE 25, K/S 0.00"],
+      games: [
+        { date: "2026-10-01", opponent: "Oakes", line: "K 0, D 23, SA 1" },
+        { date: "2026-10-03", opponent: "Danby", line: "K 0, D 25, SA 1" },
+      ],
+    } as unknown as LivePlayer;
+    const { rest, tables } = playerNumbers(player, "libero", "volleyball");
+    expect(rest.filter(Boolean)[0]).toEqual({ label: "D/S", value: "5.48" });
+    const dig = tables[0].cols.findIndex((c) => c.label === "DIG");
+    expect(tables[0].rows.find((row) => row.name === "Season")?.cells[dig]).toBeNull();
+    expect(tables[0].cols.map((c) => c.label)).toContain("D/S");
+  });
+});
+
 describe("backups", () => {
   const backup = {
     player: { grade: "Fr.", height: "6-3", weight: "241", hometown: "Yuma, Ariz.", facts: ["Walk-on"] } as unknown as LivePlayer,

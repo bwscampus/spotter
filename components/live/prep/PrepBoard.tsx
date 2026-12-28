@@ -380,7 +380,7 @@ function BoxFace({ placed, numbers, spot }: FaceProps) {
         </em>
       ) : null}
       {cells.length ? (
-        <span className="pb-stats" data-long={cells.map((cell) => cell.value).join("").length > 12 || undefined}>
+        <span className="pb-stats" data-long={cells.map((cell) => cell.value).join("").length > 11 || undefined}>
           {cells.map((cell) => (
             <span key={cell.label}>
               <b>{cell.value}</b>

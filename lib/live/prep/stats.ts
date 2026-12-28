@@ -35,6 +35,8 @@ type Col = {
   /** Printed per-game averages of the same stat, and what the average is called at rest. */
   avg?: Labels;
   rest?: string;
+  /** Printed per set (volleyball): what rests on the board when there's no count or average. */
+  set?: Labels;
   /** Two counts shown as one: "155-236". */
   pair?: readonly [Labels, Labels];
   /** A rate worked out from two counts when it isn't printed: [made, tried, decimals, times]. */
@@ -72,6 +74,9 @@ const FGM: Labels = ["FGM", "FG MADE"];
 const FGA: Labels = ["FGA", "FG ATT"];
 
 const rate = (label: string, from: Labels, made: Labels, tried: Labels): Col => ({ label, from, ratio: [made, tried, 1, 100] });
+
+/** Volleyball stats printed per set: a season column of their own, since the games beside them are per match. */
+const PER_SET: readonly Col[] = ["K/S", "D/S", "B/S", "A/S"].map((label) => ({ label, from: [label] }));
 
 const SPECS: Record<StatKind, Spec> = {
   hoops: {
@@ -231,12 +236,13 @@ const SPECS: Record<StatKind, Spec> = {
     recent: 5,
     group: "volley",
     cols: [
-      { label: "K", from: ["K", "KILLS"], avg: ["K/M"] },
-      { label: "DIG", from: ["D", "DIG", "DIGS"], avg: ["D/M"] },
-      { label: "BLK", from: ["TB", "BLK", "BLOCKS", "BLKS", "TOT BLKS"], avg: ["B/M"] },
+      { label: "K", from: ["K", "KILLS"], avg: ["K/M"], set: ["K/S"] },
+      { label: "DIG", from: ["D", "DIG", "DIGS"], avg: ["D/M"], set: ["D/S"] },
+      { label: "BLK", from: ["TB", "BLK", "BLOCKS", "BLKS", "TOT BLKS"], avg: ["B/M"], set: ["B/S"] },
       { label: "ACE", from: ["SA", "ACE", "ACES"], avg: ["SA/M"] },
       { label: "AST", from: ["AST", "ASSISTS"], avg: ["A/M"] },
       { label: "HIT%", from: ["HIT%", "PCT", "HITTING%"] },
+      ...PER_SET,
     ],
   },
   libero: {
@@ -245,10 +251,11 @@ const SPECS: Record<StatKind, Spec> = {
     recent: 5,
     group: "volley",
     cols: [
-      { label: "DIG", from: ["D", "DIG", "DIGS"], avg: ["D/M"] },
+      { label: "DIG", from: ["D", "DIG", "DIGS"], avg: ["D/M"], set: ["D/S"] },
       { label: "RCV", from: ["RCV", "R", "REC", "RECEPTIONS"], avg: ["R/M"] },
       { label: "ACE", from: ["SA", "ACE", "ACES"], avg: ["SA/M"] },
       { label: "AST", from: ["AST", "ASSISTS"], avg: ["A/M"] },
+      ...PER_SET,
     ],
   },
   skater: {
@@ -463,6 +470,8 @@ function build(kind: StatKind, player: Source, sport: string): Built {
 
   const rest = spec.cols.slice(0, 3).map((col, i): Cell | null => {
     const value = seasonCells[i];
+    const set = value === null ? printed(season, col.set) : null;
+    if (set !== null) return { label: col.set![0], value: set };
     return value === null ? null : { label: averaged ? (col.rest ?? col.label) : col.label, value, ...(spec.averaged && !averaged ? { total: true } : {}) };
   });
   return { rest, recent: recent(kind, spec, lastCells, last.length, games), table };

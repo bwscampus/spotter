@@ -11,8 +11,9 @@ import { TEMPLATE_SPORTS } from "./sports";
 // box, and the look. Colors are never part of it: they always come from the
 // teams. components/live/layouts/TemplateBoard.tsx draws it.
 //
-// Since Dec 26 an upload is read into a BoardLayout instead (lib/yourBoard/,
-// components/live/yours/). Boards saved before then keep drawing as they did.
+// A saved board can also be a BoardLayout (Jed, Dec 26: lib/yourBoard/,
+// components/live/yours/). The upload doesn't read into one yet: it still
+// answers a BoardTemplate (lib/upload/template.ts).
 // =============================================================================
 
 export const TEMPLATE_STATS_MAX = 8;

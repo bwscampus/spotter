@@ -78,6 +78,7 @@ describe("type never goes under 18px", () => {
     join("components", "live", "prep", "prep.css"),
     join("components", "live", "yours", "yours.css"),
     join("components", "live", "layouts", "TemplateBoard.tsx"),
+    join("components", "live", "layouts", "SheetStories.tsx"),
   ]);
 
   it.each(files)("%s asks for no small text", (file) => {

@@ -43,7 +43,7 @@ export interface LivePlayer {
   games?: { date: string; opponent: string; line: string }[];
   /** Their career lines, as saved. */
   career?: string[];
-  /** Kept only when an upload had them (0062; Jed, Dec 26). */
+  /** Kept only when an upload had them (a migration still to come; Jed, Dec 26). */
   hometown?: string | null;
   bats?: string | null;
   throws?: string | null;
@@ -75,7 +75,7 @@ export interface LiveTeam {
   storylines: string[];
   results: GameResult[];
   players: LivePlayer[];
-  /** The headed boxes of an uploaded board: the coach, team stats, the next game (0062). */
+  /** The headed boxes of an uploaded board: the coach, team stats, the next game (a migration still to come). */
   cards?: TeamCard[];
 }
 

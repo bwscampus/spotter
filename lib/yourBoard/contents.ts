@@ -3,7 +3,7 @@
 // isn't getting put on the computer, it is worse automatically"): each player's
 // tag, notes and other stat lines, and the team's own boxes (coach, team stats,
 // score by quarter, the next game). Read by lib/upload, saved with the team
-// (0062), and drawn by components/live/yours.
+// (a migration still to come), and drawn by components/live/yours.
 //
 // A note keeps the words its writer highlighted, in the color they used:
 // "[[yellow:Last game]] 22 for 131 and a TD". It's plain text with marks, never
@@ -113,7 +113,7 @@ export const MAX_NOTE = 320;
 export const MAX_TAG = 60;
 export const MAX_LINES = 12;
 export const MAX_LINE = 240;
-/** What the column holds (0062), well over what the limits above make of a real board. */
+/** What the column holds (a migration still to come), well over what the limits above make of a real board. */
 export const MAX_EXTRA_BYTES = 12_000;
 
 const asRecord = (value: unknown): Record<string, unknown> =>

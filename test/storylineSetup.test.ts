@@ -150,3 +150,15 @@ describe("cleanSetup", () => {
     expect(cleanSetup([])).toBeNull();
   });
 });
+
+describe("saving", () => {
+  it("refuses a setup the database would, instead of failing to save", () => {
+    const mine = Array.from({ length: 40 }, (_, i) =>
+      row(`yours:${i}`, "home", { kind: "yours", about: "x".repeat(110), headline: "word ".repeat(7) + "y".repeat(80), support: "z".repeat(90) }),
+    );
+    const setup = (added: Storyline[]) => ({ order: added.map((r) => r.key), pinned: [], hidden: [], edits: {}, added });
+    expect(cleanSetup(setup(mine.slice(0, 12)))?.setup?.added).toHaveLength(12);
+    const long = mine.map((r) => ({ ...r, key: `${r.key}${"k".repeat(90)}` }));
+    expect(cleanSetup(setup(long))).toBeNull();
+  });
+});

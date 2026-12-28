@@ -26,6 +26,7 @@ const VOICE_PATH = [
   "components/live/boardWriter.ts",
   "components/live/lightStories.ts",
   "components/live/prep/arrange.ts",
+  "components/live/yours/arrange.ts",
   "lib/live/prep/place.ts",
   "lib/rosters/buildWatchlist.ts",
   "lib/watchlist.ts",
