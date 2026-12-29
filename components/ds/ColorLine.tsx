@@ -28,9 +28,13 @@ export function ColorLine({
   const input = useRef<HTMLInputElement | null>(null);
   // The color under the pointer while the picker is open.
   const [trying, setTrying] = useState<string | null>(null);
-  const settle = useRef(onChange);
+  // What the picker opens on. Backing out of it puts this back, which isn't a pick: gray is never saved for a team with no color.
+  const start = value ?? NO_TEAM_COLOR;
+  const settle = useRef<((color: string) => void) | null>(null);
   useEffect(() => {
-    settle.current = onChange;
+    settle.current = (color) => {
+      if (color !== start) onChange(color);
+    };
   });
   useEffect(() => {
     const el = input.current;
@@ -38,7 +42,7 @@ export function ColorLine({
     // The browser's own "change" comes once, as the picker closes; React's comes at every move.
     const done = () => {
       setTrying(null);
-      settle.current(el.value);
+      settle.current?.(el.value);
     };
     el.addEventListener("change", done);
     return () => el.removeEventListener("change", done);
@@ -62,8 +66,8 @@ export function ColorLine({
             type="color"
             aria-label={label}
             className="absolute inset-0 size-full cursor-pointer opacity-0"
-            value={shown ?? NO_TEAM_COLOR}
-            onChange={(event) => setTrying(event.target.value)}
+            value={trying ?? start}
+            onChange={(event) => setTrying(event.target.value === start ? null : event.target.value)}
           />
         </label>
         <span className={shown ? undefined : "text-slate"}>{shown ? shown.toUpperCase() : empty}</span>

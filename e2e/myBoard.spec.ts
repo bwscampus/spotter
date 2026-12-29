@@ -101,6 +101,17 @@ test.describe("Upload your own board", () => {
     await page.getByRole("combobox", { name: "Away team" }).selectOption({ label: "Blank" });
     await expect(drawn.filter({ hasText: "Away team" }).first()).toBeVisible();
 
+    // Something typed about a box stays that box's note when the teams change.
+    await page
+      .getByRole("button", { name: /^Comment on Player/ })
+      .first()
+      .click();
+    await page.keyboard.type("Bigger number");
+    await page.getByRole("combobox", { name: "Away team" }).selectOption({ index: 1 });
+    await expect(page.getByRole("list", { name: "Your notes" })).toContainText(/Player:.*Bigger number/);
+    await page.getByRole("button", { name: "Remove note 1" }).click();
+    await page.getByRole("combobox", { name: "Away team" }).selectOption({ label: "Blank" });
+
     // The box for a note is one line (Jed, Dec 29).
     expect((await page.getByLabel("The whole board").boundingBox())!.height).toBeLessThan(60);
 

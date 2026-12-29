@@ -1,5 +1,6 @@
 import type { LivePlayer, LiveTeam } from "@/lib/live/board";
 import { NO_TEAM_COLOR, teamColors } from "@/lib/live/board";
+import { leaders } from "@/lib/live/prep/stats";
 import type { LiveGame } from "@/lib/server/repo/live";
 import { noteWords } from "@/lib/yourBoard/contents";
 import { designGame, type DesignSport } from "./designTeams";
@@ -49,7 +50,7 @@ function blankPlayer(side: LiveTeam["side"], player: LivePlayer, i: number): Liv
 
 const CARD_LINE: Partial<Record<string, string>> = { coach: "Coach's name, years, record", last: "Final score, opponent", next: "Opponent, date" };
 
-function blankTeam(team: LiveTeam): LiveTeam {
+function blankTeam(team: LiveTeam, sport: string): LiveTeam {
   return {
     ...team,
     id: `blank-${team.side}`,
@@ -63,6 +64,8 @@ function blankTeam(team: LiveTeam): LiveTeam {
     coach: "Coach's name",
     storylines: [],
     results: team.results.map((game) => ({ ...game, opponent: "Opponent", result: game.result && "0-0" })),
+    // Nobody leads when everyone has zero, and a board with a Leaders box has to show it.
+    leaders: leaders(team.players, sport).map(([name, best]) => [name, `Last name ${blankNumbers(best.split(" ").at(-1)!)}`]),
     players: team.players.map((player, i) => blankPlayer(team.side, player, i)),
     cards: team.cards?.map((card) => ({
       ...card,
@@ -87,8 +90,8 @@ export function blankGame(sport: string): BoardGame {
     const { away, home, rail } = designGame(sport as DesignSport, null);
     game = {
       id: `blank-${sport}`,
-      away: blankTeam(away),
-      home: blankTeam(home),
+      away: blankTeam(away, sport),
+      home: blankTeam(home, sport),
       rail: rail.map((story) => ({ ...story, playerId: null, headline: "Storyline headline", support: "The detail behind it" })),
     };
     games.set(sport, game);

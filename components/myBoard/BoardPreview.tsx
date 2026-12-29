@@ -90,18 +90,6 @@ export function BoardPreview({
     if (spot) writing.current?.querySelector("textarea")?.focus();
   }, [spot]);
 
-  const pickTeam = async (side: "away" | "home", id: string) => {
-    const next = { ...picked, [side]: id };
-    setPicked(next);
-    // The boxes change with the teams, so one that was clicked isn't there anymore.
-    setSpot(null);
-    if (!next.away || !next.home) return;
-    const asked = `${next.away}:${next.home}`;
-    latest.current = asked;
-    const got = await loadTeams(sport, next.away, next.home).catch(() => null);
-    if (latest.current === asked) setFilled({ pair: asked, game: got && { id: asked, ...got } });
-  };
-
   const typed = text.trim();
   const add = () => {
     if (!typed) return;
@@ -109,6 +97,22 @@ export function BoardPreview({
     setSpot(null);
     setText("");
   };
+
+  const pickTeam = async (side: "away" | "home", id: string) => {
+    const next = { ...picked, [side]: id };
+    setPicked(next);
+    // The boxes change with the teams, so one that was clicked isn't there anymore; what was typed about it is kept as its note.
+    if (spot) {
+      add();
+      setSpot(null);
+    }
+    if (!next.away || !next.home) return;
+    const asked = `${next.away}:${next.home}`;
+    latest.current = asked;
+    const got = await loadTeams(sport, next.away, next.home).catch(() => null);
+    if (latest.current === asked) setFilled({ pair: asked, game: got && { id: asked, ...got } });
+  };
+
   const redo = async () => {
     // A note still being typed counts.
     const all = typed ? [...notes, { spot, text: typed }] : notes;

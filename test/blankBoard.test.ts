@@ -5,6 +5,7 @@ import data from "@/lib/practice/designTeams.json";
 import { DESIGN_SPORTS } from "@/lib/practice/designTeams";
 import { reading, whatsGiven } from "@/lib/waiting";
 import { designFacts, PRESETS } from "@/lib/yourBoard/presets";
+import { factCards } from "@/lib/yourBoard/info";
 import { compare } from "@/lib/yourBoard/plan";
 import { compose } from "@/lib/yourBoard/compose";
 import { restStats } from "@/lib/yourBoard/stats";
@@ -31,6 +32,9 @@ describe("blankGame", () => {
     expect(game.away.players).toHaveLength(data[sport].away.length);
     expect(new Set(game.away.players.map((p) => p.id)).size).toBe(game.away.players.length);
     expect(game.away.color).toBe(game.home.color);
+    // A Leaders box is still there to see and click.
+    const [box] = factCards(game.away, "leaders", sport, null);
+    expect(box.pairs[0][1]).toMatch(/^Last name [0.,]+$/);
     for (const player of game.away.players) {
       for (const { value } of restStats({ player, kind: null }, { stats: [] }, sport)) expect(value).not.toMatch(/[1-9]/);
     }

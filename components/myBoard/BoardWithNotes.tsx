@@ -52,7 +52,11 @@ function nameOf(el: HTMLElement, game: BoardGame): { about: string; asked?: stri
       return { about: el.getAttribute("aria-label") ?? "Storylines" };
     case "matchup":
     case "info":
-      return { about: text(el.querySelector("h3 span")) || "Team info" };
+      // Its heading can be a real team's own ("Coach" and a name), so what's sent is what the box holds.
+      return {
+        about: text(el.querySelector("h3 span")) || "Team info",
+        asked: el.dataset.is === "matchup" ? "The matchup box" : `Team info: ${el.dataset.kinds || "a box"}`,
+      };
     case "band":
     case "tag":
       return { about: `Heading: ${text(el.querySelector(".yb-titled") ?? el)}` };

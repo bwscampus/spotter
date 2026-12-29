@@ -130,7 +130,7 @@ export function factCards(team: LiveTeam, fact: Exclude<Fact, "rest">, sport: st
       return cards.length ? cards : line ? [info("next", TITLES.next, { lines: [line] })] : [];
     }
     case "leaders": {
-      const pairs = leaders(team.players, sport);
+      const pairs = team.leaders ?? leaders(team.players, sport);
       return pairs.length ? [info("leaders", "Leaders", { pairs })] : [];
     }
     case "starters": {

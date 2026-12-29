@@ -71,6 +71,34 @@ function useTimeZone(): string {
   );
 }
 
+/** Colors picked here for teams that had none (Jed, Dec 29), each saved to its team at once. */
+function useTeamColors(save: CreateGameActions["colorFor"]) {
+  const [picked, setPicked] = useState<Record<string, string | null>>({});
+  const [failed, setFailed] = useState<string | null>(null);
+  const saving = useRef<Promise<boolean>>(Promise.resolve(true));
+  return {
+    of: (id: string) => picked[id] ?? null,
+    /** The team whose color didn't save. */
+    failed,
+    pick: async (id: string, color: string | null) => {
+      const before = picked[id] ?? null;
+      setPicked((known) => ({ ...known, [id]: color }));
+      const answer = Promise.resolve(save?.(id, color) ?? false);
+      // Every one still on its way, not just the last.
+      saving.current = Promise.all([saving.current, answer]).then(([a, b]) => a && b);
+      const ok = await answer;
+      if (!ok) setPicked((known) => ({ ...known, [id]: before }));
+      setFailed(ok ? null : id);
+    },
+    /** The game waits for a color still being saved, or its board would open gray. False when it didn't save, which its line says; the next press goes on without it. */
+    saved: async () => {
+      const ok = await saving.current;
+      saving.current = Promise.resolve(true);
+      return ok;
+    },
+  };
+}
+
 export function CreateGame({
   teams,
   initial,
@@ -105,9 +133,7 @@ export function CreateGame({
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
-  // Colors picked here for teams that had none (Jed, Dec 29), by team.
-  const [colors, setColors] = useState<Record<string, string | null>>({});
-  const [colorError, setColorError] = useState<string | null>(null);
+  const color = useTeamColors(actions.colorFor);
   const timeZone = useTimeZone();
 
   // The game's storylines: worked out for the two teams picked, and the announcer's choices. Other teams start the list again.
@@ -207,6 +233,10 @@ export function CreateGame({
     }
     setError(null);
     setSaving(true);
+    if (!(await color.saved())) {
+      setSaving(false);
+      return;
+    }
     const result = await actions.schedule({ ...game, startsAt, timeZone });
     if (!result.ok) {
       setSaving(false);
@@ -218,14 +248,6 @@ export function CreateGame({
     const team = slot === "home" ? home : away;
     const other = slot === "home" ? away : home;
     const otherSlot: Slot = slot === "home" ? "away" : "home";
-    const saveColor = actions.colorFor;
-    const pickColor = async (id: string, color: string | null) => {
-      const before = colors[id] ?? null;
-      setColors((known) => ({ ...known, [id]: color }));
-      const ok = await saveColor?.(id, color);
-      if (!ok) setColors((known) => ({ ...known, [id]: before }));
-      setColorError(ok ? null : id);
-    };
     const teamLine = (
       <TeamLine
         label={slotLabel(slot, neutral)}
@@ -243,16 +265,17 @@ export function CreateGame({
     return (
       <div>
         {teamLine}
-        {team && !team.color && saveColor ? (
+        {team && !team.color && actions.colorFor ? (
           <>
             <ColorLine
+              key={team.id}
               label={`${team.school} color`}
-              value={colors[team.id] ?? null}
+              value={color.of(team.id)}
               empty="No color yet"
               className="mt-4"
-              onChange={(color) => void pickColor(team.id, color)}
+              onChange={(next) => void color.pick(team.id, next)}
             />
-            {colorError === team.id ? (
+            {color.failed === team.id ? (
               <p role="alert" className="mt-2 text-danger">
                 That color didn&apos;t save. Try again in a moment.
               </p>
@@ -288,6 +311,10 @@ export function CreateGame({
                   if (!game || starting) return;
                   setStartError(null);
                   setStarting(true);
+                  if (!(await color.saved())) {
+                    setStarting(false);
+                    return;
+                  }
                   const result = await actions.start(game);
                   if (result && !result.ok) {
                     setStarting(false);

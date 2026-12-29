@@ -72,6 +72,15 @@ export function MyBoard({
 
   /** The first try, from a file or a design of ours. */
   const open = (file: File | null, { facts, layout, asked, notDone }: Try) => {
+    if (editing && layout.sport !== editing.template.sport) {
+      // Said now, not after the redos: a board's sport can't change.
+      const [is, was] = [layout.sport, editing.template.sport].map((sport) => sportLabel(sport)?.toLowerCase() ?? "another sport");
+      setView({
+        kind: "drop",
+        error: `That file reads as a ${is} board, and this one is for ${was}. Upload the ${was} one, or cancel and add it as a new board.`,
+      });
+      return;
+    }
     setName(
       editing?.name ??
         suggestedName(

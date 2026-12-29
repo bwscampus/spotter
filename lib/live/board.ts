@@ -75,6 +75,8 @@ export interface LiveTeam {
   storylines: string[];
   results: GameResult[];
   players: LivePlayer[];
+  /** Who leads the team in what, when it isn't worked out from the players: a blank board's. */
+  leaders?: [string, string][];
   /** The headed boxes of an uploaded board: the coach, team stats, score by quarter (0062). */
   cards?: TeamCard[];
 }
