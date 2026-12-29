@@ -6,7 +6,7 @@ import { finishPractice, welcomeStepOf } from "@/lib/server/onboarding";
 import { MAX_BOARDS, type BoardTemplate } from "@/lib/live/template";
 import { cleanFacts, compose } from "@/lib/yourBoard/compose";
 import { ALL_PRESETS } from "@/lib/yourBoard/presets";
-import { saveBoardLayout } from "@/lib/server/repo/live";
+import { previewTeams, saveBoardLayout } from "@/lib/server/repo/live";
 import { deleteBoard, listBoards, renameBoard, saveBoard, saveBoardFacts, updateBoard, openWithBoard as openWith } from "@/lib/server/repo/templates";
 
 // Migrations 0056 and 0057 against a real Postgres: your own boards (Jed, Dec
@@ -178,6 +178,28 @@ describe("your own boards (0057)", () => {
     const old = await newUser("old-upload");
     await save(old, "Old");
     expect((await listBoards(old, db))[0].facts).toBeNull();
+  });
+
+  it("fills a board in with two of the owner's own teams in its sport, and nobody else's", async () => {
+    const [me, other] = [await newUser("preview"), await newUser("preview-other")];
+    const team = async (owner: string, school: string, sport = "basketball") =>
+      (
+        await db.query<{ id: string }>(
+          "insert into rosters (owner_id, school, sport, season, roster_key) values ($1, $2, $3, '2026-27', $2 || '|' || $3) returning id",
+          [owner, school, sport],
+        )
+      ).rows[0].id;
+    const [away, home, football, theirs] = [
+      await team(me, "Mesa Point"),
+      await team(me, "Salem Ridge"),
+      await team(me, "Mesa Point", "football"),
+      await team(other, "Not Yours"),
+    ];
+    expect(await previewTeams(me, "basketball", away, home, db)).toMatchObject({ away: { school: "Mesa Point" }, home: { school: "Salem Ridge" } });
+    expect(await previewTeams(me, "basketball", away, theirs, db)).toBeNull();
+    expect(await previewTeams(me, "basketball", away, football, db)).toBeNull();
+    expect(await previewTeams(me, "basketball", away, away, db)).toBeNull();
+    expect(await previewTeams(me, "basketball", "not-an-id", home, db)).toBeNull();
   });
 
   it("holds a layout at the app's limit, and refuses one far past it", async () => {
