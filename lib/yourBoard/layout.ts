@@ -119,7 +119,7 @@ export type BoardLayout = { v: 2; sport: string; page: Area; look: Look };
 // it isn't.
 // -----------------------------------------------------------------------------
 
-/** What the column holds (a migration still to come). */
+/** What the column holds, as JSON (0062 checks a little over it). */
 export const MAX_LAYOUT_BYTES = 16_000;
 const MAX_DEPTH = 7;
 const MAX_BLOCKS = 48;

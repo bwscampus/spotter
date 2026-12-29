@@ -2,7 +2,8 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
 import { expect, it } from "vitest";
 import { createOpenRouterClient } from "@/lib/ai/openrouter";
-import { readTemplate } from "@/lib/upload/template";
+import { readBoard } from "@/lib/upload/boardRead";
+import { compose } from "@/lib/yourBoard/compose";
 
 // =============================================================================
 // Reads a folder of real boards the way "Upload your own board" does, as many
@@ -33,13 +34,17 @@ it.runIf(folder && out)("reads the boards", async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const { file, run } = job;
       const started = Date.now();
-      const { result, totals } = await readTemplate(new Uint8Array(readFileSync(join(dir, file))), { client });
+      const { result, totals } = await readBoard({ bytes: new Uint8Array(readFileSync(join(dir, file))) }, { client });
       cost += totals.costUsd;
       const kind = extname(file).slice(1);
       const name = `${basename(file, extname(file))}.${kind}${times > 1 ? `.${run}` : ""}.json`;
       writeFileSync(
         join(resolve(out!), name),
-        JSON.stringify({ ...result, seconds: Math.round((Date.now() - started) / 1000), costUsd: totals.costUsd }, null, 2),
+        JSON.stringify(
+          { ...result, ...(result.ok ? { layout: compose(result.facts) } : {}), seconds: Math.round((Date.now() - started) / 1000), costUsd: totals.costUsd },
+          null,
+          2,
+        ),
       );
       rows.push(
         `${name.padEnd(60)} ${(result.ok ? "ok" : result.code).padEnd(18)} ${String(Math.round((Date.now() - started) / 1000)).padStart(3)}s  $${totals.costUsd.toFixed(4)}`,

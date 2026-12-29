@@ -76,7 +76,8 @@ describe("what goes to OpenRouter (TECH_RULES 5)", () => {
   it("every request keeps nothing, trains on nothing, and has no temperature", async () => {
     const { client, calls } = fakeOpenRouter(() => roster([person("1", "A", "B")]));
     await readUpload([{ bytes: fixture("hs-football-roster.csv") }, { bytes: fixture("hs-football-roster.pdf") }], { client });
-    expect(calls).toHaveLength(2);
+    // Each file's roster and its notes (lib/upload/extras.ts).
+    expect(calls).toHaveLength(4);
     for (const body of calls) {
       expect(body.provider).toEqual({ zdr: true, data_collection: "deny", require_parameters: true });
       expect(body).not.toHaveProperty("temperature");
@@ -268,7 +269,7 @@ describe("one file at a time", () => {
     expect(result.files[0]).toMatchObject({ ok: true, source: "csv", kinds: ["roster"], players: [{ number: "00", pronunciation: "vel-ah-SKEZ" }] });
     // The team, for onboarding screen 3: the school without "High School", the season tidied.
     expect(result.files[0]).toMatchObject({ team: { school: "Lakeview", mascot: "Lakers", sportCode: "football", season: "2026-27" } });
-    expect(totals).toEqual({ inputTokens: 2000, outputTokens: 400, cachedTokens: 0, costUsd: 0.02 });
+    expect(totals).toEqual({ inputTokens: 4000, outputTokens: 800, cachedTokens: 0, costUsd: 0.04 });
   });
 });
 
@@ -319,7 +320,13 @@ describe("the team", () => {
     expect(withoutMascot("Lakeview", "Lakers")).toBe("Lakeview");
     expect(withoutMascot("Rams", "Rams")).toBe("Rams");
     expect(withoutMascot("Lakeview", null)).toBe("Lakeview");
-    const answer = normalizeAnswer({ kinds: ["roster"], team: { school: "Los Angeles Rams", mascot: "Rams", color: "#003594" }, players: [], stats: [], schedule: [] });
+    const answer = normalizeAnswer({
+      kinds: ["roster"],
+      team: { school: "Los Angeles Rams", mascot: "Rams", color: "#003594" },
+      players: [],
+      stats: [],
+      schedule: [],
+    });
     expect(answer?.team).toMatchObject({ school: "Los Angeles", mascot: "Rams", color: "#003594" });
   });
 
@@ -506,7 +513,12 @@ describe("the team's coach and storylines in an answer (Jed, Dec 3)", () => {
 
 describe("a player's high school (Jed, Dec 8)", () => {
   it("is read when the file gives one, and null when it doesn't", () => {
-    const players = answer({ players: [{ first: "Jo", last: "Ruiz", high_school: " Lincoln " }, { first: "Al", last: "Wu", high_school: "" }] }).players;
+    const players = answer({
+      players: [
+        { first: "Jo", last: "Ruiz", high_school: " Lincoln " },
+        { first: "Al", last: "Wu", high_school: "" },
+      ],
+    }).players;
     expect(players.map((p) => p.highSchool)).toEqual(["Lincoln", null]);
   });
 

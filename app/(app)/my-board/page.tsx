@@ -32,7 +32,7 @@ async function MyBoardForViewer({ searchParams }: { searchParams: PageProps<"/my
 /** Your boards (SPEC, Upload your own template; Jed, Dec 7: several, each with a name; team colors always). */
 export default function MyBoardPage({ searchParams }: PageProps<"/my-board">) {
   return (
-    <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
+    <main className="mx-auto w-full max-w-[1440px] flex-1 px-gutter pb-block">
       <Suspense fallback={null}>
         <MyBoardForViewer searchParams={searchParams} />
       </Suspense>

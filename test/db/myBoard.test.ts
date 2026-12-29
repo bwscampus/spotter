@@ -4,6 +4,8 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { finishPractice, welcomeStepOf } from "@/lib/server/onboarding";
 import { MAX_BOARDS, type BoardTemplate } from "@/lib/live/template";
+import { compose } from "@/lib/yourBoard/compose";
+import { ALL_PRESETS } from "@/lib/yourBoard/presets";
 import { saveBoardLayout } from "@/lib/server/repo/live";
 import { deleteBoard, listBoards, renameBoard, saveBoard, openWithBoard as openWith } from "@/lib/server/repo/templates";
 
@@ -141,6 +143,30 @@ describe("your own boards (0057)", () => {
     // The … menu's own save.
     expect(await saveBoardLayout(id, "basketball", `mine:${two.id}`, db)).toBe(true);
     expect(await saveBoardLayout(id, "football", `mine:${two.id}`, db)).toBe(false);
+  });
+
+  it("keeps every one of our designs whole, as a layout (0062)", async () => {
+    const id = await newUser("layouts");
+    for (const { name, facts } of ALL_PRESETS) {
+      const layout = compose(facts)!;
+      expect(await saveBoard(id, name, layout, db), name).toMatchObject({ template: layout });
+    }
+    const saved = await listBoards(id, db);
+    expect(new Map(saved.map((board) => [board.name, board.template]))).toEqual(new Map(ALL_PRESETS.map(({ name, facts }) => [name, compose(facts)])));
+  });
+
+  it("holds a layout at the app's limit, and refuses one far past it", async () => {
+    const id = await newUser("limit");
+    // As jsonb prints it: a space after every comma and colon.
+    const spec = { v: 2, page: Array.from({ length: 2_600 }, () => 1), more: { a: "x".repeat(10_000) } };
+    expect(JSON.stringify(spec).length).toBeGreaterThan(15_000);
+    await db.query("insert into board_templates (owner_id, sport, spec, name) values ($1, 'football', $2, 'Big')", [id, JSON.stringify(spec)]);
+    await expect(
+      db.query("insert into board_templates (owner_id, sport, spec, name) values ($1, 'football', $2, 'Too big')", [
+        id,
+        JSON.stringify({ a: "x".repeat(25_000) }),
+      ]),
+    ).rejects.toMatchObject({ code: "23514" });
   });
 
   it("renames and deletes", async () => {

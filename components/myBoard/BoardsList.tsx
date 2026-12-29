@@ -7,19 +7,24 @@ import { BoardCanvas } from "@/components/landing/BoardCanvas";
 import { TemplateBoard } from "@/components/live/layouts/TemplateBoard";
 import { YourBoard } from "@/components/live/yours/YourBoard";
 import { BOARD_NAME_MAX, isBoardLayout, type SavedBoard } from "@/lib/live/template";
+import { designGame, type DesignSport } from "@/lib/practice/designTeams";
 import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
 import { sportLabel } from "@/lib/rosters/types";
 import { cn } from "@/lib/utils";
 
 export type MyBoardItem = SavedBoard & { opensWith: boolean };
 
-/** A board as it's drawn, with the practice teams. A picture: nothing in it can be pressed. */
+/** One game for each sport, made the first time a board needs it. */
+const games = new Map<string, ReturnType<typeof designGame>>();
+export const sampleGame = (sport: string) => games.get(sport) ?? games.set(sport, designGame(sport as DesignSport, null)).get(sport)!;
+
+/** A board as it's drawn, with made-up teams in its sport. A picture: nothing in it can be pressed. */
 export function BoardPicture({ template, label, className }: { template: SavedBoard["template"]; label: string; className?: string }) {
   return (
     <BoardCanvas label={label} className={cn("aspect-[1280/800] w-full border border-rule bg-page", className)}>
       <div inert className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
         {isBoardLayout(template) ? (
-          <YourBoard away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} layout={template} />
+          <YourBoard away={sampleGame(template.sport).away} home={sampleGame(template.sport).home} rail={sampleGame(template.sport).rail} layout={template} />
         ) : (
           <TemplateBoard away={PRACTICE_BOARD.away} home={PRACTICE_BOARD.home} template={template} />
         )}
@@ -102,7 +107,7 @@ function Item({
         <h2 className="truncate text-title font-medium">{board.name}</h2>
         <span className="whitespace-nowrap text-slate">{board.opensWith ? `Your ${sport.toLowerCase()} games open with this` : sport}</span>
       </div>
-      <BoardPicture template={board.template} label={`${board.name}, with the practice teams`} className="mt-2" />
+      <BoardPicture template={board.template} label={`${board.name}, with made-up teams`} className="mt-2" />
       {asking === "rename" ? (
         <form
           className="mt-2 flex items-end gap-3"

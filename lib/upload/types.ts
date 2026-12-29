@@ -19,6 +19,7 @@ export const MAX_TEXT_CHARS = 50_000;
 export const MAX_BODY_BYTES = MAX_TOTAL_BYTES + 4 * MAX_TEXT_CHARS + 64 * 1024;
 
 import type { SportCode } from "@/lib/onboarding";
+import type { PlayerExtra, TeamCard } from "@/lib/yourBoard/contents";
 
 /** What a file turned out to be, from its bytes (never its name). */
 export type SourceType = "pdf" | "jpeg" | "png" | "webp" | "heic" | "xlsx" | "csv" | "text";
@@ -67,6 +68,17 @@ export interface StatTable {
   scope: StatScope;
   columns: string[];
   rows: StatRow[];
+}
+
+/** What a file says about a player beyond the roster and stats (Jed, Dec 28): matched to the team's players like a stats row. */
+export interface ExtraRow {
+  number: string | null;
+  first: string | null;
+  last: string | null;
+  hometown: string | null;
+  bats: string | null;
+  throws: string | null;
+  extra: PlayerExtra | null;
 }
 
 export interface ScheduleGame {
@@ -121,6 +133,11 @@ export type FileResult =
       players: Player[];
       stats: StatTable[];
       schedule: ScheduleGame[];
+      extras: ExtraRow[];
+      /** The team's own boxes on a finished board. */
+      cards: TeamCard[];
+      /** The notes and team boxes couldn't be read, though the rest was. */
+      missedNotes: boolean;
     }
   | { index: number; ok: false; source: SourceType | null; code: FileCode };
 

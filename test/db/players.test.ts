@@ -212,6 +212,37 @@ describe("an upload on the team page", () => {
     expect(result.players[0].pronunciation).toBe("oh-KAH-for");
   });
 
+  it("keeps a board's hometown, notes and team boxes, and a plain roster after it never wipes them (0062)", async () => {
+    const me = await newUser("board");
+    const { team } = await newTeam(me);
+    const extra = { tag: "Captain", notes: ["Back from injury"], lines: [], from: null };
+    const [file] = rosterFile([
+      { number: "0", first: "Marcus", last: "Okafor" },
+      { number: "7", first: "Owen", last: "Harrow" },
+    ]);
+    file.answer.extras = [{ number: "0", first: "Marcus", last: "Okafor", hometown: "Fresno, Calif.", bats: "L", throws: "R", extra }];
+    file.answer.cards = [{ kind: "coach", title: "Head coach", side: null, lines: ["6th year"], table: null }];
+    const read = async () => ({
+      players: (await db.query("select last_name, hometown, bats, throws, extra from roster_players where roster_id = $1 order by sort_order", [team])).rows,
+      cards: (await db.query("select cards from rosters where id = $1", [team])).rows[0].cards,
+    });
+    const kept = {
+      players: [
+        { last_name: "Okafor", hometown: "Fresno, Calif.", bats: "L", throws: "R", extra },
+        { last_name: "Harrow", hometown: null, bats: null, throws: null, extra: null },
+      ],
+      cards: file.answer.cards,
+    };
+    expect((await updateTeamFromFiles(me, team, [file], "replace", 0, inTransaction)).ok).toBe(true);
+    expect(await read()).toEqual(kept);
+    const again = rosterFile([
+      { number: "0", first: "Marcus", last: "Okafor" },
+      { number: "7", first: "Owen", last: "Harrow" },
+    ]);
+    expect((await updateTeamFromFiles(me, team, again, "replace", 0, inTransaction)).ok).toBe(true);
+    expect(await read()).toEqual(kept);
+  });
+
   it("another account's team is not found, and nothing is written", async () => {
     const me = await newUser("me3");
     const other = await newUser("other3");

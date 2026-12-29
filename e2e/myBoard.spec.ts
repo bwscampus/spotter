@@ -1,29 +1,24 @@
 import { expect, test } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
+import { compose } from "../lib/yourBoard/compose";
+import { PRESETS } from "../lib/yourBoard/presets";
 import { seedPractice } from "../scripts/seedPractice.mjs";
 import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, openTile } from "./helpers";
 
 // Upload your own board (Jed, Dec 7: several, each named; "StatCast should use team
 // colors no matter what"), with the AI's answer stubbed: the file goes in, the
-// preview shows what it copied, Use this board saves it, and the game's board
-// opens as your board. Every school and player is made up.
+// preview draws it, notes redo it (Jed, Dec 28), Save board keeps it, and the
+// game's board and its printed pages are that board. Every school and player is made up.
 
 const ZONE = "America/Chicago";
 test.use({ timezoneId: ZONE, viewport: { width: 1280, height: 800 } });
 
-const TEMPLATE = {
-  sport: "basketball",
-  stats: ["PPG", "RPG", "APG"],
-  columns: 3,
-  order: "number",
-  units: false,
-  notes: "small",
-  lines: "heavy",
-  corners: "square",
-  type: "condensed",
-  density: "tight",
-};
+/** What the reader answers for the uploaded board: one of our own designs' looks. */
+const FACTS = PRESETS.basketball[0].facts;
+const LAYOUT = compose(FACTS)!;
+/** The same board after a redo, with another design's look. */
+const REDONE = PRESETS.basketball[1].facts;
 
 /** A tiny PNG: the page sends it, the stub answers. */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -79,15 +74,52 @@ test.describe("Upload your own board", () => {
     await page.locator("input[type=file]").setInputFiles({ name: "board.png", mimeType: "image/png", buffer: PNG });
     await expect(page.getByRole("main").getByRole("alert")).toHaveText("That file didn't look like a board. Try a clearer photo of the whole page, or a PDF.");
 
-    // A board: the preview with the practice teams, and what it copied.
+    // A board: drawn with made-up teams.
     await page.unroute("**/api/my-board/read");
-    await page.route("**/api/my-board/read", (route) => route.fulfill({ json: { template: TEMPLATE } }));
+    const sent: string[] = [];
+    let answer: { status?: number; json: object } = { json: { facts: FACTS, notDone: [] } };
+    await page.route("**/api/my-board/read", (route) => {
+      sent.push(route.request().postDataBuffer()?.toString("latin1") ?? "");
+      return route.fulfill(answer);
+    });
     await page.locator("input[type=file]").setInputFiles({ name: "board.png", mimeType: "image/png", buffer: PNG });
     await expect(page.getByRole("heading", { level: 1, name: "Here's your board" })).toBeVisible();
-    await expect(page.getByText("Stats: PPG, RPG, APG")).toBeVisible();
-    await expect(page.getByText("Colors: each team's own")).toBeVisible();
     expect(await sideScroll(page)).toBe(0);
     expect(await smallText(page)).toEqual([]);
+
+    // A note on a player's box, and one on the whole board, then a redo that fails: the notes are kept.
+    await page
+      .getByRole("button", { name: /^Comment on Player:/ })
+      .first()
+      .click();
+    await expect(page.getByText("Every player's box changes the same way.")).toBeVisible();
+    await page.getByLabel(/^Player:/).fill("Points first");
+    await page.getByRole("button", { name: "Add note" }).click();
+    await page.getByLabel("Anything else?").fill("Three across");
+    await page.getByRole("button", { name: "Add note" }).click();
+    const notes = page.getByRole("list", { name: "Your notes" });
+    await expect(notes.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByText("5 redos left for this file.")).toBeVisible();
+    answer = { status: 502, json: { error: "That didn't come through. Try again in a moment." } };
+    await page.getByRole("button", { name: "Redo my board" }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText("That didn't come through. Try again in a moment.");
+    await expect(notes.getByRole("listitem")).toHaveCount(2);
+
+    // It works: the file goes again with the last answer and the notes, never a player's name.
+    answer = { json: { facts: REDONE, notDone: ["The names can't be made bigger."] } };
+    await page.getByRole("button", { name: "Redo my board" }).click();
+    await expect(page.getByText("This is the board with your changes.")).toBeVisible();
+    await expect(page.getByText("The names can't be made bigger.")).toBeVisible();
+    const redo = sent.at(-1)!;
+    expect(redo).toContain('name="file"');
+    expect(redo).toMatch(/"about":"A player's box \([^)]*\)","text":"Points first"/);
+    expect(redo).toContain('"about":null,"text":"Three across"');
+
+    // Back to the first try, which is the one that's saved.
+    await page
+      .getByRole("tab", { name: "First try" })
+      .or(page.getByRole("button", { name: "First try" }))
+      .click();
 
     // Named and saved, it's in Your boards, and its sport's games open with it.
     await expect(page.getByLabel("Name this board")).toHaveValue("Basketball board");
@@ -96,12 +128,12 @@ test.describe("Upload your own board", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
     await expect(page.getByText("Your basketball games open with this")).toBeVisible();
     const saved = () =>
-      query<{ id: string; name: string; spec: typeof TEMPLATE; layouts: Record<string, string> }>(
+      query<{ id: string; name: string; spec: typeof LAYOUT; layouts: Record<string, string> }>(
         "select t.id, t.name, t.spec, u.board_layouts as layouts from board_templates t join users u on u.id = t.owner_id where u.id = $1 order by t.created_at",
         [id],
       );
     const [first] = await saved();
-    expect(first).toMatchObject({ name: "Playoff boxes", spec: TEMPLATE, layouts: { basketball: `mine:${first.id}` } });
+    expect(first).toMatchObject({ name: "Playoff boxes", spec: LAYOUT, layouts: { basketball: `mine:${first.id}` } });
 
     // A second one, then back to the first; renamed; the second deleted.
     await page.getByRole("button", { name: "Upload a board" }).click();
@@ -120,12 +152,37 @@ test.describe("Upload your own board", () => {
     expect((await saved()).map((board) => board.name)).toEqual(["Girls hoops"]);
     expect(await sideScroll(page)).toBe(0);
 
-    // The game's board is yours now: no picker, the copied stats on each player, and the … menu lists it.
+    // The game's board is yours now: no picker, the uploaded layout, and the … menu lists it.
     await page.goto(`/games/${gameId}/test-board`);
     await expect(page.getByRole("button", { name: "Done testing" })).toBeVisible();
-    await expect(page.locator("[data-live-board]").getByText("PPG", { exact: true }).first()).toBeVisible();
+    await expect(page.locator("[data-live-board] [data-yb]").first()).toBeVisible();
     await openTile(page, "Jaylen Pruitt");
     await page.getByRole("button", { name: /^More/ }).click();
     await expect(page.getByRole("menuitemradio", { name: "Girls hoops" })).toHaveAttribute("aria-checked", "true");
+
+    // It prints as itself, a page a team, with nothing cut off the paper.
+    await page.goto(`/games/${gameId}/print`);
+    await expect(page.getByRole("button", { name: /Girls hoops/ })).toHaveAttribute("aria-pressed", "true");
+    const sheets = page.locator("[data-print-pages] [data-sheet]");
+    await expect(sheets.first().locator("[data-yb]").first()).toBeVisible();
+    await expect(sheets.first()).toContainText(/pruitt/i);
+  });
+
+  test("with no old board, one of our designs starts it", async ({ page }) => {
+    test.setTimeout(120_000);
+    const email = await signIn(page, testEmail("my-design"));
+    await page.goto("/my-board?upload=1");
+    await expect(page.getByRole("heading", { name: "Or start from one of our designs" })).toBeVisible();
+    await page
+      .getByRole("tab", { name: "Volleyball" })
+      .or(page.getByRole("button", { name: "Volleyball" }))
+      .click();
+    const design = PRESETS.volleyball[0];
+    await page.getByRole("button", { name: `Use this design: ${design.name}` }).click();
+    await expect(page.getByLabel("Name this board")).toHaveValue("Volleyball board");
+    await page.getByRole("button", { name: "Save board" }).click();
+    await expect(page.getByText("Your volleyball games open with this")).toBeVisible();
+    const [{ spec }] = await query<{ spec: object }>("select t.spec from board_templates t join users u on u.id = t.owner_id where u.email = $1", [email]);
+    expect(spec).toEqual(compose(design.facts));
   });
 });

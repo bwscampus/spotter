@@ -7,39 +7,44 @@ import { cn } from "@/lib/utils";
 import type { BoardLayout } from "@/lib/yourBoard/layout";
 import type { LiveGame } from "@/lib/server/repo/live";
 
-/** A box on the board that can be commented on. `about` is what the person sees it called. */
-export type Spot = { id: string; about: string };
+// The board someone uploaded, with a button over each of its boxes to say what
+// to change (Jed, Dec 28: "They can select any box and comment or just give
+// general stuff"). It's drawn with made-up teams, so what's sent about a
+// player's box names the position, never the player.
+
+/** A box on the board that can be commented on. `about` is what the person sees it called, `asked` what the reader is told. */
+export type Spot = { id: string; about: string; asked: string };
 type Placed = Spot & { style: CSSProperties };
 
 const text = (el: Element | null | undefined) => el?.textContent?.trim() ?? "";
 
 /** What a box is called, read from the board as it's drawn. */
-function nameOf(el: HTMLElement, game: LiveGame): string | null {
+function nameOf(el: HTMLElement, game: LiveGame): { about: string; asked?: string } | null {
   const side = el.closest<HTMLElement>("[data-side]")?.dataset.side;
   const team = side === "home" ? game.home : side === "away" ? game.away : null;
   switch (el.dataset.is) {
     case "tile": {
       if ("off" in el.dataset) return null;
       const player = team?.players.find((p) => p.id === el.dataset.player);
-      return player ? `Player: ${player.jersey ?? ""} ${player.last}` : null;
+      return player ? { about: `Player: ${player.jersey ?? ""} ${player.last}`, asked: `A player's box (${player.position || "any position"})` } : null;
     }
     case "team":
-      return `Team bar: ${text(el.querySelector("h2"))}`;
+      return { about: `Team bar: ${text(el.querySelector("h2"))}` };
     case "stories":
-      return el.getAttribute("aria-label");
+      return { about: el.getAttribute("aria-label") ?? "Storylines" };
     case "matchup":
     case "info":
-      return text(el.querySelector("h3 span")) || "Team info";
+      return { about: text(el.querySelector("h3 span")) || "Team info" };
     case "band":
     case "tag":
-      return `Heading: ${text(el.querySelector(".yb-titled") ?? el)}`;
+      return { about: `Heading: ${text(el.querySelector(".yb-titled") ?? el)}` };
     case "list":
-      return text(el.querySelector("h3")) || "Roster";
+      return { about: text(el.querySelector("h3")) || "Roster" };
     case "field":
-      return el.getAttribute("aria-label");
+      return { about: el.getAttribute("aria-label") ?? "The field" };
     case "line":
     case "chips":
-      return "Team info";
+      return { about: "Team info" };
     default:
       return null;
   }
@@ -55,13 +60,15 @@ export function BoardWithNotes({
   picked,
   numbers,
   onPick,
+  faded = false,
 }: {
   layout: BoardLayout;
   game: LiveGame;
   picked: string | null;
   numbers: ReadonlyMap<string, number>;
-  /** Left out while a new version is being drawn. */
+  /** Left out when nothing can be said about it: a redo is on its way, or none are left. */
   onPick?: (spot: Spot) => void;
+  faded?: boolean;
 }) {
   const frame = useRef<HTMLDivElement | null>(null);
   const [spots, setSpots] = useState<Placed[]>([]);
@@ -76,13 +83,14 @@ export function BoardWithNotes({
       const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
       setSpots(
         [...el.querySelectorAll<HTMLElement>("[data-yb]")].flatMap((box) => {
-          const about = nameOf(box, game);
+          const named = nameOf(box, game);
           const r = box.getBoundingClientRect();
-          if (!about || r.width < 4 || r.height < 4) return [];
+          if (!named || r.width < 4 || r.height < 4) return [];
           return [
             {
               id: box.dataset.yb!,
-              about,
+              about: named.about,
+              asked: named.asked ?? named.about,
               style: {
                 left: pct(r.left - page.left, page.width),
                 top: pct(r.top - page.top, page.height),
@@ -114,7 +122,7 @@ export function BoardWithNotes({
   return (
     <div className="relative border border-rule">
       <div ref={frame}>
-        <BoardCanvas label="Your board, with made-up teams" className={cn("aspect-[1280/800] w-full transition-opacity duration-200", !onPick && "opacity-40")}>
+        <BoardCanvas label="Your board, with made-up teams" className={cn("aspect-[1280/800] w-full transition-opacity duration-200", faded && "opacity-40")}>
           <div inert className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
             <YourBoard away={game.away} home={game.home} rail={game.rail} layout={layout} />
           </div>
@@ -131,7 +139,7 @@ export function BoardWithNotes({
                 style={spot.style}
                 aria-label={`Comment on ${spot.about}`}
                 aria-pressed={picked === spot.id}
-                onClick={() => onPick({ id: spot.id, about: spot.about })}
+                onClick={() => onPick({ id: spot.id, about: spot.about, asked: spot.asked })}
                 className={cn(
                   "absolute cursor-pointer outline-offset-0 hover:z-10 hover:bg-azure/[0.08] hover:outline-2 hover:outline-azure focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-signal",
                   number !== undefined && "outline-2 outline-azure",

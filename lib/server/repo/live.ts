@@ -139,13 +139,13 @@ export async function liveBoard(rosterOwner: string, game: LiveGameRow, client?:
   const teamIds = [game.home_roster_id, game.away_roster_id];
   const [teams, players, schedules] = await Promise.all([
     query<TeamSource & StoryTeamRow>(
-      `select id, school, mascot, primary_color as color, coach, storylines, sport, ${STORY_TEAM_COLUMNS} from rosters where owner_id = $1 and id = any($2::uuid[])`,
+      `select id, school, mascot, primary_color as color, coach, storylines, cards, sport, ${STORY_TEAM_COLUMNS} from rosters where owner_id = $1 and id = any($2::uuid[])`,
       [ownerId, teamIds],
       client,
     ),
     query<PlayerSource & VoiceColumns & StoryPlayerRow>(
       `select id, roster_id, jersey, first_name, last_name, position, grade, height, weight, pronunciations, starter, facts, season_lines,
-              spoken_forms, heard_as, spot_mode, ${STORY_PLAYER_COLUMNS}
+              spoken_forms, heard_as, spot_mode, hometown, bats, throws, extra, ${STORY_PLAYER_COLUMNS}
          from roster_players where owner_id = $1 and roster_id = any($2::uuid[])
         order by sort_order, jersey nulls last, last_name`,
       [ownerId, teamIds],
