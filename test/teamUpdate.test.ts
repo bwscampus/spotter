@@ -238,6 +238,58 @@ describe("stats and schedules", () => {
     expect(planned.ok && planned.plan.schedule?.[1]).toEqual({ ...JOINED[1], team_score: 53 });
   });
 
+  const update = (saved: ScheduleRow[], ...lists: [string[], object[]][]) => {
+    const files = cleanReadFiles(lists.map(([kinds, schedule], i) => file(i, kinds, { schedule })));
+    const planned = planTeamUpdate({ ...team, schedule: saved }, [okafor], files, "replace");
+    return planned.ok ? (planned.plan.schedule ?? []) : [];
+  };
+  const brief = (rows: ScheduleRow[]) => rows.map((g) => `${g.game_date} ${g.opponent} ${g.team_score ?? ""}-${g.opponent_score ?? ""}`);
+
+  it("two files from two seasons: only the newer season's games", () => {
+    const old = [{ date: "2025-11-10", opponent: "Red Rock", score: "W 60-50", site: "home", league: false }];
+    expect(brief(update([], [["schedule"], season], [["stats", "schedule"], old]))).toHaveLength(4);
+    expect(brief(update([], [["schedule"], old], [["schedule"], season])).every((g) => !g.startsWith("2025"))).toBe(true);
+  });
+
+  it("two games in a day: each score on its own opponent, or on neither", () => {
+    const day = (opponent: string, score: string | null) => ({ date: "2026-11-10", opponent, score, site: "home", league: false });
+    const both = [day("Kent Valley", null), day("Saint Vincent", null)];
+    expect(
+      brief(
+        update(
+          [],
+          [["schedule"], both],
+          [
+            ["stats", "schedule"],
+            [day("St. V", "W 60-50"), day("Kent Valley", "L 40-70")],
+          ],
+        ),
+      ).sort(),
+    ).toEqual(["2026-11-10 Kent Valley 40-70", "2026-11-10 Saint Vincent 60-50"]);
+    expect(
+      brief(
+        update(
+          [],
+          [["schedule"], [day("Kent Valley", null)]],
+          [
+            ["stats", "schedule"],
+            [day("Lincoln", "W 60-50"), day("Kent Valley", "L 40-70")],
+          ],
+        ),
+      ).sort(),
+    ).toEqual(["2026-11-10 Kent Valley 40-70", "2026-11-10 Lincoln 60-50"]);
+  });
+
+  it("one printout with the stats and the games to come is the schedule: a game that was moved is there once", () => {
+    const moved = [season[0], played[1], { ...season[2], date: "2027-01-07" }, season[3]];
+    expect(brief(update(JOINED, [["roster", "stats", "schedule"], moved])).sort()).toEqual([
+      "2026-11-07 Mesa Grande Academy 68-52",
+      "2026-12-06 Pine Hollow 51-57",
+      "2027-01-02 Mesa Grande Academy -",
+      "2027-01-07 Red Rock -",
+    ]);
+  });
+
   it("last season's saved games don't stay under this season's", () => {
     const old = [{ ...JOINED[0], game_date: "2025-11-08" }];
     const planned = planTeamUpdate({ ...team, schedule: old }, [okafor], cleanReadFiles([file(0, ["stats", "schedule"], { schedule: played })]), "replace");

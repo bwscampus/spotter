@@ -5,6 +5,7 @@ import { BoardCanvas } from "@/components/landing/BoardCanvas";
 import { fullName, type LivePlayer } from "@/lib/live/board";
 import { cn } from "@/lib/utils";
 import type { SavedBoard } from "@/lib/live/template";
+import { FACTS, type Fact } from "@/lib/yourBoard/layout";
 import type { BoardGame } from "@/lib/practice/blankGame";
 import { DrawnBoard } from "./BoardsList";
 
@@ -20,6 +21,10 @@ export type Spot = {
   asked: string;
   /** Its number on the board (lib/yourBoard/edit.ts), or null on a board from before those. */
   box: number | null;
+  /** The team info in it: one box of several cards is clicked a card at a time. */
+  kinds?: Fact[];
+  /** Team info in an empty spot among the players. */
+  spare?: boolean;
 };
 type Placed = Spot & { id: string; style: CSSProperties };
 /** The same box after others have moved: its number and what it's called. */
@@ -73,7 +78,10 @@ function nameOf(el: HTMLElement, game: BoardGame): { about: string; asked?: stri
       // Its heading can be a real team's own ("Coach" and a name), so what's sent is what the box holds.
       return {
         about: text(el.querySelector("h3 span")) || "Team info",
-        asked: el.dataset.is === "matchup" ? "The matchup box" : `Team info: ${el.dataset.kinds || "a box"}`,
+        asked:
+          el.dataset.is === "matchup"
+            ? "The matchup box"
+            : `Team info: ${el.dataset.kinds?.replaceAll(" ", ", ") || "a box"}${"spare" in el.dataset ? ", in an empty spot among the players" : ""}`,
       };
     case "band":
     case "tag":
@@ -132,6 +140,8 @@ export function BoardWithNotes({
               id: named.id ?? box.dataset.yb!,
               box: box.dataset.n === undefined ? null : Number(box.dataset.n) + 1,
               about: named.about,
+              kinds: (box.dataset.kinds ?? "").split(" ").flatMap((kind) => FACTS.find((fact) => fact === kind) ?? []),
+              spare: "spare" in box.dataset,
               asked: named.asked ?? unnamed(named.about, game),
               style: {
                 left: pct(r.left - page.left, page.width),
@@ -182,7 +192,7 @@ export function BoardWithNotes({
                 style={spot.style}
                 aria-label={`Comment on ${spot.about}`}
                 aria-pressed={on}
-                onClick={() => onPick({ about: spot.about, asked: spot.asked, box: spot.box })}
+                onClick={() => onPick({ about: spot.about, asked: spot.asked, box: spot.box, kinds: spot.kinds, spare: spot.spare })}
                 className={cn(
                   "absolute cursor-pointer outline-offset-0 hover:z-10 hover:bg-azure/[0.08] hover:outline-2 hover:outline-azure focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-signal",
                   number !== undefined && "outline-2 outline-azure",

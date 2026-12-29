@@ -169,3 +169,16 @@ it("a coaches' poll and a coach's notes are about the team, so they stay", () =>
   expect(titles).toEqual(expect.arrayContaining(["Coaches' poll", "Coach's notes"]));
   expect(titles).not.toContain("Coaching staff");
 });
+
+it("both score by quarter boxes stay; only a repeat for conference games goes", () => {
+  const { home } = game("basketball");
+  const quarters = ["Points by quarter", "Opponent points by quarter", "Points by quarter, conference games"].map((title, i): TeamCard => ({
+    side: null,
+    kind: "quarters",
+    title,
+    lines: [],
+    table: { cols: ["1", "2"], rows: [["Us", String(i), "9"]] },
+  }));
+  const titles = infoFor({ ...home, cards: quarters }, ["quarters"], "basketball", null, new Set()).map((info) => info.title);
+  expect(titles).toEqual(["Points by quarter", "Opponent points by quarter"]);
+});

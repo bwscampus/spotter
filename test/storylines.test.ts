@@ -102,6 +102,22 @@ describe("leaders", () => {
     expect(JSON.stringify(rows)).not.toMatch(/25\.8|34\.4/);
   });
 
+  it("a whole-number average printed under PTS is still an average", () => {
+    const rows = byKind(
+      input(
+        {
+          players: [
+            player("falcons", "0", "Jaylen", "Pruitt", { season: ["Scoring: GP 10, PTS 20.0"] }),
+            player("falcons", "11", "Isaiah", "Carter", { season: ["Scoring: GP 10, PTS 12.4"] }),
+          ],
+        },
+        {},
+      ),
+      "leader",
+    );
+    expect(rows.map((row) => row.headline)).toContain("Pruitt leads the Falcons at 20.0 points");
+  });
+
   it("works out the average from a total and games played", () => {
     const rows = byKind(
       input(

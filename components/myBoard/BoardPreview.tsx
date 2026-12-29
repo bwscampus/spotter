@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Undo2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ds/Button";
 import { LineArea, LineInput, LineSelect } from "@/components/ds/LineInput";
 import { Working } from "@/components/ds/Working";
@@ -10,7 +10,8 @@ import { blankGame, type BoardGame } from "@/lib/practice/blankGame";
 import { sportLabel } from "@/lib/rosters/types";
 import type { BoardTeams } from "@/lib/server/repo/live";
 import { redoing as redoWait } from "@/lib/waiting";
-import { addable, adding, canRemove, edit, editable, steps, type Add, type Op } from "@/lib/yourBoard/edit";
+import { adding, canRemove, edit, editable, steps, type Add, type Op } from "@/lib/yourBoard/edit";
+import { addableFor } from "@/lib/yourBoard/draws";
 import type { BoardLayout } from "@/lib/yourBoard/layout";
 import { BoardWithNotes, spotKey, type Spot } from "./BoardWithNotes";
 import type { BoardAnswer, BoardChange } from "./readBoard";
@@ -104,8 +105,9 @@ export function BoardPreview({
   const [picked, setPicked] = useState({ away: "", home: "" });
   const [filled, setFilled] = useState<{ pair: string; game: BoardGame | null } | null>(null);
   const pair = picked.away && picked.home ? `${picked.away}:${picked.home}` : null;
+  const blank = useMemo(() => blankGame(sport), [sport]);
   // A pair still loading leaves the board as it was before: blank.
-  const game = (pair && filled?.pair === pair && filled.game) || blankGame(sport);
+  const game = (pair && filled?.pair === pair && filled.game) || blank;
   const ownTeams = teams.filter((team) => team.sport === sport);
   const left = MAX_REDOS - redos;
 
@@ -143,7 +145,10 @@ export function BoardPreview({
     if (!layout) return;
     const made = edit(layout, ops);
     if (made.refused.length) return;
+    // A swap changes whose box each one is: what was picked or said about one team's would be about the other's.
+    const swapped = ops.some((op) => op.do === "teams");
     const follow = (s: Spot): Spot | null => {
+      if (swapped) return null;
       const box = s.box === null ? null : made.moved(s.box);
       return s.box !== null && box === null ? null : { ...s, box };
     };
@@ -197,8 +202,12 @@ export function BoardPreview({
     const op: Op = { do: "size", box: box ?? 0, way: "wider", times };
     return layout && box !== null && !edit(layout, [op]).refused.length ? [{ label, op }] : [];
   });
-  const removable = layout !== null && box !== null && canRemove(layout, box);
-  const more = layout ? addable(layout) : [];
+  const taking: Op | null = spot?.spare ? { do: "unfill" } : box !== null ? { do: "remove", box, only: spot?.kinds ?? [] } : null;
+  const removable = layout !== null && taking !== null && (taking.do === "remove" ? canRemove(layout, taking.box, taking.only) : true);
+  const more = useMemo(() => {
+    const now = editable(shown.layout);
+    return now ? addableFor(now, game) : [];
+  }, [shown.layout, game]);
 
   return (
     <>
@@ -263,7 +272,7 @@ export function BoardPreview({
                   </Button>
                 ) : null}
               </div>
-              {spot && box !== null ? (
+              {spot && (box !== null || spot.spare) ? (
                 <div role="group" aria-label={`Change ${spot.about}`} className="mt-3 border-t border-rule pt-3">
                   <h3 className="font-medium">{spot.about}</h3>
                   {spot.about.startsWith("Player:") ? <p className="text-slate">These buttons change the whole group of players.</p> : null}
@@ -282,8 +291,8 @@ export function BoardPreview({
                         {label}
                       </Button>
                     ))}
-                    {removable ? (
-                      <Button variant="glass" onClick={() => now([{ do: "remove", box, only: [] }])}>
+                    {removable && taking ? (
+                      <Button variant="glass" onClick={() => now([taking])}>
                         Remove
                       </Button>
                     ) : null}
@@ -394,7 +403,7 @@ export function BoardPreview({
                   </h2>
                   <div className="mt-2 flex flex-wrap items-end gap-3">
                     <Button variant="glass" onClick={() => now([{ do: "teams", how: "swap" }])}>
-                      Swap the teams
+                      {sport === "football" ? "Swap offense and defense" : "Swap the teams"}
                     </Button>
                     {more.length ? (
                       <LineSelect

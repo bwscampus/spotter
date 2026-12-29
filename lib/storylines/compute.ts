@@ -162,26 +162,28 @@ export function cellsOf(line: string): { label: string; value: string }[] {
   });
 }
 
-/** The first value of one of these labels in the lines (only lines from the rule's table, when it has one). */
-function find(lines: readonly string[], labels: readonly string[], table?: RegExp): number | null {
+/** The first value of one of these labels in the lines, as it's printed (only lines from the rule's table, when it has one). */
+function printed(lines: readonly string[], labels: readonly string[], table?: RegExp): string | null {
   // The whole season's line before "Conference Games Only", and each AVG by the column it averages: a college
   // sheet prints one after minutes, one after rebounds and one after points (Jed, Dec 29: 25.8 minutes read as points).
   for (const { table: name, cells } of readSeason(lines)) {
     if (table && !table.test(name ?? "")) continue;
     for (const label of labels) {
-      const n = value(cells.get(label) ?? "");
-      if (n !== null) return n;
+      const text = cells.get(label) ?? "";
+      if (value(text) !== null) return text;
     }
   }
   return null;
 }
 
+const find = (lines: readonly string[], labels: readonly string[], table?: RegExp): number | null => value(printed(lines, labels, table) ?? "");
+
 /** A player's figure in a rule: the per-game average when the stat is averaged, else the total. */
 function figure(lines: readonly string[], rule: Rule, sport: string): { total: number | null; perGame: number | null } {
   let total = find(lines, rule.total, rule.table);
   let perGame = rule.perGame ? find(lines, rule.perGame, rule.table) : null;
-  // Nobody has 19.4 points in total: a sheet that prints averages under "PTS".
-  if (sport === "basketball" && total !== null && !Number.isInteger(total)) {
+  // Nobody has 19.4 points in total: a sheet that prints averages under "PTS", where 20.0 is one too.
+  if (sport === "basketball" && total !== null && /\.\d/.test(printed(lines, rule.total, rule.table) ?? "")) {
     perGame ??= total;
     total = null;
   }

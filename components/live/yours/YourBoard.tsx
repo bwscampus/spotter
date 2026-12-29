@@ -90,7 +90,14 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
   const compared = homeFirst ? [home, away] : [away, home];
 
   const draw = (item: Drawn) => {
-    const base = { "data-yb": item.id, "data-is": item.is, "data-n": item.n, style: style(item) };
+    const base = {
+      "data-yb": item.id,
+      "data-is": item.is,
+      "data-n": item.n,
+      "data-spare": item.spare ? "" : undefined,
+      "data-kinds": item.kinds?.join(" ") || undefined,
+      style: style(item),
+    };
     switch (item.is) {
       case "team":
         return <TeamBar key={item.id} {...base} item={item} style={{ ...base.style, ...teamStyle(item.team) }} />;
@@ -160,13 +167,7 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
         );
       case "info":
         return (
-          <section
-            key={item.id}
-            {...base}
-            className="yb-block yb-info"
-            data-least={leastInfo(item)}
-            data-kinds={[...new Set(item.parts.flatMap((part) => part.infos.map((info) => info.kind)))].join(", ")}
-          >
+          <section key={item.id} {...base} className="yb-block yb-info" data-least={leastInfo(item)}>
             <h3 className="yb-band">
               <span>{item.title}</span>
               {/* A box cut short, or down to its heading, opens over the board: nothing is out of reach. */}

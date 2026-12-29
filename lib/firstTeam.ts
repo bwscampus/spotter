@@ -396,9 +396,20 @@ function sameGames(all: readonly ScheduleRow[], played: readonly ScheduleRow[]):
 function joinGames(all: readonly ScheduleRow[], more: readonly ScheduleRow[], newer: boolean): ScheduleRow[] {
   const out = all.map((game) => ({ ...game }));
   const used = new Set<number>();
+  const free = (date: string) => out.flatMap((g, i) => (i < all.length && g.game_date === date && !used.has(i) ? [i] : []));
+  const placed = new Map<ScheduleRow, number>();
+  // Names first: with two games on a day, one name that's written another way can't take the other game's place.
   for (const game of more) {
-    // One school's name is written many ways ("SAINT VINCENT", "Buffalo St."), so it's the date that says which game it is; the name settles a doubleheader.
-    const sameDay = out.flatMap((g, i) => (i < all.length && g.game_date === game.game_date && !used.has(i) ? [i] : []));
+    const at = free(game.game_date).find((i) => sameSchool(out[i].opponent, game.opponent));
+    if (at === undefined) continue;
+    placed.set(game, at);
+    used.add(at);
+  }
+  for (const game of more) {
+    // One school's name is written many ways ("SAINT VINCENT", "Buffalo St."), so a day's one game is the same game under any name.
+    const sameDay = placed.has(game) ? [] : free(game.game_date);
+    // Which of them it is can't be told: a score on the wrong opponent is worse than none.
+    if (sameDay.length && (sameDay.length > 1 || more.filter((g) => g.game_date === game.game_date && !placed.has(g)).length > 1)) continue;
     // A game that was moved: the same opponent within ten days, not played on the day it was set for.
     const moved = out.findIndex(
       (g, i) =>
@@ -409,11 +420,12 @@ function joinGames(all: readonly ScheduleRow[], more: readonly ScheduleRow[], ne
         Math.abs(Date.parse(g.game_date) - Date.parse(game.game_date)) <= 10 * 86_400_000 &&
         sameSchool(g.opponent, game.opponent),
     );
-    const at = sameDay.find((i) => sameSchool(out[i].opponent, game.opponent)) ?? sameDay[0] ?? (moved < 0 ? undefined : moved);
+    const at = placed.get(game) ?? sameDay[0] ?? (moved < 0 ? undefined : moved);
     if (at === undefined) {
       out.push(game);
       continue;
     }
+    placed.set(game, at);
     used.add(at);
     const had = out[at];
     const scored = had.team_score !== null && !(newer && game.team_score !== null);
@@ -439,14 +451,21 @@ export function scheduleFrom(
   saved: readonly ScheduleRow[] = [],
 ): { schedule: ScheduleRow[]; gamesLeftOut: number } {
   let gamesLeftOut = 0;
-  const lists = files.flatMap((file) => {
+  // One printout can have the stats and the whole season: with games still to come on it, it's the schedule.
+  const toCome = (rows: readonly ScheduleRow[]) => {
+    const last = rows.reduce((day, row) => (row.team_score !== null && row.game_date > day ? row.game_date : day), "");
+    return rows.filter((row) => row.team_score === null && row.game_date > last).length > 1;
+  };
+  const read = files.flatMap((file) => {
     const games = file.answer.schedule.slice(0, MAX_SCHEDULE_GAMES);
     const rows = games.flatMap((game) => scheduleRow(game, seasonFor(file)));
     gamesLeftOut += games.length - rows.length;
-    return rows.length ? [{ rows, whole: !file.answer.kinds.includes("stats") }] : [];
+    return rows.length ? [{ rows, whole: !file.answer.kinds.includes("stats") || toCome(rows) }] : [];
   });
-  if (!lists.length) return { schedule: [], gamesLeftOut };
-  const season = Math.max(...lists.flatMap(({ rows }) => rows.map((row) => seasonOf(row.game_date))));
+  if (!read.length) return { schedule: [], gamesLeftOut };
+  const season = Math.max(...read.flatMap(({ rows }) => rows.map((row) => seasonOf(row.game_date))));
+  // Last season's games never go in with this season's.
+  const lists = read.filter(({ rows }) => rows.some((row) => seasonOf(row.game_date) === season));
   // Last season's stats say nothing about this season's games.
   const whole = lists.some((list) => list.whole);
   if (!whole && saved.some((row) => seasonOf(row.game_date) > season)) return { schedule: [], gamesLeftOut };

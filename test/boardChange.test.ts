@@ -4,6 +4,9 @@ import { compose } from "@/lib/yourBoard/compose";
 import { addable, adding, canRemove, cleanOps, edit, outline, steps, type Op } from "@/lib/yourBoard/edit";
 import { blocksOf, cleanLayout, type Block, type BoardLayout } from "@/lib/yourBoard/layout";
 import { ALL_PRESETS } from "@/lib/yourBoard/presets";
+import { blankGame } from "@/lib/practice/blankGame";
+import { addableFor } from "@/lib/yourBoard/draws";
+import { cast, groupsOf, planBoard } from "@/lib/yourBoard/plan";
 
 // Changing a board one box at a time (Jed, Dec 29: "Edit board doesn't really
 // work and it needs to"): what's asked for happens, nothing else moves, and
@@ -212,5 +215,95 @@ describe("only what was asked for", () => {
   it("part of a box it has no name for is said as not done, never the whole box taken off", () => {
     expect(cleanOps([{ do: "remove", box: 1, values: ["parking"] }])).toEqual([]);
     expect(cleanOps([{ do: "remove", box: 1, values: [] }])).toEqual([{ do: "remove", box: 1, only: [] }]);
+  });
+});
+
+// What the code review found by running it (Dec 29).
+describe("what a click really does", () => {
+  const board = (id: string) => boards.find(([name]) => name === id)![1];
+  const drawn = (layout: BoardLayout) => {
+    const game = blankGame(layout.sport);
+    const teams = { away: game.away, home: game.home, ball: "away" as const };
+    const who = cast(layout.sport, teams);
+    const groups = { a: groupsOf(layout, "a", who.a.team, who.a.unit, null), b: groupsOf(layout, "b", who.b.team, who.b.unit, null) };
+    return { groups, items: planBoard(layout, teams, { groups, rail: game.rail }).items };
+  };
+  /** Which team's players are in each half: every split with both teams' bars in different parts. */
+  const mixed = (area: BoardLayout["page"]): boolean => {
+    if ("block" in area) return false;
+    const parts = "rows" in area ? area.rows : area.cols;
+    const has = (part: BoardLayout["page"], is: string, of: string) => blocksOf(part).some((b) => b.is === is && "of" in b && b.of === of);
+    const halves = (["a", "b"] as const).map((of) => parts.findIndex((part) => has(part, "team", of)));
+    if (halves[0] === halves[1]) return halves[0] >= 0 && mixed(parts[halves[0]]);
+    return has(parts[halves[0]], "players", "b") || has(parts[halves[1]], "players", "a");
+  };
+
+  it.each(boards.filter(([, layout]) => layout.sport === "football"))("%s: swapping offense and defense keeps every group's players", (_, layout) => {
+    const made = edit(layout, [{ do: "teams", how: "swap" }]);
+    expect(made.refused).toEqual([]);
+    const sizes = (l: BoardLayout) => (["a", "b"] as const).map((of) => drawn(l).groups[of].map((g) => g.players.length));
+    expect(sizes(made.layout)).toEqual(sizes(layout));
+    expect(blocks(made.layout)).not.toEqual(blocks(layout));
+  });
+
+  it.each(boards.filter(([, layout]) => layout.sport !== "football" && !mixed(layout.page)))(
+    "%s: no arrow puts a team's players in the other's half",
+    (_, layout) => {
+      blocks(layout).forEach((block, i) => {
+        for (const [way, op] of Object.entries(steps(layout, i + 1))) expect(mixed(edit(layout, [op]).layout.page), `${block.is} ${way}`).toBe(false);
+      });
+    },
+  );
+
+  it("wider is once, when both teams share the column", () => {
+    const at = numberOf(STACKED, (b) => b.is === "team");
+    const wide = (l: BoardLayout) => ("cols" in l.page ? l.page.cols[1].size : 0);
+    expect(wide(edit(STACKED, [{ do: "size", box: at, way: "wider", times: 1.25 }]).layout)).toBeCloseTo(wide(STACKED) * 1.25, 1);
+  });
+
+  it.each(boards)("%s: a look alone changes no box", (_, layout) => {
+    const made = edit(layout, [{ do: "set", box: 0, setting: "corners", values: [layout.look.corners === "round" ? "square" : "round"] }]);
+    const names = (l: BoardLayout) => drawn(l).items.map((item) => item.id);
+    expect(names(made.layout)).toEqual(names(layout));
+  });
+
+  it.each(boards)("%s: whatever can be added is drawn, and can be taken off", (_, layout) => {
+    const game = blankGame(layout.sport);
+    for (const what of addableFor(layout, game)) {
+      const next = edit(layout, adding(layout, what)).layout;
+      const item = drawn(next).items.find((i) =>
+        what === "storylines" || what === "matchup" ? i.is.startsWith(what.slice(0, 4)) || i.is === "stories" : !i.spare && i.kinds?.includes(what),
+      );
+      expect(item?.n, what).toBeDefined();
+      expect(canRemove(next, item!.n! + 1), what).toBe(true);
+    }
+  });
+
+  it("one card of several goes alone", () => {
+    for (const [id, layout] of boards) {
+      const { items } = drawn(layout);
+      for (const item of items) {
+        const kinds = item.kinds ?? [];
+        const others = items.filter((i) => i.n === item.n && i.id !== item.id && !i.spare).flatMap((i) => i.kinds ?? []);
+        const left = others.filter((kind) => !kinds.includes(kind));
+        if (item.spare || !kinds.length || !left.length) continue;
+        const made = edit(layout, [{ do: "remove", box: item.n! + 1, only: kinds }]);
+        expect(made.refused, `${id} ${item.id}`).toEqual([]);
+        const box = made.moved(item.n! + 1)!;
+        const after = drawn(made.layout)
+          .items.filter((i) => i.n === box - 1)
+          .flatMap((i) => i.kinds ?? []);
+        for (const kind of kinds) expect(after, `${id} ${item.id}`).not.toContain(kind);
+        for (const kind of left) expect(after, `${id} ${item.id}`).toContain(kind);
+      }
+    }
+  });
+
+  it("team info in an empty spot isn't the players' box, and can be taken out", () => {
+    const layout = board("bb3");
+    const spare = drawn(layout).items.filter((item) => item.spare);
+    expect(spare.length).toBeGreaterThan(0);
+    expect(spare.every((item) => item.n === undefined)).toBe(true);
+    expect(drawn(edit(layout, [{ do: "unfill" }]).layout).items.some((item) => item.spare)).toBe(false);
   });
 });

@@ -53,7 +53,7 @@ export type Item =
 export type InfoPart = { team: LiveTeam; infos: Info[] };
 
 /** `n`: which of the layout's blocks it was drawn for, counted from 0 (edit.ts). */
-export type Drawn = Item & { n?: number };
+export type Drawn = Item & { n?: number; spare?: boolean; kinds?: Fact[] };
 export type Plan = { zone: Zone; items: Drawn[] };
 
 export type Teams = { away: LiveTeam; home: LiveTeam; ball: Side };
@@ -383,8 +383,10 @@ export function planBoard(
   let drawing: number | undefined;
   const blocks = blocksOf(layout.page);
   const at = new Map(blocks.map((block, i) => [block, i]));
-  const add = (item: Item) => {
-    items.push({ ...item, n: drawing });
+  /** `spare`: team info in an empty spot among the players, which isn't the players' box. `kinds`: what a table made of several boxes holds. */
+  const add = (item: Item, { spare = false, kinds }: { spare?: boolean; kinds?: Fact[] } = {}) => {
+    const infos = item.is === "info" ? item.parts.flatMap((part) => part.infos) : item.is === "line" ? item.infos : [];
+    items.push({ ...item, n: spare ? undefined : drawing, spare, kinds: kinds ?? [...new Set(infos.map((info) => info.kind))] });
     return item.id;
   };
 
@@ -546,7 +548,10 @@ export function planBoard(
       zone.filler = spares[of]
         .splice(0, holes)
         .map((info) =>
-          add({ is: "info", id: `info:${side}:${group.key}:${info.key}`, title: info.title, parts: [{ team: who[of].team, infos: [info] }], named: false }),
+          add(
+            { is: "info", id: `info:${side}:${group.key}:${info.key}`, title: info.title, parts: [{ team: who[of].team, infos: [info] }], named: false },
+            { spare: true },
+          ),
         );
     }
     if (!spots || !deep.length) return zone;
@@ -640,7 +645,15 @@ export function planBoard(
             if (block.as === "chips" && pairs.length > 2) {
               const others = mine.filter((info) => !info.pairs.length);
               return [
-                { z: "block", id: add({ is: "chips", id: `${id}:${team.side}`, side: team.side, team, pairs }), size: 1, rank: 0 },
+                {
+                  z: "block",
+                  id: add(
+                    { is: "chips", id: `${id}:${team.side}`, side: team.side, team, pairs },
+                    { kinds: mine.flatMap((info) => (info.pairs.length ? [info.kind] : [])) },
+                  ),
+                  size: 1,
+                  rank: 0,
+                },
                 ...others.map((info): Zone => card(`${id}:${team.side}:${info.key}`, info.title, [{ team, infos: [info] }], false)),
               ];
             }
@@ -651,7 +664,14 @@ export function planBoard(
         const cards = cardsOf(found).map(({ title, parts }, i): Zone & { z: "block" } => {
           const rows = compare(parts, who);
           return rows
-            ? { z: "block", id: add({ is: "matchup", id: `${id}:${i}:both`, title, rows }), size: 1.4, rank: 3, drops: true, wide: 150 }
+            ? {
+                z: "block",
+                id: add({ is: "matchup", id: `${id}:${i}:both`, title, rows }, { kinds: parts.flatMap((p) => p.infos.map((info) => info.kind)) }),
+                size: 1.4,
+                rank: 3,
+                drops: true,
+                wide: 150,
+              }
             : card(
                 `${id}:${i}`,
                 title,

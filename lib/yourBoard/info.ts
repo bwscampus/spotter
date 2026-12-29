@@ -199,9 +199,9 @@ export function infoFor(team: LiveTeam, shows: readonly Fact[], sport: string, u
     let score = false;
     for (const made of factCards(team, kind, sport, unit)) {
       if (kind !== "coach" && kind !== "staff" && aboutPeople(made)) continue;
-      // One score by period: the whole season's, not conference games again under it.
-      if (kind === "quarters" && score) continue;
-      score = true;
+      // The whole season's score by period, not conference games' again under it.
+      if (kind === "quarters" && score && SOME_GAMES.test(made.title)) continue;
+      score ||= !SOME_GAMES.test(made.title);
       if (kind === "coach" && inBar && list(made)) continue;
       let card = kind === "coach" && inBar ? { ...made, lines: made.lines.filter((l) => !coach || !noteWords(l).toLowerCase().includes(coach)) } : made;
       // The next game is already on the board: what's left is the one after it.

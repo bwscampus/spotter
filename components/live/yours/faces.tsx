@@ -535,6 +535,9 @@ function Stats({ table }: { table: StatTable }) {
 
 const LEADS: Partial<Record<Info["kind"], string>> = { coach: "Coach", last: "Last game", next: "Next game", upcoming: "Next two games", starters: "Starters" };
 
+/** One game under "Next two games" would be wrong: those say what they have ("After that"). */
+const leadOf = (info: Info) => (info.kind === "upcoming" ? info.title : (LEADS[info.kind] ?? info.title));
+
 /** `colors`: a square of whose row it is, when a table has both teams'. */
 function InfoBody({ info, colors }: { info: Info; colors?: readonly string[] }) {
   return (
@@ -639,7 +642,7 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
               {infos.map((info, i) => (
                 <Fragment key={info.key}>
                   {i ? " " : ""}
-                  {infos.length > 1 && info.kind !== "coach" ? `${LEADS[info.kind]}: ` : ""}
+                  {infos.length > 1 && info.kind !== "coach" ? `${leadOf(info)}: ` : ""}
                   <Note text={info.lines[0].replace(/[.]$/, "")} />
                   {infos.length > 1 ? "." : ""}
                 </Fragment>
@@ -649,7 +652,7 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
             <Fragment key={team.side}>
               {infos.map((info) => (
                 <p key={info.key} data-check="fact">
-                  <b>{info.kind === "upcoming" ? info.title : (LEADS[info.kind] ?? info.title)}</b> <Note text={info.lines[0]} />
+                  <b>{leadOf(info)}</b> <Note text={info.lines[0]} />
                 </p>
               ))}
             </Fragment>
@@ -675,7 +678,7 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
 /** "Coach Dan Prewitt, 6th year": a box's words on one line, after its heading. */
 export const InfoLine = ({ info }: { info: Info }) => (
   <span data-check="fact">
-    <b>{LEADS[info.kind] ?? info.title}</b>{" "}
+    <b>{leadOf(info)}</b>{" "}
     {[
       ...(info.kind === "upcoming" ? [info.lines.join("; ")] : info.lines).map((line, i) => <Note key={i} text={line} />),
       ...info.pairs.map(([label, value]) => `${label} ${value}`),

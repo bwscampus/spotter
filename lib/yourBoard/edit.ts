@@ -68,7 +68,9 @@ export type Op =
   | { do: "size"; box: number; way: "wider" | "taller"; times: number }
   /** `alike`: also every other group of players with the same setting now. */
   | { do: "set"; box: number; setting: Setting; values: string[]; alike?: boolean }
-  | { do: "teams"; how: "swap" | "beside" | "stacked" };
+  | { do: "teams"; how: "swap" | "beside" | "stacked" }
+  /** Takes the team info out of the empty spots among the players. */
+  | { do: "unfill" };
 
 type Leaf = { size: number; block: Block; id: number };
 type Split = { size: number; dir: "rows" | "cols"; parts: Tree[] };
@@ -133,10 +135,22 @@ function arrange(tree: Tree, dir: "rows" | "cols"): Tree {
   return { ...tree, dir, parts: tree.parts.map((part, i) => (i === a || i === b ? { ...part, size: 1 } : part)) };
 }
 
+/** Football's halves are the offense and the defense, each with its own groups: they trade places, and nobody changes unit. */
+function trade(tree: Tree): Tree | null {
+  if (isLeaf(tree)) return null;
+  const [a, b] = (["a", "b"] as const).map((team) => tree.parts.findIndex((part) => holds(part, team)));
+  if (a < 0 || b < 0) return null;
+  if (a !== b) return { ...tree, parts: tree.parts.map((part, i) => (i === a ? tree.parts[b] : i === b ? tree.parts[a] : part)) };
+  const inside = trade(tree.parts[a]);
+  return inside && { ...tree, parts: tree.parts.map((part, i) => (i === a ? inside : part)) };
+}
+
 /** The other team's copy of a box in the first one's half. Football's two halves are different pages, and storylines aren't in one. */
-function twinOf(tree: Tree, leaf: Leaf, sport: string): Leaf | null {
+const twinOf = (tree: Tree, leaf: Leaf, sport: string): Leaf | null => (leaf.block.is === "stories" ? null : matchOf(tree, leaf, sport));
+/** The same place on the other team's side, storylines too. */
+function matchOf(tree: Tree, leaf: Leaf, sport: string): Leaf | null {
   const { block } = leaf;
-  if (sport === "football" || !("of" in block) || block.of === "both" || block.is === "stories") return null;
+  if (sport === "football" || !("of" in block) || block.of === "both") return null;
   const of = (team: Team) => leaves(tree).filter((l) => l.block.is === block.is && "of" in l.block && l.block.of === team);
   const [mine, theirs] = block.of === "a" ? [of("a"), of("b")] : [of("b"), of("a")];
   return mine.length === theirs.length ? theirs[mine.indexOf(leaf)] : null;
@@ -145,7 +159,8 @@ function twinOf(tree: Tree, leaf: Leaf, sport: string): Leaf | null {
 /** "Everything else the team has" said by name, so one of them can be taken off and stay off. */
 function settle(tree: Tree): Tree {
   const all = leaves(tree).flatMap(({ block }) => (block.is === "facts" ? block.shows : []));
-  const left = EVERY.filter((fact) => !["staff", "results", "leaders"].includes(fact) && !all.includes(fact));
+  const inBar = leaves(tree).some(({ block }) => block.is === "team" && block.shows.includes("coach"));
+  const left = EVERY.filter((fact) => !["staff", "results", "leaders", ...(inBar ? ["coach"] : [])].includes(fact) && !all.includes(fact));
   return mapLeaves(tree, (leaf) => {
     const { block } = leaf;
     if (block.is !== "facts" || !block.shows.includes("rest")) return leaf;
@@ -214,7 +229,8 @@ export type Edited = {
 /** The board with these changes made, in order. Each names boxes by the numbers they had at the start. */
 export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
   const ids = { id: 0 };
-  let tree = settle(toTree(layout.page, ids));
+  let tree = toTree(layout.page, ids);
+  let filled = !layout.only || layout.spares === true;
   let { look } = layout;
   const { sport } = layout;
   const refused: number[] = [];
@@ -224,7 +240,16 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
   const run = (op: Op): boolean => {
     switch (op.do) {
       case "teams":
+        if (op.how === "swap" && sport === "football") {
+          const traded = trade(tree);
+          tree = traded ?? tree;
+          return traded !== null;
+        }
         tree = op.how === "swap" ? mapLeaves(tree, (leaf) => ({ ...leaf, block: swapTeam(leaf.block) })) : arrange(tree, op.how === "beside" ? "cols" : "rows");
+        return true;
+      case "unfill":
+        if (!filled) return false;
+        filled = false;
         return true;
       case "add": {
         const target = op.to === 0 ? null : find(op.to);
@@ -250,7 +275,11 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
         // The same fact isn't said twice (Jed, Dec 29): it moves out of the box that had it.
         if (op.what !== "matchup" && op.what !== "storylines")
           for (const leaf of leaves(tree))
-            if (leaf.block.is === "facts") take(leaf, op.what === "next" || op.what === "upcoming" ? ["next", "upcoming"] : [op.what]);
+            if (leaf.block.is === "facts") {
+              const kinds: Fact[] = op.what === "next" || op.what === "upcoming" ? ["next", "upcoming"] : [op.what];
+              // "Everything else" leaves out what another box names, all by itself.
+              if (leaf.block.shows.some((fact) => kinds.includes(fact))) take(leaf, kinds);
+            }
         const twin = target && of !== "both" ? twinOf(tree, target, sport) : null;
         if (op.to !== 0 && !find(op.to)) return false;
         tree = put(tree, { size: 1, block: make(of), id: ++ids.id }, op.to, op.where);
@@ -264,10 +293,12 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
         const target = op.to === 0 ? null : find(op.to);
         if (!leaf || op.box === op.to || (op.to !== 0 && !target)) return false;
         const twin = twinOf(tree, leaf, sport);
-        const other = target ? twinOf(tree, target, sport) : null;
+        const other = target ? matchOf(tree, target, sport) : null;
         // One team's box over the other's own is the two halves changing places: that's "teams".
         if (twin && target && twin.id === target.id) return false;
         const same = target && "of" in target.block && "of" in leaf.block && target.block.of === leaf.block.of;
+        // Next to one team's own box, the other team's copy goes next to theirs, or neither moves.
+        if (twin && same && !other) return false;
         const go = (from: Leaf, to: number) => {
           const rest = without(tree, from.id);
           if (rest) tree = put(rest, find(from.id)!, to, op.where);
@@ -286,18 +317,25 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
           (l.block.is === "players" && leaves(tree).filter((x) => x.block.is === "players" && "of" in l.block && x.block.of === l.block.of).length < 2);
         if (kept(leaf)) return false;
         const twin = twinOf(tree, leaf, sport);
+        let did = false;
         for (const l of twin ? [leaf, twin] : [leaf]) {
+          const before = tree;
           if (op.only.length && l.block.is === "facts") take(l, op.only);
           else tree = without(tree, l.id) ?? tree;
+          did ||= tree !== before;
         }
-        return true;
+        if (did) filled = false;
+        return did;
       }
       case "size": {
         const leaf = find(op.box);
         if (!leaf || !(op.times > 0)) return false;
         const twin = twinOf(tree, leaf, sport);
-        for (const l of twin ? [leaf, twin] : [leaf]) {
-          const sized = grown(tree, l.id, op.way === "wider" ? "cols" : "rows", Math.min(3, Math.max(0.34, op.times)));
+        const dir = op.way === "wider" ? "cols" : "rows";
+        // Teams over each other share a column: it's made wider once.
+        const shared = twin !== null && partOf(tree, leaf.id, dir) === partOf(tree, twin.id, dir);
+        for (const l of twin && !shared ? [leaf, twin] : [leaf]) {
+          const sized = grown(tree, l.id, dir, Math.min(3, Math.max(0.34, op.times)));
           if (!sized) return false;
           tree = sized;
         }
@@ -329,8 +367,12 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
     }
   };
   /** Takes these kinds out of a box of team info, and the box with them when that's all it had. */
-  const take = (leaf: Leaf, kinds: readonly Fact[]) => {
-    if (leaf.block.is !== "facts") return;
+  const take = (asked: Leaf, kinds: readonly Fact[]) => {
+    if (asked.block.is !== "facts") return;
+    // "Everything else" is only said by name once one of them has to stay off: until then it's drawn as it was.
+    if (asked.block.shows.includes("rest")) tree = settle(tree);
+    const leaf = find(asked.id);
+    if (leaf?.block.is !== "facts") return;
     const shows = leaf.block.shows.filter((fact) => !kinds.includes(fact));
     if (shows.length === leaf.block.shows.length) return;
     tree = shows.length
@@ -344,17 +386,23 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
     return made !== null && blocksOf(made.page).length === leaves(tree).length;
   };
   ops.forEach((op, i) => {
-    const before = { tree, look };
+    const before = { tree, look, filled };
     if (run(op) && kept()) return;
-    ({ tree, look } = before);
+    ({ tree, look, filled } = before);
     refused.push(i);
   });
   // The boxes that fill empty spots among the players stay as they were, until someone takes a box off.
-  const spares = (!layout.only || layout.spares === true) && !ops.some((op, i) => op.do === "remove" && !refused.includes(i));
-  const made = cleanLayout({ ...layout, page: toArea(tree), look, only: true, spares });
+  const made = cleanLayout({ ...layout, page: toArea(tree), look, only: true, spares: filled });
   if (!made) return { layout, moved: (box) => box, refused: ops.map((_, i) => i) };
   const now = leaves(tree).map((leaf) => leaf.id);
   return { layout: made, moved: (box) => (box >= 1 && box <= count && now.includes(box) ? now.indexOf(box) + 1 : null), refused };
+}
+
+/** The part `grown` would size for this box. */
+function partOf(tree: Tree, id: number, dir: "rows" | "cols"): Tree | null {
+  if (isLeaf(tree)) return null;
+  const part = tree.parts.find((p) => leaves(p).some((leaf) => leaf.id === id));
+  return part ? (partOf(part, id, dir) ?? (tree.dir === dir ? part : null)) : null;
 }
 
 /** The nearest part side by side with others (or one over another) that holds the box, this many times as big; null when it has the whole width (or height). */
@@ -430,7 +478,7 @@ export function adding(layout: BoardLayout, what: Add): Op[] {
 }
 
 /** Whether a box can come off the board. */
-export const canRemove = (layout: BoardLayout, box: number): boolean => edit(layout, [{ do: "remove", box, only: [] }]).refused.length === 0;
+export const canRemove = (layout: BoardLayout, box: number, only: Fact[] = []): boolean => edit(layout, [{ do: "remove", box, only }]).refused.length === 0;
 
 /** A saved board of either kind in the layout the changes are made to. */
 export function editable(template: SavedBoard["template"]): BoardLayout | null {
