@@ -14,6 +14,7 @@ export function sameJersey(a: string | null, b: string | null): boolean {
 }
 
 const surname = (text: string) => plain(stripSuffix(text));
+export const sameSurname = (a: string, b: string) => surname(a) !== "" && surname(a) === surname(b);
 
 function sameLast(theirs: FeedPlayer, ours: string): boolean {
   const last = surname(ours);
@@ -49,6 +50,9 @@ export function matchPlayers(feed: readonly FeedPlayer[], roster: readonly Roste
 /** This many players with the same number and last name say it's the same team, whatever the feed calls it. */
 const ENOUGH_PLAYERS = 5;
 
+/** Fewer than this, over both teams, and it isn't this game. */
+const SURE_PLAYERS = 2;
+
 export type Oriented = { home: FeedTeam; away: FeedTeam; swapped: boolean };
 
 /** Which of the feed's teams is our home team. Null when both teams can't be told for sure: it's another game. */
@@ -65,9 +69,12 @@ export function viewOf(read: Read, home: RosterTeam, away: RosterTeam, gameDate:
   const { box } = read;
   const teams = orient(box, home, away);
   // The feed keeps showing the school's last game until its next one starts: another date, or another opponent, isn't this game.
-  if (!teams || !box.date || box.date !== gameDate)
-    return { state: "none", why: "other_game", showing: { away: box.away.name, home: box.home.name, date: box.date } };
+  const showing = { away: box.away.name, home: box.home.name, date: box.dates[0] ?? null };
+  if (!teams || !gameDate || !box.dates.includes(gameDate)) return { state: "none", why: "other_game", showing };
   const [h, a] = [matchPlayers(teams.home.players, home.players), matchPlayers(teams.away.players, away.players)];
+  // The same two schools' men and women can play on one day: the players say which game it is.
+  const [feeds, ours] = [teams.home.players.length + teams.away.players.length, home.players.length + away.players.length];
+  if (h.matched + a.matched < Math.min(SURE_PLAYERS, feeds, ours)) return { state: "none", why: "other_players", showing };
   const found = (team: FeedTeam, m: Matched) => ({ score: team.score, matched: m.matched, unmatched: m.unmatched.map(label) });
   return {
     state: "ok",
@@ -77,7 +84,7 @@ export function viewOf(read: Read, home: RosterTeam, away: RosterTeam, gameDate:
     home: found(teams.home, h),
     away: found(teams.away, a),
     missing: [...a.unmatched, ...h.unmatched].filter((player) => hasPlayed(player.line)).map(label),
-    date: box.date,
+    date: gameDate,
     lines: Object.fromEntries([...h.lines, ...a.lines].filter(([, line]) => hasPlayed(line))),
     ageMs: Math.max(0, now - read.readAt),
     quietMs: Math.max(0, now - read.changedAt),

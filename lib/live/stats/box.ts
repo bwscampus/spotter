@@ -34,8 +34,8 @@ export type LiveBox = {
   /** "1st half", "Q3", "OT". */
   period: string | null;
   clock: string | null;
-  /** "2026-12-29". */
-  date: string | null;
+  /** The day it's on, "2026-12-29": two when it starts near midnight and the feed gives only a UTC time. */
+  dates: string[];
   /** The website of the school whose feed it is. */
   site: string | null;
   home: FeedTeam;

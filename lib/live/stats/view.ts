@@ -9,7 +9,7 @@ import type { GameStatus, LiveBox, StatLine } from "./box";
 export type FeedProblem = "timeout" | "unreachable" | "refused" | "not_found" | "unreadable";
 export type NoStats = {
   state: "none";
-  why: FeedProblem | "other_game";
+  why: FeedProblem | "other_game" | "other_players";
   /** The game the feed has instead. */
   showing?: { away: string | null; home: string | null; date: string | null };
 };
@@ -60,6 +60,7 @@ const WHY: Record<NoStats["why"], string> = {
   not_found: "SIDEARM has no game at that address",
   unreadable: "SIDEARM's answer couldn't be read",
   other_game: "SIDEARM isn't showing this game yet",
+  other_players: "The players at that address aren't on your rosters",
 };
 export const whyText = (why: NoStats["why"]) => WHY[why];
 

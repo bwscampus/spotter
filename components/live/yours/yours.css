@@ -899,6 +899,8 @@
   flex: none;
   font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 24px) / 0.95 var(--barlow);
   text-transform: uppercase;
+  /* A long name at the smallest size closes up a little before it loses its last letter. */
+  letter-spacing: clamp(-0.7px, calc((100cqw - var(--by, 0px)) / var(--len) - var(--nw) * 13px), 0px);
 }
 .yb-given {
   flex: 0 1 auto;
@@ -1004,6 +1006,23 @@
 .yb-face[data-stacked] .yb-stats {
   grid-column: 2;
   grid-row: 1 / span 2;
+}
+
+/* A long last name in a narrow box gets the whole width, under the number and the first name. */
+@container (max-width: 108px) {
+  .yb-face[data-shape="box"]:not([data-stacked], [data-below]) .yb-top:has(> .yb-no):has(> .yb-who[data-long] > .yb-first) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 5px;
+  }
+  .yb-face[data-shape="box"]:not([data-stacked], [data-below]) .yb-top:has(> .yb-no) > .yb-who[data-long]:has(> .yb-first) {
+    display: contents;
+    container-type: normal;
+  }
+  .yb-face[data-shape="box"]:not([data-stacked], [data-below]) .yb-top:has(> .yb-no) > .yb-who[data-long]:has(> .yb-first) > .yb-name {
+    --by: 16px;
+    grid-column: 1 / -1;
+  }
 }
 
 /* Wide letters in a narrow box draw in before they're cut. */

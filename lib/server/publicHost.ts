@@ -59,30 +59,29 @@ export const publicLookup =
       done(null, found[0].address, found[0].family);
     });
 
+/** SIDEARM's school sites answer a request with no User-Agent with an empty page (seen Dec 29). It names nobody. */
+export const HEADERS = { Accept: "text/html", "User-Agent": "Mozilla/5.0 (compatible; live-stats-reader)" };
+
 /** The answer from a host that passed as a school's name (parseFeed). Rejects on a timeout, a non-public address, or anything over `max`. */
 export function readPublic(url: URL, { timeout, max }: { timeout: number; max: number }): Promise<{ status: number; body: Buffer }> {
   return new Promise((done, fail) => {
     if (url.protocol !== "https:" || url.port || isIP(url.hostname.replace(/^\[|\]$/g, ""))) return fail(new Error("refused"));
-    const asked = request(
-      url,
-      { method: "GET", headers: { Accept: "application/json" }, lookup: publicLookup(), agent: false, signal: AbortSignal.timeout(timeout) },
-      (response) => {
-        const status = response.statusCode ?? 0;
-        if (status !== 200) {
-          response.destroy();
-          return done({ status, body: Buffer.alloc(0) });
-        }
-        const chunks: Buffer[] = [];
-        let size = 0;
-        response.on("data", (chunk: Buffer) => {
-          size += chunk.length;
-          if (size > max) asked.destroy(Object.assign(new Error("too big"), { code: "TOOBIG" }));
-          else chunks.push(chunk);
-        });
-        response.on("end", () => done({ status, body: Buffer.concat(chunks) }));
-        response.on("error", fail);
-      },
-    );
+    const asked = request(url, { method: "GET", headers: HEADERS, lookup: publicLookup(), agent: false, signal: AbortSignal.timeout(timeout) }, (response) => {
+      const status = response.statusCode ?? 0;
+      if (status !== 200) {
+        response.destroy();
+        return done({ status, body: Buffer.alloc(0) });
+      }
+      const chunks: Buffer[] = [];
+      let size = 0;
+      response.on("data", (chunk: Buffer) => {
+        size += chunk.length;
+        if (size > max) asked.destroy(Object.assign(new Error("too big"), { code: "TOOBIG" }));
+        else chunks.push(chunk);
+      });
+      response.on("end", () => done({ status, body: Buffer.concat(chunks) }));
+      response.on("error", fail);
+    });
     asked.on("error", fail);
     asked.end();
   });

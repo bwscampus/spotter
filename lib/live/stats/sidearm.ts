@@ -1,4 +1,5 @@
 import type { FeedPlayer, FeedTeam, LiveBox, StatLine } from "./box";
+import { sameJersey, sameSurname } from "./match";
 
 // =============================================================================
 // SIDEARM's live stats: its addresses and its field names, and the only file
@@ -6,7 +7,9 @@ import type { FeedPlayer, FeedTeam, LiveBox, StatLine } from "./box";
 // finished women's basketball game read on Dec 29. A field that isn't there, or
 // isn't in the form that game had, is left out: never zero, never guessed.
 //
-// Not yet seen: a game while it's being played, men's basketball, or overtime.
+// Checked against 85 real games, men's and women's, two of them being played.
+// Not every school's feed starts in SIDEARM's own scoring (Game.Source): others
+// have no PersonIds, and give their dates in UTC.
 // =============================================================================
 
 export const SPORTS = { mbball: "Men's basketball", wbball: "Women's basketball" } as const;
@@ -113,21 +116,41 @@ function lineOf(row: Node): StatLine {
   return Object.fromEntries(Object.entries(line).filter(([, value]) => value !== undefined)) as StatLine;
 }
 
-/** Everyone the feed names for a team. The numbers' rows say "S. BAYLOR", so full names come from the team's list, by PersonId. */
+/** "S. BAYLOR" is Baylor. */
+const lastIn = (name: string) => /^\S\.\s*(\S.*)$/.exec(name)?.[1] ?? null;
+
+/**
+ * Everyone the feed names for a team, once each. The numbers' rows say "S. BAYLOR", so full names come from the team's list,
+ * by PersonId, or by number and last name in a feed that has none.
+ */
 function playersOf(stats: Node): FeedPlayer[] {
   const rows = list(node(node(stats.PlayerGroups).Players).Values).filter((row) => text(row.Uni) && text(row.Name));
-  const taken = new Set<Node>();
-  const named = list(stats.Players).flatMap((person): FeedPlayer[] => {
+  const people = list(stats.Players).flatMap((person) => {
     const [number, last, id] = [text(person.UniformNumber), text(person.LastName), text(person.PersonId)];
-    if (!number || !last) return [];
-    const [row, another] = id ? rows.filter((r) => text(r.PersonId) === id) : [];
-    if (row && !another) taken.add(row);
-    return [{ number, last, name: [text(person.FirstName), last].filter(Boolean).join(" "), line: row && !another ? lineOf(row) : {} }];
+    return number && last ? [{ number, last, id, name: [text(person.FirstName), last].filter(Boolean).join(" ") }] : [];
   });
+  type Person = (typeof people)[number];
+  const byName = (row: Node, person: Person) => sameJersey(text(row.Uni), person.number) && sameSurname(lastIn(text(row.Name)!) ?? "", person.last);
+  const rowOf = (person: Person): Node | null => {
+    const same = person.id ? rows.filter((row) => text(row.PersonId) === person.id) : [];
+    if (same.length) return same.length === 1 ? same[0] : null;
+    const fits = rows.filter((row) => byName(row, person));
+    return fits.length === 1 && people.filter((other) => byName(fits[0], other)).length === 1 ? fits[0] : null;
+  };
+  const taken = new Set<Node>();
+  const found = people.map((person) => {
+    const row = rowOf(person);
+    if (row) taken.add(row);
+    return { person, row };
+  });
+  const named = found.flatMap(({ person: { number, last, name }, row }): FeedPlayer[] =>
+    // A row left over with this number is most likely them: the row speaks for itself, and they aren't two players.
+    row || !rows.some((r) => !taken.has(r) && sameJersey(text(r.Uni), number)) ? [{ number, last, name, line: row ? lineOf(row) : {} }] : [],
+  );
   const rest = rows.flatMap((row): FeedPlayer[] => {
     if (taken.has(row)) return [];
     const [number, name] = [text(row.Uni) as string, text(row.Name) as string];
-    return [{ number, name, last: /^\S\.\s*(\S.*)$/.exec(name)?.[1] ?? null, line: lineOf(row) }];
+    return [{ number, name, last: lastIn(name), line: lineOf(row) }];
   });
   return [...named, ...rest];
 }
@@ -149,6 +172,15 @@ function dateOf(value: unknown): string | null {
   return us ? `${us[3]}-${us[1].padStart(2, "0")}-${us[2].padStart(2, "0")}` : null;
 }
 
+/** The days a game with a UTC start (DateUTC) is on, from the East Coast to Hawaii. Its Date is the UTC day: the next one for an evening game. */
+function datesOf(game: Node): string[] {
+  const utc = text(game.DateUTC);
+  if (!utc) return [dateOf(game.Date)].filter((date) => date !== null);
+  const at = Date.parse(/(Z|[+-]\d\d:?\d\d)$/i.test(utc) ? utc : `${utc}Z`);
+  if (Number.isNaN(at)) return [];
+  return [...new Set([5, 10].map((hours) => new Date(at - hours * 3_600_000).toISOString().slice(0, 10)))];
+}
+
 /** game.json as a box score, or null when it isn't one we can read. Leaders, SeasonStats and Plays are never looked at. */
 export function readSidearm(json: unknown): LiveBox | null {
   const game = node(node(json).Game);
@@ -162,7 +194,7 @@ export function readSidearm(json: unknown): LiveBox | null {
     status,
     period: playing ? periodOf(game) : null,
     clock: playing && seconds !== null ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : null,
-    date: dateOf(game.Date),
+    dates: datesOf(game),
     site: text(game.ClientHostname),
     home,
     away,

@@ -503,7 +503,7 @@
   }
 }
 @container (max-height: 89.9px) {
-  .pb-box:has(em) .pb-first {
+  .pb-box:has(em:not([data-long])) .pb-first {
     display: none;
   }
   /* Two lines of it would push the numbers' labels out. */

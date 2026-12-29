@@ -7,6 +7,8 @@ import { fitNumbers, writeNumbers } from "./liveNumbers";
 // server every 10 seconds while the tab can be seen, and says each second how
 // old they are. A failure keeps the last numbers, with their age.
 
+// Date.now(), not performance.now(): that one can stop while a laptop sleeps, and old numbers would read as new.
+
 export function useLiveNumbers(
   gameId: string | null,
   names: { home: string; away: string },
@@ -18,7 +20,7 @@ export function useLiveNumbers(
     const root = board.current?.closest<HTMLElement>("[data-live-board]");
     if (!root || !board.current) return;
     const { view, at, lost } = last.current;
-    const changed = writeNumbers(root, { view, since: at ? performance.now() - at : 0, lost, names });
+    const changed = writeNumbers(root, { view, since: at ? Math.max(0, Date.now() - at) : 0, lost, names });
     forgetTiles(changed);
     if (changed.some((tile) => tile.hasAttribute("data-open"))) arrange?.(board.current);
     fitNumbers(board.current);
@@ -44,8 +46,8 @@ export function useLiveNumbers(
         if (!answer.ok || !answer.view) throw new Error("no view");
         const had = last.current.view;
         // Nothing readable right now: the last numbers stay, getting older. Another game's address takes them off.
-        if (answer.view.state === "none" && answer.view.why !== "other_game" && had?.state === "ok") last.current.lost = true;
-        else last.current = { view: answer.view, at: performance.now(), lost: false };
+        if (answer.view.state === "none" && !answer.view.why.startsWith("other_") && had?.state === "ok") last.current.lost = true;
+        else last.current = { view: answer.view, at: Date.now(), lost: false };
       } catch {
         last.current.lost = true;
       }

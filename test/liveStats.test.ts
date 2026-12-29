@@ -5,7 +5,7 @@ import { folderIn, parseAddress, readSidearm } from "@/lib/live/stats/sidearm";
 import { ago, barText, lineLabel, type LiveStats, type Read } from "@/lib/live/stats/view";
 import { feedUrl, findFeed, forgetFeeds, keyHeader, mayUseLiveStats, readFeed } from "@/lib/server/liveStats";
 import * as publicHost from "@/lib/server/publicHost";
-import { isPublicAddress, publicLookup, readPublic } from "@/lib/server/publicHost";
+import { HEADERS, isPublicAddress, publicLookup, readPublic } from "@/lib/server/publicHost";
 import { line, sidearmGame, type Row } from "./fixtures/sidearmGame";
 
 // Live stats from SIDEARM (Jed, Dec 29): "EVERYTHING NEEDS TO BE ACCURATE". What the feed doesn't say is left out, a player
@@ -79,7 +79,7 @@ describe("reading the feed", () => {
 
   it("gives the score, the clock, and each line under the player's full name", () => {
     const got = box();
-    expect(got).toMatchObject({ status: "live", period: "2nd half", clock: "12:34", date: "2026-12-11", site: "ashfordglen.com" });
+    expect(got).toMatchObject({ status: "live", period: "2nd half", clock: "12:34", dates: ["2026-12-11"], site: "ashfordglen.com" });
     expect([got.home.score, got.away.score]).toEqual([41, 38]);
     expect(got.home.players[1]).toMatchObject({ number: "05", name: "Kacper Przybylski", last: "Przybylski" });
     expect(lineText(got.home.players[1].line)).toBe("14 PTS, 5-9 FG, 2-4 3P, 2-6 FT, 6 REB, 3 AST, 2 STL, 0 BLK, 1 TO, 2 PF, 24 MIN");
@@ -104,6 +104,29 @@ describe("reading the feed", () => {
     expect(with5(line(14, { Points: "15" }))).toEqual({ reb: "6", ast: "3", stl: "2", blk: "0", to: "1", pf: "2", min: "24" });
   });
 
+  it("a feed with no PersonIds still has each player once, with their numbers", () => {
+    const game = sidearmGame();
+    for (const team of [game.Stats.HomeTeam, game.Stats.VisitingTeam])
+      for (const one of [...team.Players, ...team.PlayerGroups.Players.Values]) (one as { PersonId: string }).PersonId = "";
+    const got = readSidearm(game)!;
+    expect(got.home.players).toMatchObject([
+      { last: "Nwachukwu", line: {} },
+      { last: "Przybylski", line: { pts: "14" } },
+    ]);
+    expect(matchPlayers(got.home.players, falcons.players)).toMatchObject({ matched: 2, unmatched: [] });
+    // A row that only shares the number is that row's player, not two.
+    game.Stats.HomeTeam.PlayerGroups.Players.Values[0].Name = "K. SOMEONE";
+    expect(readSidearm(game)!.home.players.map((p) => p.name)).toEqual(["Obinna Nwachukwu", "K. SOMEONE"]);
+  });
+
+  it("an evening game given in UTC is on the day it's played", () => {
+    // 7 PM Central on the 11th.
+    const evening = box({ game: { Date: "12/12/2026", DateUTC: "2026-12-12T01:00:00Z" } });
+    expect(evening.dates).toEqual(["2026-12-11"]);
+    expect(view(read(evening)).state).toBe("ok");
+    expect(box({ game: { DateUTC: "2026-12-11T18:00:00" } }).dates).toEqual(["2026-12-11"]);
+  });
+
   it("reads a row whose player isn't in the team's list by its own short name", () => {
     const game = sidearmGame();
     game.Stats.VisitingTeam.Players = [];
@@ -125,6 +148,16 @@ describe("reading the feed", () => {
 });
 
 describe("whose numbers they are", () => {
+  it("the other team's game, same schools and same day, shows nothing", () => {
+    const women: Row[] = [
+      ["7", "Ana", "Someone", line(14)],
+      ["8", "Bea", "Other", line(13)],
+      ["9", "Cam", "Third", line(12)],
+    ];
+    const other = box({ home: { name: "Ashford Glen", score: 41, rows: women } });
+    expect(view(read({ ...other, away: { ...other.away, players: other.home.players } }))).toMatchObject({ state: "none", why: "other_players" });
+  });
+
   const feed = (number: string, name: string, last: string | null = null): FeedPlayer => ({ number, name, last, line: { pts: "2" } });
 
   it("05 is 5, but 0 and 00 are two players", () => {
@@ -257,6 +290,8 @@ describe("who may use it, and what's asked", () => {
     expect(await look("8.8.8.8")).toBe("8.8.8.8");
     expect(await look("8.8.8.8", "127.0.0.1")).toBe("ENOTPUBLIC");
     expect(await look()).toBe("ENOTPUBLIC");
+    // Without one, a real school's page came back 200 and empty.
+    expect(HEADERS["User-Agent"]).toBeTruthy();
     await expect(readPublic(new URL("https://127.0.0.1/x"), { timeout: 100, max: 10 })).rejects.toThrow("refused");
     await expect(readPublic(new URL("http://harborstate.com/x"), { timeout: 100, max: 10 })).rejects.toThrow("refused");
   });

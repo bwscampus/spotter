@@ -116,7 +116,11 @@ function Found({ view, home, away }: { view: LiveView; home: string; away: strin
     return (
       <div role="alert" className="mt-block text-lead">
         <p>{whyText(view.why)}.</p>
-        {showing ? (
+        {view.why === "other_players" ? (
+          <p className="mt-2 text-slate">
+            Check that the address is for the right team, men&apos;s or women&apos;s, and that both rosters have jersey numbers.
+          </p>
+        ) : showing ? (
           <p className="mt-2 text-slate">
             It has {showing.away} at {showing.home}
             {showing.date ? `, ${dayText(showing.date)}` : ""}. SIDEARM keeps a school&apos;s last game up until the next one starts. Save it now if this is the

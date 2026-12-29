@@ -143,6 +143,22 @@ test.describe("Live stats", () => {
       }),
     ).toBeLessThanOrEqual(1);
     await shot(page, "yours-1440");
+    // Every last name is whole beside an open tile, on both screens.
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 800],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      const cut = await page.locator(".yb-name:visible").evaluateAll((names) =>
+        names.flatMap((name) => {
+          const last = name.querySelector(".yb-last");
+          return last && last.getBoundingClientRect().right > name.getBoundingClientRect().right + 1 ? [last.textContent] : [];
+        }),
+      );
+      expect(cut, `${width}`).toEqual([]);
+      await shot(page, `yours-${width}-names`);
+    }
     expect(await smallText(page)).toEqual([]);
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
   });
