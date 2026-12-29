@@ -1,3 +1,4 @@
+import { withStarters } from "@/lib/live/prep/starters";
 import { liveTeam, type LiveTeam, type PlayerSource, type TeamSource } from "@/lib/live/board";
 import { builtIn, isLayoutKey, isMine, layoutPatch, savedLayout, type LayoutKey } from "@/lib/live/layouts";
 import { cleanOrder, type BoardOrder, type TeamOrders } from "@/lib/live/prep/order";
@@ -160,13 +161,16 @@ export async function liveBoard(rosterOwner: string, game: LiveGameRow, client?:
   // A board of yours counts only for the sport it was learned from.
   const boards = cleanBoards(game.boards).filter((board) => board.template.sport === sport);
   const build = (side: "home" | "away", team: TeamSource) =>
-    liveTeam(
-      side,
-      team,
-      players.filter((p) => p.roster_id === team.id),
-      schedules.get(team.id) ?? [],
+    withStarters(
+      liveTeam(
+        side,
+        team,
+        players.filter((p) => p.roster_id === team.id),
+        schedules.get(team.id) ?? [],
+        sport,
+        game.game_date,
+      ),
       sport,
-      game.game_date,
     );
   // Built again here rather than read back, as the old game build did, so a
   // change to how forms are made reaches every saved roster without a re-save.

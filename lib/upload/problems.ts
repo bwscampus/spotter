@@ -52,20 +52,28 @@ function rosterProblems(files: readonly ReadFile[]): Problem[] {
   return problems;
 }
 
+/** "05" on a stats sheet is "5" on the roster. */
+const sameNumber = (a: string, b: string): boolean => a === b || (/^\d+$/.test(a) && /^\d+$/.test(b) && Number(a) === Number(b));
+
 /**
  * Whether a stats row is this roster player: the same surname (accents, case
  * and suffixes aside), then the number or the first initial when both sides
- * give one. A row with no surname goes by its number alone.
+ * give one. College stats sheets print every number with two digits, so "05"
+ * is "5" unless the first names say otherwise. A row with no surname goes by its
+ * number alone; there "0" and "00" stay two players.
  */
 export function statRowIsPlayer(row: Pick<StatRow, "number" | "first" | "last">, player: Pick<Player, "number" | "first" | "last">): boolean {
   const last = row.last ? surname(row.last) : "";
   const first = row.first ? plain(row.first) : "";
   if (last !== "" && surname(player.last) === last) {
-    if (row.number !== null && player.number !== null) return row.number === player.number;
+    if (row.number !== null && player.number !== null && row.number !== player.number)
+      return sameNumber(row.number, player.number) && (first === "" || player.first === "" || plain(player.first)[0] === first[0]);
+    if (row.number !== null && player.number !== null) return true;
     if (first !== "" && player.first !== "") return plain(player.first)[0] === first[0];
     return true;
   }
-  return last === "" && row.number !== null && row.number === player.number;
+  if (last !== "" || row.number === null || player.number === null) return false;
+  return row.number === player.number || (Number(row.number) > 0 && sameNumber(row.number, player.number));
 }
 
 function notOnRoster(files: readonly ReadFile[]): Problem[] {
@@ -145,7 +153,9 @@ export function sameSchool(a: string, b: string): boolean {
  * three letters, and every word of the school must supply the start of it.
  */
 function spellsOut(short: string, school: string): boolean {
-  const words = plain(school).split(" ").filter((word) => word !== "" && !FILLER.has(word));
+  const words = plain(school)
+    .split(" ")
+    .filter((word) => word !== "" && !FILLER.has(word));
   if (words.length < 2 || short.length < 3 || plain(school).includes(short)) return false;
   const reads = (rest: string, from: number): boolean => {
     if (from === words.length) return rest === "";
@@ -154,7 +164,9 @@ function spellsOut(short: string, school: string): boolean {
     }
     return false;
   };
-  return [short, ...["hs", "cc", "c", "u"].filter((end) => short.endsWith(end)).map((end) => short.slice(0, -end.length))].some((form) => form.length >= 3 && reads(form, 0));
+  return [short, ...["hs", "cc", "c", "u"].filter((end) => short.endsWith(end)).map((end) => short.slice(0, -end.length))].some(
+    (form) => form.length >= 3 && reads(form, 0),
+  );
 }
 
 /** Two sports are the same unless neither name holds the other ("Basketball" and "Women's Basketball" agree). */

@@ -4,6 +4,7 @@ import { footballRoles } from "@/lib/live/football";
 import { startingSections, type Placed, type Section, type Unit } from "@/lib/live/prep/sections";
 import type { StatKind } from "@/lib/live/prep/stats";
 import { blocksOf, type Area, type Block, type Team } from "./layout";
+import { playingTime } from "./stats";
 
 // =============================================================================
 // Who goes in each group of an uploaded board. The layout says what a group
@@ -112,7 +113,10 @@ function seats(players: readonly LivePlayer[], sport: string, unit: Unit | null)
   const seen = new Map<string, Seat>();
   let rank = 0;
   for (const section of startingSections(players, sport)) {
-    for (const placed of section.players) {
+    // Basketball's bench has no positions to go by: who plays the most comes first (Jed, Dec 29), and by number when nobody has.
+    const bench = sport === "basketball" && section.key === "bench";
+    const inTurn = bench ? [...section.players].sort((x, y) => playingTime(y, sport) - playingTime(x, sport)) : section.players;
+    for (const placed of inTurn) {
       rank++;
       if (!onUnit(placed.player, unit)) continue;
       if (seen.has(placed.player.id)) continue;

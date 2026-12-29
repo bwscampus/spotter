@@ -1,6 +1,6 @@
 import type { LivePlayer } from "@/lib/live/board";
 import type { Placed } from "@/lib/live/prep/sections";
-import { playerNumbers, readLine, type PlayerNumbers, type StatKind, type StatTable } from "@/lib/live/prep/stats";
+import { playerNumbers, readLine, readSeason, type PlayerNumbers, type StatKind, type StatTable } from "@/lib/live/prep/stats";
 import type { ExtraLine } from "./contents";
 import type { Face } from "./layout";
 
@@ -21,7 +21,7 @@ const SAME: readonly (readonly string[])[] = [
   ["APG", "AST", "ASSISTS", "AST/G", "A", "A/G"],
   ["SPG", "STL", "STEALS", "STL/G", "ST"],
   ["BPG", "BLK", "BLOCKS", "BLK/G", "BK"],
-  ["MPG", "MIN", "MINUTES", "MIN/G", "MINS"],
+  ["MPG", "MIN AVG", "MIN", "MINUTES", "MIN/G", "MINS"],
   ["TOPG", "TO", "TURNOVERS", "TOV"],
   ["ORPG", "OREB", "OR", "O REB"],
   ["FG%", "FG PCT", "FGP", "FG", "FG PERCENTAGE"],
@@ -115,7 +115,7 @@ type Source = Pick<LivePlayer, "season" | "games" | "lead" | "more" | "position"
 const read = new WeakMap<object, Line[]>();
 function linesOf(player: Source): Line[] {
   let lines = read.get(player);
-  if (!lines) read.set(player, (lines = (player.season ?? []).map(readLine)));
+  if (!lines) read.set(player, (lines = readSeason(player.season)));
   return lines;
 }
 
@@ -190,7 +190,7 @@ export function numbersFor(player: Source, kind: StatKind | null, sport: string)
 
 /** What a board with no stat labels for a position shows: the ones every call of it uses. */
 const USUAL: Record<StatKind, string[]> = {
-  hoops: ["PTS", "REB", "AST", "FG%", "3P%", "FT%"],
+  hoops: ["PPG", "RPG", "APG", "FG%", "3P%", "FT%"],
   bat: ["AVG", "HR", "RBI", "OBP"],
   pitch: ["W-L", "ERA", "IP", "K", "BB"],
   qb: ["C-A", "YDS", "TD", "INT"],
@@ -206,6 +206,11 @@ const USUAL: Record<StatKind, string[]> = {
   goalie: ["W-L-T", "GAA", "SV%", "SO"],
 };
 export const usualStats = (kind: StatKind | null): string[] => (kind ? USUAL[kind] : []);
+
+/** A usual average the upload gave only as a total, with no games to divide by, goes by the total's name: 272 PTS, never 272 PPG. */
+const TOTAL_NAME: Record<string, string> = { PPG: "PTS", RPG: "REB", APG: "AST" };
+const asTotal = (stat: Stat, player: Source): Stat =>
+  TOTAL_NAME[stat.label] && !decimal(stat.value) && find(linesOf(player), ["GP", "GAMES", "G"]) === null ? { ...stat, label: TOTAL_NAME[stat.label] } : stat;
 
 const cache = new WeakMap<object, Map<string, Stat[]>>();
 
@@ -223,9 +228,9 @@ export function restStats(placed: Pick<Placed, "player" | "kind">, face: Pick<Fa
       return value === null ? [] : [{ label, value }];
     });
   stats = pick(face.stats);
-  // One number out of eight says the board's columns are for another position.
-  if (stats.length < Math.min(2, face.stats.length)) {
-    const usual = pick(usualStats(kind));
+  // No labels (a blank template, only boxes to write in), or one number out of eight: the board's columns are for another position.
+  if (stats.length < Math.min(2, face.stats.length || 2)) {
+    const usual = pick(usualStats(kind)).map((stat) => asTotal(stat, player));
     if (usual.length > stats.length) stats = usual;
   }
   if (!stats.length && !face.stats.length) stats = [...player.lead, ...player.more].slice(0, 6).map(({ label, value }) => ({ label, value }));
@@ -235,6 +240,12 @@ export function restStats(placed: Pick<Placed, "player" | "kind">, face: Pick<Fa
     stats = [...pick(["A/S"]), ...stats].slice(0, Math.max(4, stats.length));
   made.set(key, stats);
   return stats;
+}
+
+/** How much someone plays: basketball's minutes, then points; elsewhere games, at bats and innings. */
+export function playingTime(placed: Pick<Placed, "player" | "kind">, sport: string): number {
+  const number = (label: string) => Number((statOf(placed.player, label, placed.kind, sport) ?? "").replace(/[^\d.]/g, "")) || 0;
+  return sport === "basketball" ? number("MPG") * 10 + number("PPG") : number("GP") + number("AB") / 10 + number("IP");
 }
 
 const WORDS: Record<string, string> = {
@@ -382,7 +393,14 @@ export function openNumbers(placed: Pick<Placed, "player" | "kind">, face: Pick<
   for (const line of linesOf(player))
     if (!line.table || !TOTALS.test(line.table))
       // An AVG is saved twice, once with the column before it ("TD AVG"): the same number, said once.
-      for (const [label, value] of line.cells) if (!(label.endsWith(" AVG") && line.cells.get("AVG") === value)) add(label, value);
+      for (const [label, value] of line.cells) {
+        // A college basketball sheet's three AVGs: minutes a game is news, points and rebounds are in the table.
+        if (sport === "basketball" && line.cells.has("PTS AVG")) {
+          if (label === "MIN AVG") add("MPG", value);
+          if (label === "MIN" || label === "TOT" || label.endsWith("AVG")) continue;
+        }
+        if (!(label.endsWith(" AVG") && line.cells.get("AVG") === value)) add(label, value);
+      }
   // No table and nothing readable: the numbers as the upload saved them.
   if (!tables.length && !more.length) for (const { label, value } of [...player.lead, ...player.more]) add(label, value);
   const all = { tables, more: more.slice(0, 18), lines };

@@ -6,8 +6,8 @@ import { boardOf, type RailStory } from "@/lib/storylines/types";
 import { noteParts, noteWords } from "./contents";
 import { BAND_H, type PlayersZone, type Tall, type Zone } from "./fit";
 import { infoFor, matchupRows, nextGameOf, type Info } from "./info";
-import { blocksOf, type Area, type Block, type BoardLayout, type Face, type Fact, type Look, type Team } from "./layout";
-import { SAYS_ITSELF, labelsOf, restStats, statOf, statParts, telling, type Stat } from "./stats";
+import { blocksOf, fillBlank, type Area, type Block, type BoardLayout, type Face, type Fact, type Look, type Team } from "./layout";
+import { SAYS_ITSELF, labelsOf, playingTime, restStats, statParts, telling, type Stat } from "./stats";
 import { groupsFor, says, spotFits, type Group } from "./who";
 
 // =============================================================================
@@ -342,9 +342,7 @@ export function chipStat(placed: Placed, face: Face, sport: string): string | nu
 
 /** How much someone plays, for who keeps a full place on a board in number order: starters, then minutes, points or games. */
 function use(placed: Placed, sport: string): number {
-  const number = (label: string) => Number((statOf(placed.player, label, placed.kind, sport) ?? "").replace(/[^\d.]/g, "")) || 0;
-  const played = sport === "basketball" ? number("MPG") * 10 + number("PPG") : number("GP") + number("AB") / 10 + number("IP");
-  return (placed.player.starter ? 1e6 : 0) + (played || placed.player.lead.length);
+  return (placed.player.starter ? 1e6 : 0) + (playingTime(placed, sport) || placed.player.lead.length);
 }
 
 const FIELD = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH"];
@@ -352,10 +350,11 @@ const FIELD = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH"];
 // -----------------------------------------------------------------------------
 
 export function planBoard(
-  layout: BoardLayout,
+  saved: BoardLayout,
   teams: Teams,
   { groups, rail, width = 1424 }: { groups: Record<Team, Group[]>; rail: readonly RailStory[]; width?: number },
 ): Plan {
+  const layout = fillBlank(saved);
   const { sport, look } = layout;
   const who = cast(sport, teams);
   const items: Item[] = [];
