@@ -157,6 +157,10 @@ describe("planFirstTeam", () => {
     if (!withColor.ok || !without.ok) throw new Error("no plan");
     expect(withColor.plan.roster.primary_color).toBe("#1d4e89");
     expect("primary_color" in without.plan.roster).toBe(false);
+    // One the announcer picked is the one that's saved.
+    const picked = planFirstTeam({ ...choice, color: "#0b6e4f" }, cleanReadFiles([rosterFile(0, [player("1", "A", "B")])]));
+    expect(picked.ok && picked.plan.roster.primary_color).toBe("#0b6e4f");
+    expect(cleanTeamChoice({ ...choice, color: "navy" })).not.toHaveProperty("color");
   });
 
   it("uses the first roster and says when there was more than one", () => {

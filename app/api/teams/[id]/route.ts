@@ -7,7 +7,7 @@ import { readJsonBody } from "@/lib/usage/body";
 // =============================================================================
 // One of the signed-in account's teams. DELETE: the Teams tab's Delete, sent
 // once its undo line has closed, or as the page is left (fetch keepalive).
-// PATCH: the team page's coach line and storylines (Jed, Dec 3). Another
+// PATCH: the team page's color, coach line and storylines (Jed, Dec 3 and 29). Another
 // account's team, or one already gone, is 404.
 // =============================================================================
 

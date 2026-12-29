@@ -3,11 +3,12 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ds/Button";
+import { ColorLine } from "@/components/ds/ColorLine";
 import { IconButton } from "@/components/ds/Rows";
 import { MAX_COACH, MAX_STORYLINE_CHARS, MAX_TEAM_STORYLINES, type TeamNotes, type TeamNotesPatch } from "@/lib/teamNotes";
 
 // =============================================================================
-// The team's coach and storylines, under its name (Jed, Dec 3). Claude fills
+// The team's color (Jed, Dec 29), coach and storylines, under its name (Jed, Dec 3). Claude fills
 // them from any upload that has them; here they're changed, added or removed,
 // and each change saves when the line is left. Up to 8 storylines, each a
 // short headline (answer 11). Lines, not boxes (SPEC). The live screen shows
@@ -61,7 +62,8 @@ export function TeamInfo({ initial, save }: { initial: TeamNotes; save: SaveTeam
   };
 
   return (
-    <section aria-label="Coach and storylines" className="mt-6 grid max-w-[44rem] gap-6">
+    <section aria-label="Team color, coach and storylines" className="mt-6 grid max-w-[44rem] gap-6">
+      <ColorLine label="Team color" value={saved.color} empty="No color yet, so the board shows gray" onChange={(color) => void send({ color })} />
       <label className="grid gap-1">
         <span className="text-slate">Coach</span>
         <input

@@ -27,7 +27,7 @@ export function Designs({ onUse }: { onUse: (facts: BoardFacts) => void }) {
           const layout = compose(design.facts);
           return layout ? (
             <li key={design.id}>
-              <BoardPicture template={layout} label={`${design.name}, with made-up teams`} />
+              <BoardPicture template={layout} label={`${design.name}, blank`} />
               <div className="mt-2 flex items-center justify-between gap-4">
                 <h3 className="text-lead font-medium">{design.name}</h3>
                 <Button variant="glass" className="shrink-0" aria-label={`Use this design: ${design.name}`} onClick={() => onUse(design.facts)}>

@@ -71,7 +71,6 @@ export interface TeamDetail extends TeamNotes {
   mascot: string | null;
   sport: string;
   season: string | null;
-  color: string | null;
 }
 
 /** One of the owner's teams, by id, with its coach and storylines (0050), or null. */
@@ -81,7 +80,7 @@ export async function getTeam(ownerId: string, teamId: string, client?: Queryabl
   return queryOne<TeamDetail>(sql, [ownerId, teamId], client);
 }
 
-/** Changes the team's coach or storylines (the patch is already checked, lib/teamNotes.ts). Null when the owner has no such team. */
+/** Changes the team's color, coach or storylines (the patch is already checked, lib/teamNotes.ts). Null when the owner has no such team. */
 export async function updateTeamNotes(ownerId: string, teamId: string, patch: TeamNotesPatch, client?: Queryable): Promise<TeamNotes | null> {
   if (!isTeamId(teamId)) return null;
   return queryOne<TeamNotes>(
@@ -89,10 +88,11 @@ export async function updateTeamNotes(ownerId: string, teamId: string, patch: Te
         set coach = case when $3 then $4 else coach end,
             storylines = case when $5 then $6::text[] else storylines end,
             storylines_at = case when $5 then now() else storylines_at end,
+            primary_color = case when $7 then $8 else primary_color end,
             updated_at = now()
       where owner_id = $1 and id = $2
-      returning coach, storylines`,
-    [ownerId, teamId, "coach" in patch, patch.coach ?? null, "storylines" in patch, patch.storylines ?? []],
+      returning primary_color as color, coach, storylines`,
+    [ownerId, teamId, "coach" in patch, patch.coach ?? null, "storylines" in patch, patch.storylines ?? [], "color" in patch, patch.color ?? null],
     client,
   );
 }

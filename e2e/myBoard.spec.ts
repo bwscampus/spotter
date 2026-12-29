@@ -74,7 +74,7 @@ test.describe("Upload your own board", () => {
     await page.locator("input[type=file]").setInputFiles({ name: "board.png", mimeType: "image/png", buffer: PNG });
     await expect(page.getByRole("main").getByRole("alert")).toHaveText("That file didn't look like a board. Try a clearer photo of the whole page, or a PDF.");
 
-    // A board: drawn with made-up teams.
+    // A board: drawn blank, with no made-up team on it (Jed, Dec 29).
     await page.unroute("**/api/my-board/read");
     const sent: string[] = [];
     let answer: { status?: number; json: object } = { json: { facts: FACTS, notDone: [] } };
@@ -86,6 +86,34 @@ test.describe("Upload your own board", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Here's your board" })).toBeVisible();
     expect(await sideScroll(page)).toBe(0);
     expect(await smallText(page)).toEqual([]);
+    const drawn = page.locator("main [data-yb]");
+    await expect(drawn.filter({ hasText: "Away team" }).first()).toBeVisible();
+    await expect(page.getByText(/Harbor State|Ridgeline/)).toHaveCount(0);
+
+    // Two saved teams fill it in, and Blank empties it again.
+    const names = await page.getByRole("combobox", { name: "Away team" }).locator("option").allTextContents();
+    expect(names).toHaveLength(3);
+    await page.getByRole("combobox", { name: "Away team" }).selectOption({ index: 1 });
+    await expect(page.getByText("Pick the other team to fill in the board.")).toBeVisible();
+    await page.getByRole("combobox", { name: "Home team" }).selectOption({ index: 1 });
+    await expect(page.getByText("Shown with your teams and their colors.")).toBeVisible();
+    await expect(drawn.filter({ hasText: /pruitt/i }).first()).toBeVisible();
+    await page.getByRole("combobox", { name: "Away team" }).selectOption({ label: "Blank" });
+    await expect(drawn.filter({ hasText: "Away team" }).first()).toBeVisible();
+
+    // Something typed about a box stays that box's note when the teams change.
+    await page
+      .getByRole("button", { name: /^Comment on Player/ })
+      .first()
+      .click();
+    await page.keyboard.type("Bigger number");
+    await page.getByRole("combobox", { name: "Away team" }).selectOption({ index: 1 });
+    await expect(page.getByRole("list", { name: "Your notes" })).toContainText(/Player:.*Bigger number/);
+    await page.getByRole("button", { name: "Remove note 1" }).click();
+    await page.getByRole("combobox", { name: "Away team" }).selectOption({ label: "Blank" });
+
+    // The box for a note is one line (Jed, Dec 29).
+    expect((await page.getByLabel("The whole board").boundingBox())!.height).toBeLessThan(60);
 
     // A note on a player's box, and one on the whole board, then a redo that fails: the notes are kept.
     await page
@@ -96,7 +124,7 @@ test.describe("Upload your own board", () => {
     await page.getByLabel(/^Player:/).fill("Points first");
     await page.getByRole("button", { name: "Add note" }).click();
     await page.getByLabel("Anything else?").fill("Three across");
-    await page.getByRole("button", { name: "Add note" }).click();
+    await page.keyboard.press("Enter");
     const notes = page.getByRole("list", { name: "Your notes" });
     await expect(notes.getByRole("listitem")).toHaveCount(2);
     await expect(page.getByText("5 redos left for this file.")).toBeVisible();
@@ -134,6 +162,19 @@ test.describe("Upload your own board", () => {
       );
     const [first] = await saved();
     expect(first).toMatchObject({ name: "Playoff boxes", spec: LAYOUT, layouts: { basketball: `mine:${first.id}` } });
+
+    // It can be changed after it's saved (Jed, Dec 29): the same board, redone with no file.
+    await page.getByRole("button", { name: "Edit Playoff boxes" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Edit your board" })).toBeVisible();
+    await expect(page.getByLabel("Name this board")).toHaveValue("Playoff boxes");
+    await page.getByLabel("The whole board").fill("Like the other one");
+    await page.getByRole("button", { name: "Add note" }).click();
+    await page.getByRole("button", { name: "Redo my board" }).click();
+    await expect(page.getByText("This is the board with your changes.")).toBeVisible();
+    expect(sent.at(-1)).not.toContain('name="file"');
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
+    expect(await saved()).toMatchObject([{ id: first.id, name: "Playoff boxes", spec: compose(REDONE), layouts: { basketball: `mine:${first.id}` } }]);
 
     // A second one, then back to the first; renamed; the second deleted.
     await page.getByRole("button", { name: "Upload a board" }).click();

@@ -58,13 +58,14 @@ const BOARD: FirstBoard = {
   notes: ["#40 Jordyn Achebe is in the stats but not on the roster.", "Two players wear #7.", "One name was hard to read: #44."],
 };
 
-const FULL: TeamDraft = { name: "Lakeview", mascot: "Lakers", sport: "football", season: "2026-27" };
-const UNNAMED: TeamDraft = { name: null, mascot: null, sport: null, season: "2026-27" };
+const FULL: TeamDraft = { name: "Lakeview", mascot: "Lakers", sport: "football", season: "2026-27", color: "#1d4e89" };
+const UNNAMED: TeamDraft = { name: null, mascot: null, sport: null, season: "2026-27", color: null };
 
 function initialView(state: string | null): RosterView {
-  if (state === "reading") return { kind: "reading", step: "read" };
+  if (state === "reading") return { kind: "reading", step: "read", given: "photo" };
   if (state === "ask") return { kind: "ask", draft: UNNAMED };
   if (state === "ask-mascot") return { kind: "ask", draft: { ...FULL, mascot: null } };
+  if (state === "ask-color") return { kind: "ask", draft: { ...FULL, color: null } };
   if (state === "board") return { kind: "board", board: BOARD };
   if (state === "failed")
     return { kind: "failed", message: "We couldn't find a roster in that file. A PDF, a photo of the roster or a spreadsheet works best." };

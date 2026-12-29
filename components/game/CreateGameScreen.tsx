@@ -49,6 +49,19 @@ export function CreateGameScreen({
           return null;
         }
       },
+      colorFor: async (teamId, color) => {
+        try {
+          const response = await fetch(`/api/teams/${encodeURIComponent(teamId)}`, {
+            method: "PATCH",
+            keepalive: true,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ color }),
+          });
+          return response.ok;
+        } catch {
+          return false;
+        }
+      },
       uploadHref: (slot, state) => {
         const params = choiceQuery(state);
         params.set("create", slot);
@@ -60,7 +73,15 @@ export function CreateGameScreen({
           response = await fetch(editing ? `/api/games/${encodeURIComponent(editing.id)}` : "/api/games", {
             method: editing ? "PATCH" : "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ homeId: home.id, awayId: away.id, neutral, startsAt: startsAt.toISOString(), timeZone, picks, storylines: storylines ?? {} }),
+            body: JSON.stringify({
+              homeId: home.id,
+              awayId: away.id,
+              neutral,
+              startsAt: startsAt.toISOString(),
+              timeZone,
+              picks,
+              storylines: storylines ?? {},
+            }),
           });
         } catch {
           return { ok: false, error: SCHEDULE_ERRORS.unreadable };
@@ -89,7 +110,14 @@ export function CreateGameScreen({
         const same = editing && choice.home.id === startHome && choice.away.id === startAway && choice.neutral === startNeutral;
         const request = same
           ? { game: editing.id, picks, storylines }
-          : { homeId: choice.home.id, awayId: choice.away.id, neutral: choice.neutral, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, picks, storylines };
+          : {
+              homeId: choice.home.id,
+              awayId: choice.away.id,
+              neutral: choice.neutral,
+              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              picks,
+              storylines,
+            };
         try {
           const result = await startGame(request, `/games/new?${same ? new URLSearchParams({ game: editing.id }) : choiceQuery(choice)}`);
           if (!result.ok) return { ok: false, error: result.message };

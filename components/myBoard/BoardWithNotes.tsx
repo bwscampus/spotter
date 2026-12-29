@@ -3,14 +3,16 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { BoardCanvas } from "@/components/landing/BoardCanvas";
 import { YourBoard } from "@/components/live/yours/YourBoard";
+import { fullName } from "@/lib/live/board";
 import { cn } from "@/lib/utils";
 import type { BoardLayout } from "@/lib/yourBoard/layout";
-import type { LiveGame } from "@/lib/server/repo/live";
+import type { BoardGame } from "@/lib/practice/blankGame";
 
 // The board someone uploaded, with a button over each of its boxes to say what
 // to change (Jed, Dec 28: "They can select any box and comment or just give
-// general stuff"). It's drawn with made-up teams, so what's sent about a
-// player's box names the position, never the player.
+// general stuff"). It can be drawn with their own
+// saved teams (Jed, Dec 29), so what's sent about a box says whose it is and
+// what it's for, never a team's or a player's name.
 
 /** A box on the board that can be commented on. `about` is what the person sees it called, `asked` what the reader is told. */
 export type Spot = { id: string; about: string; asked: string };
@@ -18,15 +20,31 @@ type Placed = Spot & { style: CSSProperties };
 
 const text = (el: Element | null | undefined) => el?.textContent?.trim() ?? "";
 
+/** The same words with whose it is in place of the team's name, which never leaves with a note. */
+export function unnamed(about: string, { away, home }: Pick<BoardGame, "away" | "home">): string {
+  const said = new Map<string, string>();
+  for (const team of [away, home])
+    for (const name of [fullName(team), team.school, team.mascot])
+      // A name both teams have says neither.
+      if (name) said.set(name, said.has(name) && said.get(name) !== `the ${team.side} team` ? "a team" : `the ${team.side} team`);
+  // The longest first, or "Central" would leave the "Catholic" of "Central Catholic" behind.
+  return [...said].sort(([a], [b]) => b.length - a.length).reduce((words, [name, instead]) => words.replaceAll(name, instead), about);
+}
+
 /** What a box is called, read from the board as it's drawn. */
-function nameOf(el: HTMLElement, game: LiveGame): { about: string; asked?: string } | null {
+function nameOf(el: HTMLElement, game: BoardGame): { about: string; asked?: string } | null {
   const side = el.closest<HTMLElement>("[data-side]")?.dataset.side;
   const team = side === "home" ? game.home : side === "away" ? game.away : null;
   switch (el.dataset.is) {
     case "tile": {
       if ("off" in el.dataset) return null;
       const player = team?.players.find((p) => p.id === el.dataset.player);
-      return player ? { about: `Player: ${player.jersey ?? ""} ${player.last}`, asked: `A player's box (${player.position || "any position"})` } : null;
+      return player
+        ? {
+            about: `Player: ${player.jersey} ${player.last}${player.position ? `, ${player.position}` : ""}`,
+            asked: `A player's box (${player.position || "any position"})`,
+          }
+        : null;
     }
     case "team":
       return { about: `Team bar: ${text(el.querySelector("h2"))}` };
@@ -34,7 +52,11 @@ function nameOf(el: HTMLElement, game: LiveGame): { about: string; asked?: strin
       return { about: el.getAttribute("aria-label") ?? "Storylines" };
     case "matchup":
     case "info":
-      return { about: text(el.querySelector("h3 span")) || "Team info" };
+      // Its heading can be a real team's own ("Coach" and a name), so what's sent is what the box holds.
+      return {
+        about: text(el.querySelector("h3 span")) || "Team info",
+        asked: el.dataset.is === "matchup" ? "The matchup box" : `Team info: ${el.dataset.kinds || "a box"}`,
+      };
     case "band":
     case "tag":
       return { about: `Heading: ${text(el.querySelector(".yb-titled") ?? el)}` };
@@ -63,7 +85,7 @@ export function BoardWithNotes({
   faded = false,
 }: {
   layout: BoardLayout;
-  game: LiveGame;
+  game: BoardGame;
   picked: string | null;
   numbers: ReadonlyMap<string, number>;
   /** Left out when nothing can be said about it: a redo is on its way, or none are left. */
@@ -90,7 +112,7 @@ export function BoardWithNotes({
             {
               id: box.dataset.yb!,
               about: named.about,
-              asked: named.asked ?? named.about,
+              asked: named.asked ?? unnamed(named.about, game),
               style: {
                 left: pct(r.left - page.left, page.width),
                 top: pct(r.top - page.top, page.height),
@@ -122,7 +144,7 @@ export function BoardWithNotes({
   return (
     <div className="relative border border-rule">
       <div ref={frame}>
-        <BoardCanvas label="Your board, with made-up teams" className={cn("aspect-[1280/800] w-full transition-opacity duration-200", faded && "opacity-40")}>
+        <BoardCanvas label="Your board" className={cn("aspect-[1280/800] w-full transition-opacity duration-200", faded && "opacity-40")}>
           <div inert className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
             <YourBoard away={game.away} home={game.home} rail={game.rail} layout={layout} />
           </div>

@@ -3,7 +3,8 @@
 import { headers } from "next/headers";
 import { MAX_BOARDS } from "@/lib/live/template";
 import { readSession } from "@/lib/server/auth";
-import { deleteBoard, listBoards, renameBoard, saveBoard, openWithBoard, type MyBoardRow } from "@/lib/server/repo/templates";
+import { deleteBoard, listBoards, renameBoard, saveBoardFacts, openWithBoard, updateBoard, type MyBoardRow } from "@/lib/server/repo/templates";
+import { previewTeams, type BoardTeams } from "@/lib/server/repo/live";
 import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
 
 // Your boards (Jed, Dec 7): each answers the account's boards as they are now,
@@ -28,12 +29,33 @@ async function change(fn: (ownerId: string) => Promise<string | null>): Promise<
 }
 
 /** Save board: keeps it under its name, and its sport's games open with it. */
-export async function keepBoard(name: unknown, template: unknown): Promise<BoardsResult> {
+export async function keepBoard(name: unknown, facts: unknown): Promise<BoardsResult> {
   return change(async (owner) => {
-    const saved = await saveBoard(owner, name, template);
+    const saved = await saveBoardFacts(owner, name, facts);
     if (saved === "full") return `You have ${MAX_BOARDS} boards, the most an account can keep. Delete one first.`;
     return saved === "bad" ? "That board didn't save. Check its name, or upload the file again." : null;
   });
+}
+
+/** Save changes: the same board, changed (Jed, Dec 29). Games that use it open with the new one. */
+export async function changeBoard(id: string, name: unknown, facts: unknown): Promise<BoardsResult> {
+  return change(async (owner) => {
+    const saved = await updateBoard(owner, String(id), name, facts);
+    if (saved === "gone") return GONE;
+    return saved === "bad" ? "That didn't save. Check the board's name, and that the file was for the same sport." : null;
+  });
+}
+
+/** Two of the account's saved teams, to see a board filled in (Jed, Dec 29), or null when they can't be shown. */
+export async function boardTeams(sport: unknown, awayId: unknown, homeId: unknown): Promise<BoardTeams | null> {
+  try {
+    const user = await readSession(await headers());
+    if (!user?.approved) return null;
+    return await previewTeams(user.id, String(sport), String(awayId), String(homeId));
+  } catch {
+    console.error("board_teams_not_read");
+    return null;
+  }
 }
 
 export async function openWith(id: string): Promise<BoardsResult> {

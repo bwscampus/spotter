@@ -1,5 +1,5 @@
 // =============================================================================
-// A team's own storylines and coach line (Jed, Dec 3; 0050): picked up from
+// A team's own color, storylines and coach line (Jed, Dec 3 and 29; 0050): picked up from
 // uploads, edited on the team's page, shown on the live screen only when they
 // exist. Up to 8 short headlines (BUILD_PROGRESS, answer 11), 120 characters
 // each. What the browser sends is checked here before it's saved.
@@ -11,23 +11,33 @@ export const MAX_TEAM_STORYLINES = 8;
 export const MAX_COACH = 80;
 
 export interface TeamNotes {
+  /** "#rrggbb", or null: never guessed (Jed, Dec 29), so the announcer picks it. */
+  color: string | null;
   coach: string | null;
   storylines: string[];
 }
 
 export type TeamNotesPatch = Partial<TeamNotes>;
 
+/** "#rrggbb" in lowercase, or null for anything else. */
+export const cleanColor = (value: unknown): string | null => (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null);
+
 const tidy = (value: string) => value.replace(/\s+/g, " ").trim();
 
 /**
  * The change the browser asked for, checked: blank storylines are dropped, a
- * blank coach is null. Null when nothing in it can be saved (a wrong type, too
+ * blank coach is null, a color is "#rrggbb" or null. Null when nothing in it can be saved (a wrong type, too
  * many storylines, one too long).
  */
 export function cleanTeamNotesPatch(input: unknown): TeamNotesPatch | null {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
   const raw = input as Record<string, unknown>;
   const patch: TeamNotesPatch = {};
+  if ("color" in raw) {
+    const color = cleanColor(raw.color);
+    if (raw.color !== null && !color) return null;
+    patch.color = color;
+  }
   if ("coach" in raw) {
     if (raw.coach !== null && typeof raw.coach !== "string") return null;
     const coach = raw.coach === null ? "" : tidy(raw.coach);
@@ -40,5 +50,5 @@ export function cleanTeamNotesPatch(input: unknown): TeamNotesPatch | null {
     if (lines.length > MAX_TEAM_STORYLINES || lines.some((line) => line.length > MAX_STORYLINE_CHARS)) return null;
     patch.storylines = lines;
   }
-  return "coach" in patch || "storylines" in patch ? patch : null;
+  return Object.keys(patch).length ? patch : null;
 }

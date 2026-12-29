@@ -155,7 +155,13 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
         );
       case "info":
         return (
-          <section key={item.id} {...base} className="yb-block yb-info" data-least={leastInfo(item)}>
+          <section
+            key={item.id}
+            {...base}
+            className="yb-block yb-info"
+            data-least={leastInfo(item)}
+            data-kinds={[...new Set(item.parts.flatMap((part) => part.infos.map((info) => info.kind)))].join(", ")}
+          >
             <h3 className="yb-band">
               <span>{item.title}</span>
               {/* A box cut short, or down to its heading, opens over the board: nothing is out of reach. */}
