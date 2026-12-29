@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ds/Button";
+import { ColorLine } from "@/components/ds/ColorLine";
 import { LineInput } from "@/components/ds/LineInput";
 import { StadiumMark } from "@/components/ds/StadiumMark";
 import { slotLabel, sportWarning, zoneLabel, type GameTeam, type Slot } from "@/lib/createGame";
@@ -51,6 +52,8 @@ export interface CreateGameActions {
   schedule: (input: ScheduleInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   /** Starts the game with the choices made here. On success the caller moves on; an error shows under the buttons. */
   start: (choice: GameChoice) => Promise<{ ok: true } | { ok: false; error: string }> | void;
+  /** Saves a color picked for a team that has none. False when it didn't save. */
+  colorFor?: (teamId: string, color: string | null) => Promise<boolean>;
   /** The two teams' storylines, worked out from their uploads, and who one can be about; null when they didn't load. */
   storylinesFor?: (homeId: string, awayId: string) => Promise<{ rows: Storyline[]; abouts: StoryAbout[] } | null>;
 }
@@ -102,6 +105,9 @@ export function CreateGame({
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  // Colors picked here for teams that had none (Jed, Dec 29), by team.
+  const [colors, setColors] = useState<Record<string, string | null>>({});
+  const [colorError, setColorError] = useState<string | null>(null);
   const timeZone = useTimeZone();
 
   // The game's storylines: worked out for the two teams picked, and the announcer's choices. Other teams start the list again.
@@ -212,7 +218,15 @@ export function CreateGame({
     const team = slot === "home" ? home : away;
     const other = slot === "home" ? away : home;
     const otherSlot: Slot = slot === "home" ? "away" : "home";
-    return (
+    const saveColor = actions.colorFor;
+    const pickColor = async (id: string, color: string | null) => {
+      const before = colors[id] ?? null;
+      setColors((known) => ({ ...known, [id]: color }));
+      const ok = await saveColor?.(id, color);
+      if (!ok) setColors((known) => ({ ...known, [id]: before }));
+      setColorError(ok ? null : id);
+    };
+    const teamLine = (
       <TeamLine
         label={slotLabel(slot, neutral)}
         teams={teams}
@@ -225,6 +239,27 @@ export function CreateGame({
           if (next) setLastPicked(slot);
         }}
       />
+    );
+    return (
+      <div>
+        {teamLine}
+        {team && !team.color && saveColor ? (
+          <>
+            <ColorLine
+              label={`${team.school} color`}
+              value={colors[team.id] ?? null}
+              empty="No color yet"
+              className="mt-4"
+              onChange={(color) => void pickColor(team.id, color)}
+            />
+            {colorError === team.id ? (
+              <p role="alert" className="mt-2 text-danger">
+                That color didn&apos;t save. Try again in a moment.
+              </p>
+            ) : null}
+          </>
+        ) : null}
+      </div>
     );
   };
 

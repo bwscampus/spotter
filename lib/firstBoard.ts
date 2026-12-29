@@ -25,6 +25,8 @@ export interface TeamDraft {
   name: string | null;
   mascot: string | null;
   sport: SportCode | null;
+  /** "#rrggbb" when the file shows it: never guessed (Jed, Dec 29). */
+  color: string | null;
   /** "2026-27": from the file, or the current season. */
   season: string;
 }

@@ -743,10 +743,12 @@ const fieldSpot = (position: string) => {
 };
 
 /** Both teams' numbers of one kind, side by side under one set of labels, when they mostly have the same ones. */
-function compare(parts: readonly { of: Team; infos: Info[] }[], who: Record<Team, { team: LiveTeam }>): MatchupRow[] | null {
+export function compare(parts: readonly { of: Team; infos: Info[] }[], who: Record<Team, { team: LiveTeam }>): MatchupRow[] | null {
   if (parts.length !== 2 || parts.some(({ infos }) => infos.some((info) => !info.pairs.length || info.lines.length || info.table))) return null;
   const pairs = (side: Side) => parts.filter((p) => who[p.of].team.side === side).flatMap((p) => p.infos.flatMap((info) => info.pairs));
   const [away, home] = [pairs("away"), pairs("home")];
+  // A list that repeats a label (two games against one opponent) isn't one number a label: side by side, the second would read as the first.
+  if ([away, home].some((list) => new Set(list.map(([label]) => label.toLowerCase())).size < list.length)) return null;
   const value = (list: [string, string][], label: string) => list.find(([l]) => l.toLowerCase() === label.toLowerCase())?.[1] ?? "";
   const labels = away.map(([label]) => label);
   const more = home.map(([label]) => label).filter((label) => !value(away, label));

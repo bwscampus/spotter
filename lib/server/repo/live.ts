@@ -208,6 +208,36 @@ export async function liveBoard(rosterOwner: string, game: LiveGameRow, client?:
   };
 }
 
+/** What a board draws of two teams, with no game: the custom board's preview (Jed, Dec 29). */
+export type BoardTeams = Pick<LiveGame, "away" | "home" | "rail">;
+
+/** Two of the owner's saved teams in one sport, as a game between them would show them. Null unless both are. */
+export async function previewTeams(ownerId: string, sport: string, awayId: string, homeId: string, client?: Queryable): Promise<BoardTeams | null> {
+  if (!isTeamId(awayId) || !isTeamId(homeId) || awayId === homeId) return null;
+  const teams = await query("select id from rosters where owner_id = $1 and sport = $2 and id = any($3::uuid[])", [ownerId, sport, [awayId, homeId]], client);
+  if (teams.length !== 2) return null;
+  const game = await liveBoard(
+    ownerId,
+    {
+      id: "preview",
+      status: "draft",
+      sport,
+      neutral_site: false,
+      game_date: null,
+      home_roster_id: homeId,
+      away_roster_id: awayId,
+      board_layouts: null,
+      boards: null,
+      name_picks: [],
+      storyline_setup: null,
+      time_zone: null,
+      orders: null,
+    },
+    client,
+  );
+  return game && { away: game.away, home: game.home, rail: game.rail };
+}
+
 /** The most players one shared name can hold. More than this is not a pick, it's a mistake. */
 const MAX_NAME_GROUP = 10;
 

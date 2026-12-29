@@ -14,6 +14,7 @@ import type { DisplayMode } from "@/lib/displayMode";
 import { MY_BOARD_PATH, UPLOAD_BOARD_PATH } from "@/lib/nav";
 import { NAME_MAX, ROLES, SPORTS, type RoleCode, type SportCode } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
+import { OPENING_PROFILE } from "@/lib/waiting";
 
 // =============================================================================
 // The profile window (SPEC, Top-Right Corner Profile; Jed, Dec 2): the profile
@@ -140,7 +141,7 @@ export function ProfileWindow({
                 Your profile didn&rsquo;t load. Close this and try again in a moment.
               </p>
             ) : data === null ? (
-              <Working label="Opening your profile" />
+              <Working {...OPENING_PROFILE} />
             ) : section === "Profile" ? (
               <ProfileSection data={data} actions={actions} />
             ) : section === "Analytics" ? (

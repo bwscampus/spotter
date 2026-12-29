@@ -15,7 +15,7 @@ KINDS
 - List every kind the file holds. A stats sheet that lists every player is "stats", not "roster", unless it also gives roster details such as positions, grades or heights for the players.
 
 NEVER GUESS
-- Copy what the file says. Never estimate, calculate, fill in or tidy a value. When the file doesn't give something, use an empty string "" (null where the schema allows it, or an empty list). The one exception is a well-known college or professional team's mascot and color (TEAM below).
+- Copy what the file says. Never estimate, calculate, fill in or tidy a value. When the file doesn't give something, use an empty string "" (null where the schema allows it, or an empty list). The one exception is a well-known college or professional team's mascot (TEAM below).
 - Keep numbers and text as printed: "6-2" stays "6-2", "185" stays "185", "Sr." stays "Sr.".
 
 TEAM
@@ -30,8 +30,7 @@ TEAM
 - season: the season as "YYYY-YY" when the file gives one ("26-27" and "2026-2027" are "2026-27"; a fall season printed "2026" is "2026-27"); "" when it doesn't.
 - color: the team's main color as "#rrggbb".
   - From the file when it clearly shows the team's own colors: its logo, or colors named in words ("Colors: Navy and Gold" is the navy). Never a website's, publisher's or stats service's design colors.
-  - For a well-known college or professional team, its known main color, even when the file doesn't show it.
-  - "" for a high school whose file doesn't show its colors, or when you aren't sure.
+  - "" when the file doesn't show it, or when you aren't sure. Never from what you know about the team, however well known it is: the announcer picks it.
 - coach: the head coach's name as printed, without the word "Coach" (for example "Renata Vasquez"); "" when the file doesn't name one. Never an assistant coach.
 - storylines: the team's own storylines or notes, when the file has any, in the file's order: short headlines about the team or its players that an announcer would mention (for example "Won 9 straight at home", "Okafor has thrown a TD in every game"). Keep each one short, under 120 characters, as worded in the file. At most 8. A file of mostly roster or stats with one storyline in it still gives that storyline. Leave out a player's own bio or notes that belong to one player row, and never write a storyline the file doesn't have: an empty list when there are none.
 

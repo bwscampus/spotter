@@ -6,6 +6,8 @@ import { Button, ButtonLink } from "@/components/ds/Button";
 import { BottomBar, TopBar } from "@/components/ds/Chrome";
 import { GlassAccent, GlassPanel } from "@/components/ds/Glass";
 import { GoogleMark } from "@/components/ds/GoogleMark";
+import { ColorSamples } from "./ColorSamples";
+import { reading } from "@/lib/waiting";
 import { LineInput, LineSelect, SearchLine } from "@/components/ds/LineInput";
 import { Sparkline } from "@/components/ds/Signals";
 import { StaleWarning } from "@/components/ds/StaleWarning";
@@ -189,16 +191,13 @@ export default function StyleguidePage() {
                 Not now
               </Button>
             </div>
-            <Working
-              label="Reading your roster"
-              hint="This may take a few moments."
-              still={[[4000, "Still working. This can take up to a minute, so keep this page open."]]}
-            />
+            <Working {...reading("photo", "Reading your roster")} />
           </div>
         </Section>
 
         <Section id="inputs" title="Inputs and search" note="Lines, not boxes. The line turns deep azure on focus.">
           <div className="grid max-w-[720px] gap-10">
+            <ColorSamples />
             <LineInput label="Your name" placeholder="Dana Ruiz" />
             <LineInput label="Pronunciation" defaultValue="Tor-RES" hint="How the name sounds when you say it." />
             <LineInput label="Tip-off time" defaultValue="25:00" error="Enter a time like 7:00 PM." />

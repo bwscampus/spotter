@@ -3,7 +3,7 @@ import { joinExtras } from "./upload/extras";
 import { currentSeason, MASCOT_MAX, TEAM_NAME_MAX, cleanTeamName, type BoardPlayer, type FirstBoard } from "./firstBoard";
 import { SPORTS, type SportCode } from "./onboarding";
 import { MAX_STAT_LINE_CHARS, MAX_STAT_LINES } from "./players";
-import { MAX_TEAM_STORYLINES } from "./teamNotes";
+import { cleanColor, MAX_TEAM_STORYLINES } from "./teamNotes";
 import { highSchoolFact, normalizeAnswer, type FileAnswer } from "./upload/normalize";
 import { findProblems, statRowIsPlayer, type ReadFile } from "./upload/problems";
 import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
@@ -16,7 +16,13 @@ import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
 // since the server keeps nothing between the read and the save (TECH_RULES 3).
 // =============================================================================
 
-export type TeamChoice = { name: string; mascot: string; sport: SportCode; season: string };
+export type TeamChoice = {
+  name: string;
+  mascot: string;
+  sport: SportCode;
+  season: string;
+  /** Picked by the announcer, or as the file said. */ color?: string;
+};
 
 /** { facts } for a player whose file gave a high school, else nothing (the key stays absent). */
 function highSchoolFacts(name: string | null): { facts?: string[] } {
@@ -71,7 +77,7 @@ export interface ScheduleRow {
 }
 
 export interface FirstTeamPlan {
-  /** primary_color only when the file gave one, so saving again never clears a color. */
+  /** primary_color only when the file gave one or the announcer picked it, so saving again never clears a color. */
   roster: { school: string; mascot: string; sport: SportCode; level: "varsity" | "jv" | "freshman" | null; season: string; primary_color?: string };
   players: RosterPlayerRow[];
   schedule: ScheduleRow[];
@@ -150,7 +156,8 @@ export function cleanTeamChoice(input: unknown, now: Date = new Date()): TeamCho
   const sport = typeof raw.sport === "string" && SPORT_CODES.has(raw.sport) ? (raw.sport as SportCode) : null;
   if (!name || !mascot || mascot.length > MASCOT_MAX || name.length > TEAM_NAME_MAX || !sport) return null;
   const season = typeof raw.season === "string" && /^\d{4}-\d{2}$/.test(raw.season) ? raw.season : currentSeason(now);
-  return { name, mascot, sport, season };
+  const color = cleanColor(raw.color);
+  return { name, mascot, sport, season, ...(color ? { color } : {}) };
 }
 
 /** The files the browser sends back, each checked like a fresh answer from the model. Anything that isn't one is dropped. */
@@ -244,6 +251,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
     ],
   };
 
+  const color = choice.color ?? roster.team.color;
   const level = roster.team.level === "other" ? null : roster.team.level;
   const notes = teamNotes(usable);
   return {
@@ -255,7 +263,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
         sport: choice.sport,
         level,
         season: choice.season,
-        ...(roster.team.color ? { primary_color: roster.team.color } : {}),
+        ...(color ? { primary_color: color } : {}),
       },
       players,
       schedule,

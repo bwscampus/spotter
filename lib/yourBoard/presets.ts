@@ -1,4 +1,5 @@
-import { PART, type BoardFacts, type Part } from "./compose";
+import { cleanLayout } from "./layout";
+import { compose, PART, type BoardFacts, type Part } from "./compose";
 
 // =============================================================================
 // The approved designs (Jed, Dec 26, 2026, and that night's notes on them), one
@@ -521,3 +522,11 @@ export const PRESETS: Record<string, Preset[]> = {
 };
 
 export const ALL_PRESETS: Preset[] = Object.values(PRESETS).flat();
+
+let byLayout: Map<string, BoardFacts> | null = null;
+/** What one of our designs looks like, from its layout: a board made from one before facts were kept (0063) can still be edited. */
+export function designFacts(layout: unknown): BoardFacts | null {
+  byLayout ??= new Map(ALL_PRESETS.flatMap(({ facts }) => [[JSON.stringify(cleanLayout(compose(facts))), facts] as const]));
+  const clean = cleanLayout(layout);
+  return clean && (byLayout.get(JSON.stringify(clean)) ?? null);
+}

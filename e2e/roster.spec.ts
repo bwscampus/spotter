@@ -14,7 +14,7 @@ const roster = (extra: Record<string, unknown> = {}) => ({
   ok: true,
   source: "pdf",
   kinds: ["roster", "stats"],
-  team: { school: "Lakeview", mascot: "Lakers", level: "varsity", sport: "Football", sportCode: "football", season: "2026-27", ...extra },
+  team: { school: "Lakeview", mascot: "Lakers", level: "varsity", sport: "Football", sportCode: "football", season: "2026-27", color: "#1d4e89", ...extra },
   players: [
     { number: "0", first: "Marcus", last: "Okafor", position: "QB, DB", grade: "Sr.", height: "6'1\"", weight: "185", pronunciation: null, unsure: false },
     { number: "7", first: "Owen", last: "Harrow", position: "TE", grade: "Sr.", height: "6'3\"", weight: "220", pronunciation: null, unsure: false },
@@ -52,13 +52,14 @@ async function teamsOf(email: string) {
   await db.connect();
   try {
     const { rows } = await db.query(
-      `select r.school, r.mascot, r.sport, r.season, (select count(*)::int from roster_players p where p.roster_id = r.id) as players, u.first_roster_at
+      `select r.school, r.mascot, r.primary_color as color, r.sport, r.season, (select count(*)::int from roster_players p where p.roster_id = r.id) as players, u.first_roster_at
          from users u left join rosters r on r.owner_id = u.id where u.email = $1`,
       [email],
     );
     return rows as {
       school: string | null;
       mascot: string | null;
+      color: string | null;
       sport: string | null;
       season: string | null;
       players: number;
@@ -100,9 +101,9 @@ test.describe("onboarding screen 3", () => {
 
   test("asks only for what the roster didn't say, never keeps High School, and Something's off opens the team's page", async ({ page }) => {
     const email = await toScreen3(page, "roster-ask");
-    await fakeRead(page, [roster({ school: null, mascot: null })]);
+    await fakeRead(page, [roster({ school: null, mascot: null, color: null })]);
     await drop(page);
-    await expect(page.getByText("The roster didn't say the team's name or its mascot.")).toBeVisible();
+    await expect(page.getByText("The roster didn't say the team's name, its mascot or its color.")).toBeVisible();
     await expect(page.getByRole("group", { name: "Sport" })).toHaveCount(0);
     // Not now is there too (SPEC: every screen has one).
     await expect(page.getByRole("button", { name: "Not now", exact: true })).toBeVisible();
@@ -110,10 +111,14 @@ test.describe("onboarding screen 3", () => {
     await expect(build).toBeDisabled();
     await page.getByLabel("Team name", { exact: true }).fill("Harbor Point High School");
     await page.getByLabel("Mascot", { exact: true }).fill("Pirates");
+    // The color can wait, but it's asked for, never guessed (Jed, Dec 29).
+    await expect(build).toBeEnabled();
+    await page.getByLabel("Team color", { exact: true }).fill("#0b6e4f");
+    await expect(page.getByText("#0B6E4F")).toBeVisible();
     await build.click();
 
     await expect(page.getByRole("heading", { level: 1, name: "Harbor Point Pirates" })).toBeVisible();
-    expect(await teamsOf(email)).toMatchObject([{ school: "Harbor Point", mascot: "Pirates" }]);
+    expect(await teamsOf(email)).toMatchObject([{ school: "Harbor Point", mascot: "Pirates", color: "#0b6e4f" }]);
     await page.getByRole("button", { name: "Something's off" }).click();
     await expect(page).toHaveURL(/\/teams\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { level: 1, name: "Harbor Point Pirates 2026-27" })).toBeVisible();
@@ -134,7 +139,7 @@ test.describe("onboarding screen 3", () => {
     const email = await toScreen3(page, "roster-live");
     await drop(page);
     // The PDF prints "Lakeview HS" and no mascot: the name comes without HS, and only the mascot is asked for.
-    await expect(page.getByText("The roster didn't say its mascot.")).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByText("The roster didn't say its mascot or its color.")).toBeVisible({ timeout: 90_000 });
     await expect(page.locator("main").getByText("Lakeview", { exact: true })).toBeVisible();
     await page.getByLabel("Mascot", { exact: true }).fill("Lakers");
     await page.getByRole("button", { name: "Build my board" }).click();

@@ -288,7 +288,7 @@ export async function readBoard(
         model: UPLOAD_MODEL,
         system: BOARD_SYSTEM_PROMPT,
         content: [
-          textPart(bytes ? "Here is the board." : "There is no file: the announcer started from one of our designs."),
+          textPart(bytes ? "Here is the board." : "There is no file this time. Start from your last answer."),
           ...parts,
           ...(redo ? [textPart(redoText(redo))] : []),
         ],

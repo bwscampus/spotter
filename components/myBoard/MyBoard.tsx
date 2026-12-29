@@ -4,10 +4,12 @@ import { useState } from "react";
 import { UploadRow } from "@/components/ds/Boxes";
 import { Button } from "@/components/ds/Button";
 import { Working } from "@/components/ds/Working";
+import type { BoardTeams } from "@/lib/server/repo/live";
+import { READING_BOARD } from "@/lib/waiting";
 import { sportLabel } from "@/lib/rosters/types";
 import { compose, type BoardFacts } from "@/lib/yourBoard/compose";
-import type { BoardLayout } from "@/lib/yourBoard/layout";
-import { BoardPreview, type Try } from "./BoardPreview";
+import { isBoardLayout } from "@/lib/live/template";
+import { BoardPreview, type SavedTeam, type Try } from "./BoardPreview";
 import { BoardsList, type MyBoardItem } from "./BoardsList";
 import { Designs } from "./Designs";
 import { readBoard } from "./readBoard";
@@ -15,12 +17,16 @@ import { readBoard } from "./readBoard";
 // Your boards (SPEC, Upload your own template; Jed, Dec 7: several, each with a
 // name; Dec 6: "StatCast should use team colors no matter what"). One file goes
 // to /api/my-board/read, which answers the old board's layout; the preview draws
-// it with made-up teams and takes notes for a redo (Jed, Dec 28); Save board
-// keeps it under its name. With no old board, one of our designs starts it.
+// it blank, or with two saved teams (Jed, Dec 29), and takes notes for a redo
+// (Jed, Dec 28); Save board keeps it under its name, and Edit opens it again. With no old board, one of our designs starts it.
 
 export type BoardsAnswer = { ok: true; boards: MyBoardItem[] } | { ok: false; message: string };
 export type BoardActions = {
-  keep: (name: string, layout: BoardLayout) => Promise<BoardsAnswer>;
+  keep: (name: string, facts: BoardFacts) => Promise<BoardsAnswer>;
+  /** Saves changes to a board that's already saved. */
+  change: (id: string, name: string, facts: BoardFacts) => Promise<BoardsAnswer>;
+  /** Two saved teams as a board draws them, or null when they didn't load. */
+  teams: (sport: string, awayId: string, homeId: string) => Promise<BoardTeams | null>;
   openWith: (id: string) => Promise<BoardsAnswer>;
   rename: (id: string, name: string) => Promise<BoardsAnswer>;
   remove: (id: string) => Promise<BoardsAnswer>;
@@ -43,9 +49,23 @@ type View = { kind: "list" } | { kind: "drop"; error?: string } | { kind: "readi
 /** The list and the upload keep the site's usual width; the preview takes the whole screen. */
 const PAGE = "mx-auto max-w-[1056px] pt-block";
 
-export function MyBoard({ saved, upload, back, actions }: { saved: MyBoardItem[]; upload: boolean; back: string | null; actions: BoardActions }) {
+export function MyBoard({
+  saved,
+  teams,
+  upload,
+  back,
+  actions,
+}: {
+  saved: MyBoardItem[];
+  teams: readonly SavedTeam[];
+  upload: boolean;
+  back: string | null;
+  actions: BoardActions;
+}) {
   const [boards, setBoards] = useState(saved);
   const [view, setView] = useState<View>({ kind: upload || saved.length === 0 ? "drop" : "list" });
+  /** The saved board being changed, or null for a new one. */
+  const [editing, setEditing] = useState<MyBoardItem | null>(null);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,10 +73,11 @@ export function MyBoard({ saved, upload, back, actions }: { saved: MyBoardItem[]
   /** The first try, from a file or a design of ours. */
   const open = (file: File | null, { facts, layout, asked, notDone }: Try) => {
     setName(
-      suggestedName(
-        layout.sport,
-        boards.map((board) => board.name),
-      ),
+      editing?.name ??
+        suggestedName(
+          layout.sport,
+          boards.map((board) => board.name),
+        ),
     );
     setError(null);
     setView({ kind: "preview", file, tries: [{ facts, layout, asked, notDone }] });
@@ -65,6 +86,26 @@ export function MyBoard({ saved, upload, back, actions }: { saved: MyBoardItem[]
   const use = (facts: BoardFacts) => {
     const layout = compose(facts);
     if (layout) open(null, { facts, layout, asked: [], notDone: [] });
+  };
+
+  const edit = (board: MyBoardItem) => {
+    setEditing(board);
+    setError(null);
+    window.scrollTo(0, 0);
+    if (!board.facts || !isBoardLayout(board.template)) {
+      // Saved before boards could be edited: there's nothing to start a change from but its file.
+      setView({ kind: "drop" });
+      return;
+    }
+    setName(board.name);
+    setView({ kind: "preview", file: null, tries: [{ facts: board.facts, layout: board.template, asked: [], notDone: [] }] });
+  };
+  /** Back to the list, or to the upload box when there's no list. */
+  const leave = () => {
+    setEditing(null);
+    setError(null);
+    setView({ kind: boards.length ? "list" : "drop" });
+    window.scrollTo(0, 0);
   };
 
   const read = async (files: File[]) => {
@@ -104,8 +145,10 @@ export function MyBoard({ saved, upload, back, actions }: { saved: MyBoardItem[]
           back={back}
           onUpload={() => {
             setError(null);
+            setEditing(null);
             setView({ kind: "drop" });
           }}
+          onEdit={edit}
           onUse={(id) => void change(() => actions.openWith(id))}
           onRename={(id, next) => change(() => actions.rename(id, next))}
           onDelete={(id) => void change(() => actions.remove(id))}
@@ -120,20 +163,24 @@ export function MyBoard({ saved, upload, back, actions }: { saved: MyBoardItem[]
       <div className="pt-6">
         <BoardPreview
           tries={tries}
-          fromFile={file !== null}
+          from={file ? "file" : editing ? "board" : "design"}
+          editing={editing !== null}
+          teams={teams}
+          loadTeams={actions.teams}
           name={name}
           saving={saving}
           error={error}
           onName={setName}
           onRedo={(facts, changes) => readBoard(file, { facts, changes })}
           onTry={(next) => setView({ kind: "preview", file, tries: [...tries, next] })}
-          onSave={async (layout) => {
-            if (await change(() => actions.keep(name, layout))) {
+          onSave={async (facts) => {
+            if (await change(() => (editing ? actions.change(editing.id, name, facts) : actions.keep(name, facts)))) {
+              setEditing(null);
               setView({ kind: "list" });
               window.scrollTo(0, 0);
             }
           }}
-          onBack={() => setView({ kind: "drop" })}
+          onBack={() => (editing ? leave() : setView({ kind: "drop" }))}
         />
       </div>
     );
@@ -141,13 +188,15 @@ export function MyBoard({ saved, upload, back, actions }: { saved: MyBoardItem[]
 
   return (
     <div className={PAGE}>
-      <h1 className="text-hero font-light">Upload your old board</h1>
+      <h1 className="text-hero font-light">{editing ? `Edit ${editing.name}` : "Upload your old board"}</h1>
       <p className="mt-3 max-w-[60ch] text-lead text-slate">
-        A photo or PDF of a board you used before. StatCast copies where everything goes and how it looks. Colors always come from your teams.
+        {editing
+          ? "This one was saved before boards could be edited. Upload its photo or PDF again, then change what you like. What you save replaces it."
+          : "A photo or PDF of a board you used before. StatCast copies where everything goes and how it looks. Colors always come from your teams."}
       </p>
       <div className="mt-block max-w-[44rem]">
         {view.kind === "reading" ? (
-          <Working label="Reading your board" hint="This takes about a minute." />
+          <Working {...READING_BOARD} />
         ) : (
           <>
             <UploadRow
@@ -163,14 +212,14 @@ export function MyBoard({ saved, upload, back, actions }: { saved: MyBoardItem[]
             ) : null}
             <p className="mt-4 text-slate">Your file is read to learn the layout, then deleted.</p>
             {boards.length ? (
-              <Button variant="quiet" className="mt-4 -ml-3" onClick={() => setView({ kind: "list" })}>
-                See your boards
+              <Button variant="quiet" className="mt-4 -ml-3" onClick={leave}>
+                {editing ? "Cancel" : "See your boards"}
               </Button>
             ) : null}
           </>
         )}
       </div>
-      {view.kind === "reading" ? null : <Designs onUse={use} />}
+      {view.kind === "reading" || editing ? null : <Designs onUse={use} />}
     </div>
   );
 }

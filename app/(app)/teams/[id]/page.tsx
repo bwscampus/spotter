@@ -23,7 +23,7 @@ async function TeamForViewer({ params }: { params: PageProps<"/teams/[id]">["par
       teamId={team.id}
       title={[teamName(team), team.season].filter(Boolean).join(" ")}
       players={players}
-      notes={{ coach: team.coach, storylines: team.storylines }}
+      notes={{ color: team.color, coach: team.coach, storylines: team.storylines }}
     />
   );
 }

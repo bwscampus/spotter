@@ -4,10 +4,10 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { finishPractice, welcomeStepOf } from "@/lib/server/onboarding";
 import { MAX_BOARDS, type BoardTemplate } from "@/lib/live/template";
-import { compose } from "@/lib/yourBoard/compose";
+import { cleanFacts, compose } from "@/lib/yourBoard/compose";
 import { ALL_PRESETS } from "@/lib/yourBoard/presets";
 import { saveBoardLayout } from "@/lib/server/repo/live";
-import { deleteBoard, listBoards, renameBoard, saveBoard, openWithBoard as openWith } from "@/lib/server/repo/templates";
+import { deleteBoard, listBoards, renameBoard, saveBoard, saveBoardFacts, updateBoard, openWithBoard as openWith } from "@/lib/server/repo/templates";
 
 // Migrations 0056 and 0057 against a real Postgres: your own boards (Jed, Dec
 // 7: several, each with a name), owner first; and the practice step, which accounts that already
@@ -153,6 +153,31 @@ describe("your own boards (0057)", () => {
     }
     const saved = await listBoards(id, db);
     expect(new Map(saved.map((board) => [board.name, board.template]))).toEqual(new Map(ALL_PRESETS.map(({ name, facts }) => [name, compose(facts)])));
+  });
+
+  it("changes a saved board in place, only its owner's and only in its own sport (0063)", async () => {
+    const [id, other] = [await newUser("edit"), await newUser("edit-other")];
+    const [first, second] = ALL_PRESETS.filter(({ facts }) => facts.sport === "basketball");
+    const football = ALL_PRESETS.find(({ facts }) => facts.sport === "football")!;
+    const board = await saveBoardFacts(id, "Mine", first.facts, db);
+    if (typeof board === "string") throw new Error(board);
+    expect((await listBoards(id, db))[0].facts).toEqual(cleanFacts(first.facts));
+    expect(await updateBoard(other, board.id, "Theirs", second.facts, db)).toBe("gone");
+    expect(await updateBoard(id, board.id, "Mine", football.facts, db)).toBe("bad");
+    expect(await updateBoard(id, board.id, " ", second.facts, db)).toBe("bad");
+    expect(await updateBoard(id, board.id, "Mine too", second.facts, db)).toBe("saved");
+    const [saved, ...rest] = await listBoards(id, db);
+    expect(rest).toEqual([]);
+    expect(saved).toMatchObject({ id: board.id, name: "Mine too", opensWith: true, template: compose(second.facts), facts: cleanFacts(second.facts) });
+  });
+
+  it("a design saved before facts were kept can still be edited; an old upload has none", async () => {
+    const id = await newUser("no-facts");
+    for (const { name, facts } of ALL_PRESETS) expect(typeof (await saveBoard(id, name, compose(facts), db))).toBe("object");
+    for (const board of await listBoards(id, db)) expect(compose(board.facts!), board.name).toEqual(board.template);
+    const old = await newUser("old-upload");
+    await save(old, "Old");
+    expect((await listBoards(old, db))[0].facts).toBeNull();
   });
 
   it("holds a layout at the app's limit, and refuses one far past it", async () => {

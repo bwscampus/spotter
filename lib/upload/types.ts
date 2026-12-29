@@ -102,7 +102,7 @@ export interface TeamInfo {
   sportCode: SportCode | null;
   /** "2026-27" when the file gives the season. */
   season: string | null;
-  /** The team's main color, "#rrggbb": from the file, or known for a well-known college or pro team. */
+  /** The team's main color, "#rrggbb": only from the file (Jed, Dec 29: "don't guess if not there"). */
   color: string | null;
   /** The head coach as printed ("Coach Renata Vasquez" is "Renata Vasquez"), when the file names one. */
   coach: string | null;

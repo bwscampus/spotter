@@ -8,6 +8,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { BoardPreview } from "@/components/board/BoardPreview";
 import { UploadRow } from "@/components/ds/Boxes";
 import { Button } from "@/components/ds/Button";
+import { ColorLine } from "@/components/ds/ColorLine";
 import { ChoicePill } from "@/components/ds/ChoicePill";
 import { LineInput } from "@/components/ds/LineInput";
 import { MotionRoot } from "@/components/ds/MotionRoot";
@@ -16,6 +17,7 @@ import { cleanTeamName, MASCOT_MAX, TEAM_NAME_MAX, type FirstBoard, type TeamDra
 import { presets, transitions } from "@/lib/motion/presets";
 import { SPORTS, type SportCode } from "@/lib/onboarding";
 import { useHydrated } from "@/lib/useHydrated";
+import { MAKING_TEAM, reading, whatsGiven, type Given } from "@/lib/waiting";
 import { StepLine } from "./StepLine";
 
 export type RosterActions = {
@@ -27,6 +29,7 @@ export type RosterActions = {
     mascot: string;
     sport: SportCode;
     season: string;
+    color: string | null;
   }) => Promise<{ ok: true; board: FirstBoard } | { ok: false; message: string }>;
   /** Yes ("home"), Something's off ("fix") or Not now ("skip"). ok is false only when it didn't save. */
   finish: (how: "home" | "fix" | "skip") => Promise<{ ok: boolean }>;
@@ -34,7 +37,8 @@ export type RosterActions = {
 
 export type RosterView =
   | { kind: "drop" }
-  | { kind: "reading"; step: "read" | "build" }
+  | { kind: "reading"; step: "read"; given: Given }
+  | { kind: "reading"; step: "build" }
   | { kind: "ask"; draft: TeamDraft }
   | { kind: "board"; board: FirstBoard }
   | { kind: "failed"; message: string };
@@ -45,7 +49,7 @@ const PRIVACY = "Your files are read to build your board, then deleted.";
 /**
  * Onboarding screen 3 (SPEC, User Onboarding; Jed, Dec 1): drop a roster and
  * the first board builds itself. Asks for the team's name, mascot or sport
- * only when the file doesn't say. `initial` lets the mockup open on any view.
+ * only when the file doesn't say, and its color, which can wait (Jed, Dec 29). `initial` lets the mockup open on any view.
  *
  * `inTeams`: the same upload on the Teams tab before there's a team (Jed,
  * Dec 1). Under the page's own heading, with no Not now, and no "Looks
@@ -71,13 +75,14 @@ export function RosterForm({
   const hydrated = useHydrated();
   const waiting = view.kind === "drop" || view.kind === "failed";
 
-  async function build(draft: TeamDraft) {
-    if (!draft.name || !draft.mascot || !draft.sport) {
+  /** `asked`: the person has seen what the file left out. The color can stay out; the rest can't. */
+  async function build(draft: TeamDraft, asked = false) {
+    if (!draft.name || !draft.mascot || !draft.sport || (!draft.color && !asked)) {
       setView({ kind: "ask", draft });
       return;
     }
     setView({ kind: "reading", step: "build" });
-    const built = await actions.build({ name: draft.name, mascot: draft.mascot, sport: draft.sport, season: draft.season });
+    const built = await actions.build({ name: draft.name, mascot: draft.mascot, sport: draft.sport, season: draft.season, color: draft.color });
     if (built.ok && inTeams) {
       // Stays on "Building your board" until the list shows the new team.
       if (!(await actions.finish("home")).ok) setView({ kind: "failed", message: "That didn't save. Try again in a moment." });
@@ -87,7 +92,7 @@ export function RosterForm({
   }
 
   async function upload(files: File[], text: string | null) {
-    setView({ kind: "reading", step: "read" });
+    setView({ kind: "reading", step: "read", given: whatsGiven(files) });
     const read = await actions.read({ files, text });
     if (!read.ok) setView({ kind: "failed", message: read.message });
     else await build(read.draft);
@@ -125,17 +130,13 @@ export function RosterForm({
     <AnimatePresence mode="wait" initial={false}>
       {view.kind === "reading" ? (
         <motion.div key="reading" variants={presets.fade} initial="hidden" animate="shown" exit="exit">
-          <Working
-            key={view.step}
-            label={view.step === "read" ? "Reading your roster" : "Building your board"}
-            hint={view.step === "read" ? "This may take a few moments." : "Almost there."}
-          />
+          <Working key={view.step} {...(view.step === "read" ? reading(view.given, "Reading your roster") : MAKING_TEAM)} />
         </motion.div>
       ) : view.kind === "ask" ? (
         <motion.div key="ask" variants={presets.rise} initial="hidden" animate="shown" exit="exit">
           <AskTeam
             draft={view.draft}
-            onDone={(draft) => void build(draft)}
+            onDone={(draft) => void build(draft, true)}
             skipping={busy === "skip"}
             onSkip={() => (inTeams ? setView({ kind: "drop" }) : void finish("skip"))}
             skipLabel={inTeams ? "Cancel" : "Not now"}
@@ -210,14 +211,17 @@ export function RosterForm({
 
 /** "The roster didn't say the team's name or its mascot." */
 function missingLine(draft: TeamDraft): string {
-  const missing = [draft.name ? null : "the team's name", draft.mascot ? null : "its mascot", draft.sport ? null : "the sport"].filter(
-    (part): part is string => part !== null,
-  );
+  const missing = [
+    draft.name ? null : "the team's name",
+    draft.mascot ? null : "its mascot",
+    draft.sport ? null : "the sport",
+    draft.color ? null : draft.name && draft.mascot && draft.sport ? "the team's color" : "its color",
+  ].filter((part): part is string => part !== null);
   const list = missing.length > 1 ? `${missing.slice(0, -1).join(", ")} or ${missing[missing.length - 1]}` : missing[0];
   return `The roster didn't say ${list}.`;
 }
 
-/** Only what the file didn't say: the team's name, its mascot, its sport. */
+/** Only what the file didn't say: the team's name, its mascot, its sport, its color. */
 function AskTeam({
   draft,
   onDone,
@@ -235,17 +239,18 @@ function AskTeam({
   const [name, setName] = useState(draft.name ?? "");
   const [mascot, setMascot] = useState(draft.mascot ?? "");
   const [sport, setSport] = useState<SportCode | null>(draft.sport);
+  const [color, setColor] = useState(draft.color);
   const ready = cleanTeamName(name) !== "" && mascot.trim() !== "" && sport !== null;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (ready) onDone({ ...draft, name: cleanTeamName(name), mascot: mascot.trim(), sport });
+    if (ready) onDone({ ...draft, name: cleanTeamName(name), mascot: mascot.trim(), sport, color });
   }
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
       <div>
-        {draft.name ? <p className="text-title">{draft.name}</p> : null}
+        {draft.name ? <p className="text-title">{[draft.name, draft.mascot].filter(Boolean).join(" ")}</p> : null}
         <p className={draft.name ? "mt-1 text-slate" : "text-title"}>{missingLine(draft)}</p>
       </div>
       {draft.name ? null : (
@@ -280,6 +285,7 @@ function AskTeam({
           </div>
         </fieldset>
       )}
+      {draft.color ? null : <ColorLine label="Team color" value={color} empty="You can also pick it later" onChange={setColor} />}
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" className="min-w-48" disabled={!ready || skipping}>
           Build my board

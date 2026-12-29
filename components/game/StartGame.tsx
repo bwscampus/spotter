@@ -6,6 +6,7 @@ import { buttonClass } from "@/components/ds/Button";
 import { SHOW_LINE_AFTER_MS } from "@/components/ds/Spinner";
 import { Working } from "@/components/ds/Working";
 import type { StartResult } from "@/lib/startGame";
+import { STARTING_GAME } from "@/lib/waiting";
 
 // =============================================================================
 // Start game's stop between the button and the live screen (Phase 5): asks
@@ -55,7 +56,7 @@ export function StartGame({
           </a>
         </>
       ) : slow ? (
-        <Working label="Starting the game" />
+        <Working {...STARTING_GAME} />
       ) : null}
     </main>
   );
