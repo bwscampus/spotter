@@ -11,9 +11,8 @@ import { blankGame, type BoardGame } from "@/lib/practice/blankGame";
 import { sportLabel } from "@/lib/rosters/types";
 import { storiesOn } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
-import type { BoardFacts } from "@/lib/yourBoard/compose";
 
-export type MyBoardItem = SavedBoard & { opensWith: boolean; facts: BoardFacts };
+export type MyBoardItem = SavedBoard & { opensWith: boolean };
 
 /** A saved board of either kind. */
 export function DrawnBoard({ template, game: { away, home, rail } }: { template: SavedBoard["template"]; game: BoardGame }) {

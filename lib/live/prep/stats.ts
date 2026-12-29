@@ -335,7 +335,7 @@ export function readLine(text: string): Line {
 }
 
 /** Some of the season's games: "Conference Games Only". */
-const SOME_GAMES = /\b(conf|conference|league|region|district|division)\b/i;
+export const SOME_GAMES = /\b(conf|conference|league|region|district|division)\b/i;
 /** A player's season lines, the whole season's before a part of it, so the season's number is the one found first. */
 export function readSeason(season: readonly string[] | undefined): Line[] {
   const lines = (season ?? []).map(readLine);

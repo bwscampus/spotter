@@ -1,5 +1,4 @@
-import { cleanLayout } from "./layout";
-import { compose, PART, type BoardFacts, type Part } from "./compose";
+import { PART, type BoardFacts, type Part } from "./compose";
 
 // =============================================================================
 // The approved designs (Jed, Dec 26, 2026, and that night's notes on them), one
@@ -189,6 +188,28 @@ export const PRESETS: Record<string, Preset[]> = {
     },
   ],
   basketball: [
+    {
+      // Jed, Dec 29: the home team over the away team, each one's storylines on its own side, the matchup at the bottom right.
+      id: "bb0",
+      name: "Home team over away team",
+      facts: {
+        sport: "basketball",
+        teams: "b over a",
+        rails: true,
+        only: true,
+        shared: [{ at: "right", has: ["storylines", "matchup"] }],
+        bar: ["record", "league", "coach"],
+        parts: [
+          group(0, 0, "Starters", ["START"], 2, 2, { width: 2 }),
+          group(0, 1, "Bench", ["BENCH"], 7, 1, { shape: "line", stats: ["PPG", "RPG"], width: 3 }),
+          part("backups", 0, 1),
+          group(0, 2, "Starters", ["START"], 3, 3, { width: 3 }),
+          part("upcoming", 1, 0),
+        ],
+        player: { shape: "box", form: "list", stats: ["PPG", "RPG", "APG", "FG%", "3P%", "FT%"], bio: ["position", "year", "height"], notes: 3 },
+        look: { number: "plain", name: "condensed", first: "above" },
+      },
+    },
     {
       id: "bb1",
       name: "Number rows with a stat grid",
@@ -522,11 +543,3 @@ export const PRESETS: Record<string, Preset[]> = {
 };
 
 export const ALL_PRESETS: Preset[] = Object.values(PRESETS).flat();
-
-let byLayout: Map<string, BoardFacts> | null = null;
-/** What one of our designs looks like, from its layout: a board made from one before facts were kept (0063) can still be edited. */
-export function designFacts(layout: unknown): BoardFacts | null {
-  byLayout ??= new Map(ALL_PRESETS.flatMap(({ facts }) => [[JSON.stringify(cleanLayout(compose(facts))), facts] as const]));
-  const clean = cleanLayout(layout);
-  return clean && (byLayout.get(JSON.stringify(clean)) ?? null);
-}

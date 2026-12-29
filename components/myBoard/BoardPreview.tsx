@@ -1,41 +1,64 @@
 "use client";
 
-import { X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Undo2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ds/Button";
 import { LineArea, LineInput, LineSelect } from "@/components/ds/LineInput";
-import { LineTabs } from "@/components/ds/Tabs";
 import { Working } from "@/components/ds/Working";
 import { BOARD_NAME_MAX, type SavedBoard } from "@/lib/live/template";
 import { blankGame, type BoardGame } from "@/lib/practice/blankGame";
 import { sportLabel } from "@/lib/rosters/types";
 import type { BoardTeams } from "@/lib/server/repo/live";
 import { redoing as redoWait } from "@/lib/waiting";
-import type { BoardFacts } from "@/lib/yourBoard/compose";
-import { BoardWithNotes, type Spot } from "./BoardWithNotes";
+import { addable, adding, canRemove, edit, editable, steps, type Add, type Op } from "@/lib/yourBoard/edit";
+import type { BoardLayout } from "@/lib/yourBoard/layout";
+import { BoardWithNotes, spotKey, type Spot } from "./BoardWithNotes";
 import type { BoardAnswer, BoardChange } from "./readBoard";
 
 // The board as it was read, and how to put it right (Jed, Dec 28: "Give
 // feedback for regeneration. They can select any box and comment or just give
-// general stuff"): notes on boxes or on the whole board, then a redo. Every
-// try is kept, so a worse one can be left behind. It's drawn blank until two
-// saved teams are picked (Jed, Dec 29). A saved board opens here again to edit.
+// general stuff"): a box that's clicked can be moved, sized or taken off right
+// there (Jed, Dec 29: "Edit board doesn't really work and it needs to"), and
+// anything else is a note the AI makes the change from. Every change can be
+// undone. It's drawn blank until two saved teams are picked (Jed, Dec 29). A
+// saved board opens here again to edit.
 
-/** Each redo is another paid read. */
-export const MAX_REDOS = 5;
+/** Each redo is another paid call. */
+export const MAX_REDOS = 20;
 const NOTE_MAX = 300;
 const NOTES_MAX = 20;
-const TRIES = ["First try", "Second try", "Third try", "Fourth try", "Fifth try", "Sixth try"] as const;
+const MOVES = [
+  ["up", "Move up", ArrowUp],
+  ["down", "Move down", ArrowDown],
+  ["left", "Move left", ArrowLeft],
+  ["right", "Move right", ArrowRight],
+] as const;
+const ADD_NAMES: Record<Add, string> = {
+  storylines: "Storylines",
+  matchup: "Matchup",
+  coach: "Coach",
+  staff: "Coaching staff",
+  stats: "Team stats",
+  quarters: "Score by period",
+  results: "Results",
+  last: "Last game",
+  next: "Next game",
+  upcoming: "Next two games",
+  schedule: "Schedule",
+  leaders: "Leaders",
+  starters: "Starters",
+  notes: "Team notes",
+};
 
 type Note = { spot: Spot | null; text: string };
-/** One drawing of the board, with what was asked for and what couldn't be done. */
-export type Try = { facts: BoardFacts; layout: SavedBoard["template"]; asked: string[]; notDone: string[] };
+/** The board as it stands: after an upload, a change made here, or a redo with what was asked for and what couldn't be done. */
+export type Try = { layout: SavedBoard["template"]; asked: string[]; notDone: string[] };
 
 /** One of the account's teams, to see the board with. */
 export type SavedTeam = { id: string; sport: string; name: string };
 
 export function BoardPreview({
-  tries,
+  first,
   from,
   editing,
   teams,
@@ -45,11 +68,10 @@ export function BoardPreview({
   error,
   onName,
   onRedo,
-  onTry,
   onSave,
   onBack,
 }: {
-  tries: readonly Try[];
+  first: SavedBoard["template"];
   /** Only a file can be looked at again; a design of ours or a saved board is redone from its layout. */
   from: "file" | "design" | "board";
   /** It's already saved: Save changes replaces it. */
@@ -60,35 +82,38 @@ export function BoardPreview({
   saving: boolean;
   error: string | null;
   onName: (name: string) => void;
-  onRedo: (facts: BoardFacts, changes: BoardChange[]) => Promise<BoardAnswer>;
-  onTry: (next: Try) => void;
-  /** Null facts: a saved board as it was, so only its name can have changed. */
-  onSave: (facts: BoardFacts | null) => void;
+  onRedo: (layout: BoardLayout, changes: BoardChange[]) => Promise<BoardAnswer>;
+  /** Null: a saved board as it was, so only its name can have changed. */
+  onSave: (layout: SavedBoard["template"] | null) => void;
   onBack: () => void;
 }) {
-  const [at, setAt] = useState(tries.length - 1);
+  const [tries, setTries] = useState<Try[]>([{ layout: first, asked: [], notDone: [] }]);
+  const [redos, setRedos] = useState(0);
   const [notes, setNotes] = useState<Note[]>([]);
   const [spot, setSpot] = useState<Spot | null>(null);
   const [text, setText] = useState("");
+  /** Goes up when a box is clicked, so its note can be typed right away; a move leaves the button in hand. */
+  const [clicks, setClicks] = useState(0);
   const [redoing, setRedoing] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const latest = useRef<string | null>(null);
   const writing = useRef<HTMLDivElement | null>(null);
-  const shown = tries[at];
+  const shown = tries[tries.length - 1];
   const { sport } = shown.layout;
+  const layout = editable(shown.layout);
   const [picked, setPicked] = useState({ away: "", home: "" });
   const [filled, setFilled] = useState<{ pair: string; game: BoardGame | null } | null>(null);
   const pair = picked.away && picked.home ? `${picked.away}:${picked.home}` : null;
   // A pair still loading leaves the board as it was before: blank.
   const game = (pair && filled?.pair === pair && filled.game) || blankGame(sport);
   const ownTeams = teams.filter((team) => team.sport === sport);
-  const left = MAX_REDOS - (tries.length - 1);
+  const left = MAX_REDOS - redos;
 
   const span = from === "board" ? "this time" : `for this ${from}`;
 
   useEffect(() => {
-    if (spot) writing.current?.querySelector("textarea")?.focus();
-  }, [spot]);
+    if (clicks) writing.current?.querySelector("textarea")?.focus();
+  }, [clicks]);
 
   const typed = text.trim();
   const add = () => {
@@ -113,7 +138,33 @@ export function BoardPreview({
     if (latest.current === asked) setFilled({ pair: asked, game: got && { id: asked, ...got } });
   };
 
+  /** A change made right here, with the notes and the picked box following their boxes. */
+  const now = (ops: readonly Op[]) => {
+    if (!layout) return;
+    const made = edit(layout, ops);
+    if (made.refused.length) return;
+    const follow = (s: Spot): Spot | null => {
+      const box = s.box === null ? null : made.moved(s.box);
+      return s.box !== null && box === null ? null : { ...s, box };
+    };
+    setTries((all) => [...all, { layout: made.layout, asked: [], notDone: [] }]);
+    setNotes((all) => all.flatMap((note) => (note.spot ? (follow(note.spot) ? [{ ...note, spot: follow(note.spot) }] : []) : [note])));
+    const still = spot && follow(spot);
+    setSpot(still);
+    if (!still) setText("");
+    setFailed(null);
+  };
+  const undo = () => {
+    setTries((all) => all.slice(0, -1));
+    // Box numbers are the undone board's, so the notes on boxes go with it.
+    setNotes((all) => all.filter((note) => !note.spot));
+    setSpot(null);
+    setText("");
+    setFailed(null);
+  };
+
   const redo = async () => {
+    if (!layout) return;
     // A note still being typed counts.
     const all = typed ? [...notes, { spot, text: typed }] : notes;
     setNotes(all);
@@ -122,19 +173,32 @@ export function BoardPreview({
     setFailed(null);
     setRedoing(true);
     const answer = await onRedo(
-      shown.facts,
-      all.map((note) => ({ about: note.spot?.asked ?? null, text: note.text })),
+      layout,
+      all.map((note) => ({ box: note.spot?.box ?? null, about: note.spot?.asked ?? null, text: note.text })),
     );
     setRedoing(false);
     if (!answer.ok) {
       setFailed(answer.message);
       return;
     }
-    onTry({ facts: answer.facts, layout: answer.layout, asked: all.map((note) => note.text), notDone: answer.notDone });
-    setAt(tries.length);
+    setRedos((n) => n + 1);
+    setTries((before) => [...before, { layout: answer.layout, asked: all.map((note) => note.text), notDone: answer.notDone }]);
     setNotes([]);
   };
-  const numbers = new Map(notes.flatMap((note, i) => (note.spot ? [[note.spot.id, i + 1] as const] : [])));
+  const numbers = new Map(notes.flatMap((note, i) => (note.spot ? [[spotKey(note.spot), i + 1] as const] : [])));
+  const box = spot?.box ?? null;
+  const ways = layout && box !== null ? steps(layout, box) : {};
+  const sizes = (
+    [
+      ["Wider", 1.25],
+      ["Narrower", 0.8],
+    ] as const
+  ).flatMap(([label, times]) => {
+    const op: Op = { do: "size", box: box ?? 0, way: "wider", times };
+    return layout && box !== null && !edit(layout, [op]).refused.length ? [{ label, op }] : [];
+  });
+  const removable = layout !== null && box !== null && canRemove(layout, box);
+  const more = layout ? addable(layout) : [];
 
   return (
     <>
@@ -151,7 +215,7 @@ export function BoardPreview({
           className="flex items-end gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            onSave(editing && at === 0 ? null : shown.facts);
+            onSave(editing && tries.length === 1 ? null : shown.layout);
           }}
         >
           <LineInput label="Name this board" value={name} maxLength={BOARD_NAME_MAX} className="w-[16rem]" onChange={(event) => onName(event.target.value)} />
@@ -170,35 +234,62 @@ export function BoardPreview({
       ) : null}
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-8">
         <BoardWithNotes
-          key={`${at}:${game.id}`}
+          key={`${tries.length}:${redos}:${game.id}`}
           layout={shown.layout}
           game={game}
-          picked={spot?.id ?? null}
+          picked={spot && spotKey(spot)}
           numbers={numbers}
-          onPick={redoing || left < 1 ? undefined : setSpot}
+          onPick={
+            redoing
+              ? undefined
+              : (next) => {
+                  setSpot(next);
+                  setClicks((n) => n + 1);
+                }
+          }
           faded={redoing}
         />
         <div>
-          {tries.length > 1 && !redoing ? (
-            <div className="mb-3">
-              <LineTabs
-                label="Versions of your board"
-                options={tries.map((_, i) => TRIES[i])}
-                value={TRIES[at]}
-                onChange={(picked) => {
-                  setAt(TRIES.indexOf(picked));
-                  setNotes([]);
-                  setSpot(null);
-                  setFailed(null);
-                }}
-              />
-            </div>
-          ) : null}
           {redoing ? (
-            <Working {...redoWait(tries.length > 1 ? "Your other tries are kept." : editing ? "Your saved board is kept." : "Your first try is kept.")} />
+            <Working {...redoWait("You can undo it if you don't like it.")} />
           ) : (
             <>
-              <h2 className="text-title font-medium">Something not right?</h2>
+              <div className="flex min-h-12 items-center justify-between gap-4">
+                <h2 className="text-title font-medium">Something not right?</h2>
+                {tries.length > 1 ? (
+                  <Button variant="glass" className="shrink-0" onClick={undo}>
+                    <Undo2 aria-hidden="true" className="mr-2 size-5" />
+                    Undo
+                  </Button>
+                ) : null}
+              </div>
+              {spot && box !== null ? (
+                <div role="group" aria-label={`Change ${spot.about}`} className="mt-3 border-t border-rule pt-3">
+                  <h3 className="font-medium">{spot.about}</h3>
+                  {spot.about.startsWith("Player:") ? <p className="text-slate">These buttons change the whole group of players.</p> : null}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {MOVES.map(([way, label, Icon]) => {
+                      const op = ways[way];
+                      return op ? (
+                        <Button key={way} variant="glass" onClick={() => now([op])}>
+                          <Icon aria-hidden="true" className="mr-2 size-5" />
+                          {label}
+                        </Button>
+                      ) : null;
+                    })}
+                    {sizes.map(({ label, op }) => (
+                      <Button key={label} variant="glass" onClick={() => now([op])}>
+                        {label}
+                      </Button>
+                    ))}
+                    {removable ? (
+                      <Button variant="glass" onClick={() => now([{ do: "remove", box, only: [] }])}>
+                        Remove
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
               {notes.length ? (
                 <ol className="mt-4 border-t border-rule" aria-label="Your notes">
                   {notes.map((note, i) => (
@@ -219,13 +310,13 @@ export function BoardPreview({
                     </li>
                   ))}
                 </ol>
-              ) : (
+              ) : spot ? null : (
                 <>
                   <p className="mt-1 text-slate">
                     {shown.asked.length
                       ? "This is the board with your changes."
                       : left > 0
-                        ? "Click any box on the board and say what to change, or just write it here."
+                        ? "Click any box on the board to move it, take it off or say what to change. Or just write it here."
                         : "This is the board you started with."}
                   </p>
                   {shown.asked.length ? (
@@ -257,7 +348,7 @@ export function BoardPreview({
                   <Button className="min-h-14 w-full text-lead" disabled={saving} onClick={() => void redo()}>
                     Redo my board
                   </Button>
-                  <p className="mt-2 text-slate">{left === 1 ? `This is the last redo ${span}.` : `${left} redos left ${span}.`}</p>
+                  {left <= 3 ? <p className="mt-2 text-slate">{left === 1 ? `This is the last redo ${span}.` : `${left} redos left ${span}.`}</p> : null}
                 </div>
               ) : null}
               {left > 0 && notes.length < NOTES_MAX ? (
@@ -295,7 +386,30 @@ export function BoardPreview({
                   </div>
                 </div>
               ) : null}
-              {left < 1 ? <p className="mt-4">{`That was the last redo ${span}. Save the try you like best${editing ? "." : ", or start over."}`}</p> : null}
+              {left < 1 ? <p className="mt-4">{`That was the last redo ${span}. You can still move boxes and take them off yourself.`}</p> : null}
+              {layout ? (
+                <section className="mt-8 border-t border-rule pt-5" aria-labelledby="quick-changes">
+                  <h2 id="quick-changes" className="text-title font-medium">
+                    Quick changes
+                  </h2>
+                  <div className="mt-2 flex flex-wrap items-end gap-3">
+                    <Button variant="glass" onClick={() => now([{ do: "teams", how: "swap" }])}>
+                      Swap the teams
+                    </Button>
+                    {more.length ? (
+                      <LineSelect
+                        label="Add a box"
+                        value=""
+                        className="min-w-[12rem] flex-1"
+                        options={[{ value: "", label: "Choose one" }, ...more.map((what) => ({ value: what, label: ADD_NAMES[what] }))]}
+                        onChange={(event) => {
+                          if (event.target.value) now(adding(layout, event.target.value as Add));
+                        }}
+                      />
+                    ) : null}
+                  </div>
+                </section>
+              ) : null}
               <section className="mt-8 border-t border-rule pt-5" aria-labelledby="with-teams">
                 <h2 id="with-teams" className="text-title font-medium">
                   See it with your teams

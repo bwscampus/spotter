@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { MAX_BOARDS } from "@/lib/live/template";
 import { readSession } from "@/lib/server/auth";
-import { deleteBoard, listBoards, renameBoard, saveBoardFacts, openWithBoard, updateBoard, type MyBoardRow } from "@/lib/server/repo/templates";
+import { deleteBoard, listBoards, renameBoard, saveBoard, openWithBoard, updateBoard, type MyBoardRow } from "@/lib/server/repo/templates";
 import { previewTeams, type BoardTeams } from "@/lib/server/repo/live";
 import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
 
@@ -29,18 +29,18 @@ async function change(fn: (ownerId: string) => Promise<string | null>): Promise<
 }
 
 /** Save board: keeps it under its name, and its sport's games open with it. */
-export async function keepBoard(name: unknown, facts: unknown): Promise<BoardsResult> {
+export async function keepBoard(name: unknown, layout: unknown): Promise<BoardsResult> {
   return change(async (owner) => {
-    const saved = await saveBoardFacts(owner, name, facts);
+    const saved = await saveBoard(owner, name, layout);
     if (saved === "full") return `You have ${MAX_BOARDS} boards, the most an account can keep. Delete one first.`;
     return saved === "bad" ? "That board didn't save. Check its name, or upload the file again." : null;
   });
 }
 
 /** Save changes: the same board, changed (Jed, Dec 29). Games that use it open with the new one. */
-export async function changeBoard(id: string, name: unknown, facts: unknown): Promise<BoardsResult> {
+export async function changeBoard(id: string, name: unknown, layout: unknown): Promise<BoardsResult> {
   return change(async (owner) => {
-    const saved = await updateBoard(owner, String(id), name, facts);
+    const saved = await updateBoard(owner, String(id), name, layout);
     if (saved === "gone") return GONE;
     return saved === "bad" ? "That didn't save. Check the board's name, and that the file was for the same sport." : null;
   });

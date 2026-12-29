@@ -384,10 +384,11 @@
   }
   .yb-matchup thead th {
     width: auto;
-    padding-left: 8px;
+    padding-left: 5px;
   }
   .yb-matchup tbody th {
     max-width: 0;
+    font-size: 13px;
   }
 }
 .yb-matchup tbody :is(th, td) {
@@ -941,6 +942,13 @@
   font-weight: 500;
   line-height: 16px;
 }
+/* Nothing comes first, so even the first word goes to the line below, out of sight, when it won't fit whole. */
+.yb-aside::before {
+  content: "\200b";
+  width: 0;
+  height: 16px;
+  margin-right: -5px;
+}
 /* The whole name in one style: JADEN MOREAU */
 .yb[data-first="with"] .yb-name :is(.yb-given, .yb-last) {
   flex: none;
@@ -1408,6 +1416,13 @@
 }
 .yb-row > .yb-no {
   width: 40px;
+}
+/* A bench line: the room goes to its numbers. */
+.yb-row[data-form="line"]:not(:has(.yb-tail)) {
+  gap: 6px;
+}
+.yb-row[data-form="line"]:not(:has(.yb-tail)) > .yb-no {
+  width: 34px;
 }
 .yb-row > .yb-who {
   flex: 0 0 var(--who, 27%);

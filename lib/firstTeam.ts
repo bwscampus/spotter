@@ -5,7 +5,7 @@ import { SPORTS, type SportCode } from "./onboarding";
 import { MAX_STAT_LINE_CHARS, MAX_STAT_LINES } from "./players";
 import { cleanColor, MAX_TEAM_STORYLINES } from "./teamNotes";
 import { highSchoolFact, normalizeAnswer, type FileAnswer } from "./upload/normalize";
-import { findProblems, statRowIsPlayer, type ReadFile } from "./upload/problems";
+import { findProblems, sameSchool, statRowIsPlayer, type ReadFile } from "./upload/problems";
 import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
 
 // =============================================================================
@@ -221,10 +221,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
     ...extras.get(i),
   }));
 
-  const scheduleFile = usable.find((file) => file.answer.schedule.length > 0);
-  const games = scheduleFile?.answer.schedule ?? [];
-  const schedule = games.flatMap((game) => scheduleRow(game, choice.season)).slice(0, MAX_SCHEDULE_GAMES);
-  const gamesLeftOut = Math.min(games.length, MAX_SCHEDULE_GAMES) - schedule.length;
+  const { schedule, gamesLeftOut } = scheduleFrom(usable, () => choice.season);
 
   const board: FirstBoard = {
     name: choice.name,
@@ -379,6 +376,71 @@ export function scheduleRow(game: ScheduleGame, season: string): ScheduleRow[] {
       is_league: game.league === true,
     },
   ];
+}
+
+/** The season a date is in, by the year it starts: a season runs August through July. */
+const seasonOf = (date: string) => Number(date.slice(0, 4)) - (Number(date.slice(5, 7)) >= 8 ? 0 : 1);
+
+/** Two lists of one team's games as one: the first's games and names, with what only the second says filled in. */
+function joinGames(all: readonly ScheduleRow[], more: readonly ScheduleRow[]): ScheduleRow[] {
+  const out = all.map((game) => ({ ...game }));
+  const used = new Set<number>();
+  for (const game of more) {
+    // One school's name is written many ways ("SAINT VINCENT", "Buffalo St."), so it's the date that says which game it is; the name settles a doubleheader.
+    const sameDay = out.flatMap((g, i) => (i < all.length && g.game_date === game.game_date && !used.has(i) ? [i] : []));
+    // A game that was moved: the same opponent within ten days, not played on the day it was set for.
+    const moved = out.findIndex(
+      (g, i) =>
+        i < all.length &&
+        !used.has(i) &&
+        g.team_score === null &&
+        game.team_score !== null &&
+        Math.abs(Date.parse(g.game_date) - Date.parse(game.game_date)) <= 10 * 86_400_000 &&
+        sameSchool(g.opponent, game.opponent),
+    );
+    const at = sameDay.find((i) => sameSchool(out[i].opponent, game.opponent)) ?? sameDay[0] ?? (moved < 0 ? undefined : moved);
+    if (at === undefined) {
+      out.push(game);
+      continue;
+    }
+    used.add(at);
+    const had = out[at];
+    const scored = had.team_score !== null;
+    out[at] = {
+      ...had,
+      game_date: scored || game.team_score === null ? had.game_date : game.game_date,
+      team_score: scored ? had.team_score : game.team_score,
+      opponent_score: scored ? had.opponent_score : game.opponent_score,
+      is_league: had.is_league || game.is_league,
+    };
+  }
+  return out.sort((a, b) => a.game_date.localeCompare(b.game_date));
+}
+
+/**
+ * The games in the files, as one schedule. A stats sheet lists the games already played, so on its own it never
+ * stands in for the season (Jed, Dec 29: the next games were lost): it adds to the schedule file it came with, or to
+ * the one already saved.
+ */
+export function scheduleFrom(
+  files: readonly ReadFile[],
+  seasonFor: (file: ReadFile) => string,
+  saved: readonly ScheduleRow[] = [],
+): { schedule: ScheduleRow[]; gamesLeftOut: number } {
+  let gamesLeftOut = 0;
+  const lists = files.flatMap((file) => {
+    const games = file.answer.schedule.slice(0, MAX_SCHEDULE_GAMES);
+    const rows = games.flatMap((game) => scheduleRow(game, seasonFor(file)));
+    gamesLeftOut += games.length - rows.length;
+    return rows.length ? [{ rows, whole: !file.answer.kinds.includes("stats") }] : [];
+  });
+  if (!lists.length) return { schedule: [], gamesLeftOut };
+  const season = Math.max(...lists.flatMap(({ rows }) => rows.map((row) => seasonOf(row.game_date))));
+  const kept = lists.some(({ whole }) => whole) ? [] : saved.filter((row) => seasonOf(row.game_date) === season);
+  const [first, ...others] = [...(kept.length ? [{ rows: [...kept], whole: true }] : []), ...lists].sort(
+    (a, b) => Number(b.whole) - Number(a.whole) || b.rows.length - a.rows.length,
+  );
+  return { schedule: others.reduce((all, { rows }) => joinGames(all, rows), first.rows).slice(0, MAX_SCHEDULE_GAMES), gamesLeftOut };
 }
 
 /**

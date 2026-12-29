@@ -15,8 +15,15 @@ import { DrawnBoard } from "./BoardsList";
 // what it's for, never a team's or a player's name.
 
 /** A box on the board that can be commented on. `about` is what the person sees it called, `asked` what the reader is told. */
-export type Spot = { id: string; about: string; asked: string };
-type Placed = Spot & { style: CSSProperties };
+export type Spot = {
+  about: string;
+  asked: string;
+  /** Its number on the board (lib/yourBoard/edit.ts), or null on a board from before those. */
+  box: number | null;
+};
+type Placed = Spot & { id: string; style: CSSProperties };
+/** The same box after others have moved: its number and what it's called. */
+export const spotKey = (spot: Spot) => `${spot.box}|${spot.about}`;
 
 const text = (el: Element | null | undefined) => el?.textContent?.trim() ?? "";
 
@@ -76,6 +83,7 @@ function nameOf(el: HTMLElement, game: BoardGame): { about: string; asked?: stri
     case "field":
       return { about: el.getAttribute("aria-label") ?? "The field" };
     case "line":
+      return { about: text(el.querySelector("b")) || "Team info", asked: "Team info on one line" };
     case "chips":
       return { about: "Team info" };
     default:
@@ -122,6 +130,7 @@ export function BoardWithNotes({
           return [
             {
               id: named.id ?? box.dataset.yb!,
+              box: box.dataset.n === undefined ? null : Number(box.dataset.n) + 1,
               about: named.about,
               asked: named.asked ?? unnamed(named.about, game),
               style: {
@@ -164,19 +173,20 @@ export function BoardWithNotes({
       {onPick ? (
         <div role="group" aria-label="Boxes you can comment on" className="absolute inset-0">
           {spots.map((spot) => {
-            const number = numbers.get(spot.id);
+            const number = numbers.get(spotKey(spot));
+            const on = picked === spotKey(spot);
             return (
               <button
                 key={spot.id}
                 type="button"
                 style={spot.style}
                 aria-label={`Comment on ${spot.about}`}
-                aria-pressed={picked === spot.id}
-                onClick={() => onPick({ id: spot.id, about: spot.about, asked: spot.asked })}
+                aria-pressed={on}
+                onClick={() => onPick({ about: spot.about, asked: spot.asked, box: spot.box })}
                 className={cn(
                   "absolute cursor-pointer outline-offset-0 hover:z-10 hover:bg-azure/[0.08] hover:outline-2 hover:outline-azure focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-signal",
                   number !== undefined && "outline-2 outline-azure",
-                  picked === spot.id && "z-10 bg-azure/[0.12] outline-3 outline-azure",
+                  on && "z-10 bg-azure/[0.12] outline-3 outline-azure",
                 )}
               >
                 {number !== undefined ? (

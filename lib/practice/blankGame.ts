@@ -50,6 +50,12 @@ function blankPlayer(side: LiveTeam["side"], player: LivePlayer, i: number): Liv
 
 const CARD_LINE: Partial<Record<string, string>> = { coach: "Coach's name, years, record", last: "Final score, opponent", next: "Opponent, date" };
 
+/** A board can show the next two games, so there are two. */
+const twoToCome = (games: LiveTeam["results"]) => {
+  const ahead = games.filter((game) => !game.result && !game.today);
+  return ahead.length === 1 ? [...games, ahead[0]] : games;
+};
+
 function blankTeam(team: LiveTeam, sport: string): LiveTeam {
   return {
     ...team,
@@ -63,7 +69,7 @@ function blankTeam(team: LiveTeam, sport: string): LiveTeam {
     numbers: stats(team.numbers),
     coach: "Coach's name",
     storylines: [],
-    results: team.results.map((game) => ({ ...game, opponent: "Opponent", result: game.result && "0-0" })),
+    results: twoToCome(team.results).map((game) => ({ ...game, opponent: "Opponent", result: game.result && "0-0" })),
     // Nobody leads when everyone has zero, and a board with a Leaders box has to show it.
     leaders: leaders(team.players, sport).map(([name, best]) => [name, `Last name ${blankNumbers(best.split(" ").at(-1)!)}`]),
     players: team.players.map((player, i) => blankPlayer(team.side, player, i)),

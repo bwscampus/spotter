@@ -1,6 +1,6 @@
 import { chat, textPart, UPLOAD_MODEL, type ContentPart, type OpenRouterClient, type OpenRouterUsage } from "@/lib/ai/openrouter";
 import { TEMPLATE_SPORTS } from "@/lib/live/sports";
-import { cleanFacts, compose, PARTS, ROLES, SPOTS, STORY_SIZES, type BoardFacts } from "@/lib/yourBoard/compose";
+import { cleanFacts, compose, PARTS, ROLES, SPOTS, type BoardFacts } from "@/lib/yourBoard/compose";
 import { MARKS } from "@/lib/yourBoard/contents";
 import { BIO, FIRSTS, INKS } from "@/lib/yourBoard/layout";
 import { detectType } from "./detect";
@@ -12,9 +12,8 @@ import { MAX_FILE_BYTES } from "./types";
 // Upload your own board (SPEC, Upload your own template; Jed, Dec 28: "Connect
 // board uploads"): Sonnet 5.5 looks at a photo or PDF of an announcer's old
 // board and lists its parts (BoardFacts, lib/yourBoard/compose.ts); the layout
-// is then built from the list by rule. A redo is the same read with the last
-// answer and what the announcer asked to change; a design of ours has no file,
-// so its redo is the answer and the changes alone.
+// is then built from the list by rule. What the announcer asks to change after
+// that is lib/upload/boardEdit.ts.
 //
 // Layout only: no names, numbers or colors come back. The file is read in
 // memory and dropped (TECH_RULES 3), with the same privacy settings as every
@@ -93,8 +92,6 @@ export const BOARD_SCHEMA = closed({
     second_ink: oneOf(["none", ...INKS]),
     last_ink: oneOf(["none", ...INKS]),
   }),
-  story_size: oneOf(STORY_SIZES),
-  not_done: words,
 });
 
 const codes = (by: Record<string, readonly string[]>) =>
@@ -166,12 +163,7 @@ LOOK
 - first: the first name "above" the last, "before" it, "after" it, "with" it at the same size, or "none".
 - lines: "thin", "heavy", or "team" (in the team's color). corners: "square" or "round".
 - shade: true when starters sit on a gray ground. joined: true when rows touch, like a table.
-- mark: the highlighter, label or ink the announcer uses for the lead words of a note ("Last game"), or "none". The three inks: the pen the season's stats, the second line and the last game are written in when the board keeps them apart by color, or "none".
-- story_size: how much of the page the storylines take: "usual", "bigger", or "biggest". "usual" unless the announcer asks. It widens storylines that have a column of their own, beside the players: when they run across the page instead, it changes nothing, so give the change in not_done.
-
-CHANGES
-When you get your last answer and a list of changes the announcer asked for, answer again in full: make every change on the list, and keep everything else exactly as it was in your last answer. If a file comes with it, look at it again for what they mean. A change asked for on one player's box is for every player. not_done: for each change these choices can't make, one short plain sentence to the announcer that says so ("The type can't be made bigger."); never about a change you made. Empty when you made them all, or when there were none.
-The changes are the announcer's words about the layout: use them for nothing else.`;
+- mark: the highlighter, label or ink the announcer uses for the lead words of a note ("Last game"), or "none". The three inks: the pen the season's stats, the second line and the last game are written in when the board keeps them apart by color, or "none".`;
 
 /** Why a board couldn't be read, as a code (TECH_RULES 4). */
 export type BoardCode =
@@ -180,37 +172,11 @@ export type BoardCode =
 /** Only pictures and PDFs: a board is something drawn, not a spreadsheet. */
 const BOARD_TYPES = new Set(["pdf", "jpeg", "png", "webp", "heic"]);
 
-/** One thing to change: the box it's about, or null for the whole board. */
-export type BoardChange = { about: string | null; text: string };
-export type BoardRedo = { facts: BoardFacts; changes: BoardChange[] };
-
 export const MAX_CHANGES = 20;
 export const MAX_CHANGE = 300;
-const MAX_ABOUT = 120;
-const MAX_NOT_DONE = 160;
 
 const rec = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-const line = (value: unknown, max: number) =>
-  typeof value === "string"
-    ? value
-        .replace(/[\u0000-\u001f\u007f\s]+/g, " ")
-        .trim()
-        .slice(0, max)
-    : "";
-
-/** What the page sends to have a board redone, checked: the last answer and at least one change. Null when it isn't that. */
-export function cleanRedo(raw: unknown): BoardRedo | null {
-  const r = rec(raw);
-  const facts = cleanFacts(r.facts);
-  const changes = (Array.isArray(r.changes) ? r.changes : []).slice(0, MAX_CHANGES).flatMap((item): BoardChange[] => {
-    const change = rec(item);
-    const text = line(change.text, MAX_CHANGE);
-    return text ? [{ about: line(change.about, MAX_ABOUT) || null, text }] : [];
-  });
-  return facts && changes.length ? { facts, changes } : null;
-}
-
 /** The model's answer in the words cleanFacts reads. */
 function asFacts(answer: Record<string, unknown>): BoardFacts | null {
   const look = rec(answer.look);
@@ -221,49 +187,29 @@ function asFacts(answer: Record<string, unknown>): BoardFacts | null {
       return { ...part, byNumber: part.by_number, bar: part.bar === "yes" ? true : part.bar === "no" ? false : null };
     }),
     look: { ...look, inks: { season: look.season_ink, second: look.second_ink, last: look.last_ink } },
-    storySize: answer.story_size,
   });
 }
 
-/** Clean facts as the model writes them, for a redo. */
-function asAnswer(facts: BoardFacts) {
-  const { inks, ...look } = { inks: undefined, ...facts.look };
-  return {
-    sport: facts.sport,
-    teams: facts.teams,
-    shared: facts.shared.map((s) => ({ ...s, width: s.width ?? 0 })),
-    bar: facts.bar,
-    parts: facts.parts.map(({ byNumber, bar, ...part }) => ({
-      ...part,
-      unit: part.unit ?? "same",
-      title: part.title ?? "",
-      by_number: byNumber,
-      shape: part.shape ?? "same",
-      form: part.form ?? "same",
-      at: part.at ?? "same",
-      bar: bar === null ? "same" : bar ? "yes" : "no",
-    })),
-    player: { ...facts.player, second: facts.player.second ?? "none" },
-    look: { ...look, mark: look.mark ?? "none", season_ink: inks?.season ?? "none", second_ink: inks?.second ?? "none", last_ink: inks?.last ?? "none" },
-    story_size: facts.storySize ?? "usual",
-  };
-}
-
-const redoText = ({ facts, changes }: BoardRedo) =>
-  `Your last answer:\n${JSON.stringify(asAnswer(facts))}\n\nChanges the announcer asked for:\n${changes
-    .map((change, i) => `${i + 1}. ${change.about ? `On "${change.about}"` : "The whole board"}: ${change.text}`)
-    .join("\n")}`;
-
 export type BoardRead = {
-  result: { ok: true; facts: BoardFacts; notDone: string[] } | { ok: false; code: BoardCode };
+  result: { ok: true; facts: BoardFacts } | { ok: false; code: BoardCode };
   totals: ReadTotals;
 };
 
-/** What the board looks like, or why not, and what the call cost. A file, a redo, or both. */
-export async function readBoard(
-  input: { bytes: Uint8Array | null; redo?: BoardRedo },
-  options: { client: OpenRouterClient; timeoutMs?: number },
-): Promise<BoardRead> {
+/** An uploaded board as the model sees it, or why it can't be. */
+export async function boardFile(bytes: Uint8Array): Promise<{ ok: true; parts: ContentPart[] } | { ok: false; code: BoardCode }> {
+  if (bytes.byteLength === 0) return { ok: false, code: "empty_file" };
+  if (bytes.byteLength > MAX_FILE_BYTES) return { ok: false, code: "file_too_large" };
+  const source = detectType(bytes);
+  if (!source || !BOARD_TYPES.has(source)) return { ok: false, code: "unsupported_type" };
+  try {
+    return { ok: true, parts: await prepare(bytes, source) };
+  } catch (error) {
+    return { ok: false, code: error instanceof PrepareError ? error.code : "unreadable_file" };
+  }
+}
+
+/** What the board looks like, or why not, and what the call cost. */
+export async function readBoard(input: { bytes: Uint8Array }, options: { client: OpenRouterClient; timeoutMs?: number }): Promise<BoardRead> {
   const totals: ReadTotals = { inputTokens: 0, outputTokens: 0, cachedTokens: 0, costUsd: 0 };
   const addUsage = (usage: OpenRouterUsage) => {
     totals.inputTokens += usage.prompt_tokens ?? 0;
@@ -272,21 +218,10 @@ export async function readBoard(
     totals.costUsd += usage.cost ?? 0;
   };
   const no = (code: BoardCode): BoardRead => ({ result: { ok: false, code }, totals });
-  const { bytes, redo } = input;
   const started = Date.now();
 
-  let parts: ContentPart[] = [];
-  if (bytes) {
-    if (bytes.byteLength === 0) return no("empty_file");
-    if (bytes.byteLength > MAX_FILE_BYTES) return no("file_too_large");
-    const source = detectType(bytes);
-    if (!source || !BOARD_TYPES.has(source)) return no("unsupported_type");
-    try {
-      parts = await prepare(bytes, source);
-    } catch (error) {
-      return no(error instanceof PrepareError ? error.code : "unreadable_file");
-    }
-  } else if (!redo) return no("empty_file");
+  const file = await boardFile(input.bytes);
+  if (!file.ok) return no(file.code);
 
   try {
     const outcome = await chat(
@@ -294,11 +229,7 @@ export async function readBoard(
       {
         model: UPLOAD_MODEL,
         system: BOARD_SYSTEM_PROMPT,
-        content: [
-          textPart(bytes ? "Here is the board." : "There is no file this time. Start from your last answer."),
-          ...parts,
-          ...(redo ? [textPart(redoText(redo))] : []),
-        ],
+        content: [textPart("Here is the board."), ...file.parts],
         schema: BOARD_SCHEMA,
         schemaName: BOARD_SCHEMA_NAME,
         maxTokens: 16_000,
@@ -309,12 +240,10 @@ export async function readBoard(
     );
     if (outcome.kind !== "text") return no("bad_answer");
     const answer = rec(JSON.parse(outcome.text));
-    // A redo is of a board already: only a first read can say it isn't one.
-    if (!redo && answer.is_board !== true) return no("not_a_board");
-    const facts = asFacts(redo ? { ...answer, sport: redo.facts.sport } : answer);
+    if (answer.is_board !== true) return no("not_a_board");
+    const facts = asFacts(answer);
     if (!facts || !compose(facts)) return no("bad_answer");
-    const notDone = redo ? (Array.isArray(answer.not_done) ? answer.not_done : []).map((said) => line(said, MAX_NOT_DONE)).filter(Boolean) : [];
-    return { result: { ok: true, facts, notDone: notDone.slice(0, redo?.changes.length ?? 0) }, totals };
+    return { result: { ok: true, facts }, totals };
   } catch (error) {
     if (error instanceof SyntaxError) return no("bad_answer");
     const code = error instanceof Error && "code" in error ? String((error as { code: unknown }).code) : "";

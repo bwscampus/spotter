@@ -1,31 +1,44 @@
-import { cleanFacts, compose, type BoardFacts } from "@/lib/yourBoard/compose";
-import type { BoardLayout } from "@/lib/yourBoard/layout";
+import { cleanFacts, compose } from "@/lib/yourBoard/compose";
+import { cleanLayout, type BoardLayout } from "@/lib/yourBoard/layout";
 
-export type BoardAnswer = { ok: true; facts: BoardFacts; layout: BoardLayout; notDone: string[] } | { ok: false; message: string };
-/** `about`: the box it's on, or null for the whole board. */
-export type BoardChange = { about: string | null; text: string };
+export type BoardAnswer = { ok: true; layout: BoardLayout; notDone: string[] } | { ok: false; message: string };
+/** `box`: the number of the box it's on (lib/yourBoard/edit.ts), or null for the whole board; `about`: what that box is, in words. */
+export type BoardChange = { box: number | null; about: string | null; text: string };
 
 const READ_FAILED = "That didn't come through. Try again in a moment.";
 
-/**
- * Sends a board to be read, or read again with what to change: its layout, or
- * why not in one line. The file only ever lives in this tab, so a redo sends
- * it again; a design of ours has none.
- */
-export async function readBoard(file: File | null, redo?: { facts: BoardFacts; changes: BoardChange[] }): Promise<BoardAnswer> {
-  const form = new FormData();
-  if (file) form.append("file", file);
-  if (redo) form.append("text", JSON.stringify(redo));
+async function send(form: FormData): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; message: string }> {
   let response: Response;
   try {
     response = await fetch("/api/my-board/read", { method: "POST", body: form });
   } catch {
     return { ok: false, message: READ_FAILED };
   }
-  const body = (await response.json().catch(() => null)) as { facts?: unknown; notDone?: unknown; error?: string } | null;
-  const facts = response.ok ? cleanFacts(body?.facts) : null;
+  const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+  return response.ok && body ? { ok: true, body } : { ok: false, message: typeof body?.error === "string" ? body.error : READ_FAILED };
+}
+
+/** Sends an old board to be read: its layout, or why not in one line. */
+export async function readBoard(file: File): Promise<BoardAnswer> {
+  const form = new FormData();
+  form.append("file", file);
+  const answer = await send(form);
+  if (!answer.ok) return answer;
+  const facts = cleanFacts(answer.body.facts);
   const layout = facts && compose(facts);
-  if (!facts || !layout) return { ok: false, message: body?.error ?? READ_FAILED };
-  const notDone = Array.isArray(body?.notDone) ? body.notDone.filter((line): line is string => typeof line === "string") : [];
-  return { ok: true, facts, layout, notDone };
+  return layout ? { ok: true, layout, notDone: [] } : { ok: false, message: READ_FAILED };
+}
+
+/** Sends a board with what to change on it. The file only ever lives in this tab, so it goes along when there is one, to show what they mean. */
+export async function changeBoard(file: File | null, layout: BoardLayout, changes: BoardChange[]): Promise<BoardAnswer> {
+  const form = new FormData();
+  if (file) form.append("file", file);
+  form.append("text", JSON.stringify({ layout, changes }));
+  const answer = await send(form);
+  if (!answer.ok) return answer;
+  const next = cleanLayout(answer.body.layout);
+  const { notDone } = answer.body;
+  return next
+    ? { ok: true, layout: next, notDone: Array.isArray(notDone) ? notDone.filter((line): line is string => typeof line === "string") : [] }
+    : { ok: false, message: READ_FAILED };
 }

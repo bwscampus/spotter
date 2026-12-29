@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanReadFiles } from "@/lib/firstTeam";
+import { cleanReadFiles, type ScheduleRow } from "@/lib/firstTeam";
 import { planTeamUpdate, type SavedPlayer } from "@/lib/teamUpdate";
 
 // A file dropped on a team's own page (lib/teamUpdate.ts): a new roster or an
@@ -182,6 +182,46 @@ describe("stats and schedules", () => {
     expect(planned.plan.players![0].facts).toEqual(["Three-year starter"]);
     expect([planned.plan.rosterChanged, planned.plan.statsChanged]).toEqual([false, true]);
     expect(planned.plan.notes).toContain("#40 Jordyn Achebe is in the stats but not on the team.");
+  });
+
+  // Jed, Dec 29: a season's stats sheet lists the games already played, and it took the place of the schedule dropped with it.
+  const played = [
+    { date: "2026-11-07", opponent: "MESA GRANDE", score: "W 68-52", site: "home", league: true },
+    { date: "2026-12-06", opponent: "Pine Hollow", score: "L 51-57", site: "away", league: false },
+  ];
+  const season = [
+    { date: "2026-11-07", opponent: "Mesa Grande Academy", score: "W, 68-52", site: "home", league: null },
+    { date: "2026-12-04", opponent: "Pine Hollow", score: null, site: "away", league: null },
+    { date: "2026-12-30", opponent: "Red Rock", score: null, site: "home", league: null },
+    { date: "2027-01-02", opponent: "Mesa Grande Academy", score: null, site: "away", league: null },
+  ];
+  const JOINED: ScheduleRow[] = [
+    { game_date: "2026-11-07", opponent: "Mesa Grande Academy", site: "H", team_score: 68, opponent_score: 52, is_league: true },
+    { game_date: "2026-12-06", opponent: "Pine Hollow", site: "A", team_score: 51, opponent_score: 57, is_league: false },
+    { game_date: "2026-12-30", opponent: "Red Rock", site: "H", team_score: null, opponent_score: null, is_league: false },
+    { game_date: "2027-01-02", opponent: "Mesa Grande Academy", site: "A", team_score: null, opponent_score: null, is_league: false },
+  ];
+
+  it("a stats sheet's games never stand in for the season's: dropped together, in either order, or one after the other", () => {
+    const stats = file(0, ["stats", "schedule"], { schedule: played });
+    const full = file(1, ["schedule"], { schedule: season });
+    for (const files of [
+      [stats, full],
+      [full, stats],
+    ]) {
+      const planned = planTeamUpdate(team, [okafor], cleanReadFiles(files), "replace");
+      expect(planned.ok && planned.plan.schedule).toEqual(JOINED);
+    }
+    const before = planTeamUpdate(team, [okafor], cleanReadFiles([full]), "replace");
+    if (!before.ok) throw new Error(before.code);
+    const after = planTeamUpdate({ ...team, schedule: before.plan.schedule! }, [okafor], cleanReadFiles([stats]), "replace");
+    expect(after.ok && after.plan.schedule).toEqual(JOINED);
+  });
+
+  it("last season's saved games don't stay under this season's", () => {
+    const old = [{ ...JOINED[0], game_date: "2025-11-08" }];
+    const planned = planTeamUpdate({ ...team, schedule: old }, [okafor], cleanReadFiles([file(0, ["stats", "schedule"], { schedule: played })]), "replace");
+    expect(planned.ok && planned.plan.schedule?.map((game) => game.game_date)).toEqual(["2026-11-07", "2026-12-06"]);
   });
 
   it("a schedule replaces the team's, and leaves the players alone", () => {
