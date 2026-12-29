@@ -1,24 +1,17 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { boardFor, builtInBoard } from "@/components/live/layouts";
 import { TemplateBoard } from "@/components/live/layouts/TemplateBoard";
 import { suggestedName } from "@/components/myBoard/MyBoard";
-import { createOpenRouterClient } from "@/lib/ai/openrouter";
 import { isLayoutKey, isMine, layoutsFor, mineKey, savedLayout } from "@/lib/live/layouts";
 import { cleanBoardName, cleanTemplate, templateStats, templateSummary, type BoardTemplate, type SavedBoard } from "@/lib/live/template";
 import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
-import { readTemplate, TEMPLATE_SCHEMA, TEMPLATE_SYSTEM_PROMPT } from "@/lib/upload/template";
 
 // Upload your own board (Jed, Dec 7: several, each named; "StatCast should use team
-// colors no matter what"): the template's checks, the model's schema and
-// answers with a fake OpenRouter, and the board it draws.
-
-// jsdom has no file: URL for this file, so from the repo root.
-const fixture = (name: string) => new Uint8Array(readFileSync(join(process.cwd(), "test/fixtures/uploads", name)));
+// colors no matter what"): the template's checks and the board it draws, for boards
+// saved before Dec 28 (test/boardRead.test.ts reads the new ones).
 
 const LOOK: BoardTemplate = {
   sport: "basketball",
@@ -32,18 +25,6 @@ const LOOK: BoardTemplate = {
   type: "condensed",
   density: "tight",
 };
-
-function fakeOpenRouter(reply: unknown) {
-  const fetcher = vi.fn(async () =>
-    typeof reply === "number"
-      ? new Response("{}", { status: reply })
-      : Response.json({
-          choices: [{ finish_reason: "stop", message: { content: JSON.stringify(reply) } }],
-          usage: { prompt_tokens: 1000, completion_tokens: 200, cost: 0.01 },
-        }),
-  );
-  return { client: createOpenRouterClient("test-key", fetcher as unknown as typeof fetch), fetcher };
-}
 
 describe("cleanTemplate", () => {
   it("keeps a good template as it is", () => {
@@ -103,48 +84,6 @@ describe("the template's stats", () => {
       "Heavy lines, square corners, condensed names, tight spacing",
       "Colors: each team's own",
     ]);
-  });
-});
-
-describe("the model's schema", () => {
-  it("is strict, nothing nullable, and well under 16 fields", () => {
-    const props = Object.values(TEMPLATE_SCHEMA.properties) as { type: string }[];
-    expect(props.length).toBeLessThanOrEqual(16);
-    expect(TEMPLATE_SCHEMA.required).toEqual(Object.keys(TEMPLATE_SCHEMA.properties));
-    expect(TEMPLATE_SCHEMA.additionalProperties).toBe(false);
-    for (const p of props) expect(Array.isArray(p.type)).toBe(false);
-  });
-
-  it("never asks for colors or names", () => {
-    expect(Object.keys(TEMPLATE_SCHEMA.properties).some((k) => /color|name|school/i.test(k))).toBe(false);
-    expect(TEMPLATE_SYSTEM_PROMPT).toContain("Never describe colors");
-  });
-});
-
-describe("readTemplate", () => {
-  it("answers the board's layout from a photo", async () => {
-    const { client, fetcher } = fakeOpenRouter({ is_board: true, ...LOOK, color: "red" });
-    const read = await readTemplate(fixture("hs-football-roster.png"), { client });
-    expect(read.result).toEqual({ ok: true, template: LOOK });
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(read.totals.costUsd).toBeCloseTo(0.01);
-  });
-
-  it("says when the file isn't a board", async () => {
-    const { client } = fakeOpenRouter({ is_board: false, ...LOOK });
-    expect((await readTemplate(fixture("hs-football-roster.png"), { client })).result).toEqual({ ok: false, code: "not_a_board" });
-  });
-
-  it("takes only pictures and PDFs, and never calls the model for anything else", async () => {
-    const { client, fetcher } = fakeOpenRouter({ is_board: true, ...LOOK });
-    expect((await readTemplate(fixture("hs-football-roster.csv"), { client })).result).toEqual({ ok: false, code: "unsupported_type" });
-    expect((await readTemplate(new Uint8Array(0), { client })).result).toEqual({ ok: false, code: "empty_file" });
-    expect(fetcher).not.toHaveBeenCalled();
-  });
-
-  it("says the read failed when the model does", async () => {
-    const { client } = fakeOpenRouter(503);
-    expect((await readTemplate(fixture("hs-football-roster.png"), { client })).result.ok).toBe(false);
   });
 });
 

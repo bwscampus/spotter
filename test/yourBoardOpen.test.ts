@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { designGame, type DesignSport } from "@/app/dev/styleguide/designTeams";
+import { designGame, type DesignSport } from "@/lib/practice/designTeams";
 import { startingSections } from "@/lib/live/prep/sections";
 import { chipStat } from "@/lib/yourBoard/plan";
 import type { Face } from "@/lib/yourBoard/layout";

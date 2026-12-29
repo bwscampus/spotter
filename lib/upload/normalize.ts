@@ -1,7 +1,21 @@
 import { cleanTeamName, MASCOT_MAX } from "@/lib/firstBoard";
 import { SPORTS, type SportCode } from "@/lib/onboarding";
 import { MAX_COACH, MAX_TEAM_STORYLINES } from "@/lib/teamNotes";
-import { STAT_SCOPES, UPLOAD_KINDS, type Level, type Player, type ScheduleGame, type Site, type StatScope, type StatTable, type TeamInfo, type UploadKind } from "./types";
+import type { TeamCard } from "@/lib/yourBoard/contents";
+import { cleanExtraRows, cleanTeamCards } from "./extras";
+import {
+  STAT_SCOPES,
+  type ExtraRow,
+  UPLOAD_KINDS,
+  type Level,
+  type Player,
+  type ScheduleGame,
+  type Site,
+  type StatScope,
+  type StatTable,
+  type TeamInfo,
+  type UploadKind,
+} from "./types";
 
 // =============================================================================
 // The model's answer, checked. Strict output makes the shape near-certain,
@@ -24,6 +38,10 @@ export interface FileAnswer {
   players: Player[];
   stats: StatTable[];
   schedule: ScheduleGame[];
+  /** From the second read (extras.ts), or sent back by the browser. */
+  extras: ExtraRow[];
+  cards: TeamCard[];
+  missedNotes: boolean;
 }
 
 type Json = Record<string, unknown>;
@@ -150,12 +168,18 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
       sportCode: oneOf<SportCode>(team.sport_code, SPORT_CODES),
       season: seasonOf(team.season),
       color: colorOf(team.color),
-      coach: field(team.coach)?.replace(/^coach\s+/i, "").slice(0, MAX_COACH) || null,
+      coach:
+        field(team.coach)
+          ?.replace(/^coach\s+/i, "")
+          .slice(0, MAX_COACH) || null,
       storylines: [...new Set(list(team.storylines, 20).flatMap((line) => field(line) ?? []))].slice(0, MAX_TEAM_STORYLINES),
     },
     players,
     stats,
     schedule,
+    extras: cleanExtraRows(raw.extras),
+    cards: cleanTeamCards(raw.cards),
+    missedNotes: raw.missedNotes === true,
   };
 }
 

@@ -1,3 +1,5 @@
+import { cleanCards, type PlayerExtra, type TeamCard } from "@/lib/yourBoard/contents";
+import { joinExtras } from "./upload/extras";
 import { currentSeason, MASCOT_MAX, TEAM_NAME_MAX, cleanTeamName, type BoardPlayer, type FirstBoard } from "./firstBoard";
 import { SPORTS, type SportCode } from "./onboarding";
 import { MAX_STAT_LINE_CHARS, MAX_STAT_LINES } from "./players";
@@ -37,6 +39,11 @@ export interface RosterPlayerRow {
   season_lines: string[];
   career_lines: string[];
   game_lines: GameLine[];
+  hometown: string | null;
+  bats: string | null;
+  throws: string | null;
+  /** What the person's own board said about them (0062). */
+  extra: PlayerExtra | null;
 }
 
 /** One game's line for a player (0051): for season highs. date is "" when the file didn't give a full one. */
@@ -71,6 +78,8 @@ export interface FirstTeamPlan {
   /** The team's storylines and coach from the files (0050): an empty list and null when none had any. */
   storylines: string[];
   coach: string | null;
+  /** The team's own boxes on the board it came from (0062). */
+  cards: TeamCard[];
   board: FirstBoard;
 }
 
@@ -187,6 +196,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
     }
   }
 
+  const extras = playerExtras(roster.players, usable);
   const flags = playerFlags(roster.players, rosterFile.index, problems);
   const players: RosterPlayerRow[] = roster.players.map((player, i) => ({
     jersey: player.number,
@@ -200,6 +210,8 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
     pronunciations: player.pronunciation ? [player.pronunciation] : [],
     ...highSchoolFacts(player.highSchool),
     ...lines[i],
+    ...NO_EXTRAS,
+    ...extras.get(i),
   }));
 
   const scheduleFile = usable.find((file) => file.answer.schedule.length > 0);
@@ -225,6 +237,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
     })),
     notes: [
       ...boardNotes({ problems, rosterFile, notOnRoster, otherTeamFiles: otherTeam.size, unread, gamesLeftOut }),
+      ...missedNotes(usable),
       ...(rosters.length > 1
         ? [`Only the first roster was used. ${rosters.length - 1 === 1 ? "The other one wasn't" : `The other ${rosters.length - 1} weren't`}.`]
         : []),
@@ -248,15 +261,48 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
       schedule,
       storylines: notes.storylines ?? [],
       coach: notes.coach,
+      cards: notes.cards ?? [],
       board,
     },
   };
 }
 
-/** The team's storylines and coach from the files that have them (Jed, Dec 3): every file's storylines in order, no repeats, up to 8; the first coach. */
-export function teamNotes(files: readonly ReadFile[]): { storylines: string[] | null; coach: string | null } {
+export const NO_EXTRAS = { hometown: null, bats: null, throws: null, extra: null };
+export type PlayerExtras = Partial<Pick<RosterPlayerRow, "hometown" | "bats" | "throws" | "extra">>;
+
+/** What the files say about each player beyond the roster and stats (0062), by their place in `players`: only what a file gave. */
+export function playerExtras(players: Player[], files: readonly ReadFile[]): Map<number, PlayerExtras> {
+  const found = new Map<number, PlayerExtras>();
+  for (const row of files.flatMap((file) => file.answer.extras)) {
+    const i = playerFor(players, row);
+    if (i < 0) continue;
+    const had = found.get(i) ?? {};
+    const extra = joinExtras(had.extra ?? null, row.extra);
+    const [hometown, bats, throws] = [had.hometown ?? row.hometown, had.bats ?? row.bats, had.throws ?? row.throws];
+    found.set(i, { ...(hometown ? { hometown } : {}), ...(bats ? { bats } : {}), ...(throws ? { throws } : {}), ...(extra ? { extra } : {}) });
+  }
+  return found;
+}
+
+/** One line for each file whose notes didn't read, though the rest of it did. */
+export const missedNotes = (files: readonly ReadFile[]): string[] => {
+  const missed = files.filter((file) => file.answer.missedNotes).length;
+  return missed
+    ? [
+        `The notes in ${missed === 1 ? "one file" : `${missed} files`} couldn't be read. If there were any, upload ${missed === 1 ? "it" : "them"} again to add them.`,
+      ]
+    : [];
+};
+
+/** The team's storylines, coach and boxes from the files that have them (Jed, Dec 3; Dec 28): every file's storylines in order, no repeats, up to 8; the first coach; every file's boxes. */
+export function teamNotes(files: readonly ReadFile[]): { storylines: string[] | null; coach: string | null; cards: TeamCard[] | null } {
   const lines = [...new Set(files.flatMap((file) => file.answer.team.storylines))].slice(0, MAX_TEAM_STORYLINES);
-  return { storylines: lines.length > 0 ? lines : null, coach: files.find((file) => file.answer.team.coach)?.answer.team.coach ?? null };
+  const cards = cleanCards(files.flatMap((file) => file.answer.cards));
+  return {
+    cards: cards.length > 0 ? cards : null,
+    storylines: lines.length > 0 ? lines : null,
+    coach: files.find((file) => file.answer.team.coach)?.answer.team.coach ?? null,
+  };
 }
 
 /**
@@ -264,7 +310,7 @@ export function teamNotes(files: readonly ReadFile[]): { storylines: string[] | 
  * brothers wearing #7), the one whose first name matches the row wins, so
  * neither gets the other's stats.
  */
-export function playerFor(players: Player[], row: StatRow): number {
+export function playerFor(players: Player[], row: Pick<StatRow, "number" | "first" | "last">): number {
   const matches = players.flatMap((player, i) => (statRowIsPlayer(row, player) ? [i] : []));
   if (matches.length <= 1) return matches[0] ?? -1;
   const first = (row.first ?? "").toLowerCase();

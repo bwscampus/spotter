@@ -6,7 +6,7 @@ import { LiveScreen } from "@/components/live/LiveScreen";
 import { cleanSavedBoard, type SavedBoard } from "@/lib/live/template";
 import { compose } from "@/lib/yourBoard/compose";
 import { ALL_PRESETS } from "@/lib/yourBoard/presets";
-import { DESIGN_SPORTS, designGame } from "../designTeams";
+import { DESIGN_SPORTS, designGame } from "@/lib/practice/designTeams";
 
 const yes = async () => true;
 const stay = async () => ({ ok: false as const, message: "This is a sample game." });

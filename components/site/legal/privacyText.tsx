@@ -61,8 +61,9 @@ export function privacySections(contact: string | null): LegalSection[] {
       list: [
         "Your account: your email address, your name if you give one, and, if you sign in with Google, the account id Google gives us. When the account was made and last signed in. We never have a password: you sign in with Google or with a link we email you.",
         "What you tell us when you start: the sports you call, the kinds of announcing you do, how you heard about us (a choice, and anything you type with it), and your email settings.",
-        "Teams you save: school, mascot and color, and for each player their name, number, position, class, height, season stats, how the name is said, and the spellings you teach the board. The team's schedule, its notes and its storylines.",
+        "Teams you save: school, mascot and color, and for each player their name, number, position, class, height, season stats, how the name is said, and the spellings you teach the board. When a file you upload has them, a player's hometown, which way they bat and throw, the school they came from, earlier seasons' stats and your own notes about them. The team's schedule, coach, storylines and team boxes, such as team stats.",
         "Games you set up: the two teams, the date and time, the board you pick, and after the game its counts: how many tiles opened, and how often each player's name was said. Not what was said.",
+        "The boards you upload or design, as a layout: where each box goes and how it looks, with no names or stats in it.",
         "Usage events: which steps you've taken, such as made an account, uploaded a file, started a game, as codes and counts. Never a player's name, a number, a word the mic heard, or anything from a file. Before you sign in, the home page counts a visit with a random number that lives in that browser tab and is gone when the tab closes.",
         "Two optional questions: what was hard after a game, and what you were trying to upload when an upload fails. Only what you choose to type.",
         "A spending record: for each paid step (reading an upload, turning the mic on), when it ran and what it cost us. Not what was in it.",
@@ -80,7 +81,7 @@ export function privacySections(contact: string | null): LegalSection[] {
       id: "files",
       title: "Files you upload",
       body: [
-        "Rosters, stat sheets, schedules, photos and pasted text are read in memory to find your team's players, stats and games, then dropped. We never store the files or their names.",
+        "Rosters, stat sheets, schedules, photos and pasted text are read in memory to find your team's players, stats, games and your notes about them, then dropped. A photo or PDF of an old board on the Your boards page is read only for its layout. We never store the files or their names.",
         "The reading is done by Anthropic's Claude, through OpenRouter, sent only to providers that keep nothing and don't train on it.",
       ],
     },

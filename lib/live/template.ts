@@ -12,8 +12,8 @@ import { TEMPLATE_SPORTS } from "./sports";
 // teams. components/live/layouts/TemplateBoard.tsx draws it.
 //
 // A saved board can also be a BoardLayout (Jed, Dec 26: lib/yourBoard/,
-// components/live/yours/). The upload doesn't read into one yet: it still
-// answers a BoardTemplate (lib/upload/template.ts).
+// components/live/yours/): every board uploaded since Dec 28, 2026
+// (lib/upload/boardRead.ts). BoardTemplate stays for the ones saved before.
 // =============================================================================
 
 export const TEMPLATE_STATS_MAX = 8;

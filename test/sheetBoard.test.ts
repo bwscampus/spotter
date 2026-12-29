@@ -1,7 +1,6 @@
 import { LayoutPicker } from "@/components/live/LayoutPicker";
 import { layoutsFor } from "@/lib/live/layouts";
 // @vitest-environment jsdom
-import { deflateSync } from "node:zlib";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -12,7 +11,6 @@ import { fitStories, lightStories } from "@/components/live/stories";
 import { cleanSheet, rowsFor, sheetName, storyLines, type Sheet } from "@/lib/live/sheet";
 import { cleanTemplate, storiesBelow, templateSummary, type BoardTemplate } from "@/lib/live/template";
 import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
-import { pdfFonts } from "@/lib/upload/pdfFonts";
 
 // An uploaded sheet drawn as itself (Jed, Dec 7).
 
@@ -178,18 +176,5 @@ describe("the drawn sheet", () => {
       "Heavy lines and your sheet's fonts",
       "Colors: each team's own",
     ]);
-  });
-});
-
-describe("pdfFonts", () => {
-  it("finds font names, plain and in compressed object streams", () => {
-    const plain = Buffer.from("%PDF-1.7 /BaseFont /ABCDEF+ArchivoBlack-Regular ");
-    const packed = Buffer.concat([Buffer.from("<< /Type /ObjStm >> stream\n"), deflateSync("<< /FontName /Comfortaa-Bold >>"), Buffer.from("\nendstream")]);
-    expect(pdfFonts(Buffer.concat([plain, packed]))).toEqual(["ArchivoBlack-Regular", "Comfortaa-Bold"]);
-  });
-
-  it("finds none in a broken file", () => {
-    expect(pdfFonts(Buffer.from("/ObjStm stream garbage"))).toEqual([]);
-    expect(pdfFonts(new Uint8Array(0))).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { designGame, type DesignSport } from "@/app/dev/styleguide/designTeams";
+import { designGame, type DesignSport } from "@/lib/practice/designTeams";
 import type { LivePlayer, LiveTeam } from "@/lib/live/board";
 import { cleanFacts, compose, layoutSummary } from "@/lib/yourBoard/compose";
 import { asks, fit } from "@/lib/yourBoard/fit";

@@ -2,6 +2,7 @@ import { TEMPLATE_SPORTS } from "@/lib/live/sports";
 import { MARKS } from "./contents";
 import {
   BIO,
+  blocksOf,
   cleanFace,
   cleanLayout,
   cleanLook,
@@ -79,6 +80,11 @@ export type Part = {
   stats: string[];
 };
 
+/** How wide the storylines are, next to the rest of the board. */
+export const STORY_SIZES = ["usual", "bigger", "biggest"] as const;
+export type StorySize = (typeof STORY_SIZES)[number];
+const WIDER: Record<StorySize, number> = { usual: 1, bigger: 1.4, biggest: 1.9 };
+
 export type BoardFacts = {
   sport: string;
   /** Where the two teams (or football's two units) are from each other. */
@@ -91,6 +97,8 @@ export type BoardFacts = {
   /** What a player shows, unless their part says otherwise. */
   player: Partial<Face>;
   look: Partial<Look>;
+  /** When the announcer asked for more storylines room (Jed, Dec 28: "just give general stuff"). */
+  storySize?: StorySize;
 };
 
 const FACT: Partial<Record<PartKind, Fact>> = {
@@ -395,6 +403,21 @@ export function cleanFacts(raw: unknown): BoardFacts | null {
     parts,
     player: cleanFace(r.player),
     look: cleanLook(r.look),
+    storySize: oneOf(r.storySize, STORY_SIZES) ?? "usual",
+  };
+}
+
+/** The page with every column that's storylines and no players made wider by this much. */
+function widen(part: Area, by: number): Area {
+  if ("block" in part) return part;
+  if ("rows" in part) return { ...part, rows: part.rows.map((p) => widen(p, by)) };
+  return {
+    ...part,
+    cols: part.cols.map((p) => {
+      const blocks = blocksOf(p);
+      const wider = blocks.some((b) => b.is === "stories") && !blocks.some((b) => b.is === "players" || b.is === "list" || b.is === "bench");
+      return wider ? { ...p, size: p.size * by } : widen(p, by);
+    }),
   };
 }
 
@@ -476,7 +499,9 @@ export function compose(facts: BoardFacts): BoardLayout | null {
   }
   const [top, bottom] = [band("top"), band("bottom")];
   if (top.length || bottom.length) page = stack([...top, page, ...bottom]);
-  return cleanLayout({ v: 2, sport: facts.sport, page, look: facts.look });
+  const layout = cleanLayout({ v: 2, sport: facts.sport, page, look: facts.look });
+  const by = WIDER[facts.storySize ?? "usual"];
+  return layout && by !== 1 ? cleanLayout({ ...layout, page: widen(layout.page, by) }) : layout;
 }
 
 // -----------------------------------------------------------------------------

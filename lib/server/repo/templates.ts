@@ -1,10 +1,10 @@
 import { mineKey } from "@/lib/live/layouts";
-import { cleanBoardName, cleanBoards, cleanTemplate, MAX_BOARDS, type SavedBoard } from "@/lib/live/template";
+import { cleanBoardName, cleanBoards, cleanSavedBoard, MAX_BOARDS, type SavedBoard } from "@/lib/live/template";
 import { query, queryOne, type Queryable } from "../db";
 import { isTeamId } from "./teams";
 
 // =============================================================================
-// Your own boards (0056, 0057; Jed, Dec 7: several, each with a name). Owner
+// Your own boards (0056, 0057, 0062; Jed, Dec 7: several, each with a name). Owner
 // first: another account's board is never read, changed or deleted.
 // =============================================================================
 
@@ -28,7 +28,7 @@ export async function listBoards(ownerId: string, client?: Queryable): Promise<M
  * isn't a clean board or has no name, "full" when the owner has MAX_BOARDS.
  */
 export async function saveBoard(ownerId: string, rawName: unknown, raw: unknown, client?: Queryable): Promise<SavedBoard | "bad" | "full"> {
-  const template = cleanTemplate(raw);
+  const template = cleanSavedBoard(raw);
   const name = cleanBoardName(rawName);
   if (!template || !name) return "bad";
   const row = await queryOne<{ id: string }>(
