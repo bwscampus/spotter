@@ -10,6 +10,8 @@ describe("a team page's coach and storylines change, checked (Jed, Dec 3)", () =
     expect(cleanTeamNotesPatch({ coach: "   " })).toEqual({ coach: null });
     expect(cleanTeamNotesPatch({ coach: null })).toEqual({ coach: null });
     expect(cleanTeamNotesPatch({ storylines: [] })).toEqual({ storylines: [] });
+    expect(cleanTeamNotesPatch({ color: "#1D4E89" })).toEqual({ color: "#1d4e89" });
+    expect(cleanTeamNotesPatch({ color: null })).toEqual({ color: null });
   });
 
   it("refuses more than 8 storylines, one over 120 characters, a coach over 80, wrong types and an empty change", () => {
@@ -19,6 +21,8 @@ describe("a team page's coach and storylines change, checked (Jed, Dec 3)", () =
     expect(cleanTeamNotesPatch({ storylines: "Won 9" })).toBeNull();
     expect(cleanTeamNotesPatch({ storylines: [3] })).toBeNull();
     expect(cleanTeamNotesPatch({ coach: 3 })).toBeNull();
+    expect(cleanTeamNotesPatch({ color: "navy" })).toBeNull();
+    expect(cleanTeamNotesPatch({ color: "#fff" })).toBeNull();
     expect(cleanTeamNotesPatch({})).toBeNull();
     expect(cleanTeamNotesPatch(null)).toBeNull();
     expect(cleanTeamNotesPatch([])).toBeNull();

@@ -12,7 +12,7 @@ import type { StoryAbout } from "@/components/game/StorylinesSetup";
 import { createBoardWriter } from "@/components/live/boardWriter";
 import { TopBar, TranscriptBar } from "@/components/live/Frame";
 import { builtInBoard } from "@/components/live/layouts";
-import { StoryRail } from "@/components/live/prep/StoryRail";
+import { BesideStories } from "@/components/live/prep/StoryBoards";
 import { lightStories } from "@/components/live/lightStories";
 import type { GameTeam } from "@/lib/createGame";
 import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
@@ -27,7 +27,7 @@ import { FAKE_NOTE, FAKE_STORIES } from "./fakeStories";
 //     &state=list (as it comes: the top 8 pinned) | edit (one open to edit)
 //           | add (the "Add your own" form) | added (a note added, one hidden)
 //           | full (8 pinned: Pin waits) | empty (nothing uploaded to work from)
-//   ?view=live (the live screen's left rail)
+//   ?view=live (the live screen's storyline boards)
 //     &state=rest | lit (Pruitt's and Hargrove's tiles open, their storylines lit)
 //           | cut (8 pinned, Tuipulotu's last, and his tile is open)
 
@@ -171,8 +171,7 @@ function Live({ state }: { state: string }) {
         onEnd={() => undefined}
         menuButton={null}
       />
-      <div className="grid min-h-0 grid-cols-[262px_minmax(0,1fr)] gap-2 p-2">
-        <StoryRail away={away} home={home} rail={rail} />
+      <BesideStories away={away} home={home} rail={rail}>
         <main
           ref={(el) => {
             root.current = el;
@@ -182,7 +181,7 @@ function Live({ state }: { state: string }) {
         >
           <Board away={away} home={home} rail={rail} />
         </main>
-      </div>
+      </BesideStories>
       <TranscriptBar error={null} micOn />
     </div>
   );

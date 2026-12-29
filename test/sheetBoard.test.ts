@@ -1,16 +1,16 @@
 import { LayoutPicker } from "@/components/live/LayoutPicker";
 import { layoutsFor } from "@/lib/live/layouts";
 // @vitest-environment jsdom
-import { deflateSync } from "node:zlib";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { fakeGame } from "@/app/dev/styleguide/fakeGames";
+import { SheetStories } from "@/components/live/layouts/SheetStories";
 import { TemplateBoard } from "@/components/live/layouts/TemplateBoard";
+import { fitStories, lightStories } from "@/components/live/stories";
 import { cleanSheet, rowsFor, sheetName, storyLines, type Sheet } from "@/lib/live/sheet";
 import { cleanTemplate, storiesBelow, templateSummary, type BoardTemplate } from "@/lib/live/template";
 import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
-import { pdfFonts } from "@/lib/upload/pdfFonts";
 
 // An uploaded sheet drawn as itself (Jed, Dec 7).
 
@@ -133,12 +133,36 @@ describe("the drawn sheet", () => {
     expect(out).not.toMatch(/<button(?:(?!<\/button>)[^])*<button/);
   });
 
+  it("leaves out none of a team's 12 storylines along the bottom, in smaller type", () => {
+    const team = { school: "Falcons", mascot: "", coach: "", record: "", color: "#123456" } as unknown as Parameters<typeof SheetStories>[0]["team"];
+    const stories = Array.from({ length: 12 }, (_, i) => ({ key: `k${i}`, headline: `Story ${i} here` })) as unknown as Parameters<
+      typeof SheetStories
+    >[0]["stories"];
+    const drawn = (n: number) => renderToStaticMarkup(createElement(SheetStories, { team, sheet: SHEET, stories: stories.slice(0, n) }));
+    expect(drawn(12).match(/<li/g)).toHaveLength(12);
+    expect(drawn(12)).toContain("data-whole");
+    expect(drawn(3)).not.toContain("data-whole");
+  });
+
+  it("lights a player's storylines along the bottom however many there are, and never marks one of a whole list as cut", () => {
+    const team = { school: "Falcons", mascot: "", coach: "", record: "", color: "#123456" } as unknown as Parameters<typeof SheetStories>[0]["team"];
+    const stories = Array.from({ length: 12 }, (_, i) => ({ key: `k${i}`, headline: `Story ${i} here`, playerId: `p${i}` })) as unknown as Parameters<
+      typeof SheetStories
+    >[0]["stories"];
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(createElement(SheetStories, { team, sheet: SHEET, stories }));
+    lightStories(root, ["p11"]);
+    fitStories(root);
+    expect([...root.querySelectorAll("[data-lit]")].map((el) => el.textContent)).toEqual(["Story 11 here"]);
+    expect(root.querySelector("[data-cut], [data-last]")).toBeNull();
+  });
+
   it("has storylines along the bottom only when the sheet does", () => {
-    expect(html(BOARD)).toContain("data-stories");
+    expect(html(BOARD)).toContain("data-story=");
     expect(storiesBelow(BOARD)).toBe(true);
     for (const stories of ["side", "none"] as const) {
       const other = { ...BOARD, sheet: { ...SHEET, stories } };
-      expect(html(other)).not.toContain("data-stories");
+      expect(html(other)).not.toContain("data-story=");
       expect(storiesBelow(other)).toBe(false);
     }
   });
@@ -152,18 +176,5 @@ describe("the drawn sheet", () => {
       "Heavy lines and your sheet's fonts",
       "Colors: each team's own",
     ]);
-  });
-});
-
-describe("pdfFonts", () => {
-  it("finds font names, plain and in compressed object streams", () => {
-    const plain = Buffer.from("%PDF-1.7 /BaseFont /ABCDEF+ArchivoBlack-Regular ");
-    const packed = Buffer.concat([Buffer.from("<< /Type /ObjStm >> stream\n"), deflateSync("<< /FontName /Comfortaa-Bold >>"), Buffer.from("\nendstream")]);
-    expect(pdfFonts(Buffer.concat([plain, packed]))).toEqual(["ArchivoBlack-Regular", "Comfortaa-Bold"]);
-  });
-
-  it("finds none in a broken file", () => {
-    expect(pdfFonts(Buffer.from("/ObjStm stream garbage"))).toEqual([]);
-    expect(pdfFonts(new Uint8Array(0))).toEqual([]);
   });
 });

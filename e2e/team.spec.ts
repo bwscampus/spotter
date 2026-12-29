@@ -70,6 +70,20 @@ async function openTeam(page: Page, label: string): Promise<string> {
 test.describe("a team's page", () => {
   test.skip(!hasDatabase(), NO_DATABASE);
 
+  test("the team's color is picked, changed and taken off here, never guessed", async ({ page }) => {
+    const team = await openTeam(page, "team-color");
+    const saved = () =>
+      withDb(async (db) => (await db.query("select primary_color from rosters where id = $1", [team])).rows[0].primary_color as string | null);
+    await expect(page.getByText("No color yet, so the board shows gray")).toBeVisible();
+    await page.getByLabel("Team color", { exact: true }).fill("#0b6e4f");
+    await expect(page.getByText("#0B6E4F")).toBeVisible();
+    await expect.poll(saved).toBe("#0b6e4f");
+    await page.reload();
+    await page.getByRole("button", { name: "Remove team color" }).click();
+    await expect.poll(saved).toBeNull();
+    await expect(page.getByText("No color yet, so the board shows gray")).toBeVisible();
+  });
+
   test("one thin line per player, shared numbers noted above, and stats cut off until clicked", async ({ page }) => {
     await openTeam(page, "team-look");
     await expect(page.getByRole("list", { name: "Worth a look" })).toContainText("Two players wear #7.");

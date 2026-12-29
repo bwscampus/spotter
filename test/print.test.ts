@@ -6,6 +6,7 @@ import { FAKE_SPORTS, fakeGame, type FakeSport } from "@/app/dev/styleguide/fake
 import { PrintSheets } from "@/components/print/PrintSheets";
 import { moved, orderOf, startingSections } from "@/lib/live/prep/sections";
 import { layoutSheets, partnerColumns, PRINT_FOOTER, teamPage, type PrintGame } from "@/lib/print/sheets";
+import { storiesOn } from "@/lib/storylines/types";
 import { printWhen } from "@/lib/print/when";
 
 // Printing a game (SPEC, Print and Sharing; Jed, Dec 22): one landscape page a
@@ -22,7 +23,7 @@ const text = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " "
 describe("the board on paper", () => {
   for (const sport of FAKE_SPORTS)
     for (const view of ["boxes", "rows"] as const)
-      it(`${sport}, ${view}: one page a team, every storyline numbered on both, the matchup, and every player`, () => {
+      it(`${sport}, ${view}: one page a team, its own storylines numbered, the matchup, and every player`, () => {
         const printed = game(sport, view);
         const root = page(printed);
         const sheets = [...root.querySelectorAll<HTMLElement>("[data-sheet]")];
@@ -31,10 +32,11 @@ describe("the board on paper", () => {
           const team = [printed.away, printed.home][i];
           expect([sheet.style.width, sheet.style.height]).toEqual(["11in", "8.5in"]);
           expect(sheet.querySelector("[data-view]")!.getAttribute("data-view")).toBe(view);
-          expect(printed.rail.length).toBeGreaterThanOrEqual(6);
+          const told = storiesOn(printed.rail, team.side);
+          expect(told).toHaveLength(12);
           const list = [...sheet.querySelectorAll("ol[data-print-stories] > li")].map(text);
-          expect(list).toHaveLength(printed.rail.length);
-          printed.rail.forEach((story, n) => expect(list[n]).toContain(story.headline));
+          expect(list).toHaveLength(told.length);
+          told.forEach((story, n) => expect(list[n]).toContain(story.headline));
           expect(text(sheet.querySelector(".pb-matchup"))).toContain("Record");
           const ids = new Set([...sheet.querySelectorAll("[data-print-player]")].map((el) => el.getAttribute("data-print-player")));
           expect([...ids].sort()).toEqual(team.players.map((p) => p.id).sort());
@@ -52,11 +54,12 @@ describe("the board on paper", () => {
 
   it("puts a player's storyline with them, under its number in the list", () => {
     const printed = game("basketball");
-    const n = printed.rail.findIndex((story) => story.playerId && story.side === "away");
+    const told = storiesOn(printed.rail, "away");
+    const n = told.findIndex((story) => story.playerId);
     const player = teamPage(printed, "away")
       .flatMap((section) => section.players)
-      .find((entry) => entry.player.id === printed.rail[n].playerId)!;
-    expect(player.stories[0]).toEqual({ number: n + 1, headline: printed.rail[n].headline });
+      .find((entry) => entry.player.id === told[n].playerId)!;
+    expect(player.stories[0]).toEqual({ number: n + 1, headline: told[n].headline });
   });
 
   it("prints in the order the announcer dragged, and renumbers the batting order", () => {

@@ -22,7 +22,8 @@
     "db:seed-practice": "node --env-file-if-exists=.env.local scripts/seed-practice.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "eval:uploads": "node --env-file-if-exists=.env.local scripts/eval-uploads.mjs"
+    "eval:uploads": "node --env-file-if-exists=.env.local scripts/eval-uploads.mjs",
+    "eval:boards": "node --env-file-if-exists=.env.local scripts/eval-boards.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

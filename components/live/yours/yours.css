@@ -1,0 +1,1788 @@
+/* An uploaded board (Jed, Dec 26): the announcer's own layout on printed paper, warmer in Night booth.
+   Nothing under 13px (test/designSystem.test.ts), nothing scrolls, nothing is cut mid-line. Where each piece
+   goes and how big it is comes from lib/yourBoard/fit.ts; the sizes here are the ones lib/yourBoard/plan.ts
+   plans with, so a change to a height below changes both. */
+.yb {
+  --ink: #0e1116;
+  --paper: #fff;
+  --azure: #0763a6;
+  --tint: #eef4fa;
+  --line: #c9ced6;
+  --soft: #4a5260;
+  --edge: #9aa3af;
+  --wash: #f3f4f6;
+  --shade: #e9ecef;
+  --ink-red: #b42318;
+  --ink-blue: #0763a6;
+  --ink-green: #1c6b35;
+  --ink-orange: #a44506;
+  --ink-purple: #6b3fa0;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  /* Letters at their real widths: Linux otherwise rounds each to a whole pixel, and a name that fits is cut. */
+  text-rendering: geometricPrecision;
+}
+/* Night booth's own colors (app/globals.css), but never on paper. */
+[data-mode="night"] .yb:not([data-paper] *) {
+  --ink: var(--sc-ink);
+  --paper: var(--sc-surface);
+  --azure: var(--sc-azure);
+  --tint: color-mix(in srgb, var(--sc-azure) 9%, var(--sc-surface));
+  --line: var(--sc-rule);
+  --soft: var(--sc-slate);
+  --edge: var(--sc-edge);
+  --wash: color-mix(in srgb, var(--sc-ink) 5%, var(--sc-surface));
+  --shade: color-mix(in srgb, var(--sc-ink) 9%, var(--sc-surface));
+  --ink-red: #ff9d92;
+  --ink-blue: var(--sc-azure);
+  --ink-green: #8fd6a4;
+  --ink-orange: #f5b27a;
+  --ink-purple: #c9aef0;
+}
+.yb button {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-rendering: inherit;
+  cursor: pointer;
+}
+.yb [hidden] {
+  display: none !important;
+}
+:where(.yb) :where(h2, h3, h4, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+.yb :is(b, small, i, em) {
+  font-style: normal;
+}
+/* How wide a name's letters are, as a share of their size. */
+.yb {
+  --nw: 0.51;
+}
+.yb[data-name="wide"] {
+  --nw: 0.68;
+}
+.yb[data-name="plain"] {
+  --nw: 0.66;
+}
+.yb button:focus-visible {
+  outline: 3px solid var(--azure);
+  outline-offset: -3px;
+}
+/* Three sheets over each other: what both teams share, then each team's players. Only what's on them can be clicked. */
+.yb-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.yb-layer > [data-yb] {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+/* What the announcer highlighted, in the color they used */
+.yb mark {
+  padding: 0 3px;
+  background: #fff27a;
+  color: #0e1116;
+  font-weight: 700;
+}
+.yb mark[data-mark="green"] {
+  background: #b9f2a4;
+}
+.yb mark[data-mark="blue"] {
+  background: #b5e0fb;
+}
+.yb mark[data-mark="pink"] {
+  background: #ffc4dd;
+}
+.yb mark[data-mark="orange"] {
+  background: #ffd296;
+}
+.yb mark[data-mark="purple"] {
+  background: #e0cdfa;
+}
+.yb mark[data-mark="gray"] {
+  background: #dfe3e8;
+}
+.yb mark[data-mark="red"] {
+  background: #c5221f;
+  color: #fff;
+}
+.yb mark[data-mark="black"] {
+  background: #0e1116;
+  color: #fff;
+}
+.yb mark[data-mark="navy"] {
+  background: #16305c;
+  color: #fff;
+}
+.yb mark[data-mark="royal"] {
+  background: #1f56b3;
+  color: #fff;
+}
+.yb mark[data-mark="maroon"] {
+  background: #7a1f2b;
+  color: #fff;
+}
+.yb mark[data-mark="forest"] {
+  background: #1f6136;
+  color: #fff;
+}
+.yb mark[data-mark^="ink-"] {
+  padding: 0;
+  background: none;
+}
+.yb mark[data-mark="ink-red"] {
+  color: var(--ink-red);
+}
+.yb mark[data-mark="ink-blue"] {
+  color: var(--ink-blue);
+}
+.yb mark[data-mark="ink-green"] {
+  color: var(--ink-green);
+}
+.yb mark[data-mark="ink-orange"] {
+  color: var(--ink-orange);
+}
+.yb mark[data-mark="ink-purple"] {
+  color: var(--ink-purple);
+}
+
+/* Headings */
+.yb-band {
+  overflow: hidden;
+  height: 22px;
+  padding: 1px 8px 0;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 15px / 21px var(--barlow);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.yb-band small {
+  overflow: hidden;
+  font: 600 13px / 21px var(--font-sans, sans-serif);
+  letter-spacing: 0;
+  text-align: right;
+  text-transform: none;
+}
+.yb-band[data-table] {
+  display: grid;
+  column-gap: 6px;
+  padding: 1px 7px 0;
+}
+.yb-titled {
+  grid-column: span 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yb-spot {
+  padding: 1px 2px 0;
+  text-align: center;
+}
+/* The second string shares the heading over the one they back up, so the spot keeps to its left. */
+.yb-spot {
+  padding-left: 6px;
+  text-align: left;
+}
+/* A depth list: the spot at the head of its line */
+.yb-spot[data-listed] {
+  display: grid;
+  height: auto;
+  padding: 0;
+  border: 1px solid var(--paper);
+  border-width: 0 0 1px;
+  text-align: center;
+  place-content: center;
+}
+/* The word at the head of a strip of backups */
+.yb-tag {
+  height: 23px;
+  overflow: hidden;
+  font: 800 15px / 24px var(--barlow);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* A long school keeps its name: the league record, then the record, wrap out of sight. */
+.yb-team {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: 12px;
+  max-height: 32px;
+  overflow: hidden;
+  padding: 5px 10px 0;
+  background: var(--team);
+  color: var(--on-team);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.yb-team h2 {
+  overflow: hidden;
+  flex: 0 1 auto;
+  max-width: 100%;
+  font: 800 25px / 1 var(--barlow);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+.yb-team > :not(h2, p) {
+  flex: none;
+}
+.yb-team b {
+  font-size: 15px;
+}
+/* The coach and the next game, at the right */
+.yb-team p {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  gap: 14px;
+  overflow: hidden;
+}
+.yb-team p span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yb-team p span:not(:last-child) {
+  flex: none;
+}
+
+/* Storylines, the matchup and team info */
+/* A team's own storylines (Jed, Dec 27): in its color, so the two are never mixed up. What doesn't fit beside the school drops whole. */
+.yb-whose {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 7px;
+  background: var(--team);
+  color: var(--on-team);
+}
+.yb-whose b {
+  overflow: hidden;
+  max-width: 100%;
+  font-weight: 800;
+  text-overflow: ellipsis;
+}
+.yb-whose span {
+  font-weight: 600;
+}
+.yb-stories {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  list-style: none;
+}
+.yb-stories li {
+  position: relative;
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 4px 4px 4px 15px;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.22;
+}
+.yb-stories li > i {
+  position: absolute;
+  top: 9px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+}
+.yb-stories b {
+  color: var(--ink);
+  font-weight: 700;
+}
+/* Without their support lines they sit closer, so more players keep a full place. */
+.yb-stories li[data-brief] {
+  padding-block: 2px;
+}
+/* Two to a line on a laptop's half: a headline of 8 words stays on one line. */
+@container (min-width: 620.1px) and (max-width: 660px) {
+  .yb-stories li {
+    padding-right: 0;
+    font-size: 13px;
+  }
+}
+.yb-stories li[data-brief] > i {
+  top: 7px;
+}
+.yb-stories [data-brief] [data-support] {
+  display: none;
+}
+.yb-stories [data-lit] {
+  background: var(--tint);
+  box-shadow: inset 4px 0 0 var(--azure);
+}
+.yb-stories [data-lit] > i {
+  visibility: hidden;
+}
+.yb-block {
+  container-type: inline-size;
+}
+@container (min-width: 620.1px) {
+  .yb-stories[data-many] li {
+    flex: 1 1 calc(50% - 10px);
+  }
+}
+@container (min-width: 900.1px) {
+  .yb-stories li,
+  .yb-stories[data-many] li {
+    flex: 1 1 calc(33.3% - 14px);
+  }
+}
+.yb-matchup {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+/* Whole rows only, when there isn't the height for all of them. */
+.yb-rows {
+  max-height: calc(34px + round(down, calc(100% - 56px), 21px));
+  overflow: hidden;
+}
+.yb-matchup {
+  table-layout: fixed;
+}
+.yb-matchup thead th {
+  width: 29%;
+  height: 34px;
+  padding: 0 0 2px 5px;
+  border-bottom: 3px solid;
+  vertical-align: bottom;
+}
+/* A long school goes on two lines. */
+.yb-matchup thead span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 800 14px / 14px var(--barlow);
+  text-align: right;
+  text-transform: uppercase;
+  white-space: normal;
+}
+/* In a rail the schools take the width of their longest word, and the names of the stats get the rest. */
+@container (max-width: 300px) {
+  .yb-matchup {
+    table-layout: auto;
+  }
+  .yb-matchup thead td {
+    width: 100%;
+  }
+  .yb-matchup thead th {
+    width: auto;
+    padding-left: 8px;
+  }
+  .yb-matchup tbody th {
+    max-width: 0;
+  }
+}
+.yb-matchup tbody :is(th, td) {
+  height: 21px;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: right;
+  white-space: nowrap;
+}
+.yb-matchup tbody th {
+  overflow: hidden;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.yb-info {
+  background: var(--paper);
+  cursor: default;
+}
+.yb-info[data-is="matchup"][data-all-open] .yb-rows {
+  max-height: none;
+}
+.yb-info > .yb-band {
+  display: flex;
+  justify-content: space-between;
+  gap: 7px;
+}
+.yb-info > .yb-band span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yb-info [data-all] {
+  display: none;
+  flex: none;
+  margin-right: -4px;
+  padding: 0 4px;
+  font: 600 13px / 21px var(--font-sans, sans-serif);
+  text-decoration: underline;
+  text-transform: none;
+}
+.yb-info:is([data-more], [data-all-open]) [data-all] {
+  display: block;
+}
+/* Shown whole, over what's beside it */
+.yb-info[data-all-open] {
+  z-index: 4;
+  height: auto !important;
+  border: 2px solid var(--ink);
+  box-shadow: 0 6px 18px rgb(14 17 22 / 0.25);
+  transform: translateY(var(--up, 0));
+}
+/* Every line here is 18px, so a short card ends between lines. */
+.yb-parts {
+  max-height: round(down, calc(100% - 22px), 18px);
+  overflow: hidden;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.yb-info[data-all-open] .yb-parts {
+  max-height: none;
+}
+.yb-info b {
+  font-weight: 700;
+}
+.yb-parts i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+}
+.yb-parts h4 {
+  height: 18px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.yb-part {
+  container-type: inline-size;
+}
+@container (min-width: 300px) {
+  .yb-parts[data-side-by-side] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+  }
+}
+.yb-info dl {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+.yb-info dl > div {
+  display: flex;
+  flex: 1 1 100%;
+  justify-content: space-between;
+  gap: 8px;
+  height: 18px;
+  box-shadow: inset 0 -1px 0 var(--line);
+  white-space: nowrap;
+}
+.yb-info dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yb-info dd {
+  flex: none;
+  font-weight: 700;
+}
+@container (min-width: 330px) {
+  .yb-info dl > div {
+    flex: 1 1 calc(50% - 8px);
+  }
+}
+@container (min-width: 640px) {
+  .yb-info dl > div {
+    flex: 1 1 calc(33.3% - 11px);
+  }
+}
+.yb-info table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.yb-info tr {
+  height: 18px;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.yb-info :is(th, td) {
+  height: 18px;
+  padding: 0 0 0 6px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: right;
+  white-space: nowrap;
+}
+/* The names take what the numbers leave. */
+.yb-parts :is(th, td):first-child {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  padding-left: 0;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  text-align: left;
+}
+.yb-info thead th {
+  color: var(--soft);
+  font-weight: 600;
+}
+.yb-oneline {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0 20px;
+  padding: 3px 8px;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+  line-height: 18px;
+}
+.yb-oneline > span {
+  min-width: 0;
+}
+.yb-chips {
+  display: flex;
+  gap: 3px;
+}
+.yb-chips > div {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column-reverse;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+.yb-chips dd {
+  font: 800 18px / 1 var(--barlow);
+}
+/* As tall as this when there's room; less, and everyone moves in. */
+.yb-field::before {
+  content: "";
+  display: block;
+  height: 186px;
+}
+.yb-field {
+  border: 1px solid var(--edge);
+}
+.yb-field svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.yb-field button {
+  position: absolute;
+  padding: 0 3px;
+  background: var(--paper);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.yb-field b,
+.yb-list b {
+  color: var(--team-text);
+  font: 800 17px / 1 var(--barlow);
+}
+.yb-list > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template: repeat(var(--rows), minmax(0, 27px)) / repeat(var(--across), minmax(0, 1fr));
+  column-gap: 8px;
+  height: calc(100% - 22px);
+}
+.yb-list > .yb-band {
+  background: var(--team);
+  color: var(--on-team);
+}
+.yb-list button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.yb-list button b {
+  flex: none;
+  width: 22px;
+  color: inherit;
+}
+.yb-list button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A thin column sets its names in the narrow face, so none is cut. */
+.yb-list > div {
+  container-type: inline-size;
+}
+@container (max-width: 100px) {
+  .yb-list button span {
+    font: 600 14px / 1 var(--barlow);
+  }
+}
+.yb-list button[data-on] {
+  background: var(--team);
+  color: var(--on-team);
+}
+
+/* A player at rest */
+.yb-tile {
+  container-type: inline-size;
+  background: var(--paper);
+}
+.yb-rest {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+}
+.yb[data-lines="heavy"] .yb-rest {
+  border-color: var(--ink);
+}
+.yb[data-lines="team"] .yb-rest {
+  border: 2px solid var(--team);
+}
+.yb[data-corners="round"] .yb-rest {
+  border-width: 1px;
+  border-radius: 6px;
+}
+.yb[data-shade] .yb-tile[data-lead] .yb-rest {
+  background: var(--shade);
+}
+.yb-tile:not([data-mode="rest"]) .yb-face,
+.yb-tile:not([data-mode="chip"]) .yb-chip,
+.yb-tile:not([data-mode="beside"]) .yb-beside,
+.yb-tile[data-mode="open"] .yb-rest {
+  display: none;
+}
+.yb-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 5px;
+  background: var(--wash);
+  white-space: nowrap;
+}
+.yb-tile[data-mode="chip"] .yb-rest {
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+.yb-tile[data-behind] {
+  z-index: 1;
+  background: none;
+}
+.yb-tile[data-behind] .yb-rest {
+  border: 0;
+}
+.yb-tile[data-behind] .yb-chip {
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 4px 0 0;
+  background: none;
+  color: var(--paper);
+}
+.yb-tile[data-behind] .yb-chip > span {
+  font: 700 clamp(13px, calc((100cqw - 26px) / (var(--len) * 0.5)), 15px) / 21px var(--barlow);
+}
+.yb-tile[data-behind] .yb-chip b {
+  color: inherit;
+}
+.yb-tile[data-behind] .yb-chip small {
+  display: none;
+}
+.yb-chip b {
+  flex: none;
+  min-width: 17px;
+  color: var(--team-text);
+  font: 800 17px / 1 var(--barlow);
+  text-align: right;
+}
+.yb-chip > span {
+  overflow: hidden;
+  font-size: clamp(13px, calc((100cqw - 34px) / (var(--len) * 0.56)), 14px);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.yb-chip small {
+  margin-left: auto;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+@container (max-width: 118px) {
+  .yb-chip small {
+    display: none;
+  }
+}
+/* Squeezed beside an open teammate: number, name, then as many whole lines of numbers as fit */
+.yb-beside {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 2px 3px;
+  white-space: nowrap;
+}
+.yb-beside > b {
+  flex: none;
+  color: var(--team-text);
+  font: 800 23px / 22px var(--barlow);
+}
+.yb-beside > b + span {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  font: 800 clamp(13px, calc((100cqw - 10px) / (var(--len) * 0.52)), 18px) / 20px var(--barlow);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+.yb:is([data-name="condensed"], [data-name="plain"]):not([data-caps]) .yb-beside > b + span {
+  text-transform: none;
+}
+.yb-beside > :last-child {
+  flex: none;
+  max-height: round(down, calc(100cqh - 52px), 20px);
+  overflow: hidden;
+  margin-top: 4px;
+  text-align: center;
+}
+.yb-beside > :last-child > span {
+  display: block;
+  height: 20px;
+  line-height: 20px;
+}
+.yb-beside > :last-child b {
+  font: 800 18px / 20px var(--barlow);
+}
+.yb-beside small {
+  color: var(--soft);
+  font-size: 13px;
+}
+/* A box squeezed this thin by open players elsewhere says the same few things the same way, instead of a cut name. */
+@container (max-width: 84px) and (min-height: 66px) {
+  .yb-tile[data-mode="rest"] .yb-beside:not(:has(~ [data-shape="name"])) {
+    display: flex;
+  }
+}
+.yb-face {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+}
+@container (max-width: 84px) and (min-height: 66px) {
+  .yb-tile[data-mode="rest"] .yb-face:not([data-shape="name"]) {
+    display: none;
+  }
+}
+.yb-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px 7px;
+}
+.yb-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+}
+.yb-no {
+  flex: none;
+  color: var(--team-text);
+  font: 800 30px / 1 var(--barlow);
+  text-align: center;
+}
+.yb-no b {
+  font-weight: inherit;
+}
+.yb-no > :is(small, i) {
+  display: block;
+  font: 700 13px / 1 var(--font-sans, sans-serif);
+}
+.yb-who {
+  container-type: inline-size;
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* A pronunciation that doesn't fit beside the first name drops whole. */
+.yb-first {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  height: 14px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.yb-first > span:first-child {
+  flex: 0 1 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yb-first > :not(:first-child) {
+  flex: none;
+}
+.yb-first > span:not(:first-child) {
+  color: var(--soft);
+}
+/* Their pronunciation and bio, under the name: whole lines, as many as there's room for */
+.yb-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 7px;
+  max-height: calc(var(--sub) * 17px);
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.yb-tile[data-lean] .yb-sub > span {
+  display: none;
+}
+.yb-say {
+  /* The slant of the last letter */
+  padding-right: 2px;
+  color: var(--azure);
+  font-style: italic !important;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.yb-name {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* A first name on the same line keeps its room. */
+.yb-name:has(> .yb-given) {
+  --by: calc((var(--all) - var(--len)) * 8px + 5px);
+}
+.yb-last {
+  flex: none;
+  font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 24px) / 0.95 var(--barlow);
+  text-transform: uppercase;
+}
+.yb-given {
+  flex: 0 1 auto;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+}
+.yb-name .yb-say {
+  flex: 0 1 auto;
+  overflow: hidden;
+  font-size: 13px;
+}
+.yb[data-name="wide"] .yb-last {
+  font: 900 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--archivo);
+  font-stretch: 85%;
+  letter-spacing: -0.02em;
+}
+.yb[data-name="plain"] .yb-last {
+  font: 700 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 19px) / 1.1 var(--font-sans, sans-serif);
+  text-transform: none;
+}
+.yb[data-name="plain"][data-caps] .yb-last {
+  text-transform: uppercase;
+}
+.yb[data-name="condensed"]:not([data-caps]) .yb-last {
+  text-transform: none;
+}
+.yb[data-tinted] :is(.yb-last, .yb-given) {
+  color: var(--team-text);
+}
+/* What follows a name on its line: whole words, as many as there's room for */
+.yb-aside {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  height: 16px;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+}
+/* The whole name in one style: JADEN MOREAU */
+.yb[data-first="with"] .yb-name :is(.yb-given, .yb-last) {
+  flex: none;
+  overflow: visible;
+  color: inherit;
+  font: 800 clamp(14px, calc((100cqw - 6px) / (var(--all) * var(--nw))), 24px) / 0.95 var(--barlow);
+  text-transform: uppercase;
+}
+.yb[data-first="with"][data-name="wide"] .yb-name :is(.yb-given, .yb-last) {
+  font: 900 clamp(13px, calc((100cqw - 6px) / (var(--all) * var(--nw))), 20px) / 1.15 var(--archivo);
+  font-stretch: 85%;
+}
+.yb[data-first="with"][data-name="plain"] .yb-name :is(.yb-given, .yb-last) {
+  font: 700 clamp(13px, calc((100cqw - 6px) / (var(--all) * var(--nw))), 19px) / 1.2 var(--font-sans, sans-serif);
+  text-transform: none;
+}
+.yb[data-first="with"][data-tinted] .yb-name :is(.yb-given, .yb-last) {
+  color: var(--team-text);
+}
+/* With the number and the bio under it */
+.yb-face[data-below] .yb-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 8px;
+}
+.yb-face[data-below] .yb-who {
+  display: contents;
+}
+.yb-face[data-below] .yb-name {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  height: 26px;
+  align-items: center;
+}
+.yb-face[data-below] .yb-sub {
+  align-content: safe center;
+  height: 34px;
+}
+.yb[data-first="with"] .yb-face[data-below] .yb-name :is(.yb-given, .yb-last) {
+  font-size: clamp(13px, calc((100cqw - 24px) / (var(--all) * var(--nw))), 24px);
+}
+/* Four or more boxes to a team: the number, first and last names stacked beside a list of stats */
+.yb-face[data-stacked] .yb-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 6px;
+}
+.yb-face[data-stacked] .yb-no {
+  justify-self: start;
+  font-size: 27px;
+}
+.yb-face[data-stacked] .yb-stats {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* Wide letters in a narrow box draw in before they're cut. */
+@container (max-width: 96px) {
+  .yb[data-name="wide"] .yb-last {
+    --nw: 0.57;
+    font-stretch: 65%;
+  }
+}
+
+/* The number, the way the board has it */
+.yb[data-number="block"] .yb-main > .yb-top .yb-no {
+  min-width: 42px;
+  padding: 6px 5px 4px;
+  background: var(--team);
+  color: var(--on-team);
+}
+.yb[data-number="block"] .yb-main > .yb-top {
+  margin: -4px -7px 2px;
+  padding-right: 6px;
+  background: var(--shade);
+}
+.yb[data-number="block"] .yb-row .yb-no {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  background: var(--team);
+  color: var(--on-team);
+}
+.yb[data-number="box"] .yb-main > .yb-top .yb-no,
+.yb[data-number="box"] .yb-row .yb-no {
+  min-width: 40px;
+  padding: 4px 4px 2px;
+  border: 1.5px solid var(--team-text);
+}
+.yb[data-number="circle"] .yb-face .yb-no {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  padding-top: 1px;
+  border-radius: 50%;
+  background: var(--team);
+  color: var(--on-team);
+  font-size: 21px;
+  place-items: center;
+}
+/* A narrow box: the number draws in so the name isn't cut. */
+@container (max-width: 104px) {
+  .yb[data-number="circle"] .yb-face .yb-no {
+    width: 28px;
+    height: 28px;
+    font-size: 17px;
+  }
+  .yb-main > .yb-top {
+    gap: 4px;
+  }
+}
+.yb[data-number="cell"] .yb-face > .yb-no,
+.yb[data-number="cell"] .yb-row .yb-no {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  gap: 4px;
+  width: 54px;
+  border-right: 2px solid var(--team);
+  font-size: 36px;
+}
+.yb[data-number="cell"] .yb-no > i {
+  padding: 2px 5px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.yb-bio {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 9px;
+  height: 17px;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.yb-bar {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 8px;
+  height: 19px;
+  overflow: hidden;
+  padding: 0 8px;
+  background: var(--shade);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 19px;
+  white-space: nowrap;
+}
+.yb-main > .yb-bar {
+  margin: -4px -7px 3px;
+}
+.yb-tile[data-lean] :is(.yb-bio:not([data-says]), .yb-bio > span, .yb-main > .yb-second) {
+  display: none;
+}
+.yb-notes {
+  display: flex;
+  flex: none;
+  flex-flow: column wrap;
+  max-height: calc(var(--lines) * 17px);
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 17px;
+}
+/* Whole notes: one that doesn't fit goes off to the side, out of sight, instead of ending in the middle. */
+.yb-notes > [data-skip] {
+  display: none !important;
+}
+.yb-notes > span {
+  display: -webkit-box;
+  flex: none;
+  width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
+}
+.yb-notes b {
+  font-weight: 700;
+}
+.yb-tile[data-bare] .yb-notes {
+  display: none;
+}
+.yb-second {
+  display: block;
+  flex: none;
+  height: 18px;
+  overflow: hidden;
+  color: var(--second, inherit);
+  font-weight: 600;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.yb-second small {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+/* Their numbers */
+.yb-stats {
+  flex: none;
+}
+.yb[data-tinted] :is(.yb-stats, .yb-line) {
+  color: var(--team-text);
+}
+.yb :is(.yb-stats, .yb-line, .yb-cell b) {
+  color: var(--season, inherit);
+}
+.yb[data-tinted] :is(.yb-stats, .yb-line) {
+  color: var(--season, var(--team-text));
+}
+/* Whole stats only: the ones that don't fit go to a line below, out of sight. Each brings its comma, and a line's first hides its own past the edge. */
+.yb-run {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -9px;
+}
+.yb-run > span {
+  flex: none;
+  white-space: nowrap;
+}
+.yb-run > span::before {
+  content: attr(data-by);
+  display: inline-block;
+  width: 9px;
+}
+.yb-stats small {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+.yb-stats[data-form="strip"],
+.yb-stats[data-form="columns"] {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(min-content, 1fr));
+  gap: 0 6px;
+  overflow: hidden;
+}
+/* Whole numbers only: one that doesn't fit beside the others isn't half drawn. */
+.yb-stats[data-form="strip"]:not([data-set]) {
+  display: flex;
+  flex-wrap: wrap;
+  height: calc(37px * var(--deep, 1));
+}
+.yb-stats[data-form="strip"]:not([data-set]) > span {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+.yb-stats:is([data-form="strip"], [data-form="columns"]) > span {
+  display: block;
+  height: 37px;
+  white-space: nowrap;
+}
+.yb-stats:is([data-form="strip"], [data-form="columns"]) b {
+  display: block;
+  /* As big as fits: --s is how wide the figures are for their size, --f what the labels and gaps take. */
+  font: 800 clamp(17px, calc((100cqw - var(--f, 0) * 1px) / var(--s, 0.1)), 21px) / 22px var(--barlow);
+}
+.yb-stats:is([data-form="strip"], [data-form="columns"]) small {
+  display: block;
+}
+.yb-stats i {
+  display: none;
+}
+.yb-stats[data-form="grid"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  color: var(--ink);
+}
+.yb-stats[data-form="grid"] > span {
+  display: flex;
+  height: 16px;
+  overflow: hidden;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  line-height: 15px;
+  white-space: nowrap;
+}
+.yb-main .yb-stats[data-form="grid"] > span {
+  height: 18px;
+  line-height: 17px;
+}
+.yb-stats[data-form="grid"] small {
+  flex: none;
+  order: -1;
+  padding: 0 3px;
+  background: var(--shade);
+  line-height: inherit;
+}
+.yb-stats[data-form="grid"] b {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.yb-stats[data-form="list"] {
+  align-self: flex-start;
+  width: 78px;
+}
+@container (max-width: 160px) {
+  .yb-stats[data-form="list"] {
+    width: 72px;
+  }
+}
+.yb-stats[data-form="list"] > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  height: 19px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.yb-stats[data-form="list"] b {
+  order: 1;
+  font: 800 17px / 18px var(--barlow);
+}
+.yb-main > .yb-stats[data-form="list"] {
+  width: 100%;
+}
+/* Boxes between two rails of storylines (Jed, Dec 27): the number and the stats draw in before a name is cut. */
+@container (max-width: 145px) {
+  .yb-face[data-stacked] .yb-top {
+    gap: 0 4px;
+  }
+  .yb-face[data-stacked] .yb-stats[data-form="list"] {
+    width: auto;
+    min-width: 56px;
+  }
+}
+@container (max-width: 112px) {
+  .yb[data-number="box"] .yb-main > .yb-top .yb-no {
+    min-width: 28px;
+    padding: 3px 2px 1px;
+    font-size: 21px;
+  }
+  .yb-main > .yb-top {
+    gap: 5px;
+  }
+}
+@container (max-width: 100px) {
+  .yb[data-number="block"] .yb-main > .yb-top .yb-no {
+    min-width: 27px;
+    padding-inline: 1px;
+    font-size: 21px;
+  }
+  .yb[data-number="block"] .yb-main > .yb-top {
+    gap: 3px;
+    padding-right: 1px;
+  }
+  /* Wide letters won't fit here at a size anyone can read: the condensed ones do. */
+  .yb[data-name="wide"] .yb-main > .yb-top .yb-last {
+    --nw: 0.5;
+    font: 800 clamp(13px, calc(100cqw / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: -0.02em;
+  }
+}
+:is(.yb-bio, .yb-sub) .yb-say {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.yb-line {
+  display: block;
+  flex: none;
+  height: 18px;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.yb-line2 {
+  height: auto;
+  max-height: 36px;
+}
+.yb-barline {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 19px;
+  overflow: hidden;
+  font-weight: 700;
+}
+
+/* A number and a name: linemen, and anyone whose board says no more */
+.yb-face[data-shape="name"] .yb-main {
+  justify-content: center;
+  padding: 1px 5px;
+}
+.yb-face[data-shape="name"] .yb-top {
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.yb .yb-face[data-shape="name"] .yb-no {
+  min-width: 24px;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--team-text);
+  font-size: 21px;
+}
+.yb .yb-face[data-shape="name"] .yb-last {
+  font-size: clamp(13px, calc(100cqw / (var(--len) * (var(--nw) + 0.02))), 18px);
+}
+@container (max-width: 132px) {
+  .yb[data-number="block"] .yb-main > .yb-top .yb-no {
+    min-width: 33px;
+    padding-inline: 2px;
+    font-size: 25px;
+  }
+}
+@container (max-width: 104px) {
+  .yb[data-number="block"] .yb-main > .yb-top .yb-no {
+    min-width: 27px;
+    font-size: 22px;
+  }
+  .yb[data-number="block"] .yb-main > .yb-top {
+    padding-right: 3px;
+  }
+}
+@container (min-height: 42px) and (max-width: 128px) {
+  .yb-face[data-shape="name"] .yb-top {
+    flex-direction: column;
+    gap: 0;
+  }
+  .yb-face[data-shape="name"] .yb-who {
+    flex: none;
+    width: 100%;
+    text-align: center;
+  }
+  .yb-face[data-shape="name"] .yb-name {
+    justify-content: center;
+  }
+}
+
+/* Rows */
+.yb-face[data-shape="row"] {
+  flex-direction: column;
+}
+.yb-row {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 9px;
+  min-height: 0;
+  padding: 0 8px 0 0;
+}
+.yb-row > .yb-no {
+  width: 40px;
+}
+.yb-row > .yb-who {
+  flex: 0 0 var(--who, 27%);
+  min-width: 0;
+}
+.yb-row > .yb-stats {
+  flex: 0 0 auto;
+}
+.yb-barred {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+.yb-tail {
+  container-type: inline-size;
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* A note in a strip a word wide says nothing there: it waits for the open tile. */
+@container (max-width: 72px) {
+  .yb-tail > .yb-notes {
+    display: none;
+  }
+}
+/* A row of a side column gives its notes the room the numbers can spare. */
+@container (max-width: 540px) {
+  .yb-row[data-form="strip"][data-at="beside"] > .yb-stats {
+    --tight: 1;
+    column-gap: 2px;
+  }
+  .yb-row[data-form="strip"][data-at="beside"] > .yb-stats b {
+    font-size: 17px;
+  }
+}
+.yb-face[data-bar] {
+  flex-direction: row;
+}
+.yb-face[data-bar] > .yb-no {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  background: var(--team);
+  color: var(--on-team);
+}
+.yb-row[data-table] {
+  display: grid;
+  column-gap: 6px;
+  padding: 0 6px;
+}
+.yb-row[data-table] > * {
+  width: auto;
+}
+.yb-row[data-table] > .yb-no {
+  font-size: 26px;
+}
+.yb-cell {
+  overflow: hidden;
+  text-align: right;
+  white-space: nowrap;
+}
+.yb-cell b {
+  display: block;
+  font: 800 19px / 19px var(--barlow);
+}
+.yb-cell i {
+  display: block;
+  height: 15px;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 15px;
+}
+.yb-face[data-under] .yb-row {
+  flex: none;
+}
+.yb-face[data-under] > .yb-notes {
+  padding: 1px 6px 1px 50px;
+  background: var(--wash);
+}
+.yb-face[data-under] > .yb-notes {
+  flex-flow: row nowrap;
+  gap: 0 14px;
+  max-height: 18px;
+}
+.yb-face[data-under] > .yb-notes > span {
+  width: auto;
+  flex: 0 1 auto;
+  -webkit-line-clamp: 1;
+}
+/* The number with the position under it, in a short row */
+.yb-row[data-table] > .yb-no:has(i) {
+  font-size: 21px;
+}
+@container (max-height: 66px) {
+  .yb[data-number="cell"] .yb-face .yb-no:has(i) {
+    gap: 1px;
+    font-size: 27px;
+  }
+  .yb[data-number="cell"] .yb-no > i {
+    padding: 1px 5px;
+  }
+}
+/* A row that's one line of text */
+.yb-face[data-slim] .yb-no {
+  font-size: 23px;
+}
+.yb-face[data-slim] .yb-name {
+  padding-top: 1px;
+}
+
+/* Open: everything we have on them */
+.yb-tile[data-open] {
+  z-index: 3;
+}
+.yb-open {
+  padding: 7px 10px 8px;
+  border: 3px solid var(--team);
+  background: var(--paper);
+}
+.yb-open header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.yb-open header > div {
+  min-width: 0;
+}
+.yb-open .yb-no {
+  font-size: 44px;
+}
+.yb:is([data-number="block"], [data-number="circle"]) .yb-open .yb-no {
+  padding: 5px 7px 1px;
+  background: var(--team);
+  color: var(--on-team);
+  font-size: 38px;
+}
+.yb[data-number="circle"] .yb-open .yb-no {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  padding: 1px 0 0;
+  border-radius: 50%;
+  font-size: 31px;
+  place-items: center;
+}
+.yb[data-number="box"] .yb-open .yb-no {
+  padding: 4px 6px 0;
+  border: 2px solid var(--team-text);
+  font-size: 38px;
+}
+.yb-open header p {
+  font-size: 15px;
+  line-height: 1.1;
+}
+.yb-open header p b {
+  font-weight: 500;
+}
+.yb-open h4 {
+  font: 800 clamp(22px, calc((100cqw - 130px) / (var(--len) * var(--nw))), 36px) / 0.95 var(--barlow);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.yb[data-name="wide"] .yb-open h4 {
+  font: 900 clamp(20px, calc((100cqw - 130px) / (var(--len) * var(--nw))), 29px) / 1 var(--archivo);
+  font-stretch: 85%;
+}
+.yb[data-name="condensed"]:not([data-caps]) .yb-open h4,
+.yb[data-name="plain"]:not([data-caps]) .yb-open h4 {
+  text-transform: none;
+}
+.yb-open header button {
+  flex: none;
+  align-self: flex-start;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border: 1px solid var(--edge);
+  font-size: 20px;
+  line-height: 1;
+  text-align: center;
+}
+.yb-partner {
+  display: none;
+  align-self: flex-end;
+  padding: 1px 6px;
+  border: 1px solid var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.yb-tile[data-from="partner"] .yb-partner {
+  display: block;
+}
+.yb-about {
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.25;
+}
+.yb-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 5px;
+}
+.yb-told {
+  flex: 1 1 42%;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.yb-told p + p {
+  margin-top: 3px;
+}
+.yb-story {
+  padding: 4px 8px;
+  border-left: 4px solid var(--azure);
+  background: var(--tint);
+}
+.yb-tagged {
+  font-weight: 700;
+}
+.yb-tables {
+  flex: 1 1 58%;
+  min-width: 0;
+}
+:is(.yb-told, .yb-tables):only-child {
+  flex-basis: 100%;
+}
+@container (max-width: 520px) {
+  .yb-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+}
+.yb-tables table {
+  display: grid;
+  grid-template-columns: max-content repeat(var(--n), auto);
+  width: 100%;
+  line-height: 1.2;
+}
+.yb-tables :is(thead, tbody) {
+  display: contents;
+}
+.yb-tables tr {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.yb-tables tr > :first-child {
+  order: -2;
+}
+.yb-tile[data-scoring] [data-scoring-stat] {
+  order: -1;
+  color: var(--azure);
+}
+.yb-tables table + table {
+  margin-top: 6px;
+}
+.yb-tables thead :is(th, td) {
+  padding: 0 0 1px 5px;
+  border-bottom: 1px solid var(--ink);
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+.yb-tables tbody :is(th, td) {
+  padding: 1px 0 1px 5px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+.yb-tables tbody th {
+  padding-left: 0;
+  font-size: 13px;
+  text-align: left;
+}
+.yb-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 12px;
+  margin-top: 4px !important;
+}
+.yb-more > div {
+  white-space: nowrap;
+}
+.yb-more :is(dt, dd) {
+  display: inline;
+}
+.yb-more dt {
+  color: var(--soft);
+}
+.yb-more dd {
+  font-size: 14px;
+  font-weight: 700;
+}
+.yb-extra {
+  margin-top: 3px !important;
+  line-height: 1.3;
+}
+
+/* Opened before the newest on their team: the name and the season's numbers. */
+.yb-tile[data-older] .yb-open {
+  padding: 3px 8px 4px;
+  border-color: var(--edge);
+}
+.yb-tile[data-older] .yb-open .yb-no {
+  width: auto;
+  height: auto;
+  padding: 1px 4px 0;
+  font-size: 24px;
+}
+.yb-tile[data-older] .yb-open h4 {
+  font-size: 22px;
+}
+.yb-tile[data-older] .yb-open header button {
+  width: 24px;
+  height: 24px;
+  font-size: 17px;
+}
+.yb-tile[data-older] :is(.yb-open header p, .yb-about, .yb-told, .yb-more, .yb-extra, table + table, tbody tr + tr) {
+  display: none;
+}
+.yb-tile[data-older] .yb-body {
+  margin-top: 1px;
+}
+.yb-tile[data-older] .yb-tables tbody :is(th, td) {
+  border: 0;
+}
+
+/* The newest, when the board is short of room: tighter. */
+.yb-tile[data-squeeze] .yb-open {
+  padding: 3px 8px 4px;
+}
+.yb-tile[data-squeeze] .yb-open h4 {
+  font-size: 26px;
+}
+.yb-tile[data-squeeze] .yb-open .yb-no {
+  font-size: 30px;
+}
+.yb-tile[data-squeeze] .yb-body {
+  margin-top: 2px;
+}
+.yb-tile[data-squeeze] .yb-told {
+  font-size: 13px;
+  line-height: 1.2;
+}
+.yb-tile[data-squeeze] .yb-told p + p {
+  margin-top: 1px;
+}
+.yb-tile[data-squeeze] .yb-story {
+  padding: 2px 6px;
+}
+.yb-tile[data-squeeze] .yb-tables tbody :is(th, td) {
+  padding-block: 0;
+  font-size: 13px;
+}
+.yb-tile[data-squeeze="2"] .yb-about {
+  display: none;
+}
+
+/* Picking a player up and moving them (../prep/useDrag.ts): the only thing here that moves. */
+.yb-layer[data-drag] .yb-tile {
+  user-select: none;
+}
+.yb-layer[data-dragging],
+.yb-layer[data-dragging] * {
+  cursor: grabbing !important;
+}
+.yb-tile[data-lifted] {
+  z-index: 5;
+  scale: 1.015;
+  box-shadow: 0 8px 22px rgb(14 17 22 / 0.24);
+}

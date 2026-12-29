@@ -9,7 +9,7 @@ import { isTeamId } from "./teams";
 
 // =============================================================================
 // A game's storylines from the two teams' saved uploads (Phase 5, Jed, Dec 4),
-// for Create Game's Storylines section and the live screen's left column.
+// for Create Game's Storylines section and the live screen's storyline boards.
 // Owner first: another account's team is not found.
 // =============================================================================
 

@@ -1,5 +1,6 @@
 import { AiError, chat, textPart, UPLOAD_MODEL, type ContentPart, type OpenRouterClient, type OpenRouterUsage } from "@/lib/ai/openrouter";
 import { detectType } from "./detect";
+import { readExtras, type Extras } from "./extras";
 import { normalizeAnswer, type FileAnswer } from "./normalize";
 import { prepare, PrepareError } from "./prepare";
 import { findProblems, type ReadFile } from "./problems";
@@ -27,6 +28,15 @@ export const READ_TIMEOUT_MS = 85_000;
  * files still finish inside the budget (the eight real ones took 18 s each at most).
  */
 export const READ_AT_ONCE = 3;
+
+/**
+ * A file over this size has its notes read one at a time with the other big
+ * ones: each read in flight holds its own copies of the file.
+ */
+const BIG_FILE_BYTES = 5 * 1024 * 1024;
+
+/** How much longer a file waits for its notes once its roster is read. */
+const NOTES_GRACE_MS = 25_000;
 
 /** A call with less time left than this isn't started: it would only be cut off. */
 const MIN_CALL_MS = 5_000;
@@ -59,6 +69,12 @@ export async function readUpload(items: readonly UploadItem[], options: ReadOpti
     totals.costUsd += usage.cost ?? 0;
   };
 
+  let bigTurn: Promise<unknown> = Promise.resolve();
+  const inTurn: InTurn = (read) => {
+    const mine = bigTurn.then(read);
+    bigTurn = mine;
+    return mine;
+  };
   const deadline = Date.now() + (options.timeoutMs ?? READ_TIMEOUT_MS);
   // A few at a time, largest first: each file in flight holds several copies
   // of itself (base64, the request), and the biggest take longest to read.
@@ -66,7 +82,7 @@ export async function readUpload(items: readonly UploadItem[], options: ReadOpti
   const answers: Outcome[] = new Array(items.length);
   const worker = async () => {
     for (let index = order.shift(); index !== undefined; index = order.shift()) {
-      answers[index] = await readOne(items[index], index, options.client, deadline, addUsage);
+      answers[index] = await readOne(items[index], index, options.client, deadline, addUsage, inTurn);
     }
   };
   await Promise.all(Array.from({ length: Math.min(READ_AT_ONCE, items.length) }, worker));
@@ -75,8 +91,8 @@ export async function readUpload(items: readonly UploadItem[], options: ReadOpti
   const files: FileResult[] = answers.map((outcome, index) => {
     if (!outcome.ok) return { index, ok: false, source: outcome.source, code: outcome.code };
     read.push({ index, answer: outcome.answer });
-    const { kinds, team, players, stats, schedule } = outcome.answer;
-    return { index, ok: true, source: outcome.source, kinds, team, players, stats, schedule };
+
+    return { index, ok: true, source: outcome.source, ...outcome.answer };
   });
 
   return { result: { files, problems: findProblems(read) }, totals };
@@ -84,18 +100,23 @@ export async function readUpload(items: readonly UploadItem[], options: ReadOpti
 
 type Outcome = { ok: true; source: SourceType; answer: FileAnswer } | { ok: false; source: SourceType | null; code: FileCode };
 
+/** Runs one big file's notes after the last one's. */
+type InTurn = (read: () => Promise<Extras | null>) => Promise<Extras | null>;
+
 async function readOne(
   item: UploadItem,
   index: number,
   client: OpenRouterClient,
   deadline: number,
   addUsage: (usage: OpenRouterUsage) => void,
+  inTurn: InTurn,
 ): Promise<Outcome> {
   if (item.tooLarge || item.bytes.byteLength > MAX_FILE_BYTES) return { ok: false, source: null, code: "file_too_large" };
   if (item.bytes.byteLength === 0) return { ok: false, source: null, code: "empty_file" };
   const source: SourceType | null = item.pasted ? "text" : detectType(item.bytes);
   if (source === null) return { ok: false, source: null, code: "unsupported_type" };
 
+  const big = item.bytes.byteLength > BIG_FILE_BYTES;
   let parts: ContentPart[];
   try {
     parts = await prepare(item.bytes, source);
@@ -109,6 +130,16 @@ async function readOne(
 
   const left = deadline - Date.now();
   if (left < MIN_CALL_MS) return fail(index, source, "ai_timeout");
+
+  // The notes and team boxes, beside the main read: a file that doesn't read lets go of them.
+  const stop = new AbortController();
+  const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(left)]);
+  const notes = () => (signal.aborted ? Promise.resolve(null) : readExtras(client, userIntro(source), parts, signal, addUsage));
+  const extras = big ? inTurn(notes) : notes();
+  const notRead = (code: FileCode) => {
+    stop.abort();
+    return fail(index, source, code);
+  };
 
   try {
     const outcome = await chat(
@@ -126,22 +157,30 @@ async function readOne(
       AbortSignal.timeout(left),
       addUsage,
     );
-    if (outcome.kind === "length") return fail(index, source, "cut_off");
-    if (outcome.kind === "empty") return fail(index, source, "bad_answer");
+    if (outcome.kind === "length") return notRead("cut_off");
+    if (outcome.kind === "empty") return notRead("bad_answer");
     let parsed: unknown;
     try {
       parsed = JSON.parse(outcome.text);
     } catch {
-      return fail(index, source, "bad_answer");
+      return notRead("bad_answer");
     }
     const answer = normalizeAnswer(parsed);
-    if (!answer) return fail(index, source, "bad_answer");
+    if (!answer) return notRead("bad_answer");
     if (answer.kinds.length === 0 && answer.players.length === 0 && answer.stats.length === 0 && answer.schedule.length === 0) {
-      return fail(index, source, "nothing_found");
+      return notRead("nothing_found");
+    }
+    const grace = setTimeout(() => stop.abort(), NOTES_GRACE_MS);
+    const more = await extras;
+    clearTimeout(grace);
+    if (more) Object.assign(answer, more);
+    else {
+      answer.missedNotes = true;
+      console.info(`[StatCast] Upload file ${index + 1} (${source}): notes not read.`);
     }
     return { ok: true, source, answer };
   } catch (error) {
-    return fail(index, source, error instanceof AiError ? error.code : "ai_failed");
+    return notRead(error instanceof AiError ? error.code : "ai_failed");
   }
 }
 

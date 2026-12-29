@@ -6,7 +6,7 @@
 // functions, tested without a server.
 // =============================================================================
 
-import { cleanSetup } from "./storylines/clean";
+import { setupToSave } from "./storylines/clean";
 import type { StorylineSetup } from "./storylines/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -67,7 +67,7 @@ export function cleanSchedule(body: unknown, now: number): { ok: true; game: Sch
   if (!Array.isArray(list) || list.length > MAX_PICKS || !list.every((id) => typeof id === "string" && UUID.test(id))) {
     return { ok: false, code: "unreadable" };
   }
-  const setup = storylines === undefined ? undefined : cleanSetup(storylines);
+  const setup = storylines === undefined ? undefined : setupToSave(storylines);
   if (setup === null) return { ok: false, code: "unreadable" };
   return {
     ok: true,

@@ -26,9 +26,9 @@ export interface PlayerRow {
   storylines: string[];
 }
 
-/** A player's stat lines: at most 6, each at most 200 characters (also lib/firstTeam.ts's limits). Here, not there, so the browser's bundle never reaches the upload engine. */
+/** A player's stat lines: at most 6, each at most 400 characters (a college sheet's 21 columns are about 240, with points last) (also lib/firstTeam.ts's limits). Here, not there, so the browser's bundle never reaches the upload engine. */
 export const MAX_STAT_LINES = 6;
-export const MAX_STAT_LINE_CHARS = 200;
+export const MAX_STAT_LINE_CHARS = 400;
 
 export type PlayerPatch = Partial<Omit<PlayerRow, "id" | "sortOrder">>;
 export type TextField = "jersey" | "first" | "last" | "position" | "grade" | "height" | "weight" | "pronunciation";

@@ -2,7 +2,7 @@ import { liveTeam, type LiveTeam, type PlayerSource, type ScheduleSource } from 
 import type { LayoutKey } from "@/lib/live/layouts";
 import { NO_ORDERS } from "@/lib/live/prep/order";
 import { onAir, onRail } from "@/lib/storylines/setup";
-import type { Storyline } from "@/lib/storylines/types";
+import { PINNED_PER_TEAM, storiesOn, type Storyline } from "@/lib/storylines/types";
 import type { LiveGame } from "@/lib/server/repo/live";
 
 // =============================================================================
@@ -605,10 +605,32 @@ const TEAMS: Record<FakeSport, () => [LiveTeam, LiveTeam]> = {
   ],
 };
 
+/** More about each team, true of any sport: they fill its storyline board to the 12 it holds. */
+const ANY: [headline: string, support: string][] = [
+  ["Six seniors are playing their last season", "Four of them have started since they were sophomores"],
+  ["The captains are cousins", "Their fathers played here together in 1998"],
+  ["This is the 50th meeting", "The first was in 1961"],
+  ["The bench was a man short all November", "Everyone has been cleared since"],
+  ["The coach played for this school", "Class of 1996, and an all-league pick twice"],
+  ["The team raised $9,000 for the food bank", "Every player worked a Saturday shift"],
+  ["The bus ride was two hours", "The longest trip of the league season"],
+  ["Three freshmen made the varsity", "The most since 2009"],
+  ["The trophy is a painted oar", "It has changed hands six times in ten years"],
+  ["The team has a 3.6 grade average", "Best of any team at the school"],
+  ["Two brothers are on the roster", "A third played here until 2024"],
+  ["The school opened in 1957", "It has kept the same colors since"],
+];
+
 /** A sport's made-up game as the live screen gets it. */
 export function fakeGame(sport: FakeSport, layout: LayoutKey = "boxes"): LiveGame {
   const [away, home] = TEAMS[sport]();
-  const pinned = SAID[sport].map(([side, playerId, headline, support], i) => ({ key: `fake:${i}`, headline, support, side, playerId }) as Storyline);
+  const said = SAID[sport].map(([side, playerId, headline, support], i) => ({ key: `fake:${i}`, headline, support, side, playerId }) as Storyline);
+  const fill = (["away", "home"] as const).flatMap((side) => {
+    const room = PINNED_PER_TEAM - storiesOn(said, side).length;
+    const lines = side === "away" ? ANY.slice(0, room) : ANY.slice(-room);
+    return lines.map(([headline, support], i) => ({ key: `fake:${side}:${i}`, headline, support, side, playerId: null }) as Storyline);
+  });
+  const pinned = [...said, ...fill];
   return {
     id: `demo-${sport}`,
     sport,

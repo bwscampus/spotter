@@ -9,6 +9,7 @@ import { Button } from "@/components/ds/Button";
 import { Working } from "@/components/ds/Working";
 import type { PlayerRow } from "@/lib/players";
 import { useHydrated } from "@/lib/useHydrated";
+import { reading, UPDATING_TEAM, whatsGiven, type Given } from "@/lib/waiting";
 import { PlayersGrid, type PlayerActions } from "./PlayersGrid";
 
 // =============================================================================
@@ -28,7 +29,12 @@ export type TeamUpload = {
   apply: (mode: UpdateMode) => Promise<{ ok: true; players: PlayerRow[]; notes: string[] } | { ok: false; message: string }>;
 };
 
-export type UploadView = { kind: "idle" } | { kind: "reading"; step: "read" | "save" } | { kind: "ask" } | { kind: "failed"; message: string };
+export type UploadView =
+  | { kind: "idle" }
+  | { kind: "reading"; step: "read"; given: Given }
+  | { kind: "reading"; step: "save" }
+  | { kind: "ask" }
+  | { kind: "failed"; message: string };
 
 const PRIVACY = "Your files are read to build your board, then deleted.";
 
@@ -48,7 +54,7 @@ export function TeamPage({
   upload: TeamUpload;
   initialView?: UploadView;
   initialNotes?: string[];
-  /** The team's coach and storylines, under the title (Jed, Dec 3). */
+  /** The team's color, coach and storylines, under the title (Jed, Dec 3). */
   teamInfo?: ReactNode;
 }) {
   const [view, setView] = useState<UploadView>(initialView);
@@ -74,7 +80,7 @@ export function TeamPage({
   }
 
   async function take(files: File[], text: string | null) {
-    setView({ kind: "reading", step: "read" });
+    setView({ kind: "reading", step: "read", given: whatsGiven(files) });
     const read = await upload.read({ files, text });
     if (!read.ok) setView({ kind: "failed", message: read.message });
     else if (read.roster && count > 0) setView({ kind: "ask" });
@@ -104,11 +110,7 @@ export function TeamPage({
 
       <div className="mt-block max-w-[44rem]">
         {view.kind === "reading" ? (
-          <Working
-            key={view.step}
-            label={view.step === "read" ? "Reading your file" : "Updating the team"}
-            hint={view.step === "read" ? "This may take a few moments." : "Almost there."}
-          />
+          <Working key={view.step} {...(view.step === "read" ? reading(view.given) : UPDATING_TEAM)} />
         ) : view.kind === "ask" ? (
           <div role="group" aria-labelledby="roster-question">
             <p id="roster-question" className="text-title">

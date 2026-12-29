@@ -1,3 +1,4 @@
+import type { TeamCard } from "@/lib/yourBoard/contents";
 import type { PlayerRow } from "@/lib/players";
 import type { TeamNotes } from "@/lib/teamNotes";
 import { planTeamUpdate, type UpdateMode } from "@/lib/teamUpdate";
@@ -10,14 +11,23 @@ import { isTeamId } from "./repo/teams";
 // Saves a file dropped on a team's own page (lib/teamUpdate.ts plans it): the
 // players through save_roster (every kept column sent, since it rewrites them
 // all), the schedule through set_schedule, the dates from 0045, and the
-// team's storylines and coach (0050), all or nothing. Only for the signed-in account's own team (TECH_RULES 7).
+// team's storylines, coach (0050) and boxes (0062), all or nothing. Only for the signed-in account's own team (TECH_RULES 7).
 // =============================================================================
 
 export type TeamUpdate =
   | { ok: true; players: PlayerRow[]; notes: string[]; team: TeamNotes }
   | { ok: false; code: "not_found" | "nothing_usable" | "other_team" | "no_roster" | "not_saved"; message: string | null };
 
-type Team = { school: string; mascot: string | null; sport: string; gender: string | null; level: string | null; season: string | null; color: string | null };
+type Team = {
+  school: string;
+  mascot: string | null;
+  sport: string;
+  gender: string | null;
+  level: string | null;
+  season: string | null;
+  color: string | null;
+  cards: TeamCard[];
+};
 
 /** A database refusal written for people (raise exception in the SQL functions), else null. */
 function sayable(error: unknown): string | null {
@@ -47,7 +57,7 @@ export async function updateTeamFromFiles(
       const {
         rows: [team],
       } = await client.query<Team>(
-        "select school, mascot, sport, gender, level, season, primary_color as color from rosters where id = $1 and owner_id = $2 for update",
+        "select school, mascot, sport, gender, level, season, primary_color as color, cards from rosters where id = $1 and owner_id = $2 for update",
         [teamId, ownerId],
       );
       if (!team) throw new Stop({ ok: false, code: "not_found", message: null });
@@ -85,13 +95,25 @@ export async function updateTeamFromFiles(
                 storylines = coalesce($8::text[], storylines),
                 -- When they came, for a storyline's "From" line (0051).
                 storylines_at = case when $8::text[] is null then storylines_at else now() end,
-                coach = coalesce($9, coach)
+                coach = coalesce($9, coach),
+                cards = coalesce($10::jsonb, cards)
           where id = $1 and owner_id = $2`,
-        [teamId, ownerId, plan.rosterChanged, plan.statsChanged, plan.players !== null, hasStats, plan.schedule !== null, plan.storylines, plan.coach],
+        [
+          teamId,
+          ownerId,
+          plan.rosterChanged,
+          plan.statsChanged,
+          plan.players !== null,
+          hasStats,
+          plan.schedule !== null,
+          plan.storylines,
+          plan.coach,
+          plan.cards && JSON.stringify(plan.cards),
+        ],
       );
       const {
         rows: [saved],
-      } = await client.query<TeamNotes>("select coach, storylines from rosters where id = $1 and owner_id = $2", [teamId, ownerId]);
+      } = await client.query<TeamNotes>("select primary_color as color, coach, storylines from rosters where id = $1 and owner_id = $2", [teamId, ownerId]);
       return { ok: true as const, players: await listPlayers(ownerId, teamId, client), notes: plan.notes, team: saved };
     });
   } catch (error) {

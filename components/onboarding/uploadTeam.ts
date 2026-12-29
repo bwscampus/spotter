@@ -64,7 +64,7 @@ export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamI
       if (!rosterFile) return { ok: false, message: whyNoRoster(body.files) };
       read.current = { files: found, unread: body.files.length - found.length, startedAt };
       const team = rosterFile.team;
-      return { ok: true, draft: { name: team.school, mascot: team.mascot, sport: team.sportCode, season: team.season ?? currentSeason() } };
+      return { ok: true, draft: { name: team.school, mascot: team.mascot, sport: team.sportCode, color: team.color, season: team.season ?? currentSeason() } };
     },
     build: async (team) => {
       let response: Response;

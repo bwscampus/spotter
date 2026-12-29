@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
 import type { LiveTeam } from "@/lib/live/board";
 import { storyLines, type Sheet } from "@/lib/live/sheet";
 import type { LiveStory } from "@/lib/storylines/types";
@@ -8,6 +9,8 @@ import { fitStories } from "../stories";
 import { SHEET_FONTS } from "./sheetFonts";
 
 const LINE_PX = 26;
+/** More storylines than this go in two columns of small type, as tall as this many lines: none is left out. */
+const BIG = 5;
 
 /** "Falcons Facts (Head Coach: Dana Whitfield; Record: 3-1)" */
 function heading(team: LiveTeam): string {
@@ -32,17 +35,26 @@ export function SheetStories({ team, stories, sheet }: { team: LiveTeam; stories
     return () => observer.disconnect();
   }, [stories]);
   if (!stories.length) return null;
+  const small =
+    storyLines(
+      stories.map((s) => s.headline),
+      Infinity,
+    ) > BIG;
   return (
     <div
       ref={box}
-      className="mt-1.5 shrink-0 border-[3px] bg-surface px-2 py-1 text-[18px]"
-      style={{ borderColor: team.color, fontFamily: SHEET_FONTS[sheet.fonts.stories], lineHeight: `${LINE_PX}px` }}
+      className={cn("mt-1.5 shrink-0 border-[3px] bg-surface px-2 py-1", small ? "text-[14px]" : "text-[18px]")}
+      style={{ borderColor: team.color, fontFamily: SHEET_FONTS[sheet.fonts.stories], lineHeight: `${small ? 17 : LINE_PX}px` }}
     >
       <p className="truncate font-bold underline underline-offset-2">{heading(team)}</p>
       <ul
         data-stories
-        className="flex flex-col flex-wrap content-start overflow-hidden before:h-0 before:w-full before:shrink-0"
-        style={{ height: `${storyLines(stories.map((s) => s.headline)) * LINE_PX}px` }}
+        {...(small
+          ? { "data-whole": true, className: "columns-2 gap-x-3" }
+          : {
+              className: "flex flex-col flex-wrap content-start overflow-hidden before:h-0 before:w-full before:shrink-0",
+              style: { height: `${storyLines(stories.map((s) => s.headline)) * LINE_PX}px` },
+            })}
       >
         {stories.map((story, i) => (
           <li
@@ -51,7 +63,7 @@ export function SheetStories({ team, stories, sheet }: { team: LiveTeam; stories
             data-check="story"
             data-story-player={story.playerId ?? undefined}
             style={{ order: i * 2 }}
-            className="w-full shrink-0 data-lit:bg-azure-50 data-lit:shadow-[inset_0.3rem_0_0_var(--sc-signal)]"
+            className="w-full shrink-0 break-inside-avoid data-lit:bg-azure-50 data-lit:shadow-[inset_0.3rem_0_0_var(--sc-signal)]"
           >
             {story.headline}
           </li>

@@ -7,7 +7,7 @@ import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } fr
 // Storylines (Phase 5, Jed, Dec 4), on the made-up practice teams: Create
 // Game lists what the two teams' uploads give, the announcer pins, hides,
 // edits, moves and adds their own, and Start game carries it all (and the
-// "Same or similar names" pick) to the live screen, whose left rail shows
+// "Same or similar names" pick) to the live screen, whose storyline boards show
 // exactly the pinned headlines, lit while their player's tile is open. Every
 // school and player is made up.
 
@@ -31,10 +31,10 @@ async function seed(email: string): Promise<{ owner: string; teams: Record<strin
 /** One storyline's row on Create Game. */
 const row = (page: Page, headline: string) => page.getByRole("region", { name: "Storylines" }).getByRole("listitem").filter({ hasText: headline });
 
-/** Every storyline on the live screen's left rail, as shown (the headline, then its support). */
+/** Every storyline on the live screen, the away team's board first, as shown (the headline, then its support). */
 async function shown(page: Page): Promise<string[]> {
   return page
-    .getByRole("complementary", { name: "Storylines and matchup" })
+    .getByRole("complementary", { name: /storylines$/ })
     .locator("[data-story] b")
     .evaluateAll((items) => items.map((item) => item.textContent ?? ""));
 }
@@ -49,8 +49,10 @@ test.describe("Storylines", () => {
 
     await page.goto(`/games/new?home=${teams.falcons}&away=${teams.comets}`);
     const section = page.getByRole("region", { name: "Storylines" });
-    // The top 8 are pinned from the start (Jed, Dec 21).
-    await expect(section.getByText("8 of 8 pinned")).toBeVisible({ timeout: 15_000 });
+    // Each team has its own list, its top 12 pinned from the start (Jed, Dec 27).
+    const [comets, falcons] = ["Comets", "Falcons"].map((name) => section.getByRole("region", { name: `${name} storylines` }));
+    await expect(comets.getByText("7 of 12 pinned")).toBeVisible({ timeout: 15_000 });
+    await expect(falcons.getByText("6 of 12 pinned")).toBeVisible();
     await expect(row(page, "Pruitt is 12 points from 1,000")).toContainText("Milestone");
     await expect(row(page, "Pruitt is 12 points from 1,000")).toContainText("From Falcons career stats, uploaded");
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
@@ -58,7 +60,7 @@ test.describe("Storylines", () => {
 
     // Hide one, edit one, move one up, and add one of the announcer's own.
     await page.getByRole("button", { name: "Hide “Won 9 straight at home”" }).click();
-    await expect(section.getByText("7 of 8 pinned")).toBeVisible();
+    await expect(falcons.getByText("5 of 12 pinned")).toBeVisible();
     await expect(row(page, "Won 9 straight at home").getByRole("button", { name: "Show again" })).toBeVisible();
 
     await page.getByRole("button", { name: "Edit “Pruitt is 12 points from 1,000”" }).click();
@@ -70,31 +72,36 @@ test.describe("Storylines", () => {
     await section.getByRole("button", { name: "Save" }).click();
     await expect(row(page, "Pruitt needs 12 for 1,000")).toBeVisible();
 
-    await page.getByRole("button", { name: "Move “Hargrove leads the Comets at 22.0 points” up" }).click();
+    await page.getByRole("button", { name: "Move “Nguyen leads the Comets at 5.5 assists” up" }).click();
 
     await section.getByRole("button", { name: "Add your own" }).click();
     await section.getByRole("combobox", { name: "About" }).selectOption({ label: "Comets" });
     await section.getByRole("textbox", { name: "Headline" }).fill("Comets coach in his 20th season");
     await section.getByRole("button", { name: "Add storyline" }).click();
-    await expect(section.getByText("8 of 8 pinned")).toBeVisible();
+    await expect(comets.getByText("8 of 12 pinned")).toBeVisible();
 
     // Start game: straight to the live screen, with no board of their own to pick.
     await page.getByRole("button", { name: "Start game" }).click();
     await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
     const gameId = page.url().match(/games\/([0-9a-f-]+)\/live/)![1];
 
-    // Exactly the pinned headlines, in the announcer's order.
+    // Exactly the pinned headlines, each team's on its own board, in the announcer's order.
     await expect
       .poll(() => shown(page))
       .toEqual([
-        "Pruitt needs 12 for 1,000.",
         "Hargrove hit the game-winner vs. Tolland Ridge.",
-        "Pruitt leads the Falcons at 19.0 points.",
         "Hargrove leads the Comets at 22.0 points.",
-        "Blankenship leads the Falcons at 2.3 blocks.",
-        "Tuipulotu leads the Comets at 9.5 rebounds.",
         "Nguyen leads the Comets at 5.5 assists.",
+        "Tuipulotu leads the Comets at 9.5 rebounds.",
+        "Tuipulotu's season high: 24 points vs. Seaview.",
+        "Tuipulotu's season high: 14 rebounds vs. Seaview.",
+        "Comets' season high: 82 at Seaview.",
         "Comets coach in his 20th season.",
+        "Pruitt needs 12 for 1,000.",
+        "Pruitt leads the Falcons at 19.0 points.",
+        "Blankenship leads the Falcons at 2.3 blocks.",
+        "First of two with the Comets.",
+        "Falcons' season high: 83 vs. Stonegate.",
       ]);
     expect(await smallText(page)).toEqual([]);
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
@@ -114,7 +121,7 @@ test.describe("Storylines", () => {
       const {
         rows: [game],
       } = await db.query("select storyline_setup from called_games where owner_id = $1 and id = $2", [owner, gameId]);
-      expect(game.storyline_setup.pinned).toHaveLength(8);
+      expect(game.storyline_setup.pinned).toHaveLength(13);
       expect(game.storyline_setup.added[0]).toMatchObject({ headline: "Comets coach in his 20th season", kind: "yours" });
     } finally {
       await db.end();

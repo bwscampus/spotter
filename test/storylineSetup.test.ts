@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { cleanSetup } from "@/lib/storylines/clean";
+import { cleanSetup, setupToSave } from "@/lib/storylines/clean";
 import { arrange, change, onAir, onRail } from "@/lib/storylines/setup";
-import type { Storyline } from "@/lib/storylines/types";
+import { storiesOn, type Storyline } from "@/lib/storylines/types";
 
-// The announcer's choices on Create Game (Phase 5, Jed, Dec 4): pins (8 at
-// most, the top 8 until they choose), hide, edit, add, order, and what the
+// The announcer's choices on Create Game (Phase 5, Jed, Dec 4): pins (12 a
+// team at most, each team's top 12 until they choose), hide, edit, add, order, and what the
 // live screen takes. Made-up storylines.
 
 const row = (key: string, side: Storyline["side"] = "home", extra: Partial<Storyline> = {}): Storyline => ({
@@ -19,18 +19,19 @@ const row = (key: string, side: Storyline["side"] = "home", extra: Partial<Story
   source: "Falcons stats",
   ...extra,
 });
-const ROWS = Array.from({ length: 10 }, (_, i) => row(`k${i}`, i % 2 ? "away" : "home"));
+const ROWS = Array.from({ length: 28 }, (_, i) => row(`k${i}`, i % 2 ? "away" : "home"));
 const keys = (rows: Storyline[]) => rows.map((r) => r.key);
 
-const TOP = ["k0", "k1", "k2", "k3", "k4", "k5", "k6", "k7"];
+const TOP = ROWS.slice(0, 24).map((r) => r.key);
+const REST = ["k24", "k25", "k26", "k27"];
 /** Five pinned, so there's room to pin more. */
-const five = () => ["k5", "k6", "k7"].reduce((setup, key) => change(ROWS, setup, { kind: "unpin", key }), change(ROWS, null, { kind: "up", key: "k0" }));
+const five = () => TOP.slice(5).reduce((setup, key) => change(ROWS, setup, { kind: "unpin", key }), change(ROWS, null, { kind: "up", key: "k0" }));
 
 describe("arrange", () => {
-  it("with no choices, the top 8 are pinned in the list's order (Jed, Dec 21)", () => {
+  it("with no choices, each team's top 12 are pinned in the list's order (Jed, Dec 27)", () => {
     const { pinned, unpinned, hidden } = arrange(ROWS, null);
     expect(keys(pinned)).toEqual(TOP);
-    expect(keys(unpinned)).toEqual(["k8", "k9"]);
+    expect(keys(unpinned)).toEqual(REST);
     expect(hidden).toEqual([]);
   });
 
@@ -38,7 +39,16 @@ describe("arrange", () => {
     const setup = change(ROWS.slice(0, 6), null, { kind: "unpin", key: "k5" });
     const { pinned, unpinned } = arrange(ROWS, setup);
     expect(keys(pinned)).toEqual(["k0", "k1", "k2", "k3", "k4"]);
-    expect(keys(unpinned)).toEqual(["k5", "k6", "k7", "k8", "k9"]);
+    expect(keys(unpinned)).toEqual([...TOP.slice(5), ...REST]);
+  });
+
+  it("one team's long list takes none of the other's places, and one about both teams is on the home team's", () => {
+    const rows = [...Array.from({ length: 15 }, (_, i) => row(`h${i}`)), row("m", "both"), row("a", "away")];
+    expect(keys(arrange(rows, null).pinned)).toEqual([...rows.slice(0, 12).map((r) => r.key), "a"]);
+    const { pinned } = arrange([row("m", "both"), ...rows.slice(0, 15), row("a", "away")], null);
+    expect(keys(storiesOn(pinned, "home"))).toHaveLength(12);
+    expect(keys(storiesOn(pinned, "home"))[0]).toBe("m");
+    expect(keys(storiesOn(pinned, "away"))).toEqual(["a"]);
   });
 
   it("a game whose pins were chosen before keeps them", () => {
@@ -47,13 +57,16 @@ describe("arrange", () => {
 });
 
 describe("change", () => {
-  it("pin goes after the last pinned; a 9th pin does nothing", () => {
+  it("pin goes after the last pinned; a team's 13th pin does nothing", () => {
     let setup = change(ROWS, five(), { kind: "pin", key: "k9" });
     expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k0", "k1", "k2", "k3", "k4", "k9"]);
-    setup = change(ROWS, setup, { kind: "pin", key: "k5" });
-    setup = change(ROWS, setup, { kind: "pin", key: "k6" });
-    expect(arrange(ROWS, setup).pinned).toHaveLength(8);
-    expect(change(ROWS, setup, { kind: "pin", key: "k7" })).toEqual(setup);
+    const full = change(ROWS, null, { kind: "up", key: "k0" });
+    expect(arrange(ROWS, full).pinned).toHaveLength(24);
+    expect(change(ROWS, full, { kind: "pin", key: "k24" })).toEqual(full);
+    // The visitors' board has room again; the home team's doesn't.
+    setup = change(ROWS, full, { kind: "unpin", key: "k1" });
+    expect(change(ROWS, setup, { kind: "pin", key: "k24" }).pinned).toHaveLength(23);
+    expect(change(ROWS, setup, { kind: "pin", key: "k25" }).pinned).toHaveLength(24);
   });
 
   it("unpin, hide and show again", () => {
@@ -67,11 +80,11 @@ describe("change", () => {
     expect(keys(arrange(ROWS, setup).hidden)).toEqual([]);
   });
 
-  it("moves swap within the row's own group, and stop at its ends", () => {
+  it("moves swap on the row's own team's board, and stop at its ends", () => {
     const setup = change(ROWS, null, { kind: "up", key: "k2" });
-    expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k0", "k2", "k1", "k3", "k4", "k5", "k6", "k7"]);
-    expect(change(ROWS, setup, { kind: "up", key: "k0" }).order).toEqual(setup.order);
-    expect(keys(arrange(ROWS, change(ROWS, null, { kind: "down", key: "k7" })).pinned)).toEqual(TOP);
+    expect(keys(arrange(ROWS, setup).pinned)).toEqual(["k2", "k1", "k0", ...TOP.slice(3)]);
+    expect(change(ROWS, setup, { kind: "up", key: "k2" }).order).toEqual(setup.order);
+    expect(keys(arrange(ROWS, change(ROWS, null, { kind: "down", key: "k23" })).pinned)).toEqual(TOP);
   });
 
   it("an edit is the announcer's wording, and a both-teams row is then told one way", () => {
@@ -126,14 +139,27 @@ describe("cleanSetup", () => {
     expect(cleanSetup(good)?.setup?.edits.k0.headline).toBe("Pruitt is 12 from 1,000");
   });
 
-  it("refuses a 9-word headline, 9 pins, a long support line, or a foreign kind of added row", () => {
+  it("refuses a 9-word headline, 25 pins, a long support line, or a foreign kind of added row", () => {
     expect(cleanSetup({ ...good, edits: { k0: { headline: "one two three four five six seven eight nine", support: "" } } })).toBeNull();
-    expect(cleanSetup({ ...good, pinned: Array.from({ length: 9 }, (_, i) => `k${i}`) })).toBeNull();
+    expect(cleanSetup({ ...good, pinned: Array.from({ length: 25 }, (_, i) => `k${i}`) })).toBeNull();
     expect(cleanSetup({ ...good, edits: { k0: { headline: "Fine", support: "x".repeat(121) } } })).toBeNull();
     const mine = { key: "yours:1", side: "away", playerId: null, who: null, about: "Comets", headline: "A note", support: "" };
     expect(cleanSetup({ ...good, added: [mine] })?.setup?.added[0]).toMatchObject({ kind: "yours", source: "Your note" });
     expect(cleanSetup({ ...good, added: [{ ...mine, key: "leader:x" }] })).toBeNull();
     expect(cleanSetup({ ...good, added: [{ ...mine, side: "both teams" }] })).toBeNull();
     expect(cleanSetup([])).toBeNull();
+  });
+});
+
+describe("saving", () => {
+  it("refuses a setup the database would, instead of failing to save, and still reads one already saved", () => {
+    const mine = Array.from({ length: 40 }, (_, i) =>
+      row(`yours:${i}`, "home", { kind: "yours", about: "x".repeat(110), headline: "word ".repeat(7) + "y".repeat(80), support: "z".repeat(90) }),
+    );
+    const setup = (added: Storyline[]) => ({ order: added.map((r) => r.key), pinned: [], hidden: [], edits: {}, added });
+    expect(setupToSave(setup(mine.slice(0, 12)))?.setup?.added).toHaveLength(12);
+    const long = mine.map((r) => ({ ...r, key: `${r.key}${"k".repeat(90)}` }));
+    expect(setupToSave(setup(long))).toBeNull();
+    expect(cleanSetup(setup(long))?.setup?.added).toHaveLength(40);
   });
 });

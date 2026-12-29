@@ -1,5 +1,19 @@
 import { currentSeason } from "./firstBoard";
-import { addStatLine, mergeGameLines, noLines, playerFor, scheduleRow, teamNotes, type GameLine, type PlayerLines, type ScheduleRow } from "./firstTeam";
+import {
+  addStatLine,
+  mergeGameLines,
+  missedNotes,
+  NO_EXTRAS,
+  noLines,
+  playerExtras,
+  playerFor,
+  scheduleRow,
+  teamNotes,
+  type GameLine,
+  type PlayerLines,
+  type ScheduleRow,
+} from "./firstTeam";
+import { cleanCards, cleanExtra, type PlayerExtra, type TeamCard } from "./yourBoard/contents";
 import { highSchoolFact } from "./upload/normalize";
 import { plain, sameSchool, type ReadFile } from "./upload/problems";
 import type { Player, StatRow } from "./upload/types";
@@ -16,7 +30,9 @@ import type { Player, StatRow } from "./upload/types";
 // - Stats go on the players they belong to, replacing those players' lines.
 // - A schedule replaces the team's schedule.
 // - The team's storylines and coach (Jed, Dec 3) replace the team's own only
-//   when a file has some, so a later roster-only file never wipes them.
+//   when a file has some, so a later roster-only file never wipes them. The
+//   same goes for the team's own boxes, and for each player's hometown, bats,
+//   throws and notes from a finished board (Jed, Dec 28).
 // - A file about another team isn't used.
 // =============================================================================
 
@@ -41,6 +57,11 @@ export interface SavedPlayer {
   /** Career totals and game-by-game lines (0051). */
   career_lines: string[];
   game_lines: GameLine[];
+  /** What the person's own board said about them (0062). */
+  hometown: string | null;
+  bats: string | null;
+  throws: string | null;
+  extra: PlayerExtra | null;
 }
 
 export type UpdateMode = "replace" | "add";
@@ -58,6 +79,8 @@ export interface TeamUpdatePlan {
   storylines: string[] | null;
   /** The coach from the files, or null to leave the team's own. */
   coach: string | null;
+  /** The team's boxes from the files, or null to leave the team's own. */
+  cards: TeamCard[] | null;
   notes: string[];
 }
 
@@ -128,6 +151,7 @@ function fresh(read: Player): SavedPlayer {
     starter: false,
     career_lines: [],
     game_lines: [],
+    ...NO_EXTRAS,
   };
 }
 
@@ -145,12 +169,28 @@ function updated(saved: SavedPlayer, read: Player): SavedPlayer {
     weight: read.weight ?? saved.weight,
     pronunciations: saved.pronunciations.length > 0 ? saved.pronunciations : name.pronunciations,
     // A high school the file gives joins the facts once, never over one the announcer wrote.
-    facts: saved.facts.length < 5 && name.facts.length > 0 && !saved.facts.some((f) => /\b(hs|high school)\b/i.test(f) || name.facts.some((n) => n.toLowerCase() === f.toLowerCase())) ? [...saved.facts, ...name.facts] : saved.facts,
+    facts:
+      saved.facts.length < 5 &&
+      name.facts.length > 0 &&
+      !saved.facts.some((f) => /\b(hs|high school)\b/i.test(f) || name.facts.some((n) => n.toLowerCase() === f.toLowerCase()))
+        ? [...saved.facts, ...name.facts]
+        : saved.facts,
   };
 }
 
+/** What a new file says about a player over what an earlier one did: a stats sheet's career line never wipes a board's notes. */
+const keepParts = (saved: PlayerExtra | null, read: PlayerExtra | null): PlayerExtra | null =>
+  saved && read
+    ? cleanExtra({
+        tag: read.tag ?? saved.tag,
+        notes: read.notes.length ? read.notes : saved.notes,
+        lines: read.lines.length ? read.lines : saved.lines,
+        from: read.from ?? saved.from,
+      })
+    : (read ?? saved);
+
 export function planTeamUpdate(
-  team: { school: string; sport: string; color: string | null; season?: string | null },
+  team: { school: string; sport: string; color: string | null; season?: string | null; cards?: TeamCard[] },
   saved: readonly SavedPlayer[],
   files: readonly ReadFile[],
   mode: UpdateMode,
@@ -233,6 +273,9 @@ export function planTeamUpdate(
       ...(lines.game_lines.length ? { game_lines: mergeGameLines(player.game_lines, lines.game_lines) } : {}),
     };
   }
+  // Hometowns, bats and throws, and each part of the board's own notes: replaced only when a file has it.
+  const extras = playerExtras(asPlayers, usable);
+  for (const [i, read] of extras) players[i] = { ...players[i], ...read, extra: keepParts(players[i].extra, read.extra ?? null) };
   for (const row of notOnTeam.slice(0, MAX_NOTES_PER_KIND)) {
     const who = [row.number ? `#${row.number}` : null, [row.first, row.last].filter(Boolean).join(" ")].filter(Boolean).join(" ");
     notes.push(`${who} is in the stats but not on the team.`);
@@ -255,11 +298,14 @@ export function planTeamUpdate(
         ? "One file looks like it's for another team, so it wasn't used."
         : `${otherTeam.length} files look like they're for another team, so they weren't used.`,
     );
+  notes.push(...missedNotes(usable));
   if (unread > 0) notes.push(unread === 1 ? "One file couldn't be read." : `${unread} files couldn't be read.`);
 
   const statsChanged = newLines.size > 0;
-  const { storylines, coach } = teamNotes(usable);
-  if (!rosterChanged && !statsChanged && schedule.length === 0 && !storylines && !coach) {
+  const { storylines, coach, cards: readCards } = teamNotes(usable);
+  // The same for the team's boxes: a file's stats never take the coach's box away.
+  const cards = readCards && cleanCards([...readCards, ...(team.cards ?? []).filter((card) => !readCards.some((read) => read.kind === card.kind))]);
+  if (!rosterChanged && !statsChanged && schedule.length === 0 && !storylines && !coach && !cards && extras.size === 0) {
     // Stats for a team with no players yet can't go anywhere: a roster has to come first.
     return { ok: false, code: players.length === 0 ? "no_roster" : notOnTeam.length > 0 ? "other_team" : "nothing_usable" };
   }
@@ -267,13 +313,14 @@ export function planTeamUpdate(
   return {
     ok: true,
     plan: {
-      players: rosterChanged || statsChanged ? players : null,
+      players: rosterChanged || statsChanged || extras.size > 0 ? players : null,
       schedule: schedule.length > 0 ? schedule : null,
       rosterChanged,
       statsChanged,
       color,
       storylines,
       coach,
+      cards,
       notes,
     },
   };

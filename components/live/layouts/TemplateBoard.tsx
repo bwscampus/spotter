@@ -73,7 +73,11 @@ function TeamSide({ team, template, paper, stories }: { team: LiveTeam; template
       </h2>
       {ordered.length ? (
         groups.map((group, i) => (
-          <div key={group.name ?? "all"} className="flex min-h-0 flex-col" style={{ flexGrow: group.players.length, flexBasis: 0 }}>
+          <div
+            key={group.name ?? "all"}
+            className="flex min-h-0 flex-col"
+            style={{ flexGrow: Math.ceil(group.players.length / template.columns), flexBasis: group.name ? "2rem" : 0 }}
+          >
             {group.name ? (
               <>
                 {i > 0 ? <Barrier team={team} /> : null}
@@ -133,6 +137,13 @@ const NAME_TYPE: Record<BoardTemplate["type"], string> = {
   condensed: "font-semibold tracking-[-0.045em]",
 };
 
+/** A big roster's boxes are short: a plain number, the surname whole under it, and no stats until the player opens. */
+const SHORT = {
+  badge: "[@container_(max-height:62px)]:h-4 [@container_(max-height:62px)]:min-w-4 [@container_(max-height:62px)]:text-[14px]",
+  top: "[@container_(max-height:62px)]:text-[13px] [@container_(max-height:62px)]:leading-4",
+  gone: "[@container_(max-height:62px)]:hidden",
+};
+
 function Box({ team, player, template, paper }: { team: LiveTeam; player: LivePlayer; template: BoardTemplate; paper: boolean }) {
   const tight = template.density === "tight";
   const { sheet } = template;
@@ -148,13 +159,16 @@ function Box({ team, player, template, paper }: { team: LiveTeam; player: LivePl
         template.lines === "heavy" ? "border-2 border-ink/70" : "border border-rule",
         template.corners === "round" && "rounded-[0.5rem]",
         tight ? "px-1 py-0.5" : "px-1.5 py-1",
+        // On screen only: paper shrinks its type to the page by how tall the boxes are, which a size container hides.
+        !paper && "[container-type:size]",
       )}
     >
-      <span className="flex min-w-0 items-center gap-1.5 text-body leading-tight">
+      <span className={cn("flex min-w-0 shrink-0 items-center gap-1.5 text-body leading-tight", !paper && SHORT.top)}>
         <span
           className={cn(
             "grid h-7 min-w-7 shrink-0 place-items-center px-1 text-lead leading-none font-medium tabular-nums",
             template.corners === "round" && "rounded-[0.35rem]",
+            !paper && SHORT.badge,
           )}
           style={{
             fontFamily: font(sheet?.fonts.number),
@@ -165,18 +179,23 @@ function Box({ team, player, template, paper }: { team: LiveTeam; player: LivePl
         >
           {player.jersey}
         </span>
-        <span className="truncate text-slate">{name.first}</span>
-        {player.position ? <span className="ml-auto shrink-0 text-slate">{player.position}</span> : null}
+        <span className={"truncate text-slate"}>{name.first}</span>
+        {player.position ? <span className={"ml-auto shrink-0 text-slate"}>{player.position}</span> : null}
       </span>
       <span className="block shrink-0 [container-type:inline-size]">
         <span
           className={cn("block truncate leading-[1.05] uppercase", NAME_TYPE[template.type])}
-          style={{ fontSize: nameSize(name.last, 30), fontFamily: font(sheet?.fonts.name) }}
+          style={{
+            fontSize: paper ? nameSize(name.last, 30, 13) : `min(${nameSize(name.last, 30, 13)}, max(13px, (100cqh - 22px) / 1.05))`,
+            fontFamily: font(sheet?.fonts.name),
+          }}
         >
           {name.last}
         </span>
       </span>
-      {stats.length ? <StatCells stats={stats} className={cn("shrink-0 gap-x-2.5 overflow-hidden", tight ? "h-[1.25em]" : "max-h-[2.5em]")} /> : null}
+      {stats.length ? (
+        <StatCells stats={stats} className={cn("shrink-0 gap-x-2.5 overflow-hidden", !paper && SHORT.gone, tight ? "h-[1.25em]" : "max-h-[2.5em]")} />
+      ) : null}
       {notes !== null ? <NotesBox notes={notes} size={template.notes} lines={template.lines} /> : null}
     </RestFace>
   );

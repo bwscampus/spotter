@@ -35,6 +35,8 @@ type Col = {
   /** Printed per-game averages of the same stat, and what the average is called at rest. */
   avg?: Labels;
   rest?: string;
+  /** Printed per set (volleyball): what rests on the board when there's no count or average. */
+  set?: Labels;
   /** Two counts shown as one: "155-236". */
   pair?: readonly [Labels, Labels];
   /** A rate worked out from two counts when it isn't printed: [made, tried, decimals, times]. */
@@ -72,6 +74,9 @@ const FGM: Labels = ["FGM", "FG MADE"];
 const FGA: Labels = ["FGA", "FG ATT"];
 
 const rate = (label: string, from: Labels, made: Labels, tried: Labels): Col => ({ label, from, ratio: [made, tried, 1, 100] });
+
+/** Volleyball stats printed per set: a season column of their own, since the games beside them are per match. */
+const PER_SET: readonly Col[] = ["K/S", "D/S", "B/S", "A/S"].map((label) => ({ label, from: [label] }));
 
 const SPECS: Record<StatKind, Spec> = {
   hoops: {
@@ -231,12 +236,13 @@ const SPECS: Record<StatKind, Spec> = {
     recent: 5,
     group: "volley",
     cols: [
-      { label: "K", from: ["K", "KILLS"], avg: ["K/M"] },
-      { label: "DIG", from: ["D", "DIG", "DIGS"], avg: ["D/M"] },
-      { label: "BLK", from: ["TB", "BLK", "BLOCKS", "BLKS", "TOT BLKS"], avg: ["B/M"] },
+      { label: "K", from: ["K", "KILLS"], avg: ["K/M"], set: ["K/S"] },
+      { label: "DIG", from: ["D", "DIG", "DIGS"], avg: ["D/M"], set: ["D/S"] },
+      { label: "BLK", from: ["TB", "BLK", "BLOCKS", "BLKS", "TOT BLKS"], avg: ["B/M"], set: ["B/S"] },
       { label: "ACE", from: ["SA", "ACE", "ACES"], avg: ["SA/M"] },
       { label: "AST", from: ["AST", "ASSISTS"], avg: ["A/M"] },
       { label: "HIT%", from: ["HIT%", "PCT", "HITTING%"] },
+      ...PER_SET,
     ],
   },
   libero: {
@@ -245,10 +251,11 @@ const SPECS: Record<StatKind, Spec> = {
     recent: 5,
     group: "volley",
     cols: [
-      { label: "DIG", from: ["D", "DIG", "DIGS"], avg: ["D/M"] },
+      { label: "DIG", from: ["D", "DIG", "DIGS"], avg: ["D/M"], set: ["D/S"] },
       { label: "RCV", from: ["RCV", "R", "REC", "RECEPTIONS"], avg: ["R/M"] },
       { label: "ACE", from: ["SA", "ACE", "ACES"], avg: ["SA/M"] },
       { label: "AST", from: ["AST", "ASSISTS"], avg: ["A/M"] },
+      ...PER_SET,
     ],
   },
   skater: {
@@ -314,12 +321,26 @@ export function readLine(text: string): Line {
     const [label, value] = labelFirst ? [labelFirst[1], labelFirst[2]] : valueFirst ? [valueFirst[2], valueFirst[1]] : ["", ""];
     const key = label.toUpperCase();
     if (!key) continue;
-    if (!cells.has(key)) cells.set(key, value);
+    // "GP-GS 9-8" is games played and starts.
+    const both = /^GP\s*[-/]\s*GS$/.test(key) ? value.match(/^(\d+)[-/](\d+)$/) : null;
+    if (both) {
+      if (!cells.has("GP")) cells.set("GP", both[1]);
+      if (!cells.has("GS")) cells.set("GS", both[2]);
+    } else if (!cells.has(key)) cells.set(key, value);
     // College sheets print an AVG after minutes, after rebounds and after points: each is the average of the column before it.
     if (key === "AVG") cells.set(`${before} AVG`, value);
     before = key;
   }
   return { table: named ? named[1].trim() : null, cells };
+}
+
+/** Some of the season's games: "Conference Games Only". */
+const SOME_GAMES = /\b(conf|conference|league|region|district|division)\b/i;
+/** A player's season lines, the whole season's before a part of it, so the season's number is the one found first. */
+export function readSeason(season: readonly string[] | undefined): Line[] {
+  const lines = (season ?? []).map(readLine);
+  const part = (line: Line) => line.table !== null && SOME_GAMES.test(line.table);
+  return [...lines.filter((line) => !part(line)), ...lines.filter(part)];
 }
 
 /** Tables that are nobody's section: their columns share labels with ones that are (a receiver's PTS, a returner's YDS). */
@@ -412,7 +433,7 @@ const MATCHES_PLAYED: Labels = ["GP", "MP", "GAMES", "G"];
 
 function build(kind: StatKind, player: Source, sport: string): Built {
   const spec = SPECS[kind];
-  const season = (player.season ?? []).map(readLine).filter((line) => belongs(line, spec, sport));
+  const season = readSeason(player.season).filter((line) => belongs(line, spec, sport));
   // One game can be several lines (rushing, then receiving). Newest first; a game with no date has no place in the order.
   const byGame = new Map<string, { date: string; lines: Line[] }>();
   for (const game of player.games ?? []) {
@@ -463,6 +484,8 @@ function build(kind: StatKind, player: Source, sport: string): Built {
 
   const rest = spec.cols.slice(0, 3).map((col, i): Cell | null => {
     const value = seasonCells[i];
+    const set = value === null ? printed(season, col.set) : null;
+    if (set !== null) return { label: col.set![0], value: set };
     return value === null ? null : { label: averaged ? (col.rest ?? col.label) : col.label, value, ...(spec.averaged && !averaged ? { total: true } : {}) };
   });
   return { rest, recent: recent(kind, spec, lastCells, last.length, games), table };
@@ -551,11 +574,12 @@ export function leaders(players: readonly LivePlayer[], sport: string): [string,
       .map((player) => ({ player, cell: build(kind, player, sport).rest[i] }))
       .flatMap(({ player, cell }) => {
         const n = number(cell?.value ?? null);
-        return n ? [{ last: player.last, value: cell!.value, n, total: Boolean(cell!.total) }] : [];
+        return n ? [{ last: player.last, value: cell!.value, n, unit: `${cell!.label}${cell!.total ? " total" : ""}` }] : [];
       });
-    // A total and an average can't be ranked together: whichever most of the team has.
-    const totals = all.filter((row) => row.total).length * 2 > all.length;
-    const ranked = all.filter((row) => row.total === totals).sort((a, b) => b.n - a.n);
+    // A total, a per-match average and a per-set one can't be ranked together: whichever most of the team has, an average when it's even.
+    const count = (unit: string) => all.filter((row) => row.unit === unit).length;
+    const [unit] = [...new Set(all.map((row) => row.unit))].sort((a, b) => count(b) - count(a) || Number(a.endsWith(" total")) - Number(b.endsWith(" total")));
+    const ranked = all.filter((row) => row.unit === unit).sort((a, b) => b.n - a.n);
     // A lead needs someone to lead, and a tie isn't one.
     return ranked.length > 1 && ranked[0].n > ranked[1].n ? [[name, `${ranked[0].last} ${ranked[0].value}`] as [string, string]] : [];
   });

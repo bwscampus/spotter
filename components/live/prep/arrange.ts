@@ -78,17 +78,20 @@ function measure(panel: Panel) {
   for (const el of panel.open) panel.heights.set(el, el.offsetHeight);
 }
 
-/** The newest open player's notes go above their numbers, not beside them, where that's shorter. */
+/** The newest open player's notes go above their numbers, not beside them, where that's shorter or the numbers don't fit beside them. */
 function stackNotes(panels: Panel[]) {
   const tall = panels.flatMap((panel) => {
     const el = panel.open.at(-1);
     const [notes, tables] = [el?.querySelector<HTMLElement>(".pb-notes"), el?.querySelector<HTMLElement>(".pb-tables")];
-    return el && notes && tables && notes.offsetHeight > tables.offsetHeight + 8 ? [{ panel, el }] : [];
+    if (!el || !notes || !tables) return [];
+    const body = tables.parentElement!;
+    const over = body.scrollWidth > body.clientWidth;
+    return over || notes.offsetHeight > tables.offsetHeight + 8 ? [{ panel, el, over }] : [];
   });
   for (const { el } of tall) el.setAttribute("data-stack", "");
-  for (const { panel, el } of tall) {
+  for (const { panel, el, over } of tall) {
     const height = el.offsetHeight;
-    if (height < panel.heights.get(el)!) panel.heights.set(el, height);
+    if (over || height < panel.heights.get(el)!) panel.heights.set(el, height);
     else el.removeAttribute("data-stack");
   }
 }

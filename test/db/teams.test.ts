@@ -196,18 +196,22 @@ describe("Delete", () => {
   });
 });
 
-describe("a team's coach and storylines (0050)", () => {
+describe("a team's coach and storylines (0050), and its color", () => {
   it("start empty, save for the owner, and read back on the team", async () => {
     const me = await newUser("notes");
     const team = await newTeam(me, "Larkspur");
     expect(await getTeam(me, team, db)).toMatchObject({ coach: null, storylines: [] });
     expect(await updateTeamNotes(me, team, { coach: "Wendell Prater", storylines: ["Won 9 straight", "First semifinal in school history"] }, db)).toEqual({
+      color: null,
       coach: "Wendell Prater",
       storylines: ["Won 9 straight", "First semifinal in school history"],
     });
     // Only what the patch names changes.
-    expect(await updateTeamNotes(me, team, { storylines: [] }, db)).toEqual({ coach: "Wendell Prater", storylines: [] });
-    expect(await updateTeamNotes(me, team, { coach: null }, db)).toEqual({ coach: null, storylines: [] });
+    expect(await updateTeamNotes(me, team, { storylines: [] }, db)).toEqual({ color: null, coach: "Wendell Prater", storylines: [] });
+    expect(await updateTeamNotes(me, team, { coach: null }, db)).toEqual({ color: null, coach: null, storylines: [] });
+    expect(await updateTeamNotes(me, team, { color: "#0b6e4f" }, db)).toEqual({ color: "#0b6e4f", coach: null, storylines: [] });
+    expect(await updateTeamNotes(me, team, { coach: "Ada Finch" }, db)).toMatchObject({ color: "#0b6e4f" });
+    expect(await updateTeamNotes(me, team, { color: null }, db)).toMatchObject({ color: null, coach: "Ada Finch" });
   });
 
   it("never change another account's team, which reads as not found", async () => {

@@ -612,6 +612,25 @@ try {
       "save_roster() writes career and game lines and keeps them for a client that doesn't send them (0051)",
       `save_roster() left ${JSON.stringify(lines)}`,
     );
+    // What an uploaded board said about a player (0062): the same rule.
+    const boardSaid = { jersey: "7", last_name: "Fifita", hometown: "Fresno, Calif.", bats: "L", throws: "R", extra: { tag: "Captain" } };
+    for (const player of [boardSaid, { jersey: "7", last_name: "Fifita" }]) {
+      await app.query(`select public.save_roster($1, $2::jsonb, $3::jsonb)`, [
+        userId,
+        JSON.stringify({ id: wholeId, school: "Whole High", sport: "football" }),
+        JSON.stringify([player]),
+      ]);
+    }
+    const {
+      rows: [said],
+    } = await app.query(`select hometown, bats, throws, extra from roster_players where roster_id = $1`, [wholeId]);
+    expect(
+      said.hometown === "Fresno, Calif." && said.bats === "L" && said.throws === "R" && said.extra?.tag === "Captain",
+      "save_roster() writes a board's hometown, hands and notes and keeps them for a client that doesn't send them (0062)",
+      `save_roster() left ${JSON.stringify(said)}`,
+    );
+    await app.query(`update rosters set cards = '[{"kind":"coach"}]' where id = $1 and owner_id = $2`, [wholeId, userId]);
+    await expectRefused(app, "team boxes that aren't a list", "update rosters set cards = '{}'::jsonb where id = $1", [wholeId], ["23514"]);
     await expectRefused(
       app,
       "save_roster() with more than 60 game lines",

@@ -121,7 +121,8 @@ for (const [width, height] of [
     const board = page.getByRole("main", { name: "Practice board" });
     await expect(tile("falcons-0")).toHaveAttribute("data-open", "");
     // One open: its stats, and the other boxes', are inside their boxes.
-    for (const id of ["comets-3", "falcons-11"]) await expect(tile(id).locator("[data-face=rest]").getByText("PPG")).toBeInViewport({ ratio: 1 });
+    for (const id of ["comets-3", "falcons-11"])
+      await expect(tile(id).locator("[data-face=rest]").getByText("PPG", { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(board.getByText("nwah-CHOO-koo")).toHaveCount(0);
     // Three open on one team, the most there can be: each still shows its first stats, where every one was blank before.
     for (const id of ["comets-3", "comets-13", "comets-1"]) await tile(id).locator("[data-face=rest]").dispatchEvent("click");

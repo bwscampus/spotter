@@ -11,7 +11,8 @@ export type BoardOrder = Record<string, string[]>;
 export type TeamOrders = { home: BoardOrder | null; away: BoardOrder | null };
 export const NO_ORDERS: TeamOrders = { home: null, away: null };
 
-const MAX_SECTIONS = 12;
+/** An uploaded board can have a group for every position. */
+const MAX_SECTIONS = 40;
 const MAX_ENTRIES = 260;
 const MAX_ENTRY_CHARS = 120;
 

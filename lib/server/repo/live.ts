@@ -1,3 +1,4 @@
+import { withStarters } from "@/lib/live/prep/starters";
 import { liveTeam, type LiveTeam, type PlayerSource, type TeamSource } from "@/lib/live/board";
 import { builtIn, isLayoutKey, isMine, layoutPatch, savedLayout, type LayoutKey } from "@/lib/live/layouts";
 import { cleanOrder, type BoardOrder, type TeamOrders } from "@/lib/live/prep/order";
@@ -39,7 +40,7 @@ export interface LiveGame {
    * picks (Create Game's "Same or similar names", or two × presses live).
    */
   voice: { home: VoicePlayer[]; away: VoicePlayer[]; picks: string[] };
-  /** Every pinned storyline once, in the announcer's order: the left rail (Jed, Dec 22). */
+  /** Every pinned storyline once, in the announcer's order: the storyline boards (Jed, Dec 22). */
   rail: RailStory[];
   /** Each side's own, for a board that splits them (an uploaded sheet, the partner sheet). */
   stories: Record<"home" | "away", LiveStory[]>;
@@ -139,13 +140,13 @@ export async function liveBoard(rosterOwner: string, game: LiveGameRow, client?:
   const teamIds = [game.home_roster_id, game.away_roster_id];
   const [teams, players, schedules] = await Promise.all([
     query<TeamSource & StoryTeamRow>(
-      `select id, school, mascot, primary_color as color, coach, storylines, sport, ${STORY_TEAM_COLUMNS} from rosters where owner_id = $1 and id = any($2::uuid[])`,
+      `select id, school, mascot, primary_color as color, coach, storylines, cards, sport, ${STORY_TEAM_COLUMNS} from rosters where owner_id = $1 and id = any($2::uuid[])`,
       [ownerId, teamIds],
       client,
     ),
     query<PlayerSource & VoiceColumns & StoryPlayerRow>(
       `select id, roster_id, jersey, first_name, last_name, position, grade, height, weight, pronunciations, starter, facts, season_lines,
-              spoken_forms, heard_as, spot_mode, ${STORY_PLAYER_COLUMNS}
+              spoken_forms, heard_as, spot_mode, hometown, bats, throws, extra, ${STORY_PLAYER_COLUMNS}
          from roster_players where owner_id = $1 and roster_id = any($2::uuid[])
         order by sort_order, jersey nulls last, last_name`,
       [ownerId, teamIds],
@@ -160,13 +161,16 @@ export async function liveBoard(rosterOwner: string, game: LiveGameRow, client?:
   // A board of yours counts only for the sport it was learned from.
   const boards = cleanBoards(game.boards).filter((board) => board.template.sport === sport);
   const build = (side: "home" | "away", team: TeamSource) =>
-    liveTeam(
-      side,
-      team,
-      players.filter((p) => p.roster_id === team.id),
-      schedules.get(team.id) ?? [],
+    withStarters(
+      liveTeam(
+        side,
+        team,
+        players.filter((p) => p.roster_id === team.id),
+        schedules.get(team.id) ?? [],
+        sport,
+        game.game_date,
+      ),
       sport,
-      game.game_date,
     );
   // Built again here rather than read back, as the old game build did, so a
   // change to how forms are made reaches every saved roster without a re-save.
@@ -206,6 +210,36 @@ export async function liveBoard(rosterOwner: string, game: LiveGameRow, client?:
     ...liveStories(rows, setup),
     orders: { home: cleanOrder(game.orders?.[home.id]), away: cleanOrder(game.orders?.[away.id]) },
   };
+}
+
+/** What a board draws of two teams, with no game: the custom board's preview (Jed, Dec 29). */
+export type BoardTeams = Pick<LiveGame, "away" | "home" | "rail">;
+
+/** Two of the owner's saved teams in one sport, as a game between them would show them. Null unless both are. */
+export async function previewTeams(ownerId: string, sport: string, awayId: string, homeId: string, client?: Queryable): Promise<BoardTeams | null> {
+  if (!isTeamId(awayId) || !isTeamId(homeId) || awayId === homeId) return null;
+  const teams = await query("select id from rosters where owner_id = $1 and sport = $2 and id = any($3::uuid[])", [ownerId, sport, [awayId, homeId]], client);
+  if (teams.length !== 2) return null;
+  const game = await liveBoard(
+    ownerId,
+    {
+      id: "preview",
+      status: "draft",
+      sport,
+      neutral_site: false,
+      game_date: null,
+      home_roster_id: homeId,
+      away_roster_id: awayId,
+      board_layouts: null,
+      boards: null,
+      name_picks: [],
+      storyline_setup: null,
+      time_zone: null,
+      orders: null,
+    },
+    client,
+  );
+  return game && { away: game.away, home: game.home, rail: game.rail };
 }
 
 /** The most players one shared name can hold. More than this is not a pick, it's a mistake. */

@@ -58,7 +58,7 @@ const ok = async () => {
 
 export function TeamDemo() {
   const state = useSearchParams().get("state");
-  const view: UploadView = state === "reading" ? { kind: "reading", step: "read" } : state === "ask" ? { kind: "ask" } : { kind: "idle" };
+  const view: UploadView = state === "reading" ? { kind: "reading", step: "read", given: "pdf" } : state === "ask" ? { kind: "ask" } : { kind: "idle" };
   const notes =
     state === "notes" ? ["#40 Jordyn Achebe is in the stats but not on the roster.", "One file looks like it's for another team, so it wasn't used."] : [];
   return (
@@ -82,10 +82,11 @@ export function TeamDemo() {
             state === "team-info" ? (
               <TeamInfo
                 initial={{
+                  color: null,
                   coach: "Renata Vasquez",
                   storylines: ["Won 9 straight at home dating to last season", "Okafor has thrown a TD in every game", "First playoff berth since 2019"],
                 }}
-                save={async (patch) => ({ ok: true, notes: { coach: patch.coach ?? null, storylines: patch.storylines ?? [] } })}
+                save={async (patch) => ({ ok: true, notes: { color: patch.color ?? null, coach: patch.coach ?? null, storylines: patch.storylines ?? [] } })}
               />
             ) : undefined
           }

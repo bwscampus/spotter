@@ -179,6 +179,26 @@ test.describe("Create Game", () => {
     await expect(page.locator("[data-live-board] [data-view=boxes]").first()).toBeVisible();
   });
 
+  test("a color picked for a team with none is on the live board, even when Start game comes right after it", async ({ page }) => {
+    const email = await signIn(page, testEmail("create-game-color"));
+    const ids = await seed(email, [MARINERS, LIONS]);
+    await withDb((db) => db.query("update rosters set primary_color = null where id = $1", [ids.teams["Harbor Point"]]));
+    await page.route("**/api/teams/*", async (route) => {
+      if (route.request().method() === "PATCH") await new Promise((done) => setTimeout(done, 1200));
+      await route.continue();
+    });
+    await page.goto(`/games/new?home=${ids.teams["Harbor Point"]}&away=${Object.values(ids.teams).find((id) => id !== ids.teams["Harbor Point"])}`);
+    const color = page.getByLabel("Harbor Point color", { exact: true });
+    // Backing out of the picker leaves it on the gray it opened with, which isn't a pick.
+    await color.fill("#4a5563");
+    await expect(page.getByText("#4A5563")).toHaveCount(0);
+    await color.fill("#0b6e4f");
+    await page.getByRole("button", { name: "Start game", exact: true }).click();
+    await expect(page).toHaveURL(/\/live$/, { timeout: 20_000 });
+    const saved = await withDb((db) => db.query("select primary_color from rosters where id = $1", [ids.teams["Harbor Point"]]));
+    expect(saved.rows[0].primary_color).toBe("#0b6e4f");
+  });
+
   test("Start game keeps the pick of who opens on a shared name", async ({ page }) => {
     // Start used to drop the pick (fixed with storylines, Dec 4).
     const email = await signIn(page, testEmail("create-game-start-pick"));

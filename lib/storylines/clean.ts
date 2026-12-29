@@ -1,9 +1,9 @@
-import { MAX_HEADLINE_WORDS, MAX_PINNED, MAX_SUPPORT_CHARS, wordsIn, type StorylineSetup, type Storyline, type StoryText } from "./types";
+import { MAX_HEADLINE_WORDS, MAX_SUPPORT_CHARS, PINNED_PER_TEAM, wordsIn, type StorylineSetup, type Storyline, type StoryText } from "./types";
 
 // =============================================================================
 // A game's storyline setup as the browser sends it (Create Game, Phase 5),
 // checked before it's saved: every list and string capped, every headline 8
-// words or fewer, at most 8 pinned. Kept free of server code, so Create Game
+// words or fewer, at most 12 a team pinned. Kept free of server code, so Create Game
 // can check with it too.
 // =============================================================================
 
@@ -11,10 +11,13 @@ import { MAX_HEADLINE_WORDS, MAX_PINNED, MAX_SUPPORT_CHARS, wordsIn, type Storyl
 export const MAX_KEYS = 120;
 export const MAX_KEY_CHARS = 120;
 export const MAX_EDITS = 60;
-export const MAX_ADDED = 20;
+export const MAX_ADDED = 40;
 /** A headline's 8 words in characters: Create Game checks it too. */
 export const MAX_HEADLINE_CHARS = 120;
 const MAX_ABOUT_CHARS = 120;
+
+/** What the column takes as text (0051), with room for the spaces Postgres writes between things. */
+const MAX_SETUP_CHARS = 22_000;
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -68,7 +71,7 @@ export function cleanSetup(input: unknown): { setup: StorylineSetup | null } | n
   if (!isObject(input)) return null;
   if (Object.keys(input).length === 0) return { setup: null };
   const order = keys(input.order, MAX_KEYS);
-  const pinned = keys(input.pinned, MAX_PINNED);
+  const pinned = keys(input.pinned, 2 * PINNED_PER_TEAM);
   const hidden = keys(input.hidden, MAX_KEYS);
   if (!order || !pinned || !hidden) return null;
   if (!isObject(input.edits) || Object.keys(input.edits).length > MAX_EDITS) return null;
@@ -82,6 +85,12 @@ export function cleanSetup(input: unknown): { setup: StorylineSetup | null } | n
   const mine = input.added.map(added);
   if (mine.some((row) => row === null)) return null;
   return { setup: { order, pinned, hidden, edits, added: mine as Storyline[] } };
+}
+
+/** A setup on its way to being saved: the same check, and small enough for the column. One already saved is read with cleanSetup, whatever its size. */
+export function setupToSave(input: unknown): { setup: StorylineSetup | null } | null {
+  const clean = cleanSetup(input);
+  return clean && JSON.stringify(clean.setup).length > MAX_SETUP_CHARS ? null : clean;
 }
 
 /** The setup as a game saves it: {} for none. */

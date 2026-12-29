@@ -12,8 +12,8 @@ import type { RailStory } from "@/lib/storylines/types";
 import { NoPlayers } from "../parts";
 import { arrangePrep } from "./arrange";
 import { barlow } from "./font";
-import { chipText, nameRoom, numbersOf } from "./numbers";
-import { StoryText } from "./StoryRail";
+import { bioOf, nameRoom, numbersOf, oneNumber } from "./numbers";
+import { StoryText } from "./pieces";
 import { useDrag, type DropTarget } from "./useDrag";
 import "./prep.css";
 
@@ -32,7 +32,7 @@ export type PrepBoardProps = {
   away: LiveTeam;
   home: LiveTeam;
   view?: View;
-  /** Every pinned storyline: a player's own go on their box and first on their open tile. */
+  /** Every pinned storyline: a player's own go first on their open tile. Their storyline board has them too, so the box and the row don't. */
   rail?: readonly RailStory[];
   orders?: TeamOrders;
   /** Football's tab: whose offense is up, against the other's defense. */
@@ -40,6 +40,9 @@ export type PrepBoardProps = {
   /** Called when a player is dropped. Without it nobody can be dragged. */
   onOrder?: (side: "home" | "away", order: BoardOrder) => void;
 };
+
+/** TUNING, in px: a panel between two storyline boards on a 1440x900 screen. */
+const BETWEEN = 454;
 
 export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders, ball = "away", onOrder }: PrepBoardProps) {
   return (
@@ -92,7 +95,7 @@ function TeamPanel({
   const [draft, setDraft] = useState<Section[] | null>(null);
   const live = useRef<Section[] | null>(null);
   const sections = draft ?? saved;
-  const panel = layOut(sections, view, info, { empty: draft !== null });
+  const panel = layOut(sections, view, info, { empty: draft !== null, width: BETWEEN });
   const { template, spots } = place(panel.children, panel.cols, () => false);
 
   const root = useRef<HTMLElement | null>(null);
@@ -229,9 +232,9 @@ function TeamPanel({
                     draggable={false}
                   >
                     {view === "boxes" ? (
-                      <BoxFace placed={placed} numbers={numbers} story={stories[0]?.headline} spot={spotNumber} />
+                      <BoxFace placed={placed} numbers={numbers} spot={spotNumber} />
                     ) : (
-                      <RowFace placed={placed} numbers={numbers} story={stories[0]?.headline} spot={spotNumber} band={bandOf(section, sport)} />
+                      <RowFace placed={placed} numbers={numbers} spot={spotNumber} band={bandOf(section, sport)} />
                     )}
                   </button>
                   <OpenFace placed={placed} numbers={numbers} stories={stories} />
@@ -331,9 +334,9 @@ function InfoTile({ info, wide, ...rest }: ItemProps & { info: { title: string; 
 }
 
 /** First name, then position, then year: what doesn't fit drops whole. */
-const First = ({ placed: { player, position } }: { placed: Placed }) => (
+const First = ({ placed: { player, position }, alone = false }: { placed: Placed; alone?: boolean }) => (
   <span className="pb-first">
-    {[player.first, position, player.grade].filter(Boolean).map((part, i) => (
+    {(alone ? [player.first] : [player.first, position, player.grade]).filter(Boolean).map((part, i) => (
       <span key={i}>{part}</span>
     ))}
   </span>
@@ -341,10 +344,23 @@ const First = ({ placed: { player, position } }: { placed: Placed }) => (
 
 /** Past this many letters a pronunciation can take two lines in a narrow box. */
 const LONG_RESPELLING = 15;
+/** Longer than this wraps in a box between two storyline boards on a small laptop. */
+const WIDE_RESPELLING = 13;
 
-type FaceProps = { placed: Placed; numbers: PlayerNumbers; story?: string; spot: number | null };
+/** Shrunk to a name, a player keeps one number, or what they play when only that fits (prep.css). */
+function Small({ placed, numbers }: { placed: Placed; numbers: PlayerNumbers }) {
+  const [one, plays] = [oneNumber(numbers), placed.position];
+  return (
+    <span className="pb-small" style={vars({ "--one": one.length || 99, "--plays": plays.length || 99 })}>
+      {one ? <span>{one}</span> : null}
+      {plays ? <span data-plays>{plays}</span> : null}
+    </span>
+  );
+}
 
-function BoxFace({ placed, numbers, story, spot }: FaceProps) {
+type FaceProps = { placed: Placed; numbers: PlayerNumbers; spot: number | null };
+
+function BoxFace({ placed, numbers, spot }: FaceProps) {
   const { player } = placed;
   const cells = numbers.rest.filter((cell) => cell !== null);
   return (
@@ -353,13 +369,18 @@ function BoxFace({ placed, numbers, story, spot }: FaceProps) {
         {spot ? <span className="pb-ord">{spot}</span> : null}
         <span className="pb-no">{player.jersey}</span>
         <span className="pb-who">
-          <First placed={placed} />
+          <First placed={placed} alone={!cells.length} />
           <span className="pb-last">{player.last}</span>
         </span>
+        <Small placed={placed} numbers={numbers} />
       </span>
-      {player.respelling ? <em data-long={player.respelling.length > LONG_RESPELLING || undefined}>{player.respelling}</em> : null}
+      {player.respelling ? (
+        <em data-long={player.respelling.length > LONG_RESPELLING || undefined} data-wide={player.respelling.length > WIDE_RESPELLING || undefined}>
+          {player.respelling}
+        </em>
+      ) : null}
       {cells.length ? (
-        <span className="pb-stats" data-long={cells.map((cell) => cell.value).join("").length > 12 || undefined}>
+        <span className="pb-stats" data-long={cells.map((cell) => cell.value).join("").length > 11 || undefined}>
           {cells.map((cell) => (
             <span key={cell.label}>
               <b>{cell.value}</b>
@@ -367,9 +388,15 @@ function BoxFace({ placed, numbers, story, spot }: FaceProps) {
             </span>
           ))}
         </span>
-      ) : null}
+      ) : (
+        <span className="pb-bio">
+          {[numbers.other, ...bioOf(placed)].filter(Boolean).map((line, i) => (
+            <span key={i}>{line}</span>
+          ))}
+        </span>
+      )}
       <span className="pb-tail">
-        {numbers.recent || numbers.other ? (
+        {numbers.recent || (numbers.other && cells.length) ? (
           <span className="pb-recent">
             {numbers.recent ? (
               <>
@@ -380,13 +407,12 @@ function BoxFace({ placed, numbers, story, spot }: FaceProps) {
             )}
           </span>
         ) : null}
-        {story ? <span className="pb-chip">{chipText(story, player.last)}</span> : null}
       </span>
     </>
   );
 }
 
-function RowFace({ placed, numbers, story, spot, band }: FaceProps & { band: ReturnType<typeof bandOf> }) {
+function RowFace({ placed, numbers, spot, band }: FaceProps & { band: ReturnType<typeof bandOf> }) {
   const { player } = placed;
   return (
     <>
@@ -398,12 +424,18 @@ function RowFace({ placed, numbers, story, spot, band }: FaceProps & { band: Ret
         <span className="pb-last">{player.last}</span>
         <First placed={placed} />
         {player.respelling ? <em>{player.respelling}</em> : null}
-        {story ? <span className="pb-chip">{chipText(story, player.last)}</span> : null}
       </span>
-      {[0, 1, 2].map((i) => (
-        <RowStat key={i} cell={numbers.rest[i]} label={band.labels[i]} totals={band.totals} />
-      ))}
-      <span className="pb-recent">{numbers.recent?.text ?? numbers.other}</span>
+      {numbers.rest.some(Boolean) ? (
+        [0, 1, 2].map((i) => <RowStat key={i} cell={numbers.rest[i]} label={band.labels[i]} totals={band.totals} />)
+      ) : (
+        <span className="pb-bio">
+          {(numbers.other ? [numbers.other] : [player.height, player.weight, player.hometown]).filter(Boolean).map((part, i) => (
+            <span key={i}>{part}</span>
+          ))}
+        </span>
+      )}
+      <span className="pb-recent">{numbers.recent?.text}</span>
+      <Small placed={placed} numbers={numbers} />
     </>
   );
 }
@@ -422,7 +454,9 @@ function RowStat({ cell, label = "", totals }: { cell: Cell | null | undefined; 
 
 function OpenFace({ placed, numbers, stories }: { placed: Placed; numbers: PlayerNumbers; stories: readonly RailStory[] }) {
   const { player, position } = placed;
-  const about = [player.first, position, player.grade, player.height, player.weight].filter(Boolean).join(" · ");
+  const about = [player.first, position, player.grade, player.height, player.weight, numbers.tables.length ? null : player.hometown]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <article data-face="open" hidden aria-label={`${player.first} ${player.last}, open`} className="pb-open">
       <header>
