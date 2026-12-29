@@ -8,7 +8,6 @@ import type { BoardTeams } from "@/lib/server/repo/live";
 import { READING_BOARD } from "@/lib/waiting";
 import { sportLabel } from "@/lib/rosters/types";
 import { compose, type BoardFacts } from "@/lib/yourBoard/compose";
-import { isBoardLayout } from "@/lib/live/template";
 import { BoardPreview, type SavedTeam, type Try } from "./BoardPreview";
 import { BoardsList, type MyBoardItem } from "./BoardsList";
 import { Designs } from "./Designs";
@@ -72,21 +71,11 @@ export function MyBoard({
 
   /** The first try, from a file or a design of ours. */
   const open = (file: File | null, { facts, layout, asked, notDone }: Try) => {
-    if (editing && layout.sport !== editing.template.sport) {
-      // Said now, not after the redos: a board's sport can't change.
-      const [is, was] = [layout.sport, editing.template.sport].map((sport) => sportLabel(sport)?.toLowerCase() ?? "another sport");
-      setView({
-        kind: "drop",
-        error: `That file reads as a ${is} board, and this one is for ${was}. Upload the ${was} one, or cancel and add it as a new board.`,
-      });
-      return;
-    }
     setName(
-      editing?.name ??
-        suggestedName(
-          layout.sport,
-          boards.map((board) => board.name),
-        ),
+      suggestedName(
+        layout.sport,
+        boards.map((board) => board.name),
+      ),
     );
     setError(null);
     setView({ kind: "preview", file, tries: [{ facts, layout, asked, notDone }] });
@@ -101,11 +90,6 @@ export function MyBoard({
     setEditing(board);
     setError(null);
     window.scrollTo(0, 0);
-    if (!board.facts || !isBoardLayout(board.template)) {
-      // Saved before boards could be edited: there's nothing to start a change from but its file.
-      setView({ kind: "drop" });
-      return;
-    }
     setName(board.name);
     setView({ kind: "preview", file: null, tries: [{ facts: board.facts, layout: board.template, asked: [], notDone: [] }] });
   };
@@ -183,7 +167,11 @@ export function MyBoard({
           onRedo={(facts, changes) => readBoard(file, { facts, changes })}
           onTry={(next) => setView({ kind: "preview", file, tries: [...tries, next] })}
           onSave={async (facts) => {
-            if (await change(() => (editing ? actions.change(editing.id, name, facts) : actions.keep(name, facts)))) {
+            const save = () => {
+              if (!editing) return facts ? actions.keep(name, facts) : Promise.reject();
+              return facts ? actions.change(editing.id, name, facts) : actions.rename(editing.id, name);
+            };
+            if (await change(save)) {
               setEditing(null);
               setView({ kind: "list" });
               window.scrollTo(0, 0);
@@ -197,11 +185,9 @@ export function MyBoard({
 
   return (
     <div className={PAGE}>
-      <h1 className="text-hero font-light">{editing ? `Edit ${editing.name}` : "Upload your old board"}</h1>
+      <h1 className="text-hero font-light">Upload your old board</h1>
       <p className="mt-3 max-w-[60ch] text-lead text-slate">
-        {editing
-          ? "This one was saved before boards could be edited. Upload its photo or PDF again, then change what you like. What you save replaces it."
-          : "A photo or PDF of a board you used before. StatCast copies where everything goes and how it looks. Colors always come from your teams."}
+        A photo or PDF of a board you used before. StatCast copies where everything goes and how it looks. Colors always come from your teams.
       </p>
       <div className="mt-block max-w-[44rem]">
         {view.kind === "reading" ? (
@@ -222,13 +208,13 @@ export function MyBoard({
             <p className="mt-4 text-slate">Your file is read to learn the layout, then deleted.</p>
             {boards.length ? (
               <Button variant="quiet" className="mt-4 -ml-3" onClick={leave}>
-                {editing ? "Cancel" : "See your boards"}
+                See your boards
               </Button>
             ) : null}
           </>
         )}
       </div>
-      {view.kind === "reading" || editing ? null : <Designs onUse={use} />}
+      {view.kind === "reading" ? null : <Designs onUse={use} />}
     </div>
   );
 }

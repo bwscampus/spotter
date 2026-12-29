@@ -171,13 +171,13 @@ describe("your own boards (0057)", () => {
     expect(saved).toMatchObject({ id: board.id, name: "Mine too", opensWith: true, template: compose(second.facts), facts: cleanFacts(second.facts) });
   });
 
-  it("a design saved before facts were kept can still be edited; an old upload has none", async () => {
+  it("a design saved before facts were kept can still be edited; an old upload gets them from the board", async () => {
     const id = await newUser("no-facts");
     for (const { name, facts } of ALL_PRESETS) expect(typeof (await saveBoard(id, name, compose(facts), db))).toBe("object");
     for (const board of await listBoards(id, db)) expect(compose(board.facts!), board.name).toEqual(board.template);
     const old = await newUser("old-upload");
     await save(old, "Old");
-    expect((await listBoards(old, db))[0].facts).toBeNull();
+    expect((await listBoards(old, db))[0].facts).toMatchObject({ sport: LOOK.sport, parts: [{ across: LOOK.columns, stats: LOOK.stats }] });
   });
 
   it("fills a board in with two of the owner's own teams in its sport, and nobody else's", async () => {

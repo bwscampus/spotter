@@ -7,24 +7,29 @@ import { BoardCanvas } from "@/components/landing/BoardCanvas";
 import { TemplateBoard } from "@/components/live/layouts/TemplateBoard";
 import { YourBoard } from "@/components/live/yours/YourBoard";
 import { BOARD_NAME_MAX, isBoardLayout, type SavedBoard } from "@/lib/live/template";
-import { blankGame } from "@/lib/practice/blankGame";
+import { blankGame, type BoardGame } from "@/lib/practice/blankGame";
 import { sportLabel } from "@/lib/rosters/types";
+import { storiesOn } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
 import type { BoardFacts } from "@/lib/yourBoard/compose";
 
-export type MyBoardItem = SavedBoard & { opensWith: boolean; facts: BoardFacts | null };
+export type MyBoardItem = SavedBoard & { opensWith: boolean; facts: BoardFacts };
+
+/** A saved board of either kind. */
+export function DrawnBoard({ template, game: { away, home, rail } }: { template: SavedBoard["template"]; game: BoardGame }) {
+  return isBoardLayout(template) ? (
+    <YourBoard away={away} home={home} rail={rail} layout={template} />
+  ) : (
+    <TemplateBoard away={away} home={home} template={template} stories={{ away: storiesOn(rail, "away"), home: storiesOn(rail, "home") }} />
+  );
+}
 
 /** A board as it's drawn, blank: its boxes say what goes in them (Jed, Dec 29: "no placeholder teams for custom boards"). A picture: nothing in it can be pressed. */
 export function BoardPicture({ template, label, className }: { template: SavedBoard["template"]; label: string; className?: string }) {
-  const { away, home, rail } = blankGame(template.sport);
   return (
     <BoardCanvas label={label} className={cn("aspect-[1280/800] w-full border border-rule bg-page", className)}>
       <div inert className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
-        {isBoardLayout(template) ? (
-          <YourBoard away={away} home={home} rail={rail} layout={template} />
-        ) : (
-          <TemplateBoard away={away} home={home} template={template} />
-        )}
+        <DrawnBoard template={template} game={blankGame(template.sport)} />
       </div>
     </BoardCanvas>
   );

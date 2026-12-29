@@ -209,6 +209,83 @@ test.describe("Upload your own board", () => {
     await expect(sheets.first()).toContainText(/pruitt/i);
   });
 
+  test("a board saved the old way opens on the comments screen, as it is, and never asks for its file", async ({ page }) => {
+    test.setTimeout(120_000);
+    const email = await signIn(page, testEmail("my-old-board"));
+    const [{ id }] = await query<{ id: string }>("select id from users where email = $1", [email]);
+    const old = (more: object) => ({
+      sport: "basketball",
+      stats: ["PPG", "RPG"],
+      columns: 3,
+      order: "number",
+      units: false,
+      notes: "small",
+      lines: "heavy",
+      corners: "square",
+      type: "condensed",
+      density: "tight",
+      ...more,
+    });
+    const fonts = { title: "arial", number: "impact", name: "arial", notes: "arial", stories: "arial" };
+    const cells = [
+      { kind: "number", width: 8 },
+      { kind: "name", width: 30 },
+      { kind: "stats", width: 24 },
+    ];
+    const sheet = old({ order: "roster", sheet: { rows: true, cells, blanks: [], stories: "bottom", sounds: false, fill: true, fonts } });
+    for (const [name, spec] of [
+      ["Boxes", old({})],
+      ["Sheet", sheet],
+      ["Uploaded last night", LAYOUT],
+    ])
+      await query("insert into board_templates (owner_id, sport, spec, name) values ($1, 'basketball', $2, $3)", [id, JSON.stringify(spec), name as string]);
+    let sent = "";
+    await page.route("**/api/my-board/read", (route) => {
+      sent = route.request().postDataBuffer()?.toString("latin1") ?? "";
+      return route.fulfill({ json: { facts: REDONE, notDone: [] } });
+    });
+    await page.goto("/my-board");
+    for (const name of ["Boxes", "Sheet", "Uploaded last night"]) {
+      await page.getByRole("button", { name: `Edit ${name}` }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Edit your board" })).toBeVisible();
+      await expect(page.locator("input[type=file]")).toHaveCount(0);
+      expect(await sideScroll(page)).toBe(0);
+      await page
+        .getByRole("button", { name: /^Comment on Player:/ })
+        .first()
+        .click();
+      await expect(page.getByText("Every player's box changes the same way.")).toBeVisible();
+      if (name === "Sheet") await expect(page.getByRole("button", { name: /^Comment on Away team storylines/ })).toBeVisible();
+      // The note's Cancel, then the page's; the last one stays open.
+      await page.getByRole("button", { name: "Cancel" }).last().click();
+      if (name !== "Uploaded last night") await page.getByRole("button", { name: "Cancel" }).click();
+    }
+    const spec = async (name: string) =>
+      (await query<{ spec: object }>("select spec from board_templates where owner_id = $1 and name = $2", [id, name]))[0]?.spec;
+
+    // Only its name changed: the board itself is left as it was.
+    await page.getByLabel("Name this board").fill("Last night");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
+    expect(await spec("Last night")).toEqual(LAYOUT);
+
+    // A comment on an old one, redone from the board and saved over it.
+    await page.getByRole("button", { name: "Edit Boxes" }).click();
+    await page
+      .getByRole("button", { name: /^Comment on Player:/ })
+      .first()
+      .click();
+    await page.keyboard.type("Points first");
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Redo my board" }).click();
+    await expect(page.getByText("This is the board with your changes.")).toBeVisible();
+    expect(sent).not.toContain('name="file"');
+    expect(sent).toMatch(/"about":"A player's box/);
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
+    expect(await spec("Boxes")).toEqual(compose(REDONE));
+  });
+
   test("with no old board, one of our designs starts it", async ({ page }) => {
     test.setTimeout(120_000);
     const email = await signIn(page, testEmail("my-design"));

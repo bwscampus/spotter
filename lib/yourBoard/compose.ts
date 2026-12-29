@@ -83,7 +83,7 @@ export type Part = {
 /** How wide the storylines are, next to the rest of the board. */
 export const STORY_SIZES = ["usual", "bigger", "biggest"] as const;
 export type StorySize = (typeof STORY_SIZES)[number];
-const WIDER: Record<StorySize, number> = { usual: 1, bigger: 1.4, biggest: 1.9 };
+export const WIDER: Record<StorySize, number> = { usual: 1, bigger: 1.4, biggest: 1.9 };
 
 export type BoardFacts = {
   sport: string;
@@ -408,7 +408,7 @@ export function cleanFacts(raw: unknown): BoardFacts | null {
 }
 
 /** The page with every column that's storylines and no players made wider by this much. */
-function widen(part: Area, by: number): Area {
+export function widen(part: Area, by: number): Area {
   if ("block" in part) return part;
   if ("rows" in part) return { ...part, rows: part.rows.map((p) => widen(p, by)) };
   return {

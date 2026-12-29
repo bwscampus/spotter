@@ -1,7 +1,8 @@
 import { mineKey } from "@/lib/live/layouts";
 import { cleanBoardName, cleanBoards, cleanSavedBoard, MAX_BOARDS, type SavedBoard } from "@/lib/live/template";
 import { compose, cleanFacts, type BoardFacts } from "@/lib/yourBoard/compose";
-import { designFacts } from "@/lib/yourBoard/presets";
+import { savedFacts } from "@/lib/yourBoard/fromSaved";
+import { designFacts, PRESETS } from "@/lib/yourBoard/presets";
 import { query, queryOne, type Queryable } from "../db";
 import { isTeamId } from "./teams";
 
@@ -13,8 +14,8 @@ import { isTeamId } from "./teams";
 /** Newest first, with the one each sport opens with marked. */
 export type MyBoardRow = SavedBoard & {
   opensWith: boolean;
-  /** What a redo starts from (0063), or null for a board saved before it was kept. */
-  facts: BoardFacts | null;
+  /** What a redo starts from (0063). A board saved before it was kept has it worked out from the board itself. */
+  facts: BoardFacts;
 };
 
 export async function listBoards(ownerId: string, client?: Queryable): Promise<MyBoardRow[]> {
@@ -28,7 +29,11 @@ export async function listBoards(ownerId: string, client?: Queryable): Promise<M
   );
   return cleanBoards(rows).map((board) => {
     const row = rows.find((r) => r.id === board.id)!;
-    return { ...board, opensWith: row.opens_with, facts: cleanFacts(row.facts) ?? designFacts(board.template) };
+    return {
+      ...board,
+      opensWith: row.opens_with,
+      facts: cleanFacts(row.facts) ?? designFacts(board.template) ?? savedFacts(board.template) ?? PRESETS[board.template.sport][0].facts,
+    };
   });
 }
 
