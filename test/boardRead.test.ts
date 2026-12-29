@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { chatBody, createOpenRouterClient, PROVIDER_POLICY } from "@/lib/ai/openrouter";
-import { BOARD_SCHEMA, BOARD_SYSTEM_PROMPT, cleanRedo, readBoard, type BoardRedo } from "@/lib/upload/boardRead";
+import { cleanEdit, EDIT_SCHEMA, EDIT_SYSTEM_PROMPT, editBoard } from "@/lib/upload/boardEdit";
+import { BOARD_SCHEMA, BOARD_SYSTEM_PROMPT, readBoard } from "@/lib/upload/boardRead";
 import { cleanFacts, compose, type BoardFacts } from "@/lib/yourBoard/compose";
 import { blocksOf, MAX_LAYOUT_BYTES, type Area } from "@/lib/yourBoard/layout";
 import { ALL_PRESETS, PRESETS } from "@/lib/yourBoard/presets";
@@ -29,9 +30,9 @@ function fake(answer: ((sent: Sent) => unknown) | number) {
   return { client: createOpenRouterClient("test-key", fetcher as unknown as typeof fetch), calls, fetcher };
 }
 const textsOf = (sent: Sent) => (sent.messages[1].content as Part[]).flatMap((part) => (part.type === "text" ? [part.text!] : []));
-/** The last answer, as the model is shown it. */
-const lastAnswer = (sent: Sent) => JSON.parse(textsOf(sent).at(-1)!.split("\n")[1]) as Record<string, unknown>;
-const change = { about: null, text: "Three across" };
+const change = { box: null, about: null, text: "Swap the teams" };
+const SWAP = { steps: [{ change: 1, do: "teams", how: "swap" }], not_done: [] };
+const BOARD = compose(PRESETS.basketball[0].facts)!;
 
 const ANSWER = {
   is_board: true,
@@ -107,8 +108,6 @@ const ANSWER = {
     second_ink: "none",
     last_ink: "none",
   },
-  story_size: "usual",
-  not_done: [],
 };
 
 describe("the board's schema and prompt", () => {
@@ -125,6 +124,7 @@ describe("the board's schema and prompt", () => {
       Object.values(object).forEach(walk);
     };
     walk(BOARD_SCHEMA);
+    walk(EDIT_SCHEMA);
   });
 
   it("asks for no names, numbers or team colors", () => {
@@ -172,48 +172,57 @@ describe("reading a board", () => {
     const { client, fetcher } = fake(() => ANSWER);
     expect((await readBoard({ bytes: fixture("hs-football-roster.csv") }, { client })).result).toEqual({ ok: false, code: "unsupported_type" });
     expect((await readBoard({ bytes: new Uint8Array(0) }, { client })).result).toEqual({ ok: false, code: "empty_file" });
-    expect((await readBoard({ bytes: null }, { client })).result).toEqual({ ok: false, code: "empty_file" });
     expect(fetcher).not.toHaveBeenCalled();
   });
 });
 
-describe("a redo", () => {
-  const preset = PRESETS.basketball[0].facts;
-
-  it("sends the file again with the last answer and the changes", async () => {
-    const { client, calls } = fake((sent) => ({ ...ANSWER, ...lastAnswer(sent), not_done: [" The type can't be made bigger. ", "x"] }));
-    const redo: BoardRedo = { facts: preset, changes: [{ about: "A player's box (G)", text: "Assists first" }] };
-    const { result } = await readBoard({ bytes: fixture("hs-football-roster.png"), redo }, { client });
+describe("a change", () => {
+  it("sends the board as numbered boxes with the file and the changes, never a name, and the same privacy settings", async () => {
+    const { client, calls } = fake(() => SWAP);
+    const changes = [change, { box: 3, about: "A player's box (G)", text: "Assists first" }];
+    const { result, totals } = await editBoard({ layout: BOARD, changes, bytes: fixture("hs-football-roster.png") }, { client });
+    expect(calls[0].provider).toEqual(PROVIDER_POLICY);
+    expect(totals.costUsd).toBeCloseTo(0.02);
     expect((calls[0].messages[1].content as Part[]).some((part) => part.type === "image_url")).toBe(true);
-    expect(textsOf(calls[0]).at(-1)).toContain('1. On "A player\'s box (G)": Assists first');
-    // Never more things not done than were asked for.
-    expect(result).toMatchObject({ ok: true, notDone: ["The type can't be made bigger."] });
+    expect(textsOf(calls[0]).at(-1)).toContain("- BOX 3 (size");
+    expect(textsOf(calls[0]).at(-1)).toContain("2. On box 3 (A player's box (G)): Assists first");
+    // The one that got no step is said.
+    expect(result).toMatchObject({ ok: true, notDone: [expect.stringContaining("Assists first")] });
   });
 
-  it.each(ALL_PRESETS.map((design) => [design.id, design.facts] as const))("keeps everything that wasn't asked about: %s", async (_id, facts) => {
-    const { client, calls } = fake((sent) => ({ is_board: false, ...lastAnswer(sent), not_done: [] }));
-    const { result } = await readBoard({ bytes: null, redo: { facts, changes: [change] } }, { client });
-    if (!result.ok) throw new Error(result.code);
-    expect(compose(result.facts)).toEqual(compose(cleanFacts(facts)!));
-    expect(textsOf(calls[0])[0]).toContain("There is no file");
+  it("says why nothing came back", async () => {
+    const ask = (answer: Parameters<typeof fake>[0]) => editBoard({ layout: BOARD, changes: [change], bytes: null }, fake(answer));
+    expect((await ask(503)).result).toEqual({ ok: false, code: "ai_failed" });
+    expect((await ask(() => "nonsense")).result).toMatchObject({ ok: true, layout: BOARD, notDone: [expect.any(String)] });
+    expect(
+      (
+        await editBoard(
+          { layout: BOARD, changes: [change], bytes: fixture("hs-football-roster.csv") },
+          fake(() => SWAP),
+        )
+      ).result,
+    ).toEqual({
+      ok: false,
+      code: "unsupported_type",
+    });
   });
 
-  it("stays the sport it was", async () => {
-    const { client } = fake(() => ({ ...ANSWER, sport: "volleyball" }));
-    const { result } = await readBoard({ bytes: null, redo: { facts: preset, changes: [change] } }, { client });
-    expect(result).toMatchObject({ ok: true, facts: { sport: "basketball" } });
+  it("tells it every step and setting there is", () => {
+    for (const word of ["swap", "upcoming", "matchup", "across", "corners", "bottom right"]) expect(EDIT_SYSTEM_PROMPT).toContain(word);
   });
 
-  it("takes only a clean last answer with at least one change, cut to size", () => {
-    expect(cleanRedo(null)).toBeNull();
-    expect(cleanRedo({ facts: preset, changes: [] })).toBeNull();
-    expect(cleanRedo({ facts: preset, changes: [{ about: null, text: "  " }] })).toBeNull();
-    expect(cleanRedo({ facts: { sport: "cricket" }, changes: [change] })).toBeNull();
-    const kept = cleanRedo({ facts: preset, changes: Array.from({ length: 40 }, () => ({ about: "a\nb", text: "x".repeat(900) })) })!;
+  it("takes only a clean board with at least one change, cut to size", () => {
+    expect(cleanEdit(null)).toBeNull();
+    expect(cleanEdit({ layout: BOARD, changes: [] })).toBeNull();
+    expect(cleanEdit({ layout: BOARD, changes: [{ about: null, text: "  " }] })).toBeNull();
+    expect(cleanEdit({ layout: { v: 2, sport: "cricket" }, changes: [change] })).toBeNull();
+    const kept = cleanEdit({ layout: BOARD, changes: Array.from({ length: 40 }, () => ({ box: 999, about: "a\nb", text: "x".repeat(900) })) })!;
     expect(kept.changes).toHaveLength(20);
-    expect(kept.changes[0]).toEqual({ about: "a b", text: "x".repeat(300) });
+    expect(kept.changes[0]).toEqual({ box: null, about: "a b", text: "x".repeat(300) });
   });
+});
 
+describe("the designs", () => {
   it("gives the storylines more of the page when asked", () => {
     const share = (facts: BoardFacts) => {
       let found = 0;
@@ -251,7 +260,7 @@ describe("POST /api/my-board/read", () => {
     return POST(new Request("http://localhost/api/my-board/read", { method: "POST", body: form, headers: { "sec-fetch-site": site } }));
   };
   const png = () => new Blob([fixture("hs-football-roster.png")]);
-  const redo = JSON.stringify({ facts: PRESETS.basketball[0].facts, changes: [change] });
+  const redo = JSON.stringify({ layout: BOARD, changes: [change] });
 
   beforeEach(() => {
     gate.result = { ok: true, user: { id: "u1" } };
@@ -264,7 +273,7 @@ describe("POST /api/my-board/read", () => {
     vi.spyOn(console, "info").mockImplementation(() => undefined);
   });
 
-  it("reads a file, or a redo with or without one, and records each one's cost", async () => {
+  it("reads a file, or makes changes with or without one, and records each one's cost", async () => {
     for (const fields of [
       [["file", png()]],
       [
@@ -275,7 +284,8 @@ describe("POST /api/my-board/read", () => {
     ] as [string, string | Blob][][]) {
       const response = await post(fields);
       expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({ facts: { sport: "basketball" }, notDone: [] });
+      const body = await response.json();
+      expect(body).toMatchObject(fields.some(([name]) => name === "text") ? { layout: { v: 2, sport: "basketball" } } : { facts: { sport: "basketball" } });
       expect(usage.finish).toHaveBeenLastCalledWith("u1", { id: "t" }, expect.objectContaining({ ok: true, costUsd: 0.02 }));
     }
     expect(usage.finish).toHaveBeenCalledTimes(3);

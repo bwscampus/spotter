@@ -8,7 +8,7 @@ import { moved, orderOf, type Section } from "@/lib/live/prep/sections";
 import { fit } from "@/lib/yourBoard/fit";
 import { nextGameOf } from "@/lib/yourBoard/info";
 import type { BoardLayout } from "@/lib/yourBoard/layout";
-import { cast, dress, groupsOf, guessTall, planBoard, type Item, type Side } from "@/lib/yourBoard/plan";
+import { cast, dress, groupsOf, guessTall, planBoard, type Drawn, type Item, type Side } from "@/lib/yourBoard/plan";
 import type { Group } from "@/lib/yourBoard/who";
 import type { BoardProps } from "../parts";
 import { barlow } from "../prep/font";
@@ -85,8 +85,19 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
   const shared = plan.items.filter((item) => item.is !== "tile" && item.is !== "band" && item.is !== "spot" && item.is !== "tag");
   const teamStyle = (team: LiveTeam) => vars({ "--team": team.color, "--on-team": team.onColor, "--team-text": team.textColor });
 
-  const draw = (item: Item) => {
-    const base = { "data-yb": item.id, "data-is": item.is, style: style(item) };
+  /** The two teams in the order the page has them. Football's halves change hands, so it's always away, home. */
+  const homeFirst = layout.sport !== "football" && plan.items.find((item) => item.is === "team")?.team.side === "home";
+  const compared = homeFirst ? [home, away] : [away, home];
+
+  const draw = (item: Drawn) => {
+    const base = {
+      "data-yb": item.id,
+      "data-is": item.is,
+      "data-n": item.n,
+      "data-spare": item.spare ? "" : undefined,
+      "data-kinds": item.kinds?.join(" ") || undefined,
+      style: style(item),
+    };
     switch (item.is) {
       case "team":
         return <TeamBar key={item.id} {...base} item={item} style={{ ...base.style, ...teamStyle(item.team) }} />;
@@ -133,7 +144,7 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
                 <thead>
                   <tr>
                     <td />
-                    {[away, home].map((team) => (
+                    {compared.map((team) => (
                       <th key={team.side} scope="col" style={{ borderColor: team.color }}>
                         <span>{team.school}</span>
                       </th>
@@ -144,8 +155,9 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
                   {item.rows.map((row) => (
                     <tr key={row.label}>
                       <th scope="row">{row.label}</th>
-                      <td>{row.away}</td>
-                      <td>{row.home}</td>
+                      {compared.map(({ side }) => (
+                        <td key={side}>{row[side]}</td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
@@ -155,13 +167,7 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
         );
       case "info":
         return (
-          <section
-            key={item.id}
-            {...base}
-            className="yb-block yb-info"
-            data-least={leastInfo(item)}
-            data-kinds={[...new Set(item.parts.flatMap((part) => part.infos.map((info) => info.kind)))].join(", ")}
-          >
+          <section key={item.id} {...base} className="yb-block yb-info" data-least={leastInfo(item)}>
             <h3 className="yb-band">
               <span>{item.title}</span>
               {/* A box cut short, or down to its heading, opens over the board: nothing is out of reach. */}

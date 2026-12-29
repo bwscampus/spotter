@@ -7,7 +7,7 @@ import {
   noLines,
   playerExtras,
   playerFor,
-  scheduleRow,
+  scheduleFrom,
   teamNotes,
   type GameLine,
   type PlayerLines,
@@ -28,7 +28,8 @@ import type { Player, StatRow } from "./upload/types";
 //   what was added by hand: pronunciation, storylines, heard-as forms, the
 //   starter mark, and stats unless the files bring new ones.
 // - Stats go on the players they belong to, replacing those players' lines.
-// - A schedule replaces the team's schedule.
+// - A schedule replaces the team's schedule. The games in a stats sheet are only the
+//   ones played, so they add their scores to it (Jed, Dec 29).
 // - The team's storylines and coach (Jed, Dec 3) replace the team's own only
 //   when a file has some, so a later roster-only file never wipes them. The
 //   same goes for the team's own boxes, and for each player's hometown, bats,
@@ -87,7 +88,6 @@ export interface TeamUpdatePlan {
 export type TeamUpdateResult = { ok: true; plan: TeamUpdatePlan } | { ok: false; code: "nothing_usable" | "other_team" | "no_roster" };
 
 const MAX_NOTES_PER_KIND = 4;
-const MAX_SCHEDULE_GAMES = 80;
 
 /** Is this file about another team: another school, or another sport. */
 function aboutAnotherTeam(file: ReadFile, team: { school: string; sport: string }): boolean {
@@ -190,7 +190,7 @@ const keepParts = (saved: PlayerExtra | null, read: PlayerExtra | null): PlayerE
     : (read ?? saved);
 
 export function planTeamUpdate(
-  team: { school: string; sport: string; color: string | null; season?: string | null; cards?: TeamCard[] },
+  team: { school: string; sport: string; color: string | null; season?: string | null; cards?: TeamCard[]; schedule?: readonly ScheduleRow[] },
   saved: readonly SavedPlayer[],
   files: readonly ReadFile[],
   mode: UpdateMode,
@@ -282,13 +282,10 @@ export function planTeamUpdate(
   }
   if (notOnTeam.length > MAX_NOTES_PER_KIND) notes.push(`${notOnTeam.length - MAX_NOTES_PER_KIND} more names in the stats aren't on the team.`);
 
-  // The schedule: the first file that has one replaces it.
-  const scheduleFile = usable.find((file) => file.answer.schedule.length > 0);
-  const games = scheduleFile?.answer.schedule ?? [];
+  // The schedule: a schedule file replaces it, a stats sheet's games add their scores to it.
   // Dates with no year take it from the file's own season, else the team's.
-  const season = [scheduleFile?.answer.team.season, team.season].find((s) => s && /^\d{4}-\d{2}$/.test(s)) ?? currentSeason();
-  const schedule = games.flatMap((game) => scheduleRow(game, season)).slice(0, MAX_SCHEDULE_GAMES);
-  const gamesLeftOut = Math.min(games.length, MAX_SCHEDULE_GAMES) - schedule.length;
+  const season = (file: ReadFile) => [file.answer.team.season, team.season].find((s) => s && /^\d{4}-\d{2}$/.test(s)) ?? currentSeason();
+  const { schedule, gamesLeftOut } = scheduleFrom(usable, season, team.schedule);
   if (gamesLeftOut > 0)
     notes.push(`${gamesLeftOut === 1 ? "One game wasn't" : `${gamesLeftOut} games weren't`} saved to the schedule: the file didn't give a date.`);
 

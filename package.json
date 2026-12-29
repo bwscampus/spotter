@@ -23,6 +23,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "eval:uploads": "node --env-file-if-exists=.env.local scripts/eval-uploads.mjs",
+    "eval:edits": "vitest run -c vitest.eval.config.mts test/eval/edits.eval.ts",
     "eval:boards": "node --env-file-if-exists=.env.local scripts/eval-boards.mjs"
   },
   "dependencies": {

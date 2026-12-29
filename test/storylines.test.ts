@@ -77,11 +77,58 @@ describe("leaders", () => {
     expect(rows.map((row) => row.headline)).toContain("Tuipulotu leads the Comets at 9.0 rebounds");
   });
 
+  it("reads a college sheet's AVG by the column before it: minutes are never points", () => {
+    const line = (pts: number, avg: string, tot: number, reb: string, min: string) =>
+      `GP-GS 9-9, MIN 310, AVG ${min}, FG-FGA 40-90, FG% .444, TOT ${tot}, AVG ${reb}, AST 20, TO 11, PTS ${pts}, AVG ${avg}`;
+    const rows = byKind(
+      input(
+        {},
+        {
+          players: [
+            player("comets", "3", "Tyson", "Hargrove", { season: [line(139, "15.4", 41, "4.6", "25.8")] }),
+            player("comets", "13", "Siosaia", "Tuipulotu", { season: [line(96, "10.7", 58, "6.4", "34.4")] }),
+          ],
+        },
+      ),
+      "leader",
+    );
+    const points = rows.find((row) => row.key.endsWith(":points"));
+    expect(points).toMatchObject({
+      playerId: "comets-3",
+      headline: "Hargrove leads the Comets at 15.4 points",
+      support: "15.4 a game. Next best: Tuipulotu, 10.7",
+    });
+    expect(rows.find((row) => row.key.endsWith(":rebounds"))).toMatchObject({ playerId: "comets-13", support: "6.4 a game. Next best: Hargrove, 4.6" });
+    expect(JSON.stringify(rows)).not.toMatch(/25\.8|34\.4/);
+  });
+
+  it("a whole-number average printed under PTS is still an average", () => {
+    const rows = byKind(
+      input(
+        {
+          players: [
+            player("falcons", "0", "Jaylen", "Pruitt", { season: ["Scoring: GP 10, PTS 20.0"] }),
+            player("falcons", "11", "Isaiah", "Carter", { season: ["Scoring: GP 10, PTS 12.4"] }),
+          ],
+        },
+        {},
+      ),
+      "leader",
+    );
+    expect(rows.map((row) => row.headline)).toContain("Pruitt leads the Falcons at 20.0 points");
+  });
+
   it("works out the average from a total and games played", () => {
     const rows = byKind(
-      input({
-        players: [player("falcons", "0", "Jaylen", "Pruitt", { season: ["Scoring: GP 10, PTS 190"] }), player("falcons", "11", "Isaiah", "Carter", { season: ["Scoring: GP 10, PTS 83"] })],
-      }, {}),
+      input(
+        {
+          players: [
+            player("falcons", "0", "Jaylen", "Pruitt", { season: ["Scoring: GP 10, PTS 190"] }),
+            player("falcons", "11", "Isaiah", "Carter", { season: ["Scoring: GP 10, PTS 83"] }),
+          ],
+        },
+        {},
+      ),
       "leader",
     );
     expect(rows[0].headline).toBe("Pruitt leads the Falcons at 19.0 points");
@@ -89,7 +136,10 @@ describe("leaders", () => {
 
   it("a tie isn't a lead, and nobody to lead isn't one", () => {
     expect(
-      byKind(input({}, { players: [player("c", "1", "A", "Ames", { season: ["PPG 10.0"] }), player("c", "2", "B", "Bell", { season: ["PPG 10.0"] })] }), "leader"),
+      byKind(
+        input({}, { players: [player("c", "1", "A", "Ames", { season: ["PPG 10.0"] }), player("c", "2", "B", "Bell", { season: ["PPG 10.0"] })] }),
+        "leader",
+      ),
     ).toEqual([]);
     expect(byKind(input({}, { players: [player("c", "1", "A", "Ames", { season: ["PPG 10.0"] })] }), "leader")).toEqual([]);
   });
@@ -107,7 +157,9 @@ describe("leaders", () => {
       ),
       sport: "football",
     });
-    expect(rows.map((row) => row.headline)).toEqual(expect.arrayContaining(["Odom leads the Falcons with 855 rushing yards", "Vance leads the Falcons with 512 receiving yards"]));
+    expect(rows.map((row) => row.headline)).toEqual(
+      expect.arrayContaining(["Odom leads the Falcons with 855 rushing yards", "Vance leads the Falcons with 512 receiving yards"]),
+    );
   });
 });
 
@@ -147,7 +199,11 @@ describe("season highs", () => {
       game("2026-12-01", "Linden", "A", 72, 74),
     ];
     const [high] = byKind(input({}, { schedule }), "high");
-    expect(high).toMatchObject({ key: "high:away:2026-11-24", headline: "Comets' season high: 82 at Stonegate", support: "Nov 24 at Stonegate, 82-59. They average 74.8" });
+    expect(high).toMatchObject({
+      key: "high:away:2026-11-24",
+      headline: "Comets' season high: 82 at Stonegate",
+      support: "Nov 24 at Stonegate, 82-59. They average 74.8",
+    });
   });
 
   it("a player's best single game, from game-by-game lines", () => {
@@ -197,7 +253,12 @@ describe("season highs", () => {
   });
 
   it("a team name not ending in s takes 's", () => {
-    const schedule = [game("2026-11-20", "Briar Point", "H", 70, 60), game("2026-11-24", "Stonegate", "A", 82, 59), game("2026-11-28", "Seaview", "H", 75, 70), game("2026-12-01", "Linden", "A", 72, 74)];
+    const schedule = [
+      game("2026-11-20", "Briar Point", "H", 70, 60),
+      game("2026-11-24", "Stonegate", "A", 82, 59),
+      game("2026-11-28", "Seaview", "H", 75, 70),
+      game("2026-12-01", "Linden", "A", 72, 74),
+    ];
     const [high] = computeStorylines({ ...input({}, {}), away: team("away", "Kettle Creek", "Storm", { schedule }) }).filter((row) => row.kind === "high");
     expect(high.headline).toBe("Storm's season high: 82 at Stonegate");
   });
@@ -231,7 +292,11 @@ describe("streaks and form", () => {
   it("form: the last three against the season average", () => {
     const schedule = [60, 62, 58, 61, 80, 82, 84].map((n, i) => game(`2026-11-${10 + i}`, `Team ${i}`, "H", n, 50));
     const [row] = byKind(input({ schedule }, {}), "form");
-    expect(row).toMatchObject({ key: "form:home:up", headline: "Falcons averaging 82.0 over the last three", support: "Last three: 80, 82, 84. Season average: 69.6" });
+    expect(row).toMatchObject({
+      key: "form:home:up",
+      headline: "Falcons averaging 82.0 over the last three",
+      support: "Last three: 80, 82, 84. Season average: 69.6",
+    });
     const steady = [60, 62, 58, 61, 60, 61, 62].map((n, i) => game(`2026-11-${10 + i}`, `Team ${i}`, "H", n, 50));
     expect(byKind(input({ schedule: steady }, {}), "form")).toEqual([]);
   });
@@ -312,13 +377,19 @@ describe("the team's own storylines", () => {
     const { headline, support } = splitStoryline(text);
     expect(wordsIn(headline)).toBeLessThanOrEqual(MAX_HEADLINE_WORDS);
     expect(`${headline} ${support}`.replace(/[,]/g, "")).toBe(text.replace(/[,]/g, ""));
-    expect(splitStoryline("One two three four five six seven eight nine ten")).toEqual({ headline: "One two three four five six seven eight", support: "nine ten" });
+    expect(splitStoryline("One two three four five six seven eight nine ten")).toEqual({
+      headline: "One two three four five six seven eight",
+      support: "nine ten",
+    });
     // "vs." doesn't end a sentence.
     expect(splitStoryline("Hargrove hit the game-winner vs. Tolland Ridge with 2 seconds left")).toEqual({
       headline: "Hargrove hit the game-winner vs. Tolland Ridge",
       support: "with 2 seconds left",
     });
-    expect(splitStoryline("Senior night — the last home game for eleven seniors")).toEqual({ headline: "Senior night", support: "the last home game for eleven seniors" });
+    expect(splitStoryline("Senior night — the last home game for eleven seniors")).toEqual({
+      headline: "Senior night",
+      support: "the last home game for eleven seniors",
+    });
   });
 });
 
@@ -381,7 +452,8 @@ describe("the practice game (lib/practice/basketball.json)", () => {
       };
     };
     const rows = computeStorylines({ sport: "basketball", home: team("home", "falcons"), away: team("away", "comets"), date: data.matchup.game_date });
-    expect(rows.map((row) => `${row.side}: ${row.side === "both" ? `${row.sides?.home.headline} / ${row.sides?.away.headline}` : row.headline}`)).toMatchInlineSnapshot(`
+    expect(rows.map((row) => `${row.side}: ${row.side === "both" ? `${row.sides?.home.headline} / ${row.sides?.away.headline}` : row.headline}`))
+      .toMatchInlineSnapshot(`
       [
         "home: Pruitt is 12 points from 1,000",
         "home: Won 9 straight at home",
