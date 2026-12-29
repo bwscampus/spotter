@@ -1,12 +1,13 @@
 import type { CSSProperties } from "react";
 import { barlow } from "@/components/live/prep/font";
 import { chipText } from "@/components/live/prep/numbers";
-import { Matchup, StoryText } from "@/components/live/prep/StoryRail";
+import { Matchup, StoryText } from "@/components/live/prep/pieces";
 import { fullName } from "@/lib/live/board";
 import { viewOf } from "@/lib/live/layouts";
 import { hasPrepBoard } from "@/lib/live/prep/sections";
 import type { StatTable } from "@/lib/live/prep/stats";
 import { BOARD_PAPER, teamPage, type PrintGame, type PrintPlayer, type PrintSection } from "@/lib/print/sheets";
+import { storiesOn } from "@/lib/storylines/types";
 import { GameLine, Sheet } from "./Sheet";
 import "./board.css";
 
@@ -33,9 +34,9 @@ export function BoardPages({ game }: { game: PrintGame }) {
             <p>{line}</p>
           </header>
           <div className="pp-top">
-            {game.rail.length ? (
+            {storiesOn(game.rail, side).length ? (
               <ol data-print-stories>
-                {game.rail.map((story) => (
+                {storiesOn(game.rail, side).map((story) => (
                   <li key={story.key}>
                     <StoryText story={story} />
                   </li>
@@ -72,7 +73,7 @@ function SectionBlock({ section }: { section: PrintSection }) {
 
 function Player({ entry }: { entry: PrintPlayer }) {
   const { player, position, spot, tables, other, stories, notes } = entry;
-  const about = [player.first, position, player.grade, player.height, player.weight].filter(Boolean).join(" · ");
+  const about = [player.first, position, player.grade, player.height, player.weight, tables.length ? null : player.hometown].filter(Boolean).join(" · ");
   return (
     <article data-print-player={player.id}>
       <div className="pp-who">

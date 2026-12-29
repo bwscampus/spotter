@@ -5,7 +5,7 @@ import type { TeamOrders } from "@/lib/live/prep/order";
 import { hasPrepBoard, inOrder, startingSections, type Placed } from "@/lib/live/prep/sections";
 import { playerNumbers, type StatTable } from "@/lib/live/prep/stats";
 import type { SavedBoard } from "@/lib/live/template";
-import type { LiveStory, RailStory } from "@/lib/storylines/types";
+import { storiesOn, type LiveStory, type RailStory } from "@/lib/storylines/types";
 
 // =============================================================================
 // Printing a game (SPEC, Print and Sharing; Jed, Dec 22): who and what goes on
@@ -93,7 +93,8 @@ function everyStat(player: LivePlayer): StatTable[] {
 /** One team's page: its sections in the saved order, each player with all their stats. */
 export function teamPage(game: Pick<PrintGame, "sport" | "away" | "home" | "rail" | "orders">, side: "home" | "away"): PrintSection[] {
   const team = game[side];
-  const storiesOf = (id: string) => game.rail.flatMap((story, i) => (story.playerId === id ? [{ number: i + 1, headline: story.headline }] : []));
+  const storiesOf = (id: string) =>
+    storiesOn(game.rail, side).flatMap((story, i) => (story.playerId === id ? [{ number: i + 1, headline: story.headline }] : []));
   if (!hasPrepBoard(game.sport)) {
     const players = [...team.players].sort(byNumber).map((player): PrintPlayer => ({
       id: player.id,

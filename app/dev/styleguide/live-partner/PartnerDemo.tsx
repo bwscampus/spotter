@@ -5,7 +5,7 @@ import { BoothNotice } from "@/components/live/BoothNotice";
 import { createBoardWriter } from "@/components/live/boardWriter";
 import { TopBar, TranscriptBar } from "@/components/live/Frame";
 import { builtInBoard } from "@/components/live/layouts";
-import { StoryRail } from "@/components/live/prep/StoryRail";
+import { BesideStories } from "@/components/live/prep/StoryBoards";
 import { byNumber, type LivePlayer } from "@/lib/live/board";
 import { fakeGame } from "../fakeGames";
 
@@ -70,8 +70,7 @@ export function PartnerDemo({ state: asked }: { state: string | null }) {
         endLabel={guest ? "Leave game" : "End game"}
         menuButton={null}
       />
-      <div className="grid min-h-0 grid-cols-[262px_minmax(0,1fr)] gap-2 p-2">
-        <StoryRail away={game.away} home={game.home} rail={game.rail} />
+      <BesideStories away={game.away} home={game.home} rail={game.rail}>
         <main
           ref={(el) => {
             root.current = el;
@@ -81,7 +80,7 @@ export function PartnerDemo({ state: asked }: { state: string | null }) {
         >
           <Board key={state} away={game.away} home={game.home} rail={game.rail} />
         </main>
-      </div>
+      </BesideStories>
       <TranscriptBar
         error={null}
         micOn

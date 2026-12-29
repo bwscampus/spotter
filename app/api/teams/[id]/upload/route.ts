@@ -51,6 +51,6 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teams/[id]/
     return fail(result.code === "not_found" ? 404 : 422, result.code, MESSAGES[result.code]);
   }
   recordLater(gate.user.id, "board_built", { players: result.players.length, first: false, seconds: boardSeconds(seconds) });
-  console.info(`[StatSpot] Team updated: ${result.players.length} players, ${result.notes.length} notes.`);
+  console.info(`[StatCast] Team updated: ${result.players.length} players, ${result.notes.length} notes.`);
   return Response.json({ ok: true, players: result.players, notes: result.notes, team: result.team }, { headers: NO_STORE });
 }

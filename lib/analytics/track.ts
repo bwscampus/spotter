@@ -9,7 +9,7 @@
 // A batch leaves BATCH_DELAY_MS after the first event queued, when the browser
 // is next idle, or straight away when the tab is hidden or closed, so leaving a
 // page doesn't lose what it recorded. A batch that fails is dropped: nothing
-// StatSpot does waits on or retries analytics.
+// StatCast does waits on or retries analytics.
 //
 // Nothing is sent from a development machine. The server decides the rest
 // (whether to keep events at all, which account, which build).

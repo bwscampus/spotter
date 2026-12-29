@@ -21,7 +21,7 @@ describe("the reminder", () => {
         "BEGIN:VCALENDAR",
         "BEGIN:VEVENT",
         "UID:uid-1",
-        "SUMMARY:Open StatSpot on your laptop",
+        "SUMMARY:Open StatCast on your laptop",
         "URL:https://test.thestatcast.com/home",
         "BEGIN:VALARM",
         "END:VCALENDAR",
@@ -46,7 +46,7 @@ describe("the Continue on your laptop email", () => {
     const email = continueEmail("https://test.thestatcast.com/api/auth/laptop-handoff/verify?token=abc");
     expect(email.subject).toBe("Continue on your laptop");
     expect(email.html.match(/<a /g)).toHaveLength(1);
-    expect(email.html).toContain(">Open StatSpot</a>");
+    expect(email.html).toContain(">Open StatCast</a>");
     expect(email.text).toContain(`for the next ${CONTINUE_LINK_HOURS} hours`);
     expect(CONTINUE_LINK_HOURS).toBe(24);
   });

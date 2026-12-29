@@ -1,5 +1,5 @@
 // =============================================================================
-// A player's storylines in the left column are highlighted ([data-lit]) while
+// A player's storylines on the storyline boards are highlighted ([data-lit]) while
 // their tile is open (Phase 5, Jed, Dec 4). The board writer calls it after
 // every open and close, voice's included, so it's on the voice path (TECH_RULES
 // rule 1): attribute flips only, no layout read, nothing awaited or stored

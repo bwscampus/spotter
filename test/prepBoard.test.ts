@@ -6,8 +6,9 @@ import { crowded, FAKE_SPORTS, fakeGame, OPENED, type FakeSport } from "@/app/de
 import { createBoardWriter } from "@/components/live/boardWriter";
 import { builtInBoard } from "@/components/live/layouts";
 import type { BoardProps } from "@/components/live/parts";
-import { chipText, nameRoom } from "@/components/live/prep/numbers";
-import { StoryRail } from "@/components/live/prep/StoryRail";
+import { bioOf, chipText, nameRoom, oneNumber } from "@/components/live/prep/numbers";
+import { BesideStories } from "@/components/live/prep/StoryBoards";
+import { storiesOn } from "@/lib/storylines/types";
 import { cleanOrder } from "@/lib/live/prep/order";
 import { matchup } from "@/lib/live/prep/info";
 import type { LivePlayer } from "@/lib/live/board";
@@ -286,21 +287,68 @@ for (const view of ["boxes", "rows"] as const)
     });
   });
 
+describe("volleyball stats per set", () => {
+  it("rest on the board under their own label, and never mix with per-match games", () => {
+    const player = {
+      position: "L",
+      lead: [],
+      more: [],
+      season: ["D/S 5.48, ACE 25, K/S 0.00"],
+      games: [
+        { date: "2026-10-01", opponent: "Oakes", line: "K 0, D 23, SA 1" },
+        { date: "2026-10-03", opponent: "Danby", line: "K 0, D 25, SA 1" },
+      ],
+    } as unknown as LivePlayer;
+    const { rest, tables } = playerNumbers(player, "libero", "volleyball");
+    expect(rest.filter(Boolean)[0]).toEqual({ label: "D/S", value: "5.48" });
+    const dig = tables[0].cols.findIndex((c) => c.label === "DIG");
+    expect(tables[0].rows.find((row) => row.name === "Season")?.cells[dig]).toBeNull();
+    expect(tables[0].cols.map((c) => c.label)).toContain("D/S");
+  });
+});
+
+describe("backups", () => {
+  const backup = {
+    player: { grade: "Fr.", height: "6-3", weight: "241", hometown: "Yuma, Ariz.", facts: ["Walk-on"] } as unknown as LivePlayer,
+    position: "DE",
+  };
+
+  it("say who they are when they have no numbers, and only what the roster gave", () => {
+    expect(bioOf(backup as Parameters<typeof bioOf>[0])).toEqual(["DE · Fr.", "6-3 · 241", "Yuma, Ariz.", "Walk-on"]);
+    const bare = { player: { grade: "", height: "", weight: "", hometown: null, facts: [] } as unknown as LivePlayer, position: "" };
+    expect(bioOf(bare as Parameters<typeof bioOf>[0])).toEqual([]);
+  });
+
+  it("keep one real number when shrunk to a name", () => {
+    const numbers = { rest: [{ label: "TD", value: "0" }, null, { label: "YDS", value: "52" }], recent: null, tables: [], other: null };
+    expect(oneNumber(numbers as unknown as Parameters<typeof oneNumber>[0])).toBe("52 YDS");
+    expect(oneNumber({ ...numbers, rest: [] })).toBe("");
+  });
+});
+
 describe("storylines", () => {
-  it.each(FAKE_SPORTS)("%s: every pinned one is on the rail, first on its open player, and on the box as a chip", (sport) => {
+  it.each(FAKE_SPORTS)("%s: every pinned one is told once beside the players and first on its open player", (sport) => {
     const game = draw(sport);
     for (const story of game.rail.filter((s) => s.playerId)) {
       const own = game.rail.filter((s) => s.playerId === story.playerId);
       expect(text(tile(story.playerId!).querySelector("[data-face=open] .pb-notes"))).toContain(story.headline);
       expect(text(tile(story.playerId!).querySelector("[data-face=open] .pb-notes > :first-child"))).toContain(own[0].headline);
-      const last = [...game.away.players, ...game.home.players].find((p) => p.id === story.playerId)!.last;
-      expect(text(tile(story.playerId!).querySelector("[data-face=rest] .pb-chip"))).toBe(chipText(own[0].headline, last));
     }
-    act(() => root.render(createElement(StoryRail, { away: game.away, home: game.home, rail: game.rail })));
-    const rows = [...host.querySelectorAll("[data-stories] > [data-story]")].map(text);
-    expect(rows).toHaveLength(game.rail.length);
-    game.rail.forEach((story, i) => expect(rows[i]).toContain(story.headline));
-    expect(text(host)).toContain("Matchup");
+    const { away, home, rail } = game;
+    const beside = (stories = rail) => act(() => root.render(createElement(BesideStories, { away, home, rail: stories }, createElement("main"))));
+    beside();
+    const rows = (box: Element) => [...box.querySelectorAll("[data-stories] > [data-story]")].map(text);
+    // One down each side, the players between them; each player's storyline starts with their number.
+    expect([...host.firstElementChild!.children].map((el) => el.getAttribute("data-side") ?? el.tagName)).toEqual(["away", "MAIN", "home"]);
+    for (const team of [away, home]) {
+      const own = storiesOn(rail, team.side);
+      const shown = rows(host.querySelector(`.pb-told[data-side=${team.side}]`)!);
+      expect(shown).toHaveLength(12);
+      own.forEach((story, i) => expect(shown[i]).toContain(`${team.players.find((p) => p.id === story.playerId)?.jersey ?? ""}${story.headline}`));
+    }
+    // A team with nothing pinned leaves its room to the players.
+    beside(storiesOn(rail, "home"));
+    expect([...host.firstElementChild!.children].map((el) => el.getAttribute("data-side") ?? el.tagName)).toEqual(["MAIN", "home"]);
   });
 
   it("a chip drops the name the box already says", () => {
@@ -487,6 +535,15 @@ describe("totals among averages", () => {
 
   it("never ranks a total against an average", () => {
     expect(leaders(team, "basketball")).toEqual([["Points", "Vance 25.0"]]);
+  });
+
+  it("never ranks kills a set against kills a match", () => {
+    const hitters = [
+      made("1", "Sets", "1", "OH", { season: ["K/S 4.31"] }),
+      made("2", "Match", "2", "OH", { season: ["K/M 9.0"] }),
+      made("3", "Third", "3", "OH", { season: ["K/S 2.10"] }),
+    ];
+    expect(leaders(hitters, "volleyball")).toContainEqual(["Kills", "Sets 4.31"]);
   });
 
   it("says what it is in its Rows column", () => {

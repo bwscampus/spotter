@@ -22,7 +22,7 @@ async function Inbox() {
   );
 }
 
-/** Contact (Claude's call, Dec 6; Jed delegated): a short form to StatSpot's inbox, and the address itself. */
+/** Contact (Claude's call, Dec 6; Jed delegated): a short form to StatCast's inbox, and the address itself. */
 export default function ContactPage() {
   return (
     <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">

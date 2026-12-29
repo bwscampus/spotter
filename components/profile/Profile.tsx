@@ -7,7 +7,7 @@ import { applyMode, rememberedMode, type DisplayMode } from "@/lib/displayMode";
 import { SIGN_IN_PATH } from "@/lib/nav";
 import { ProfileWindow, type AboutYouPatch, type ProfileActions, type ProfileData } from "./ProfileWindow";
 
-/** Every key StatSpot keeps in this browser (game logs, counts, mic choice, display mode). */
+/** Every key StatCast keeps in this browser (game logs, counts, mic choice, display mode). */
 function forgetThisBrowser() {
   for (const store of [window.localStorage, window.sessionStorage]) {
     try {
@@ -113,7 +113,7 @@ export function Profile({ initials, mode }: { initials: string; mode: DisplayMod
       } catch {
         return false;
       }
-      // The account is gone: clear the sign-in cookie and everything StatSpot kept in this browser, then the landing page says so.
+      // The account is gone: clear the sign-in cookie and everything StatCast kept in this browser, then the landing page says so.
       await authClient.signOut().catch(() => undefined);
       forgetThisBrowser();
       // A full load on purpose: nothing of the deleted account's pages may stay in memory.

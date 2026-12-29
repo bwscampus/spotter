@@ -11,7 +11,7 @@ test.describe("signed out", () => {
     test.skip(!hasDatabase(), NO_DATABASE);
     await page.goto("/teams");
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fteams$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Welcome to StatSpot" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Welcome to StatCast" })).toBeVisible();
     await expect(page.getByRole("banner")).toHaveCount(0);
     await expect(page.getByRole("contentinfo")).toBeVisible();
   });

@@ -1,6 +1,6 @@
 # Spotter
 
-StatSpot puts a high school player's card on screen the moment the announcer says their surname or a cued jersey number. It listens through Deepgram and matches what it hears against two saved rosters, in the browser, as the words arrive.
+StatCast (working name: Boothwise) puts a high school player's card on screen the moment the announcer says their surname or a cued jersey number. It listens through Deepgram and matches what it hears against two saved rosters, in the browser, as the words arrive.
 
 The next version is being rebuilt from a clean slate on `testrun2` (Dec 1, 2026). What's there today is the voice engine (`lib/matching/`, `lib/deepgram/`, `lib/audio/`), its tests, every database migration, and a fresh Next.js 16 app around them. The product spec is [`docs/SPEC.md`](docs/SPEC.md), the approved designs are in `design/canvas/project/` with [`docs/DESIGN_HANDOFF.md`](docs/DESIGN_HANDOFF.md), and [`docs/BUILD_PROGRESS.md`](docs/BUILD_PROGRESS.md) says where the build is. The app as it was before the clean slate is at the tag `mvp-testrun2-final`.
 

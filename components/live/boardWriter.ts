@@ -19,6 +19,7 @@
 //   styles straight to the DOM too.
 // - A tile a booth partner opened (Jed, Dec 6) carries data-from="partner"
 //   and the partner's name in its [data-partner-tag]: a still mark.
+// - A button with data-opens="<a tile's key>" opens that tile (a roster list).
 // - Tiles may move or resize, instantly (rule 2): nothing here animates.
 // =============================================================================
 
@@ -173,6 +174,13 @@ export function createBoardWriter(
 
   const onClick = (event: MouseEvent) => {
     const target = event.target as Element | null;
+    // A name somewhere else on the board (a roster list by number, the field) opens that player's own tile.
+    const spot = target?.closest<HTMLElement>("[data-opens]");
+    if (spot && root.contains(spot)) {
+      const its = root.querySelector<HTMLElement>(tileSelector(spot.dataset.opens!));
+      if (its) openTile(its, {}, "tap");
+      return;
+    }
     const tile = target?.closest<HTMLElement>("[data-tile]");
     if (!tile || !root.contains(tile)) return;
     if (target?.closest("[data-close]")) closeTile(tile, "x");

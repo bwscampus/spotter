@@ -43,7 +43,7 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T | nul
 
 const SPORT_CODES = SPORTS.map((sport) => sport.code);
 
-/** The school as StatSpot keeps it: no "HS" or "High School" (SPEC), or null. */
+/** The school as StatCast keeps it: no "HS" or "High School" (SPEC), or null. */
 function schoolName(value: unknown): string | null {
   const name = field(value);
   return name ? cleanTeamName(name) || null : null;

@@ -2,7 +2,7 @@ import { APP_NAME } from "@/lib/brand";
 
 // =============================================================================
 // The Contact form (Claude's call, Dec 6; Jed delegated): what it asks, what
-// counts as filled in, and the one email it sends to StatSpot's inbox. Shared
+// counts as filled in, and the one email it sends to StatCast's inbox. Shared
 // by the form and its route, so both check the same way.
 //
 // The message goes to the inbox as an email and is kept nowhere else: no table,

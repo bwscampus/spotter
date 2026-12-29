@@ -13,7 +13,7 @@ import { cleanBoardName, cleanTemplate, templateStats, templateSummary, type Boa
 import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
 import { readTemplate, TEMPLATE_SCHEMA, TEMPLATE_SYSTEM_PROMPT } from "@/lib/upload/template";
 
-// Upload your own board (Jed, Dec 7: several, each named; "StatSpot should use team
+// Upload your own board (Jed, Dec 7: several, each named; "StatCast should use team
 // colors no matter what"): the template's checks, the model's schema and
 // answers with a fake OpenRouter, and the board it draws.
 

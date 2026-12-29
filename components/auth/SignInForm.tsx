@@ -23,7 +23,7 @@ export type SignInActions = {
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 /** The Sign-In screen (SPEC, Sign-In Screen): Google, or a link by email, then "Check your email". */
-/** Which Sign-In screen: a laptop's, or a phone's, which sends StatSpot on to the laptop (Jed, Dec 2). */
+/** Which Sign-In screen: a laptop's, or a phone's, which sends StatCast on to the laptop (Jed, Dec 2). */
 export type SignInVariant = "laptop" | "phone";
 
 /** Another page that signs people in (the Join page) gives its own heading and line. */

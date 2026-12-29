@@ -410,7 +410,7 @@ function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () =>
         <h3 className="text-lead">Delete my account</h3>
         {!asking ? (
           <>
-            <p className="mt-2 text-slate">Deletes your account and everything StatSpot keeps with it, at once. It can&rsquo;t be undone.</p>
+            <p className="mt-2 text-slate">Deletes your account and everything StatCast keeps with it, at once. It can&rsquo;t be undone.</p>
             <Button variant="glass" className="mt-4 hover:border-danger hover:bg-danger/[0.06] hover:text-danger" onClick={() => setAsking(true)}>
               Delete my account
             </Button>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { InviteDemo } from "./InviteDemo";
 
-export const metadata: Metadata = { title: "Sample Invite page: StatSpot styleguide" };
+export const metadata: Metadata = { title: "Sample Invite page: StatCast styleguide" };
 
 // The host's Invite page with a made-up game (SPEC, Booth Partner Invite; Jed, Dec 6).
 // ?state=new, email, sent, joined, remove, renew, full or ended shows its other looks.

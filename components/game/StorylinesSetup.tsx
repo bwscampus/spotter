@@ -10,10 +10,12 @@ import { arrange, change, type SetupChange } from "@/lib/storylines/setup";
 import {
   KIND_LABELS,
   MAX_HEADLINE_WORDS,
-  MAX_PINNED,
   MAX_SUPPORT_CHARS,
+  PINNED_PER_TEAM,
+  storiesOn,
   wordsIn,
   type StoryAbout,
+  type StorySide,
   type Storyline,
   type StorylineSetup,
   type StoryText,
@@ -22,10 +24,11 @@ import { cn } from "@/lib/utils";
 
 // =============================================================================
 // Create Game's Storylines (Phase 5, Jed, Dec 4), under "Same or similar
-// names": what the two teams' uploads say, worked out in code. The pinned ones
-// are what the live screen's left column shows, in this order (numbered,
-// because the order is the board's), up to 8; the rest wait below, and hidden
-// ones at the end. Each can be edited, and the announcer can add their own.
+// names": what the two teams' uploads say, worked out in code. Each team has a
+// storyline board on the live screen (Jed, Dec 27), so each has a list here:
+// its pinned ones are the board, in this order (numbered, because the order is
+// the board's), up to 12; the rest wait below, and hidden ones at the end.
+// Each can be edited, and the announcer can add their own.
 // =============================================================================
 
 export type { StoryAbout };
@@ -204,7 +207,7 @@ export function StorylinesSetup({
 }: {
   /** The game's storylines, worked out from both teams' uploads. */
   rows: readonly Storyline[];
-  /** The announcer's choices so far; null keeps the list's own (the top 5 pinned). */
+  /** The announcer's choices so far; null keeps the list's own (each team's top 12 pinned). */
   setup: StorylineSetup | null;
   abouts: readonly StoryAbout[];
   onChange: (setup: StorylineSetup) => void;
@@ -219,7 +222,9 @@ export function StorylinesSetup({
   const apply = (what: SetupChange) => onChange(change(rows, setup, what));
   const empty = pinned.length + unpinned.length + hidden.length === 0;
 
-  const group = (list: Storyline[], opts: { pinned: boolean; hidden: boolean }) =>
+  const nameOf = (side: StorySide) => abouts.find((about) => about.side === side && !about.playerId)?.label ?? (side === "home" ? "Home team" : "Visitors");
+
+  const group = (list: Storyline[], opts: { pinned: boolean; hidden: boolean; full?: boolean }) =>
     list.map((row, i) => (
       <StoryRow
         key={row.key}
@@ -227,7 +232,7 @@ export function StorylinesSetup({
         place={opts.pinned ? i + 1 : null}
         pinned={opts.pinned}
         hidden={opts.hidden}
-        canPin={pinned.length < MAX_PINNED}
+        canPin={!opts.full}
         first={i === 0}
         last={i === list.length - 1}
         editing={editing === row.key}
@@ -246,28 +251,39 @@ export function StorylinesSetup({
           Neither team has stats or a schedule uploaded yet, so there&rsquo;s nothing to work out. Upload them on each team&rsquo;s page, or add your own here.
         </p>
       ) : (
-        <p className="mt-2 text-slate">Worked out from both teams&rsquo; uploads. The pinned ones show on the live screen, in this order.</p>
+        <p className="mt-2 text-slate">
+          Worked out from both teams&rsquo; uploads. Each team has its own storyline board on the live screen, and the pinned ones show there in this order. One
+          about both teams goes on the home team&rsquo;s.
+        </p>
       )}
 
       {!empty ? (
         <>
-          <div className="mt-6 flex items-baseline justify-between gap-4">
-            <h3 className="text-lead">On the board</h3>
-            <p className="text-slate tabular-nums" aria-live="polite">
-              {pinned.length} of {MAX_PINNED} pinned
-            </p>
-          </div>
-          {pinned.length ? (
-            <ol className="mt-2 border-t border-rule">{group(pinned, { pinned: true, hidden: false })}</ol>
-          ) : (
-            <p className="mt-2 border-t border-rule py-4 text-slate">Nothing pinned: the left column shows only the coach and schedule.</p>
-          )}
-          {unpinned.length ? (
-            <>
-              <h3 className="mt-block text-lead">Not pinned</h3>
-              <ul className="mt-2 border-t border-rule">{group(unpinned, { pinned: false, hidden: false })}</ul>
-            </>
-          ) : null}
+          {(["away", "home"] as const).map((side) => {
+            const [on, off] = [storiesOn(pinned, side), storiesOn(unpinned, side)];
+            const name = nameOf(side);
+            return (
+              <section key={side} aria-label={`${name} storylines`} className="mt-block">
+                <div className="flex items-baseline justify-between gap-4">
+                  <h3 className="text-lead">{name}</h3>
+                  <p className="text-slate tabular-nums" aria-live="polite">
+                    {on.length} of {PINNED_PER_TEAM} pinned
+                  </p>
+                </div>
+                {on.length ? (
+                  <ol className="mt-2 border-t border-rule">{group(on, { pinned: true, hidden: false })}</ol>
+                ) : (
+                  <p className="mt-2 border-t border-rule py-4 text-slate">Nothing pinned, so this team has no storyline board. The players get the room.</p>
+                )}
+                {off.length ? (
+                  <>
+                    <h4 className="mt-6 text-slate">Not pinned</h4>
+                    <ul className="mt-2 border-t border-rule">{group(off, { pinned: false, hidden: false, full: on.length >= PINNED_PER_TEAM })}</ul>
+                  </>
+                ) : null}
+              </section>
+            );
+          })}
           {hidden.length ? (
             <>
               <h3 className="mt-block text-lead">Hidden</h3>

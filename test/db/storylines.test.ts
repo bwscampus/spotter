@@ -6,7 +6,7 @@ import data from "@/lib/practice/basketball.json";
 import { getScheduledGame, saveStartChoices, scheduleGame, startNewGame, updateScheduledGame } from "@/lib/server/repo/games";
 import { getLiveGame } from "@/lib/server/repo/live";
 import { storylinesFor } from "@/lib/server/repo/storylines";
-import type { Storyline, StorylineSetup } from "@/lib/storylines/types";
+import { boardOf, type Storyline, type StorylineSetup } from "@/lib/storylines/types";
 import { seedPractice } from "../../scripts/seedPractice.mjs";
 
 // Storylines against a real Postgres (Phase 5, Jed, Dec 4): worked out from
@@ -154,14 +154,15 @@ describe("the setup saved with the game", () => {
     expect(again.stories.away[1].playerId).toBe(after.id);
   });
 
-  it("with no choices, the live screen shows the top 8, each once on the rail", async () => {
+  it("with no choices, the live screen shows each team's top 12, each once", async () => {
     const { owner, home, away } = await practice("story-default");
     const rows = (await storylinesFor(owner, home, away, { date: new Date().toISOString().slice(0, 10) }, db))!.rows;
     const made = await startNewGame(owner, { homeId: home, awayId: away, neutral: false, timeZone: "UTC" }, db);
     const game = await getLiveGame(owner, made!.id, db);
     if (!game || game === "ended") throw new Error("expected a live game");
-    const top = rows.slice(0, 8).map((row) => row.key);
-    expect(top).toHaveLength(8);
+    const room = { home: 12, away: 12 };
+    const top = rows.filter((row) => room[boardOf(row)]-- > 0).map((row) => row.key);
+    expect(top.length).toBeGreaterThan(8);
     expect(game.rail.map((story) => story.key)).toEqual(top);
     expect([...new Set([...game.stories.home, ...game.stories.away].map((story) => story.key))].sort()).toEqual([...top].sort());
   });

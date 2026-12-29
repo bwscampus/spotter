@@ -5,7 +5,7 @@
 // =============================================================================
 
 import { MAX_PICKS } from "./scheduleGame";
-import { cleanSetup } from "./storylines/clean";
+import { setupToSave } from "./storylines/clean";
 import type { StorylineSetup } from "./storylines/types";
 
 /**
@@ -40,7 +40,7 @@ function cleanChoices(raw: Record<string, unknown>): StartChoices | null {
     choices.picks = [...new Set(picks as string[])];
   }
   if (raw.storylines !== undefined) {
-    const setup = cleanSetup(raw.storylines);
+    const setup = setupToSave(raw.storylines);
     if (!setup) return null;
     choices.storylines = setup.setup;
   }

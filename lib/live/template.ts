@@ -1,13 +1,19 @@
 import type { LivePlayer, LiveStat } from "./board";
 import { cleanSheet, type Sheet } from "./sheet";
+import { cleanLayout, type BoardLayout } from "@/lib/yourBoard/layout";
+import { TEMPLATE_SPORTS } from "./sports";
 
 // =============================================================================
 // Your own board (SPEC, Upload your own template; Jed, Dec 7: several,
-// each with a name; Dec 6: "StatSpot should use team colors no matter what"). The upload reads an
+// each with a name; Dec 6: "StatCast should use team colors no matter what"). The upload reads an
 // old board (a photo or PDF) into this small description: which stats each
 // player shows, how the players sit on the page, whether each had a notes
 // box, and the look. Colors are never part of it: they always come from the
 // teams. components/live/layouts/TemplateBoard.tsx draws it.
+//
+// A saved board can also be a BoardLayout (Jed, Dec 26: lib/yourBoard/,
+// components/live/yours/). The upload doesn't read into one yet: it still
+// answers a BoardTemplate (lib/upload/template.ts).
 // =============================================================================
 
 export const TEMPLATE_STATS_MAX = 8;
@@ -71,8 +77,7 @@ export function templateStats(player: Pick<LivePlayer, "lead" | "more">, labels:
 // anything that isn't one of the choices above is refused, labels are trimmed.
 // -----------------------------------------------------------------------------
 
-/** The sports a template can be for: the ones with boards today (lib/onboarding.ts SPORTS, not "soon"). */
-export const TEMPLATE_SPORTS = ["basketball", "football", "volleyball", "baseball", "ice_hockey"] as const;
+export { TEMPLATE_SPORTS };
 
 type ColumnChoice = 2 | 3 | 4 | 5 | 6;
 const ONE_OF = {
@@ -115,8 +120,14 @@ export function cleanTemplate(raw: unknown): BoardTemplate | null {
   return { sport, stats, columns, order, units: sport === "football" && r.units === true, notes, lines, corners, type, density, ...(sheet ? { sheet } : {}) };
 }
 
-/** Whether this board has its storylines under the players, so the side column isn't drawn (Jed, Dec 7). */
-export const storiesBelow = (t: BoardTemplate | null) => t?.sheet?.stories === "bottom";
+/** Whether this board draws its own storylines, so the side column isn't drawn (Jed, Dec 7). */
+export const storiesBelow = (t: SavedBoard["template"] | null) => (isBoardLayout(t) ? true : t?.sheet?.stories === "bottom");
+
+/** An uploaded board in its own layout (Jed, Dec 26), not one saved before it. */
+export const isBoardLayout = (t: SavedBoard["template"] | null | undefined): t is BoardLayout => Boolean(t && "v" in t);
+
+/** A saved board of either kind, or null when it's neither. */
+export const cleanSavedBoard = (raw: unknown): SavedBoard["template"] | null => cleanLayout(raw) ?? cleanTemplate(raw);
 
 /** What the board copied, in plain words (the upload page's "What it copied"). */
 export function templateSummary(t: BoardTemplate): string[] {
@@ -143,7 +154,7 @@ export function templateSummary(t: BoardTemplate): string[] {
 // Your boards (0057; Jed, Dec 7): several, each with a name.
 // -----------------------------------------------------------------------------
 
-export type SavedBoard = { id: string; name: string; template: BoardTemplate };
+export type SavedBoard = { id: string; name: string; template: BoardTemplate | BoardLayout };
 
 /** The most boards one account keeps: every one is loaded with a game. */
 export const MAX_BOARDS = 30;
@@ -160,7 +171,7 @@ export function cleanBoardName(raw: unknown): string | null {
 export function cleanBoards(raw: unknown): SavedBoard[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((row: { id?: unknown; name?: unknown; spec?: unknown } | null) => {
-    const template = cleanTemplate(row?.spec);
+    const template = cleanSavedBoard(row?.spec);
     return template && typeof row?.id === "string" && typeof row.name === "string" ? [{ id: row.id, name: row.name, template }] : [];
   });
 }

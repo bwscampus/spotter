@@ -39,7 +39,7 @@ export interface LiveGame {
    * picks (Create Game's "Same or similar names", or two × presses live).
    */
   voice: { home: VoicePlayer[]; away: VoicePlayer[]; picks: string[] };
-  /** Every pinned storyline once, in the announcer's order: the left rail (Jed, Dec 22). */
+  /** Every pinned storyline once, in the announcer's order: the storyline boards (Jed, Dec 22). */
   rail: RailStory[];
   /** Each side's own, for a board that splits them (an uploaded sheet, the partner sheet). */
   stories: Record<"home" | "away", LiveStory[]>;

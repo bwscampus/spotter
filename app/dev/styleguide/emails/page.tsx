@@ -7,7 +7,7 @@ import { SEASON_NOTICE_DAYS, SEASON_STARTS } from "@/lib/email/offSeason";
 import { EmailFrame } from "./EmailFrame";
 import { SAMPLE_EMAILS } from "./fakeEmails";
 
-export const metadata: Metadata = { title: "Sample emails: StatSpot styleguide" };
+export const metadata: Metadata = { title: "Sample emails: StatCast styleguide" };
 
 const date = (month: number, day: number, less = 0) =>
   new Date(Date.UTC(2027, month - 1, day - less)).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
@@ -24,7 +24,7 @@ export default function SampleEmailsPage() {
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-gutter pt-block pb-block">
         <h1 className="text-hero font-light">Emails</h1>
         <p className="mt-4 max-w-[60ch] text-lead text-slate">
-          Everything StatSpot sends about games, drawn as an email app shows it. Made-up games and players; nothing here is sent.
+          Everything StatCast sends about games, drawn as an email app shows it. Made-up games and players; nothing here is sent.
         </p>
 
         <ul className="mt-block flex flex-col gap-block">

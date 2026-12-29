@@ -12,9 +12,9 @@ const URL_ = "https://thestatcast.com/api/auth/magic-link/verify?token=abc&callb
 describe("the sign-in email", () => {
   it("has one button, one link, and plain words", () => {
     const email = signInEmail(URL_);
-    expect(email.subject).toBe("Your StatSpot sign-in link");
+    expect(email.subject).toBe("Your StatCast sign-in link");
     expect(email.html.match(/<a /g)).toHaveLength(1);
-    expect(email.html).toContain(">Sign in to StatSpot</a>");
+    expect(email.html).toContain(">Sign in to StatCast</a>");
     expect(email.text).toContain(URL_);
     expect(email.text).toContain(`for the next ${SIGN_IN_LINK_MINUTES} minutes`);
     expect(SIGN_IN_LINK_MINUTES).toBe(15);
@@ -45,7 +45,7 @@ describe("the startup config check on Railway", () => {
     GOOGLE_CLIENT_ID: "id.apps.googleusercontent.com",
     GOOGLE_CLIENT_SECRET: "secret",
     RESEND_API_KEY: "re_x",
-    EMAIL_FROM: "StatSpot <team@updates.thestatcast.com>",
+    EMAIL_FROM: "StatCast <team@updates.thestatcast.com>",
     APP_URL: "https://spotter-testrun2.up.railway.app",
     OPENROUTER_API_KEY: "sk-or-test",
     CRON_SECRET: "c".repeat(48),
@@ -74,7 +74,7 @@ describe("the startup config check on Railway", () => {
   });
 
   it("refuses a From address off updates.thestatcast.com", () => {
-    expect(configProblems({ ...good, EMAIL_FROM: "StatSpot <team@thestatcast.com>" })).toContain("EMAIL_FROM must be an address on updates.thestatcast.com");
+    expect(configProblems({ ...good, EMAIL_FROM: "StatCast <team@thestatcast.com>" })).toContain("EMAIL_FROM must be an address on updates.thestatcast.com");
     expect(configProblems({ ...good, EMAIL_FROM: "team@updates.thestatcast.com" })).toEqual([]);
   });
 
@@ -110,12 +110,12 @@ describe("sending the sign-in email", () => {
 
   it("sends through Resend from EMAIL_FROM", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
-    vi.stubEnv("EMAIL_FROM", "StatSpot <team@updates.thestatcast.com>");
+    vi.stubEnv("EMAIL_FROM", "StatCast <team@updates.thestatcast.com>");
     send.mockResolvedValue({ data: { id: "1" }, error: null });
     const { sendSignInLink } = await import("@/lib/server/email");
     await sendSignInLink("dana@example.com", URL_);
     expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({ from: "StatSpot <team@updates.thestatcast.com>", to: "dana@example.com", subject: "Your StatSpot sign-in link" }),
+      expect.objectContaining({ from: "StatCast <team@updates.thestatcast.com>", to: "dana@example.com", subject: "Your StatCast sign-in link" }),
     );
   });
 

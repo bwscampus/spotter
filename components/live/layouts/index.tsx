@@ -1,10 +1,12 @@
 import type { ComponentType } from "react";
 import { mineFor, type LayoutKey } from "@/lib/live/layouts";
 import { hasPrepBoard } from "@/lib/live/prep/sections";
-import type { BoardTemplate, SavedBoard } from "@/lib/live/template";
+import { isBoardLayout, type SavedBoard } from "@/lib/live/template";
 import type { BoardProps } from "../parts";
 import { arrangePrep } from "../prep/arrange";
 import { PrepBoard } from "../prep/PrepBoard";
+import { arrangeYours } from "../yours/arrange";
+import { YourBoard } from "../yours/YourBoard";
 import { NumberRows } from "./NumberRows";
 import { TemplateBoard } from "./TemplateBoard";
 
@@ -15,8 +17,8 @@ export type BoardEntry = { Board: ComponentType<BoardProps>; arrange?: (root: HT
 
 const ROWS: BoardEntry = { Board: NumberRows };
 const prepEntries = new Map<string, BoardEntry>();
-const templateEntries = new WeakMap<BoardTemplate, BoardEntry>();
-const paperEntries = new WeakMap<BoardTemplate, BoardEntry>();
+const templateEntries = new WeakMap<SavedBoard["template"], BoardEntry>();
+const paperEntries = new WeakMap<SavedBoard["template"], BoardEntry>();
 
 /** A sport's built-in board: the same entry every time, so a view switch or a re-render never draws a new board. */
 export function builtInBoard(sport: string): BoardEntry {
@@ -38,9 +40,11 @@ export function boardFor(sport: string, key: LayoutKey, boards: readonly SavedBo
   const cache = paper ? paperEntries : templateEntries;
   let entry = cache.get(template);
   if (!entry) {
-    const Mine = (props: BoardProps) => <TemplateBoard {...props} template={template} paper={paper} />;
+    const Mine: ComponentType<BoardProps> = isBoardLayout(template)
+      ? (props: BoardProps) => <YourBoard {...props} layout={template} />
+      : (props: BoardProps) => <TemplateBoard {...props} template={template} paper={paper} />;
     Mine.displayName = "YourBoard";
-    entry = { Board: Mine };
+    entry = isBoardLayout(template) ? { Board: Mine, arrange: arrangeYours } : { Board: Mine };
     cache.set(template, entry);
   }
   return entry;

@@ -44,7 +44,7 @@ export const TEAM_NAME_MAX = 60;
 export const MASCOT_MAX = 40;
 
 /**
- * A team name as StatSpot keeps it: no "HS" or "High School" (SPEC; "Prep"
+ * A team name as StatCast keeps it: no "HS" or "High School" (SPEC; "Prep"
  * stays), spaces tidied. "Lakeview High School" is "Lakeview".
  */
 export function cleanTeamName(raw: string): string {

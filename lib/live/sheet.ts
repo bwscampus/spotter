@@ -4,7 +4,7 @@
 // (lib/live/template.ts). Its colors stay the teams' own.
 // =============================================================================
 
-/** The typefaces a sheet can be drawn in (components/live/layouts/sheetFonts.ts). "plain" is StatSpot's own. */
+/** The typefaces a sheet can be drawn in (components/live/layouts/sheetFonts.ts). "plain" is StatCast's own. */
 export const SHEET_FONT_KEYS = [
   "plain",
   "arial",

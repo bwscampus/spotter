@@ -18,11 +18,33 @@ type PracticeTeam = (typeof practice.teams)[number];
 const EXTRAS: Record<string, { coach: string; storylines: string[] }> = {
   falcons: {
     coach: "Dana Whitfield",
-    storylines: ["Pruitt has 15 or more in every game", "Nine straight home wins dating to last season"],
+    storylines: [
+      "Pruitt has 15 or more in every game",
+      "Nine straight home wins dating to last season",
+      "Przybylski has 3 double-doubles in 4 games",
+      "Blankenship has 9 blocks in 4 games",
+      "Pruitt scored 27 in the opener",
+      "Nwachukwu transferred in from Millbrook Academy",
+      "Thao hit 3 of 4 threes vs. Stonegate",
+      "Carter's dad coached the JV here",
+      "The only loss was by two points",
+      "Both home wins were by 13 or more",
+    ],
   },
   comets: {
     coach: "Marcus Oyelaran",
-    storylines: ["Hargrove leads the league at 22 a game", "Tuipulotu has four straight double-doubles"],
+    storylines: [
+      "Hargrove leads the league at 22 a game",
+      "Tuipulotu has four straight double-doubles",
+      "Hargrove hit the game-winner vs. Tolland Ridge",
+      "Nguyen has 22 assists in four games",
+      "Carter took 9 charges in four games",
+      "Radovanovic moved from Belgrade in 8th grade",
+      "Tuipulotu also starts at tight end",
+      "The only loss was by three points",
+      "Beat Seaview by 23 on the road",
+      "Two of four games decided by three",
+    ],
   },
 };
 
@@ -77,7 +99,7 @@ export const PRACTICE_BOARD: { away: LiveTeam; home: LiveTeam } = {
 };
 
 /**
- * The left column's storylines for the practice board (Phase 5): each team's
+ * The storyline boards of the practice game (Phase 5): each team's
  * made-up ones, about the player whose surname they name, so his storyline
  * lights while his tile is open, as on a real game's board.
  */
@@ -85,7 +107,7 @@ export const PRACTICE_STORIES: Record<"home" | "away", LiveStory[]> = {
   away: stories(PRACTICE_BOARD.away),
   home: stories(PRACTICE_BOARD.home),
 };
-/** Both teams' together, as the left rail tells them. */
+/** Both teams' together, as the live screen gets them. */
 export const PRACTICE_RAIL: RailStory[] = (["away", "home"] as const).flatMap((side) => PRACTICE_STORIES[side].map((story) => ({ ...story, side })));
 
 function stories(team: LiveTeam): LiveStory[] {

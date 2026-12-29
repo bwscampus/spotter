@@ -88,7 +88,7 @@ test.describe("Print", () => {
     await expect(pages.locator("[data-sheet]")).toHaveCount(2);
     await expect(pages).toContainText(/okonkwo/i);
     await expect(pages).toContainText(/quintanilla/i);
-    await expect(pages).toContainText("Made with StatSpot · thestatcast.com");
+    await expect(pages).toContainText("Made with StatCast · thestatcast.com");
 
     // The partner sheet: one page.
     await page.getByRole("button", { name: "Partner sheet" }).click();
