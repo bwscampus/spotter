@@ -44,6 +44,12 @@ describe("a note about a box", () => {
     expect(unnamed("Team bar: Lakeview", own)).toBe("Team bar: the away team");
     expect(unnamed("Mesa Grande storylines", own)).toBe("the home team storylines");
     expect(unnamed("Heading: Starters", own)).toBe("Heading: Starters");
+    // One name inside the other, and a mascot they share.
+    const alike = { away: { ...game.away, school: "Central", mascot: "Tigers" }, home: { ...game.home, school: "Central Catholic", mascot: "Tigers" } };
+    expect(unnamed("Central Catholic storylines", alike)).toBe("the home team storylines");
+    expect(unnamed("Central Catholic Tigers in the field", alike)).toBe("the home team in the field");
+    expect(unnamed("Central Tigers in the field", alike)).toBe("the away team in the field");
+    expect(unnamed("Tigers", alike)).toBe("a team");
   });
 });
 

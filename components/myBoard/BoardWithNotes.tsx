@@ -21,11 +21,14 @@ type Placed = Spot & { style: CSSProperties };
 const text = (el: Element | null | undefined) => el?.textContent?.trim() ?? "";
 
 /** The same words with whose it is in place of the team's name, which never leaves with a note. */
-export function unnamed(about: string, game: Pick<BoardGame, "away" | "home">): string {
-  return [game.away, game.home].reduce(
-    (said, team) => [fullName(team), team.school, team.mascot].filter(Boolean).reduce((words, name) => words.replaceAll(name, `the ${team.side} team`), said),
-    about,
-  );
+export function unnamed(about: string, { away, home }: Pick<BoardGame, "away" | "home">): string {
+  const said = new Map<string, string>();
+  for (const team of [away, home])
+    for (const name of [fullName(team), team.school, team.mascot])
+      // A name both teams have says neither.
+      if (name) said.set(name, said.has(name) && said.get(name) !== `the ${team.side} team` ? "a team" : `the ${team.side} team`);
+  // The longest first, or "Central" would leave the "Catholic" of "Central Catholic" behind.
+  return [...said].sort(([a], [b]) => b.length - a.length).reduce((words, [name, instead]) => words.replaceAll(name, instead), about);
 }
 
 /** What a box is called, read from the board as it's drawn. */
