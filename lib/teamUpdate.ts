@@ -13,7 +13,7 @@ import {
   type PlayerLines,
   type ScheduleRow,
 } from "./firstTeam";
-import type { PlayerExtra, TeamCard } from "./yourBoard/contents";
+import { cleanCards, cleanExtra, type PlayerExtra, type TeamCard } from "./yourBoard/contents";
 import { highSchoolFact } from "./upload/normalize";
 import { plain, sameSchool, type ReadFile } from "./upload/problems";
 import type { Player, StatRow } from "./upload/types";
@@ -178,8 +178,19 @@ function updated(saved: SavedPlayer, read: Player): SavedPlayer {
   };
 }
 
+/** What a new file says about a player over what an earlier one did: a stats sheet's career line never wipes a board's notes. */
+const keepParts = (saved: PlayerExtra | null, read: PlayerExtra | null): PlayerExtra | null =>
+  saved && read
+    ? cleanExtra({
+        tag: read.tag ?? saved.tag,
+        notes: read.notes.length ? read.notes : saved.notes,
+        lines: read.lines.length ? read.lines : saved.lines,
+        from: read.from ?? saved.from,
+      })
+    : (read ?? saved);
+
 export function planTeamUpdate(
-  team: { school: string; sport: string; color: string | null; season?: string | null },
+  team: { school: string; sport: string; color: string | null; season?: string | null; cards?: TeamCard[] },
   saved: readonly SavedPlayer[],
   files: readonly ReadFile[],
   mode: UpdateMode,
@@ -262,9 +273,9 @@ export function planTeamUpdate(
       ...(lines.game_lines.length ? { game_lines: mergeGameLines(player.game_lines, lines.game_lines) } : {}),
     };
   }
-  // Hometowns, bats and throws, and the board's own notes: each replaced only when a file has it.
+  // Hometowns, bats and throws, and each part of the board's own notes: replaced only when a file has it.
   const extras = playerExtras(asPlayers, usable);
-  for (const [i, extra] of extras) players[i] = { ...players[i], ...extra };
+  for (const [i, read] of extras) players[i] = { ...players[i], ...read, extra: keepParts(players[i].extra, read.extra ?? null) };
   for (const row of notOnTeam.slice(0, MAX_NOTES_PER_KIND)) {
     const who = [row.number ? `#${row.number}` : null, [row.first, row.last].filter(Boolean).join(" ")].filter(Boolean).join(" ");
     notes.push(`${who} is in the stats but not on the team.`);
@@ -291,7 +302,9 @@ export function planTeamUpdate(
   if (unread > 0) notes.push(unread === 1 ? "One file couldn't be read." : `${unread} files couldn't be read.`);
 
   const statsChanged = newLines.size > 0;
-  const { storylines, coach, cards } = teamNotes(usable);
+  const { storylines, coach, cards: readCards } = teamNotes(usable);
+  // The same for the team's boxes: a file's stats never take the coach's box away.
+  const cards = readCards && cleanCards([...readCards, ...(team.cards ?? []).filter((card) => !readCards.some((read) => read.kind === card.kind))]);
   if (!rosterChanged && !statsChanged && schedule.length === 0 && !storylines && !coach && !cards && extras.size === 0) {
     // Stats for a team with no players yet can't go anywhere: a roster has to come first.
     return { ok: false, code: players.length === 0 ? "no_roster" : notOnTeam.length > 0 ? "other_team" : "nothing_usable" };

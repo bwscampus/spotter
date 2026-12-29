@@ -170,4 +170,18 @@ describe("saving them", () => {
     expect(plain.plan.players!.find((p) => p.first_name === "Wesley")).toMatchObject({ hometown: "Clovis, Calif.", extra: { notes: ["Old note"] } });
     expect(plain.plan.cards).toBeNull();
   });
+
+  it("a later stats sheet never wipes the board's notes or the coach's box", async () => {
+    const coach = { kind: "coach" as const, title: "Head coach", side: null, lines: ["6th year"], table: null };
+    const had = { tag: "Captain", notes: ["Old note"], lines: [{ label: "Last year", text: "30 tkl" }], from: "Marlow" };
+    const sheet = {
+      players: [{ ...EXTRAS.players[0], hometown: "", tag: "", notes: [], lines: [{ label: "Career", text: "88 tkl" }] }],
+      cards: [EXTRAS.cards[1]],
+    };
+    const planned = planTeamUpdate({ ...team, cards: [coach] }, [{ ...saved, extra: had }], (await read(() => sheet)).files, "replace");
+    if (!planned.ok) throw new Error(planned.code);
+    const wesley = planned.plan.players!.find((p) => p.first_name === "Wesley")!;
+    expect(wesley.extra).toEqual({ ...had, lines: [{ label: "Career", text: "88 tkl" }] });
+    expect(planned.plan.cards!.map((card) => card.kind)).toEqual(["stats", "coach"]);
+  });
 });

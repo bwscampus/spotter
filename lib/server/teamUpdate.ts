@@ -1,3 +1,4 @@
+import type { TeamCard } from "@/lib/yourBoard/contents";
 import type { PlayerRow } from "@/lib/players";
 import type { TeamNotes } from "@/lib/teamNotes";
 import { planTeamUpdate, type UpdateMode } from "@/lib/teamUpdate";
@@ -17,7 +18,16 @@ export type TeamUpdate =
   | { ok: true; players: PlayerRow[]; notes: string[]; team: TeamNotes }
   | { ok: false; code: "not_found" | "nothing_usable" | "other_team" | "no_roster" | "not_saved"; message: string | null };
 
-type Team = { school: string; mascot: string | null; sport: string; gender: string | null; level: string | null; season: string | null; color: string | null };
+type Team = {
+  school: string;
+  mascot: string | null;
+  sport: string;
+  gender: string | null;
+  level: string | null;
+  season: string | null;
+  color: string | null;
+  cards: TeamCard[];
+};
 
 /** A database refusal written for people (raise exception in the SQL functions), else null. */
 function sayable(error: unknown): string | null {
@@ -47,7 +57,7 @@ export async function updateTeamFromFiles(
       const {
         rows: [team],
       } = await client.query<Team>(
-        "select school, mascot, sport, gender, level, season, primary_color as color from rosters where id = $1 and owner_id = $2 for update",
+        "select school, mascot, sport, gender, level, season, primary_color as color, cards from rosters where id = $1 and owner_id = $2 for update",
         [teamId, ownerId],
       );
       if (!team) throw new Stop({ ok: false, code: "not_found", message: null });
