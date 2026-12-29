@@ -277,6 +277,7 @@ export function RestFace({ item, stories, sport, look }: { item: TileItem; stori
           </span>
         </span>
       )}
+      <span data-tonight="rest" data-spare="17" className="yb-tonight" />
     </button>
   );
 }
@@ -447,6 +448,7 @@ export function OpenFace({ item, stories, sport, look }: { item: TileItem; stori
         </button>
       </header>
       {about.length ? <p className="yb-about">{about.join(", ")}</p> : null}
+      <p data-tonight="open" className="yb-tonight" />
       <div className="yb-body">
         {stories.length || own?.tag || own?.notes.length || player.facts.length ? (
           <div className="yb-told">

@@ -103,6 +103,7 @@ type ListRow = {
   home_score: number | null;
   away_score: number | null;
   booth_guest: boolean;
+  sport: string | null;
 };
 
 const teamNameSql = (side: "home" | "away") => `
@@ -120,7 +121,7 @@ export async function listGames(ownerId: string, client?: Queryable): Promise<Ga
   const rows = await query<ListRow>(
     `select g.id, g.status, g.starts_at, g.game_date::text as game_date, g.home_roster_id, g.away_roster_id,
             ${teamNameSql("home")} as home_name, ${teamNameSql("away")} as away_name,
-            g.neutral_site, g.reminders, g.home_score, g.away_score, g.booth_guest,
+            g.neutral_site, g.reminders, g.home_score, g.away_score, g.booth_guest, g.sport,
             g.booth_guest or exists (select 1 from booth_members m where m.host_game_id = g.id and m.host_id = g.owner_id and m.state = 'active') as partner
        from called_games g
       where g.owner_id = $1
@@ -142,7 +143,7 @@ export async function listGames(ownerId: string, client?: Queryable): Promise<Ga
     reminders: row.reminders,
     // In the order the row names the teams (Jed, Dec 5): away first, or Team 1 first at a neutral site.
     finalScore: scoreLabel(row.neutral_site, row.home_score, row.away_score),
-    ...(row.booth_guest ? { guest: true as const } : {}),
+    ...(row.booth_guest ? { guest: true as const } : row.status !== "ended" && row.sport === "basketball" ? { liveStats: true as const } : {}),
   }));
 }
 

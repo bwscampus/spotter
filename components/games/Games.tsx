@@ -33,7 +33,7 @@ async function saveReminders(id: string, on: boolean): Promise<boolean> {
 const LINKS: GameLinks = GAME_LINKS;
 
 /** The Games tab wired to the server: Delete and the reminder switch through /api/games/[id]. Fresh on every visit. */
-export function Games({ games, now, remindersOff = false }: { games: GameRow[]; now: number; remindersOff?: boolean }) {
+export function Games({ games, now, remindersOff = false, liveStats = false }: { games: GameRow[]; now: number; remindersOff?: boolean; liveStats?: boolean }) {
   const router = useRouter();
   return (
     <GamesList
@@ -41,6 +41,7 @@ export function Games({ games, now, remindersOff = false }: { games: GameRow[]; 
       games={games}
       now={now}
       links={LINKS}
+      liveStats={liveStats}
       createHref={CREATE_GAME_PATH}
       onDelete={deleteGame}
       onReminders={saveReminders}

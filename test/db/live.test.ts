@@ -4,6 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { endGame, listGames, scheduleGame, startNewGame, startScheduledGame } from "@/lib/server/repo/games";
 import { getGameMatchup, getLiveGame, getTestBoard, saveBoardLayout, saveBoardOrder, saveNamePick } from "@/lib/server/repo/live";
+import { getStatsGame, hasFeed, saveFeed } from "@/lib/server/repo/liveStats";
 import { schedulesFor } from "@/lib/server/repo/schedule";
 
 // Start game and End game against a real Postgres (Phase 5): a scheduled
@@ -330,5 +331,32 @@ describe("getLiveGame", () => {
     const map = await schedulesFor(owner, [mine.team, theirs.team, "bad"], db);
     expect(map.get(mine.team)).toHaveLength(1);
     expect(map.get(theirs.team)).toEqual([]);
+  });
+});
+
+describe("a game's live stats feed (0064)", () => {
+  it("is the owner's own basketball game's, and only ever a SIDEARM school and sport", async () => {
+    const [owner, other] = [await newUser("feed"), await newUser("feed-other")];
+    const home = await newTeam(owner, "Harbor Point", "Smith");
+    const away = await newTeam(owner, "Linden Grove", "Okafor");
+    const id = await scheduled(owner, home.team, away.team, new Date(Date.now() + DAY));
+    expect(await hasFeed(owner, id, db)).toBe(false);
+    expect(await saveFeed(other, id, "harborpoint/mbball", db)).toBe(false);
+    expect(await getStatsGame(other, id, db)).toBeNull();
+    expect(await getStatsGame(owner, "nope", db)).toBeNull();
+    expect(await saveFeed(owner, id, "harborpoint/mbball", db)).toBe(true);
+    expect(await hasFeed(owner, id, db)).toBe(true);
+    expect(await hasFeed(other, id, db)).toBe(false);
+    expect(await getStatsGame(owner, id, db)).toMatchObject({
+      feed: "harborpoint/mbball",
+      home: { school: "Harbor Point", players: [{ id: home.player, jersey: "4", last: "Smith" }] },
+      away: { school: "Linden Grove", players: [{ id: away.player }] },
+    });
+    for (const bad of ["10.0.0.5/mbball", "harborpoint.com/mbball", "https://example.com/x", "a/b/mbball", "../mbball", "a/football"])
+      await expect(saveFeed(owner, id, bad, db)).rejects.toMatchObject({ code: "23514" });
+    expect(await saveFeed(owner, id, null, db)).toBe(true);
+    expect(await hasFeed(owner, id, db)).toBe(false);
+    await db.query("update called_games set sport = 'volleyball' where id = $1", [id]);
+    expect(await getStatsGame(owner, id, db)).toBeNull();
   });
 });

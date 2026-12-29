@@ -73,6 +73,7 @@ export function GamesDemo({ now }: { now: number }) {
             print: () => "/dev/styleguide/print",
             start: () => "/dev/styleguide/prep-board",
             resume: () => "/dev/styleguide/prep-board",
+            liveStats: () => "/dev/styleguide/games",
             recap: () => "/dev/styleguide/recap",
           }}
           onDelete={() => {}}
