@@ -30,6 +30,8 @@ import { createBoardWriter, type BoardWriter, type CloseHow, type OpenHow } from
 import { bordered, MoreMenu, TopBar, TranscriptBar } from "./Frame";
 import { attachCheckOff } from "./checkOff";
 import { lightStories } from "./lightStories";
+import { LiveStatsBar } from "./LiveStatsBar";
+import { useLiveNumbers } from "./useLiveNumbers";
 import { createNotice } from "./notice";
 import { LayoutPicker } from "./LayoutPicker";
 import { MicGatePanel, useMicGate } from "./MicGate";
@@ -85,6 +87,7 @@ export function LiveScreen({
   saveOrder,
   booth,
   test,
+  liveStats = false,
 }: {
   game: LiveGame;
   endGame: (gameId: string, tally: TallySnapshot) => Promise<EndResult>;
@@ -94,6 +97,8 @@ export function LiveScreen({
   saveOrder?: (gameId: string, side: string, order: BoardOrder) => Promise<boolean>;
   booth?: BoothSide;
   test?: TestSide;
+  /** The game has a live stats feed and this account may use it (Jed, Dec 29). */
+  liveStats?: boolean;
 }) {
   const router = useRouter();
   // The view the built-in board opens in: the one they're looking at, or the one this sport was last seen in.
@@ -137,6 +142,7 @@ export function LiveScreen({
       saveOrder={saveOrder}
       booth={test ? undefined : booth}
       test={test}
+      liveStats={liveStats}
       refresh={router.refresh}
       maySleep={inBrowser && (wake === "unsupported" || wake === "denied")}
     />
@@ -154,6 +160,7 @@ function Live({
   saveOrder,
   booth,
   test,
+  liveStats,
   refresh,
   maySleep,
 }: {
@@ -168,6 +175,7 @@ function Live({
   saveOrder?: (gameId: string, side: string, order: BoardOrder) => Promise<boolean>;
   booth?: BoothSide;
   test?: TestSide;
+  liveStats: boolean;
   refresh: () => void;
   maySleep: boolean;
 }) {
@@ -359,6 +367,9 @@ function Live({
       writer.current = null;
     };
   }, [arrange, drawn]);
+
+  // The feed's live numbers, on a timer of their own and never on the voice path.
+  useLiveNumbers(liveStats ? game.id : null, { home: game.home.school, away: game.away.school }, boardRoot, arrange);
 
   const checked = useRef<string[]>([]);
   // Check things off (Jed, Dec 8): click a storyline, or a fact or stat on an open tile, to turn it gray. A live game keeps the list in this
@@ -563,7 +574,13 @@ function Live({
   };
 
   return (
-    <div data-live-board className="relative grid h-dvh w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-page text-ink">
+    <div
+      data-live-board
+      className={cn(
+        "relative grid h-dvh w-full grid-cols-[minmax(0,1fr)] overflow-hidden bg-page text-ink",
+        liveStats ? "grid-rows-[auto_auto_minmax(0,1fr)_auto]" : "grid-rows-[auto_minmax(0,1fr)_auto]",
+      )}
+    >
       <TopBar
         away={game.away}
         home={game.home}
@@ -597,6 +614,7 @@ function Live({
           ) : null
         }
       />
+      {liveStats ? <LiveStatsBar /> : null}
       <BesideStories away={game.away} home={game.home} rail={game.rail} bare={below}>
         <main
           ref={(el) => {

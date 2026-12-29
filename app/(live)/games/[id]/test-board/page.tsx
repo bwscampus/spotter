@@ -7,7 +7,9 @@ import { LiveScreen } from "@/components/live/LiveScreen";
 import { GAMES_PATH, signInHref } from "@/lib/nav";
 import { getViewer } from "@/lib/server/auth";
 import { recordLater } from "@/lib/server/events";
+import { mayUseLiveStats } from "@/lib/server/liveStats";
 import { getTestBoard } from "@/lib/server/repo/live";
+import { hasFeed } from "@/lib/server/repo/liveStats";
 import { liveHref, recapHref, START_ERRORS, testBoardHref } from "@/lib/startGame";
 import { endLiveGame, pickName, rememberLayout, saveOrder } from "../live/actions";
 
@@ -35,10 +37,12 @@ async function TestBoard({ params }: { params: PageProps<"/games/[id]/test-board
       </main>
     );
   recordLater(viewer.user.id, "test_board_opened", {}, id);
+  const liveStats = mayUseLiveStats(viewer.user) && (await hasFeed(viewer.user.id, id));
   // End game and the name-pick save are never called in test mode (LiveScreen's `test`); they're passed because the screen takes them.
   return (
     <LiveScreen
       game={found.game}
+      liveStats={liveStats}
       endGame={endLiveGame}
       rememberLayout={rememberLayout}
       pickName={pickName}

@@ -26,6 +26,13 @@ export function keepBoard(stage: HTMLElement, board: Kept) {
 }
 /** Type measured in a stand-in font is measured again. */
 export const forget = (stage: HTMLElement) => void measured.delete(stage);
+/** Players whose open tiles say something new (the feed's live numbers): only theirs are measured again. */
+export function forgetTiles(tiles: readonly HTMLElement[]) {
+  for (const tile of tiles) {
+    const cache = measured.get(tile.closest<HTMLElement>("[data-yours]")!);
+    if (cache) for (const key of [...cache.keys()]) if (key.startsWith(`${tile.dataset.yb}@`)) cache.delete(key);
+  }
+}
 
 /** The least a part is read at: a heading and three rows, a short diamond. A box of team info says its own (data-least). */
 const LEAST: Record<string, number> = { matchup: 119, list: 120, field: 150 };

@@ -44,6 +44,10 @@ export const E2E_CRON_SECRET = "e2e-only-cron-secret-not-used-anywhere-else-0123
 const PORT = Number(process.env.E2E_PORT ?? 3123);
 const BASE_URL = `http://localhost:${PORT}`;
 
+/** Live stats (e2e/liveStats.spec.ts): the made-up account that has them, and the port its stand-in feed answers on. */
+export const LIVE_STATS_ACCOUNT = "live-stats@example.com";
+export const FEED_PORT = PORT + 1000;
+
 export default defineConfig({
   testDir: "e2e",
   // One at a time on a laptop (the local PGlite answers one connection at a
@@ -91,6 +95,16 @@ export default defineConfig({
     // ADMIN_EMAILS is the one made-up admin of /admin/codes (e2e/founding.spec.ts).
     // RECORD_EVENTS records analytics from localhost, so every flow runs with recording on
     // and e2e/launch.spec.ts can read the rows back (lib/server/repo/events.ts).
-    env: { RESEND_API_KEY: "", EMAIL_OUTBOX, APP_URL: BASE_URL, CRON_SECRET: E2E_CRON_SECRET, RECORD_EVENTS: "1", EMAIL_REPLY_TO: "inbox@example.com", ADMIN_EMAILS: "founding-admin@example.com" },
+    env: {
+      RESEND_API_KEY: "",
+      EMAIL_OUTBOX,
+      APP_URL: BASE_URL,
+      CRON_SECRET: E2E_CRON_SECRET,
+      RECORD_EVENTS: "1",
+      EMAIL_REPLY_TO: "inbox@example.com",
+      ADMIN_EMAILS: "founding-admin@example.com",
+      LIVE_STATS_ACCOUNTS: LIVE_STATS_ACCOUNT,
+      SIDEARM_API_BASE_URL: `http://127.0.0.1:${FEED_PORT}`,
+    },
   },
 });

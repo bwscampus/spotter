@@ -131,6 +131,7 @@ function OpenStrip({ team, player, look }: { team: LiveTeam; player: LivePlayer;
       // The number's cell runs the row's whole height, so the strip starts after it.
       style={{ gridColumn: look.cells[0].kind === "number" ? "2 / -1" : "1 / -1", gridRow: 2 }}
     >
+      <p data-tonight="open" className="max-w-[60%] min-w-0 truncate text-body font-medium text-azure" />
       <StatCells stats={rest} className="h-[1.25em] min-w-0 flex-1 overflow-hidden" />
       <NewestTag team={team} />
       <CloseTile player={player} className="my-0 self-center" />

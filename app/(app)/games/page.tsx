@@ -5,6 +5,7 @@ import { MotionRoot } from "@/components/ds/MotionRoot";
 import { ScheduledFromQuery } from "@/components/game/ScheduledNote";
 import { Games } from "@/components/games/Games";
 import { getViewer } from "@/lib/server/auth";
+import { mayUseLiveStats } from "@/lib/server/liveStats";
 import { accountSettings } from "@/lib/server/repo/account";
 import { listGames } from "@/lib/server/repo/games";
 import { drawnAt } from "@/lib/teams";
@@ -17,7 +18,7 @@ async function GamesForViewer() {
   // proxy.ts sends a signed-out visitor to sign-in first, so this is only a backstop.
   if (!viewer.user) return null;
   const [games, settings] = await Promise.all([listGames(viewer.user.id), accountSettings(viewer.user.id)]);
-  return <Games games={games} now={drawnAt()} remindersOff={settings?.reminderEmails === false} />;
+  return <Games games={games} now={drawnAt()} remindersOff={settings?.reminderEmails === false} liveStats={mayUseLiveStats(viewer.user)} />;
 }
 
 /** The Games tab (SPEC, Home Screen "Games" and "Scheduled Games"; Jed, Dec 2), and the brief "Scheduled for …" line after Create Game's Schedule. */

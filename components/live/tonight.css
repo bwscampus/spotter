@@ -1,0 +1,26 @@
+/* The feed's live numbers on a player's tile (./liveNumbers.ts; Jed, Dec 29). Empty lines take no room, on screen or on paper. */
+[data-tonight]:empty,
+[data-tonight][data-spare]:not([data-fits]) {
+  display: none !important;
+}
+[data-tonight="rest"] {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 7px;
+  height: 1lh;
+  overflow: hidden;
+  line-height: 1.25;
+}
+[data-tonight="rest"] > * {
+  white-space: nowrap;
+}
+[data-face="rest"]:has(> [data-tonight][data-spare]) {
+  position: relative;
+}
+[data-tonight][data-spare] {
+  position: absolute;
+  right: 6px;
+  bottom: 1px;
+  left: 6px;
+  font-weight: 700;
+}
