@@ -12,7 +12,7 @@ Item 8 of Jed's Dec 5 brief: every technical rule, every open security gap, and 
 | `npm run build` | Passes |
 | `npm run test:e2e` | See the PR: the full run's result is recorded there |
 | `npm audit` (all dependencies) | 0 vulnerabilities (OPS-2's `braces` is gone) |
-| `scripts/check-app-role.mjs` | Needs real Postgres; CI's `ci` job runs it (no Docker on Jed's Mac) |
+| `scripts/check-app-role.mjs` | Needs real Postgres; CI's `db` job runs it (no Docker on Jed's Mac) |
 | `/code-review`, `security-review`, `spec-reviewer` (whole spec) | Run on the PR; findings and fixes in its comments |
 
 ## Technical rules (`docs/TECH_RULES.md`)

@@ -2,11 +2,11 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { BoardCanvas } from "@/components/landing/BoardCanvas";
-import { YourBoard } from "@/components/live/yours/YourBoard";
-import { fullName } from "@/lib/live/board";
+import { fullName, type LivePlayer } from "@/lib/live/board";
 import { cn } from "@/lib/utils";
-import type { BoardLayout } from "@/lib/yourBoard/layout";
+import type { SavedBoard } from "@/lib/live/template";
 import type { BoardGame } from "@/lib/practice/blankGame";
+import { DrawnBoard } from "./BoardsList";
 
 // The board someone uploaded, with a button over each of its boxes to say what
 // to change (Jed, Dec 28: "They can select any box and comment or just give
@@ -31,6 +31,22 @@ export function unnamed(about: string, { away, home }: Pick<BoardGame, "away" | 
   return [...said].sort(([a], [b]) => b.length - a.length).reduce((words, [name, instead]) => words.replaceAll(name, instead), about);
 }
 
+/** The boxes of a board from before the new layouts (TemplateBoard): its players, each team's name bar, and storylines under them. */
+function olderBox(el: HTMLElement, game: BoardGame): { id: string; about: string; asked?: string } | null {
+  const { tile, player: id, team: side } = el.dataset;
+  if (tile) {
+    const player = (side === "home" ? game.home : game.away).players.find((p) => p.id === id);
+    return player ? { id: tile, ...playerBox(player) } : null;
+  }
+  const label = el.closest("section")?.getAttribute("aria-label") ?? "Team";
+  return el.matches("h2") ? { id: `team:${label}`, about: `Team bar: ${label}` } : { id: `stories:${label}`, about: `${label} storylines` };
+}
+
+const playerBox = (player: LivePlayer) => ({
+  about: `Player: ${player.jersey} ${player.last}${player.position ? `, ${player.position}` : ""}`,
+  asked: `A player's box (${player.position || "any position"})`,
+});
+
 /** What a box is called, read from the board as it's drawn. */
 function nameOf(el: HTMLElement, game: BoardGame): { about: string; asked?: string } | null {
   const side = el.closest<HTMLElement>("[data-side]")?.dataset.side;
@@ -39,12 +55,7 @@ function nameOf(el: HTMLElement, game: BoardGame): { about: string; asked?: stri
     case "tile": {
       if ("off" in el.dataset) return null;
       const player = team?.players.find((p) => p.id === el.dataset.player);
-      return player
-        ? {
-            about: `Player: ${player.jersey} ${player.last}${player.position ? `, ${player.position}` : ""}`,
-            asked: `A player's box (${player.position || "any position"})`,
-          }
-        : null;
+      return player ? playerBox(player) : null;
     }
     case "team":
       return { about: `Team bar: ${text(el.querySelector("h2"))}` };
@@ -84,7 +95,7 @@ export function BoardWithNotes({
   onPick,
   faded = false,
 }: {
-  layout: BoardLayout;
+  layout: SavedBoard["template"];
   game: BoardGame;
   picked: string | null;
   numbers: ReadonlyMap<string, number>;
@@ -104,13 +115,13 @@ export function BoardWithNotes({
       if (!page.width) return;
       const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
       setSpots(
-        [...el.querySelectorAll<HTMLElement>("[data-yb]")].flatMap((box) => {
-          const named = nameOf(box, game);
+        [...el.querySelectorAll<HTMLElement>("v" in layout ? "[data-yb]" : "[data-tile], h2, [data-stories]")].flatMap((box) => {
+          const named: { id?: string; about: string; asked?: string } | null = "v" in layout ? nameOf(box, game) : olderBox(box, game);
           const r = box.getBoundingClientRect();
           if (!named || r.width < 4 || r.height < 4) return [];
           return [
             {
-              id: box.dataset.yb!,
+              id: named.id ?? box.dataset.yb!,
               about: named.about,
               asked: named.asked ?? unnamed(named.about, game),
               style: {
@@ -146,7 +157,7 @@ export function BoardWithNotes({
       <div ref={frame}>
         <BoardCanvas label="Your board" className={cn("aspect-[1280/800] w-full transition-opacity duration-200", faded && "opacity-40")}>
           <div inert className="h-[800px] w-[1280px] bg-page p-2 text-left text-ink">
-            <YourBoard away={game.away} home={game.home} rail={game.rail} layout={layout} />
+            <DrawnBoard template={layout} game={game} />
           </div>
         </BoardCanvas>
       </div>

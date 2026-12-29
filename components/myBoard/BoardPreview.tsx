@@ -6,13 +6,12 @@ import { Button } from "@/components/ds/Button";
 import { LineArea, LineInput, LineSelect } from "@/components/ds/LineInput";
 import { LineTabs } from "@/components/ds/Tabs";
 import { Working } from "@/components/ds/Working";
-import { BOARD_NAME_MAX } from "@/lib/live/template";
+import { BOARD_NAME_MAX, type SavedBoard } from "@/lib/live/template";
 import { blankGame, type BoardGame } from "@/lib/practice/blankGame";
 import { sportLabel } from "@/lib/rosters/types";
 import type { BoardTeams } from "@/lib/server/repo/live";
 import { redoing as redoWait } from "@/lib/waiting";
 import type { BoardFacts } from "@/lib/yourBoard/compose";
-import type { BoardLayout } from "@/lib/yourBoard/layout";
 import { BoardWithNotes, type Spot } from "./BoardWithNotes";
 import type { BoardAnswer, BoardChange } from "./readBoard";
 
@@ -30,7 +29,7 @@ const TRIES = ["First try", "Second try", "Third try", "Fourth try", "Fifth try"
 
 type Note = { spot: Spot | null; text: string };
 /** One drawing of the board, with what was asked for and what couldn't be done. */
-export type Try = { facts: BoardFacts; layout: BoardLayout; asked: string[]; notDone: string[] };
+export type Try = { facts: BoardFacts; layout: SavedBoard["template"]; asked: string[]; notDone: string[] };
 
 /** One of the account's teams, to see the board with. */
 export type SavedTeam = { id: string; sport: string; name: string };
@@ -63,7 +62,8 @@ export function BoardPreview({
   onName: (name: string) => void;
   onRedo: (facts: BoardFacts, changes: BoardChange[]) => Promise<BoardAnswer>;
   onTry: (next: Try) => void;
-  onSave: (facts: BoardFacts) => void;
+  /** Null facts: a saved board as it was, so only its name can have changed. */
+  onSave: (facts: BoardFacts | null) => void;
   onBack: () => void;
 }) {
   const [at, setAt] = useState(tries.length - 1);
@@ -151,7 +151,7 @@ export function BoardPreview({
           className="flex items-end gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            onSave(shown.facts);
+            onSave(editing && at === 0 ? null : shown.facts);
           }}
         >
           <LineInput label="Name this board" value={name} maxLength={BOARD_NAME_MAX} className="w-[16rem]" onChange={(event) => onName(event.target.value)} />
