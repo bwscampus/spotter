@@ -322,7 +322,8 @@ export function playerFor(players: Player[], row: Pick<StatRow, "number" | "firs
   const matches = players.flatMap((player, i) => (statRowIsPlayer(row, player) ? [i] : []));
   if (matches.length <= 1) return matches[0] ?? -1;
   const first = (row.first ?? "").toLowerCase();
-  return matches.find((i) => players[i].first.toLowerCase() === first) ?? matches[0];
+  // #0 and #00 with one last name: the number as printed settles it when the first name doesn't.
+  return matches.find((i) => players[i].first.toLowerCase() === first) ?? matches.find((i) => players[i].number === row.number) ?? matches[0];
 }
 
 /** "Rushing: ATT 88, YDS 455, TD 9": the printed cells only, never one worked out. */

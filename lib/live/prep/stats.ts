@@ -321,12 +321,26 @@ export function readLine(text: string): Line {
     const [label, value] = labelFirst ? [labelFirst[1], labelFirst[2]] : valueFirst ? [valueFirst[2], valueFirst[1]] : ["", ""];
     const key = label.toUpperCase();
     if (!key) continue;
-    if (!cells.has(key)) cells.set(key, value);
+    // "GP-GS 9-8" is games played and starts.
+    const both = /^GP\s*[-/]\s*GS$/.test(key) ? value.match(/^(\d+)[-/](\d+)$/) : null;
+    if (both) {
+      if (!cells.has("GP")) cells.set("GP", both[1]);
+      if (!cells.has("GS")) cells.set("GS", both[2]);
+    } else if (!cells.has(key)) cells.set(key, value);
     // College sheets print an AVG after minutes, after rebounds and after points: each is the average of the column before it.
     if (key === "AVG") cells.set(`${before} AVG`, value);
     before = key;
   }
   return { table: named ? named[1].trim() : null, cells };
+}
+
+/** Some of the season's games: "Conference Games Only". */
+const SOME_GAMES = /\b(conf|conference|league|region|district|division)\b/i;
+/** A player's season lines, the whole season's before a part of it, so the season's number is the one found first. */
+export function readSeason(season: readonly string[] | undefined): Line[] {
+  const lines = (season ?? []).map(readLine);
+  const part = (line: Line) => line.table !== null && SOME_GAMES.test(line.table);
+  return [...lines.filter((line) => !part(line)), ...lines.filter(part)];
 }
 
 /** Tables that are nobody's section: their columns share labels with ones that are (a receiver's PTS, a returner's YDS). */
@@ -419,7 +433,7 @@ const MATCHES_PLAYED: Labels = ["GP", "MP", "GAMES", "G"];
 
 function build(kind: StatKind, player: Source, sport: string): Built {
   const spec = SPECS[kind];
-  const season = (player.season ?? []).map(readLine).filter((line) => belongs(line, spec, sport));
+  const season = readSeason(player.season).filter((line) => belongs(line, spec, sport));
   // One game can be several lines (rushing, then receiving). Newest first; a game with no date has no place in the order.
   const byGame = new Map<string, { date: string; lines: Line[] }>();
   for (const game of player.games ?? []) {

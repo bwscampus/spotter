@@ -227,6 +227,30 @@ function cleanBlock(raw: unknown): Block | null {
   }
 }
 
+/**
+ * A blank template (Jed, Dec 29: boxes and lines with only a "#" to write on)
+ * names no stats, so its bare lines read as a number and a name. They're lines
+ * of text to fill in: number, name and stats. Football's linemen stay names.
+ */
+export function fillBlank(layout: BoardLayout): BoardLayout {
+  const groups = blocksOf(layout.page).flatMap((b) => (b.is === "players" ? [b] : []));
+  const bare = (b: (typeof groups)[number]) => b.face.shape === "name" && !b.who.every((code) => code === "OL" || code === "LS");
+  if (groups.some((b) => b.face.stats.length) || !groups.some(bare)) return layout;
+  const fill = (area: Area): Area => {
+    if ("rows" in area) return { ...area, rows: area.rows.map(fill) };
+    if ("cols" in area) return { ...area, cols: area.cols.map(fill) };
+    const { block } = area;
+    if (block.is !== "players" || !bare(block)) return area;
+    // Several across are boxes; one under another are lines.
+    const face: Face =
+      block.across > 2 || block.spots
+        ? { ...block.face, shape: "box", form: "strip", at: "under" }
+        : { ...block.face, shape: "row", form: "line", at: "beside", bar: false, slim: true };
+    return { ...area, block: { ...block, face } };
+  };
+  return { ...layout, page: fill(layout.page) };
+}
+
 export const blocksOf = (area: Area): Block[] => ("block" in area ? [area.block] : ("rows" in area ? area.rows : area.cols).flatMap(blocksOf));
 
 export function cleanLook(raw: unknown): Look {

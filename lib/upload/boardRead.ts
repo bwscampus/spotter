@@ -106,6 +106,13 @@ export const BOARD_SYSTEM_PROMPT = `You look at one file a sports announcer uplo
 
 Never copy a player's, coach's or school's name, a jersey number or a stat's value into your answer: only headings, stat labels and the choices below. Never describe a team's colors: they come from the new teams.
 
+Turn the page upright in your mind first: a scan is often sideways or upside down. Rows, columns, "beside" and "stacked" mean the page as its words read.
+
+A BLANK TEMPLATE is a board too: boxes and ruled lines with only "#", "Team", "Coach" or "Record" printed, to be written in by hand. is_board is true.
+- Each empty box with a "#" is a player's box: shape "box". Each ruled line starting with a "#" is a player's line: shape "line", across 1. Never "name": there is room on it to write stats.
+- Count them. Five boxes and a set of lines a team is basketball: the boxes are "START" and the lines "BENCH", even when some boxes are above the lines and some below (then two "START" parts, each with its own shown and across). Use "ALL" only when every place on the page is the same.
+- No stat labels are printed, so put the ones announcers of that sport use in player's stats, in basketball "PPG", "RPG", "APG", "FG%", "3P%", "FT%". Use a strip under the name, and the lines of notes the box has room for.
+
 THE PAGE
 - is_board: false if the file is not such a board (a plain list with no layout, a photo of something else). Fill the rest with your best guess anyway.
 - sport: the sport the board is for.
