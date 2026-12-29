@@ -6,7 +6,7 @@ import { playerNumbers, readLine, readSeason } from "@/lib/live/prep/stats";
 import { statRowIsPlayer } from "@/lib/upload/problems";
 import { cleanFacts, compose, PART } from "@/lib/yourBoard/compose";
 import { fillBlank } from "@/lib/yourBoard/layout";
-import { openNumbers, restStats } from "@/lib/yourBoard/stats";
+import { openNumbers, playingTime, restStats } from "@/lib/yourBoard/stats";
 import { groupsFor } from "@/lib/yourBoard/who";
 
 // A college stats sheet on a blank template (Jed, Dec 29: rows of players with
@@ -117,6 +117,28 @@ describe("a college stats sheet", () => {
     expect(starters(withStarters(marked, "basketball"))).toEqual(["0"]);
     expect(starters(withStarters(team(), "volleyball"))).toEqual([]);
     expect(starters(withStarters({ ...team(), players: team().players.slice(0, 4) }, "basketball"))).toEqual([]);
+  });
+});
+
+describe("other sheets", () => {
+  const player = (season: string[], id = "x") => ({ ...team().players[0], id, season, lead: [], more: [] }) as LivePlayer;
+
+  it("ranks by minutes a game, however few the total", () => {
+    const time = (min: number) => playingTime({ player: player([`GP-GS 10-0, MIN ${min}, AVG ${(min / 10).toFixed(1)}`]), kind: "hoops" }, "basketball");
+    expect(time(9)).toBeLessThan(time(80));
+  });
+
+  it("finds the starts in whichever table has them", () => {
+    const five = [1, 2, 3, 4, 5, 6].map((n) => player(["Rebounding: REB 40, AVG 4.0", `Scoring: GP 10, GS ${n}, MIN 280, PTS 150`], `p${n}`));
+    const marked = withStarters({ ...team(), players: five }, "basketball").players.filter((p) => p.starter);
+    expect(marked.map((p) => p.id)).toEqual(["p2", "p3", "p4", "p5", "p6"]);
+  });
+
+  it("never calls a total a per-game number", () => {
+    expect(restStats({ player: player(["PTS 272, REB 90"]), kind: "hoops" }, { stats: [] }, "basketball")).toEqual([
+      { label: "PTS", value: "272" },
+      { label: "REB", value: "90" },
+    ]);
   });
 });
 

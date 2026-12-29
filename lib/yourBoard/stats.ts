@@ -21,7 +21,7 @@ const SAME: readonly (readonly string[])[] = [
   ["APG", "AST", "ASSISTS", "AST/G", "A", "A/G"],
   ["SPG", "STL", "STEALS", "STL/G", "ST"],
   ["BPG", "BLK", "BLOCKS", "BLK/G", "BK"],
-  ["MPG", "MIN", "MINUTES", "MIN/G", "MINS"],
+  ["MPG", "MIN AVG", "MIN", "MINUTES", "MIN/G", "MINS"],
   ["TOPG", "TO", "TURNOVERS", "TOV"],
   ["ORPG", "OREB", "OR", "O REB"],
   ["FG%", "FG PCT", "FGP", "FG", "FG PERCENTAGE"],
@@ -207,6 +207,11 @@ const USUAL: Record<StatKind, string[]> = {
 };
 export const usualStats = (kind: StatKind | null): string[] => (kind ? USUAL[kind] : []);
 
+/** A usual average the upload gave only as a total, with no games to divide by, goes by the total's name: 272 PTS, never 272 PPG. */
+const TOTAL_NAME: Record<string, string> = { PPG: "PTS", RPG: "REB", APG: "AST" };
+const asTotal = (stat: Stat, player: Source): Stat =>
+  TOTAL_NAME[stat.label] && !decimal(stat.value) && find(linesOf(player), ["GP", "GAMES", "G"]) === null ? { ...stat, label: TOTAL_NAME[stat.label] } : stat;
+
 const cache = new WeakMap<object, Map<string, Stat[]>>();
 
 /** The stats a player shows at rest, in the board's order. A board's labels that nobody at the position has (a pitcher under hitting columns) fall back to the usual ones. */
@@ -225,7 +230,7 @@ export function restStats(placed: Pick<Placed, "player" | "kind">, face: Pick<Fa
   stats = pick(face.stats);
   // No labels (a blank template, only boxes to write in), or one number out of eight: the board's columns are for another position.
   if (stats.length < Math.min(2, face.stats.length || 2)) {
-    const usual = pick(usualStats(kind));
+    const usual = pick(usualStats(kind)).map((stat) => asTotal(stat, player));
     if (usual.length > stats.length) stats = usual;
   }
   if (!stats.length && !face.stats.length) stats = [...player.lead, ...player.more].slice(0, 6).map(({ label, value }) => ({ label, value }));

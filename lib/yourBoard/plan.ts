@@ -7,7 +7,7 @@ import { noteParts, noteWords } from "./contents";
 import { BAND_H, type PlayersZone, type Tall, type Zone } from "./fit";
 import { infoFor, matchupRows, nextGameOf, type Info } from "./info";
 import { blocksOf, fillBlank, type Area, type Block, type BoardLayout, type Face, type Fact, type Look, type Team } from "./layout";
-import { SAYS_ITSELF, labelsOf, playingTime, restStats, statOf, statParts, telling, type Stat } from "./stats";
+import { SAYS_ITSELF, labelsOf, playingTime, restStats, statParts, telling, type Stat } from "./stats";
 import { groupsFor, says, spotFits, type Group } from "./who";
 
 // =============================================================================

@@ -15,9 +15,10 @@ export function withStarters(team: LiveTeam, sport: string): LiveTeam {
   if (sport !== "basketball" || team.players.some((p) => p.starter)) return team;
   const ranked = team.players
     .map(({ id, season }) => {
-      const cells = readSeason(season)[0]?.cells;
+      const lines = readSeason(season);
       const number = (...labels: string[]) => {
-        for (const label of labels) if (cells?.has(label)) return Number(cells.get(label)!.replace(/[^\d.]/g, "")) || 0;
+        // Their stats can be split over several tables: the first line that has the number.
+        for (const label of labels) for (const { cells } of lines) if (cells.has(label)) return Number(cells.get(label)!.replace(/[^\d.]/g, "")) || 0;
         return 0;
       };
       return { id, by: [number("GS", "STARTS"), number("MIN", "MPG", "MINUTES", "MIN/G"), number("PTS", "PPG", "POINTS", "PTS/G")] };
