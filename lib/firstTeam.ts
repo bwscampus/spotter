@@ -381,8 +381,19 @@ export function scheduleRow(game: ScheduleGame, season: string): ScheduleRow[] {
 /** The season a date is in, by the year it starts: a season runs August through July. */
 const seasonOf = (date: string) => Number(date.slice(0, 4)) - (Number(date.slice(5, 7)) >= 8 ? 0 : 1);
 
-/** Two lists of one team's games as one: the first's games and names, with what only the second says filled in. */
-function joinGames(all: readonly ScheduleRow[], more: readonly ScheduleRow[]): ScheduleRow[] {
+/**
+ * Whether a list of games played is this schedule's own season: most of the schedule's games in that stretch are on
+ * it. An old sheet with no year on its dates reads as this year's, and its scores would go on games not played yet.
+ */
+function sameGames(all: readonly ScheduleRow[], played: readonly ScheduleRow[]): boolean {
+  const days = new Set(played.map((game) => game.game_date));
+  const sorted = [...days].sort();
+  const during = all.filter((game) => game.game_date >= sorted[0] && game.game_date <= sorted[sorted.length - 1]);
+  return during.length === 0 || during.filter((game) => days.has(game.game_date)).length * 2 >= during.length;
+}
+
+/** Two lists of one team's games as one: the first's games and names, with what only the second says filled in. `newer`: the second's scores are the ones to believe. */
+function joinGames(all: readonly ScheduleRow[], more: readonly ScheduleRow[], newer: boolean): ScheduleRow[] {
   const out = all.map((game) => ({ ...game }));
   const used = new Set<number>();
   for (const game of more) {
@@ -405,10 +416,10 @@ function joinGames(all: readonly ScheduleRow[], more: readonly ScheduleRow[]): S
     }
     used.add(at);
     const had = out[at];
-    const scored = had.team_score !== null;
+    const scored = had.team_score !== null && !(newer && game.team_score !== null);
     out[at] = {
       ...had,
-      game_date: scored || game.team_score === null ? had.game_date : game.game_date,
+      game_date: had.team_score !== null || game.team_score === null ? had.game_date : game.game_date,
       team_score: scored ? had.team_score : game.team_score,
       opponent_score: scored ? had.opponent_score : game.opponent_score,
       is_league: had.is_league || game.is_league,
@@ -436,11 +447,17 @@ export function scheduleFrom(
   });
   if (!lists.length) return { schedule: [], gamesLeftOut };
   const season = Math.max(...lists.flatMap(({ rows }) => rows.map((row) => seasonOf(row.game_date))));
-  const kept = lists.some(({ whole }) => whole) ? [] : saved.filter((row) => seasonOf(row.game_date) === season);
+  // Last season's stats say nothing about this season's games.
+  const whole = lists.some((list) => list.whole);
+  if (!whole && saved.some((row) => seasonOf(row.game_date) > season)) return { schedule: [], gamesLeftOut };
+  const kept = whole ? [] : saved.filter((row) => seasonOf(row.game_date) === season);
   const [first, ...others] = [...(kept.length ? [{ rows: [...kept], whole: true }] : []), ...lists].sort(
     (a, b) => Number(b.whole) - Number(a.whole) || b.rows.length - a.rows.length,
   );
-  return { schedule: others.reduce((all, { rows }) => joinGames(all, rows), first.rows).slice(0, MAX_SCHEDULE_GAMES), gamesLeftOut };
+  const joined = others
+    .filter((list) => list.whole || !first.whole || sameGames(first.rows, list.rows))
+    .reduce((all, { rows }) => joinGames(all, rows, kept.length > 0), first.rows);
+  return { schedule: joined.slice(0, MAX_SCHEDULE_GAMES), gamesLeftOut };
 }
 
 /**

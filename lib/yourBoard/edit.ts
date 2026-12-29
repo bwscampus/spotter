@@ -349,7 +349,9 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
     ({ tree, look } = before);
     refused.push(i);
   });
-  const made = cleanLayout({ ...layout, page: toArea(tree), look, only: true });
+  // The boxes that fill empty spots among the players stay as they were, until someone takes a box off.
+  const spares = (!layout.only || layout.spares === true) && !ops.some((op, i) => op.do === "remove" && !refused.includes(i));
+  const made = cleanLayout({ ...layout, page: toArea(tree), look, only: true, spares });
   if (!made) return { layout, moved: (box) => box, refused: ops.map((_, i) => i) };
   const now = leaves(tree).map((leaf) => leaf.id);
   return { layout: made, moved: (box) => (box >= 1 && box <= count && now.includes(box) ? now.indexOf(box) + 1 : null), refused };
@@ -494,8 +496,11 @@ export function cleanOps(raw: unknown): Op[] {
     switch (r.do) {
       case "move":
         return where ? [{ do: "move", box, to, where }] : [];
-      case "remove":
-        return [{ do: "remove", box, only: values.flatMap((v) => one(v, FACTS) ?? []) }];
+      case "remove": {
+        const only = values.flatMap((v) => one(v, FACTS) ?? []);
+        // Part of a box we don't know by name isn't the whole box.
+        return values.length && !only.length ? [] : [{ do: "remove", box, only }];
+      }
       case "add": {
         const what = one(r.what, ADDS);
         return what && where ? [{ do: "add", what, whose: one(r.whose, ["away", "home", "both"] as const) ?? "both", to, where }] : [];

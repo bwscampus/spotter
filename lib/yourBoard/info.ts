@@ -170,10 +170,12 @@ export const EVERY: readonly Exclude<Fact, "rest">[] = [
 
 /** Assistants, trainers and sports information, whatever the box was filed under: a staff list, not a note that mentions a coach. */
 const STAFF_BOX = /\b(coach|coaches|coaching|staff|trainers?)\b/i;
+/** "Coaches' poll" and "Coach's notes" are about the team. */
+const NOT_STAFF = /\b(poll|rankings?|notes?|quotes?|awards?|corner|says|record|of the (week|month|year))\b/i;
 const ROLE =
   /\b(head|assistant|associate|graduate|volunteer|strength)\b.{0,20}\bcoach|\b(athletic trainer|athletic director|sports information|director of)\b/i;
 const aboutPeople = (card: Info) => {
-  if (STAFF_BOX.test(card.title)) return true;
+  if (STAFF_BOX.test(card.title) && !NOT_STAFF.test(card.title)) return true;
   const rows = [...(card.table?.rows.map((row) => row.join(" ")) ?? []), ...card.pairs.map((pair) => pair.join(" ")), ...card.lines];
   return rows.length > 1 && rows.filter((row) => ROLE.test(row)).length * 2 >= rows.length;
 };

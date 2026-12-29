@@ -154,3 +154,18 @@ describe("home over away, matchup bottom right", () => {
     }
   });
 });
+
+it("a coaches' poll and a coach's notes are about the team, so they stay", () => {
+  const team = college(game("basketball").home);
+  const notes = ["Coaches' poll", "Coach's notes"].map((title): TeamCard => ({
+    side: null,
+    kind: "other",
+    title,
+    lines: ["Receiving votes"],
+
+    table: null,
+  }));
+  const titles = infoFor({ ...team, cards: [staff, ...notes] }, ["rest"], "basketball", null, new Set(["coach"])).map((info) => info.title);
+  expect(titles).toEqual(expect.arrayContaining(["Coaches' poll", "Coach's notes"]));
+  expect(titles).not.toContain("Coaching staff");
+});

@@ -218,6 +218,26 @@ describe("stats and schedules", () => {
     expect(after.ok && after.plan.schedule).toEqual(JOINED);
   });
 
+  it("last season's stats leave this season's schedule alone, with or without a year on their dates", () => {
+    const old = [
+      { date: "11/10", opponent: "Mesa Grande", score: "L 40-61", site: "home", league: true },
+      { date: "12/28", opponent: "Red Rock", score: "W 60-50", site: "away", league: false },
+      { date: "1/5", opponent: "Mesa Grande", score: "W 58-41", site: "away", league: true },
+    ];
+    const yearless = planTeamUpdate({ ...team, schedule: JOINED }, [okafor], cleanReadFiles([file(0, ["stats", "schedule"], { schedule: old })]), "replace");
+    expect(yearless.ok ? (yearless.plan.schedule ?? JOINED) : yearless.code).toEqual(JOINED);
+    const dated = old.map((game, i) => ({ ...game, date: ["2025-11-10", "2025-12-28", "2026-01-05"][i] }));
+    const sheet = file(0, ["roster", "stats", "schedule"], { players: [read("0", "Marcus", "Okafor")], schedule: dated });
+    const planned = planTeamUpdate({ ...team, schedule: JOINED }, [okafor], cleanReadFiles([sheet]), "replace");
+    expect(planned.ok ? planned.plan.schedule : planned.code).toBeNull();
+  });
+
+  it("a newer sheet corrects a saved score", () => {
+    const fixed = [played[0], { ...played[1], score: "L 53-57" }];
+    const planned = planTeamUpdate({ ...team, schedule: JOINED }, [okafor], cleanReadFiles([file(0, ["stats", "schedule"], { schedule: fixed })]), "replace");
+    expect(planned.ok && planned.plan.schedule?.[1]).toEqual({ ...JOINED[1], team_score: 53 });
+  });
+
   it("last season's saved games don't stay under this season's", () => {
     const old = [{ ...JOINED[0], game_date: "2025-11-08" }];
     const planned = planTeamUpdate({ ...team, schedule: old }, [okafor], cleanReadFiles([file(0, ["stats", "schedule"], { schedule: played })]), "replace");

@@ -417,7 +417,7 @@ export function planBoard(
     const holes = blocks
       .filter((b) => b.is === "players" && b.of === t)
       .reduce((n, b, i) => n + (b.is === "players" && groups[t][i] ? holesIn(b, groups[t][i]) : 0), 0);
-    if (!holes || layout.only) continue;
+    if (!holes || (layout.only && !layout.spares)) continue;
     spares[t] = infoFor(who[t].team, ["stats", "results", "leaders"], sport, who[t].unit, new Set(used[t])).slice(0, holes);
     for (const info of spares[t]) used[t].add(info.key);
   }

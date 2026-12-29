@@ -197,3 +197,20 @@ describe("changing a board", () => {
     expect(nothing.notDone).toHaveLength(1);
   });
 });
+
+describe("only what was asked for", () => {
+  const plain = boards.find(([, layout]) => !layout.only)![1];
+
+  it("the boxes in empty spots stay through a swap, and go when a box is taken off", () => {
+    const swapped = edit(plain, [{ do: "teams", how: "swap" }]).layout;
+    expect(swapped).toMatchObject({ only: true, spares: true });
+    expect(edit(cleanLayout(JSON.parse(JSON.stringify(swapped)))!, []).layout.spares).toBe(true);
+    const box = blocks(plain).findIndex((_, i) => canRemove(plain, i + 1)) + 1;
+    expect(edit(plain, [{ do: "remove", box, only: [] }]).layout.spares).toBeUndefined();
+  });
+
+  it("part of a box it has no name for is said as not done, never the whole box taken off", () => {
+    expect(cleanOps([{ do: "remove", box: 1, values: ["parking"] }])).toEqual([]);
+    expect(cleanOps([{ do: "remove", box: 1, values: [] }])).toEqual([{ do: "remove", box: 1, only: [] }]);
+  });
+});

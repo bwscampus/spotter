@@ -126,8 +126,8 @@ export type Look = {
 export const INKS = ["ink-red", "ink-blue", "ink-green", "ink-orange", "ink-purple"] as const;
 export type Ink = (typeof INKS)[number];
 
-/** `only`: exactly these boxes, as the announcer put them. Nothing they took off, or never asked for, is put back. */
-export type BoardLayout = { v: 2; sport: string; page: Area; look: Look; only?: true };
+/** `only`: exactly these boxes, as the announcer put them. Nothing they took off, or never asked for, is put back. `spares`: empty spots among the players still take team stats and results, as before the change. */
+export type BoardLayout = { v: 2; sport: string; page: Area; look: Look; only?: true; spares?: true };
 
 // -----------------------------------------------------------------------------
 // Reading one back (the saved row, the save action): anything that isn't one of
@@ -317,7 +317,13 @@ export function cleanLayout(raw: unknown): BoardLayout | null {
   const all = blocksOf(page);
   if (!(["a", "b"] as const).every((team) => all.some((b) => (b.is === "players" || b.is === "bench") && b.of === team))) return null;
   const only = r.only === true;
-  const layout: BoardLayout = { v: 2, sport: r.sport as string, page: complete(page, only), look: cleanLook(r.look), ...(only ? { only } : {}) };
+  const layout: BoardLayout = {
+    v: 2,
+    sport: r.sport as string,
+    page: complete(page, only),
+    look: cleanLook(r.look),
+    ...(only ? { only, ...(r.spares === true ? { spares: true } : {}) } : {}),
+  };
   return JSON.stringify(layout).length <= MAX_LAYOUT_BYTES ? layout : null;
 }
 
