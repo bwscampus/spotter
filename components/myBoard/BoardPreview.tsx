@@ -9,6 +9,7 @@ import { BOARD_NAME_MAX, type SavedBoard } from "@/lib/live/template";
 import { blankGame, type BoardGame } from "@/lib/practice/blankGame";
 import { sportLabel } from "@/lib/rosters/types";
 import type { BoardTeams } from "@/lib/server/repo/live";
+import { useLeaveWarning } from "@/lib/useLeaveWarning";
 import { redoing as redoWait } from "@/lib/waiting";
 import { adding, canRemove, edit, editable, steps, type Add, type Op } from "@/lib/yourBoard/edit";
 import { addableFor } from "@/lib/yourBoard/draws";
@@ -51,9 +52,13 @@ const ADD_NAMES: Record<Add, string> = {
   notes: "Team notes",
 };
 
-type Note = { spot: Spot | null; text: string };
+type Note = { id: number; spot: Spot | null; text: string };
 /** The board as it stands: after an upload, a change made here, or a redo with what was asked for and what couldn't be done. */
-export type Try = { layout: SavedBoard["template"]; asked: string[]; notDone: string[] };
+export type Try = { layout: SavedBoard["template"]; asked: string[]; notDone: string[]; /** For a change made here: the notes before it. */ before?: Note[] };
+
+const LEAVE = "This board isn't saved. Leave without saving?";
+const UNUSED = "Your notes haven't changed the board yet: Redo my board does that. Save it as it is?";
+const LEAVE_CHANGES = "Your changes to this board aren't saved. Leave without saving?";
 
 /** One of the account's teams, to see the board with. */
 export type SavedTeam = { id: string; sport: string; name: string };
@@ -99,6 +104,8 @@ export function BoardPreview({
   const [failed, setFailed] = useState<string | null>(null);
   const latest = useRef<string | null>(null);
   const writing = useRef<HTMLDivElement | null>(null);
+  const noteId = useRef(0);
+  const [wasNamed] = useState(name);
   const shown = tries[tries.length - 1];
   const { sport } = shown.layout;
   const layout = editable(shown.layout);
@@ -118,9 +125,15 @@ export function BoardPreview({
   }, [clicks]);
 
   const typed = text.trim();
+  const written = (): Note => ({ id: ++noteId.current, spot, text: typed });
+  // A board read from a file took a minute to make; a design or a saved board is only worth asking about once it's changed.
+  const unsaved = from === "file" || tries.length > 1 || notes.length > 0 || typed !== "" || (editing && name !== wasNamed);
+  const question = editing ? LEAVE_CHANGES : LEAVE;
+  useLeaveWarning(unsaved, question);
   const add = () => {
     if (!typed) return;
-    setNotes((all) => [...all, { spot, text: typed }]);
+    const note = written();
+    setNotes((all) => [...all, note]);
     setSpot(null);
     setText("");
   };
@@ -152,7 +165,7 @@ export function BoardPreview({
       const box = s.box === null ? null : made.moved(s.box);
       return s.box !== null && box === null ? null : { ...s, box };
     };
-    setTries((all) => [...all, { layout: made.layout, asked: [], notDone: [] }]);
+    setTries((all) => [...all, { layout: made.layout, asked: [], notDone: [], before: notes }]);
     setNotes((all) => all.flatMap((note) => (note.spot ? (follow(note.spot) ? [{ ...note, spot: follow(note.spot) }] : []) : [note])));
     const still = spot && follow(spot);
     setSpot(still);
@@ -161,8 +174,13 @@ export function BoardPreview({
   };
   const undo = () => {
     setTries((all) => all.slice(0, -1));
-    // Box numbers are the undone board's, so the notes on boxes go with it.
-    setNotes((all) => all.filter((note) => !note.spot));
+    // Box numbers are the undone board's: a note from before the change goes back to its box, and one made since is kept in words.
+    const before = new Map(shown.before?.map((note) => [note.id, note]));
+    const inWords = (note: Note, about: string): Note => {
+      const text = `${about}: ${note.text}`;
+      return { ...note, spot: null, text: text.length > NOTE_MAX ? note.text : text };
+    };
+    setNotes((all) => all.map((note) => (note.spot ? (before.get(note.id) ?? inWords(note, note.spot.about)) : note)));
     setSpot(null);
     setText("");
     setFailed(null);
@@ -171,7 +189,7 @@ export function BoardPreview({
   const redo = async () => {
     if (!layout) return;
     // A note still being typed counts.
-    const all = typed ? [...notes, { spot, text: typed }] : notes;
+    const all = typed ? [...notes, written()] : notes;
     setNotes(all);
     setSpot(null);
     setText("");
@@ -224,6 +242,7 @@ export function BoardPreview({
           className="flex items-end gap-4"
           onSubmit={(event) => {
             event.preventDefault();
+            if ((notes.length || typed) && !window.confirm(UNUSED)) return;
             onSave(editing && tries.length === 1 ? null : shown.layout);
           }}
         >
@@ -231,7 +250,7 @@ export function BoardPreview({
           <Button type="submit" variant={notes.length || redoing ? "glass" : "primary"} className="shrink-0 px-8" disabled={saving || redoing || !name.trim()}>
             {editing ? "Save changes" : "Save board"}
           </Button>
-          <Button variant="quiet" className="shrink-0" disabled={saving || redoing} onClick={onBack}>
+          <Button variant="quiet" className="shrink-0" disabled={saving || redoing} onClick={() => (!unsaved || window.confirm(question)) && onBack()}>
             {editing ? "Cancel" : "Start over"}
           </Button>
         </form>

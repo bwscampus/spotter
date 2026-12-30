@@ -323,6 +323,65 @@ test.describe("Upload your own board", () => {
     expect(await spec("Boxes")).toEqual(REDONE);
   });
 
+  test("a changed board is never dropped without asking, and Undo keeps the notes on other boxes", async ({ page }) => {
+    test.setTimeout(120_000);
+    await signIn(page, testEmail("my-leave"));
+    const asked: string[] = [];
+    let leave = false;
+    page.on("dialog", (dialog) => {
+      asked.push(dialog.message());
+      return leave ? dialog.accept() : dialog.dismiss();
+    });
+    await page.goto("/my-board?upload=1");
+    const use = page.getByRole("button", { name: /^Use this design: / }).first();
+    await use.click();
+    const heading = page.getByRole("heading", { level: 1, name: "Here's your board" });
+    // Nothing changed yet, so there's nothing to lose.
+    await page.getByRole("button", { name: "Start over" }).click();
+    await expect(use).toBeVisible();
+    expect(asked).toEqual([]);
+
+    // A note on a box, then another box taken off and put back: the note is still on its box.
+    await use.click();
+    await page
+      .getByRole("button", { name: /^Comment on Player/ })
+      .first()
+      .click();
+    await page.keyboard.type("Bigger number");
+    await page.getByRole("button", { name: "Add note" }).click();
+    await page.getByRole("button", { name: "Comment on Matchup" }).click();
+    await page.getByRole("group", { name: "Change Matchup" }).getByRole("button", { name: "Remove" }).click();
+    await page.getByLabel("Anything else?").fill("Three across");
+    await page.getByRole("button", { name: "Add note" }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    const notes = page.getByRole("list", { name: "Your notes" }).getByRole("listitem");
+    await expect(notes).toHaveText([/Player:.*Bigger number/, /The whole board.*Three across/]);
+
+    await page.getByRole("button", { name: "Start over" }).click();
+    await expect(heading).toBeVisible();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Teams" }).click();
+    await expect(heading).toBeVisible();
+    await expect.poll(() => asked).toEqual(Array(2).fill("This board isn't saved. Leave without saving?"));
+
+    // Notes that were never used are asked about too. Saved, there's nothing left to ask.
+    await page.getByRole("button", { name: "Save board" }).click();
+    await expect.poll(() => asked.splice(2)).toEqual([expect.stringContaining("Your notes haven't changed the board yet")]);
+    await expect(heading).toBeVisible();
+    await page.getByRole("button", { name: "Remove note 2" }).click();
+    await page.getByRole("button", { name: "Remove note 1" }).click();
+    await page.getByRole("button", { name: "Save board" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
+    await page.getByRole("button", { name: /^Edit / }).click();
+    await page.getByLabel("Name this board").fill("Another name");
+    leave = true;
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
+    expect(asked).toHaveLength(3);
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Teams" }).click();
+    await expect(page).toHaveURL(/\/teams$/);
+    expect(asked).toHaveLength(3);
+  });
+
   test("with no old board, one of our designs starts it", async ({ page }) => {
     test.setTimeout(120_000);
     const email = await signIn(page, testEmail("my-design"));
