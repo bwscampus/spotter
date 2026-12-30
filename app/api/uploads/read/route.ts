@@ -5,7 +5,7 @@ import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
 import { beginUsage, finishUsage } from "@/lib/server/usage";
 import { readUpload, type UploadItem } from "@/lib/upload/read";
 import { readUploadForm } from "@/lib/upload/multipart";
-import { MAX_TEXT_CHARS } from "@/lib/upload/types";
+import { MAX_TEXT_CHARS, TEXT_TOO_LONG, TOO_BIG_TOGETHER, TOO_MANY_FILES } from "@/lib/uploadLimits";
 
 // =============================================================================
 // The upload engine (Phase 3; SPEC, Individual Team Section: Upload): one box,
@@ -27,15 +27,13 @@ function fail(status: number, code: string, error: string): Response {
   return Response.json({ code, error }, { status, headers: NO_STORE });
 }
 
-const TOO_BIG = "That's more than we can read at once. Upload up to 90 MB at a time, and 20 MB a file.";
 const UNREADABLE = "That upload didn't come through. Try again.";
-const TEXT_TOO_LONG = "That's too much text to paste at once. Upload it as a file instead.";
 
 /** The files' bytes and the pasted text, or the response that turns them away. */
 async function readItems(request: Request): Promise<{ items: UploadItem[] } | Response> {
   const form = await readUploadForm(request);
-  if (form.kind === "too_large") return fail(413, "upload_too_large", TOO_BIG);
-  if (form.kind === "too_many_files") return fail(413, "too_many_files", "Upload up to 10 files at a time.");
+  if (form.kind === "too_large") return fail(413, "upload_too_large", TOO_BIG_TOGETHER);
+  if (form.kind === "too_many_files") return fail(413, "too_many_files", TOO_MANY_FILES);
   if (form.kind === "text_too_long") return fail(413, "text_too_long", TEXT_TOO_LONG);
   if (form.kind !== "ok") return fail(400, "upload_unreadable", UNREADABLE);
 

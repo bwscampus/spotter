@@ -9,7 +9,7 @@ import { MAX_FILE_TEXT_CHARS, prepare, spreadsheetText } from "@/lib/upload/prep
 import { findProblems, sameSchool, sameSport } from "@/lib/upload/problems";
 import { readUpload } from "@/lib/upload/read";
 import { UPLOAD_SCHEMA } from "@/lib/upload/schema";
-import { MAX_FILE_BYTES } from "@/lib/upload/types";
+import { MAX_FILE_BYTES } from "@/lib/uploadLimits";
 
 // The upload engine (Phase 3) with a fake OpenRouter: what's sent, how each
 // file type is read, the checks, and that nothing touches the disk or the log.

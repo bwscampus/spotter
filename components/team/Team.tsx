@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { namesOf, playerLabels, READ_FAILED, readWithEngine, secondsSince, type ReadFileResult } from "@/components/onboarding/uploadTeam";
+import { namesOf, playerLabels, readWithEngine, secondsSince, type ReadFileResult } from "@/components/onboarding/uploadTeam";
 import type { PlayerPatch, PlayerRow } from "@/lib/players";
 import type { Storyline } from "@/lib/storylines/types";
 import type { TeamNotes } from "@/lib/teamNotes";
 import { teamsIn } from "@/lib/readTeams";
 import type { RosterChanges } from "@/lib/teamUpdate";
-import { unreadNotes, whyNone } from "@/lib/uploadWhy";
+import { notSent, OFFLINE, unreadNotes, whyNone, worthAgain } from "@/lib/uploadWhy";
 import type { PlayerActions } from "./PlayersGrid";
 import { TeamInfo, type SaveTeamNotes } from "./TeamInfo";
 import { TeamPage, type TeamUpload } from "./TeamPage";
@@ -16,7 +16,12 @@ import { TeamPage, type TeamUpload } from "./TeamPage";
 const NOT_SAVED = "That didn't save. Try again in a moment.";
 
 /** Sends JSON to one of this team's routes; the route's own sentence when it says no. */
-async function send(url: string, method: string, body?: unknown, keepalive = true): Promise<{ ok: true; value: unknown } | { ok: false; message: string }> {
+async function send(
+  url: string,
+  method: string,
+  body?: unknown,
+  keepalive = true,
+): Promise<{ ok: true; value: unknown } | { ok: false; message: string; again?: boolean }> {
   try {
     // keepalive: an edit still saves when the page is left or reloaded right after it.
     const response = await fetch(url, {
@@ -26,10 +31,10 @@ async function send(url: string, method: string, body?: unknown, keepalive = tru
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const value = response.status === 204 ? null : await response.json().catch(() => null);
-    if (!response.ok) return { ok: false, message: (value as { error?: string } | null)?.error ?? NOT_SAVED };
+    if (!response.ok) return { ok: false, message: (value as { error?: string } | null)?.error ?? NOT_SAVED, again: response.status >= 500 };
     return { ok: true, value };
   } catch {
-    return { ok: false, message: NOT_SAVED };
+    return { ok: false, message: navigator.onLine ? NOT_SAVED : OFFLINE, again: true };
   }
 }
 
@@ -92,7 +97,7 @@ export function Team({
       if (!sent.ok) return sent;
       const found = sent.files.filter((file): file is ReadFileResult => file.ok && file.kinds.length > 0);
       const names = namesOf(files);
-      if (found.length === 0) return { ok: false, message: whyNone(sent.files, names, "team") };
+      if (found.length === 0) return { ok: false, message: whyNone(sent.files, names, "team"), again: worthAgain(sent.files) };
       read.current = { files: found, notes: unreadNotes(sent.files, names), startedAt };
       if (!has) {
         // The first players of an empty team: from its roster, or from its stats if the person says so.
@@ -105,7 +110,7 @@ export function Team({
       return { ok: true, ask: { kind: "roster", changes: (look.value as { changes: RosterChanges }).changes } };
     },
     apply: async (mode) => {
-      if (!read.current) return { ok: false, message: READ_FAILED };
+      if (!read.current) return { ok: false, message: notSent() };
       // Not keepalive: the files' contents can be larger than a keepalive request may be.
       const result = await send(`${base}/upload`, "POST", { files: read.current.files, mode, seconds: secondsSince(read.current.startedAt) }, false);
       if (!result.ok) return result;

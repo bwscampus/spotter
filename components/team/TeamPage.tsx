@@ -40,9 +40,9 @@ export type TeamUpload = {
     text: string | null;
     players: number;
     signal: AbortSignal;
-  }) => Promise<{ ok: true; ask: UploadQuestion | null } | { ok: false; message: string }>;
+  }) => Promise<{ ok: true; ask: UploadQuestion | null } | { ok: false; message: string; again?: boolean }>;
   /** Saves what was read to the team. `mode` only matters for a roster. */
-  apply: (mode: UpdateMode) => Promise<{ ok: true; players: PlayerRow[]; notes: string[] } | { ok: false; message: string }>;
+  apply: (mode: UpdateMode) => Promise<{ ok: true; players: PlayerRow[]; notes: string[] } | { ok: false; message: string; again?: boolean }>;
 };
 
 export type UploadView =
@@ -50,7 +50,8 @@ export type UploadView =
   | { kind: "reading"; step: "read"; given: Given }
   | { kind: "reading"; step: "save" }
   | { kind: "ask"; about: UploadQuestion }
-  | { kind: "failed"; message: string };
+  /** `again`: what to do over, when what was dropped or read is still good. */
+  | { kind: "failed"; message: string; again?: () => void };
 
 const PRIVACY = "Your files are read to build your board, then deleted.";
 
@@ -87,7 +88,7 @@ export function TeamPage({
     setView({ kind: "reading", step: "save" });
     const saved = await upload.apply(mode);
     if (!saved.ok) {
-      setView({ kind: "failed", message: saved.message });
+      setView({ kind: "failed", message: saved.message, again: saved.again ? () => void save(mode) : undefined });
       return;
     }
     setPlayers(saved.players);
@@ -108,7 +109,7 @@ export function TeamPage({
     const read = await upload.read({ files, text, players: count, signal: mine.signal });
     // Cancelled, or the page moved on: whatever came back isn't wanted.
     if (mine.signal.aborted) return;
-    if (!read.ok) setView({ kind: "failed", message: read.message });
+    if (!read.ok) setView({ kind: "failed", message: read.message, again: read.again ? () => void take(files, text) : undefined });
     else if (read.ask) setView({ kind: "ask", about: read.ask });
     else await save("replace");
   }
@@ -176,7 +177,13 @@ export function TeamPage({
                       {/* A line for each file, when they had different troubles. */}
                       <span className="min-w-0 break-words whitespace-pre-line">{view.message}</span>
                     </p>
-                    <OneQuestion className="mb-6" question="What were you trying to upload?" onSend={(answer) => sendFeedback("upload", answer)} />
+                    {view.again ? (
+                      <Button className="mb-6" onClick={view.again}>
+                        Try again
+                      </Button>
+                    ) : (
+                      <OneQuestion className="mb-6" question="What were you trying to upload?" onSend={(answer) => sendFeedback("upload", answer)} />
+                    )}
                   </>
                 ) : null}
                 <UploadRow

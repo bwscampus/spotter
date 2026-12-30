@@ -4,7 +4,7 @@ import type { OpenRouterClient } from "@/lib/ai/openrouter";
 import { readBoard } from "@/lib/upload/boardRead";
 import { readUpload } from "@/lib/upload/read";
 import type { FileResult } from "@/lib/upload/types";
-import { unreadNotes, whyNone } from "@/lib/uploadWhy";
+import { unreadNotes, whyNone, worthAgain } from "@/lib/uploadWhy";
 
 // Dec 30: an announcer was told "We couldn't find a roster in that file" the day before a game, whatever was wrong with
 // it. Every file that can't be used now says what it is and what to do next. Every name is made up.
@@ -138,6 +138,13 @@ describe("the words a person sees", () => {
   it("a file left out of a good upload is named, with its reason", () => {
     expect(unreadNotes([read({ kinds: ["roster"] }), failed("locked_file")], ["roster.pdf", "stats.pdf"])).toEqual([
       expect.stringMatching(/^stats\.pdf wasn't used\. That file has a password/),
+    ]);
+    // Only the reader's own trouble is worth sending the same file again.
+    expect([failed("ai_timeout"), failed("ai_unavailable"), failed("locked_file"), failed("empty_file")].map((file) => worthAgain([file]))).toEqual([
+      true,
+      true,
+      false,
+      false,
     ]);
     // The roster is in already, so it doesn't ask for one.
     const photo = { ...failed("nothing_found"), looksLike: "a photo of a sunset" } as FileResult;

@@ -180,6 +180,21 @@ test.describe("onboarding screen 3", () => {
     ]);
   });
 
+  test("a save that fails keeps what was read: Try again saves it", async ({ page }) => {
+    const email = await toScreen3(page, "roster-again");
+    let reads = 0;
+    await page.route("**/api/uploads/read", (route) => {
+      reads++;
+      return route.fulfill({ json: { files: [roster()], problems: [] } });
+    });
+    await page.route("**/api/onboarding/first-team", (route) => route.abort("connectionreset"), { times: 1 });
+    await drop(page);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Lakeview Lakers" })).toBeVisible();
+    expect(reads).toBe(1);
+    expect(await teamsOf(email)).toMatchObject([{ school: "Lakeview", players: 3 }]);
+  });
+
   test("Cancel stops a read, a file let go outside the box counts, and a link says what to do", async ({ page }) => {
     const email = await toScreen3(page, "roster-cancel");
     await fakeRead(page, [roster()], 1500);

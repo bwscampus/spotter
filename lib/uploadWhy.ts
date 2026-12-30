@@ -30,6 +30,10 @@ export const isOnlyLink = (text: string) => /^(https?:\/\/|www\.)\S+$/i.test(tex
 export const ONLY_A_LINK =
   "That's a link, and StatCast can't open links. Open it yourself, then drop the file it leads to, or copy the roster off the page and paste it here.";
 
+/** Nothing came back from the server. */
+export const OFFLINE = "You're not connected to the internet. Check your wifi, then try again.";
+export const notSent = () => (typeof navigator !== "undefined" && navigator.onLine === false ? OFFLINE : "That didn't come through. Try again in a moment.");
+
 const NEXT: Record<Wanted, string> = {
   roster: "Drop the team's roster or its stats sheet: a PDF, a photo, a spreadsheet or a Word file.",
   team: "Drop this team's roster, stats or schedule.",
@@ -79,6 +83,9 @@ export function whyNone(files: readonly FileResult[], names: readonly string[], 
   if (new Set(reasons).size <= 1) return reasons[0] ?? READING_DOWN;
   return reasons.map((reason, i) => `${names[i] ?? "What you pasted"}: ${reason}`).join("\n");
 }
+
+/** The reader, not the file, was the trouble with one of them: the same files could work next time. */
+export const worthAgain = (files: readonly FileResult[]) => files.some((file) => !file.ok && file.code.startsWith("ai_"));
 
 /** One line for each file that was left out of an upload that worked. What it isn't is enough: the rest is in already. */
 export const unreadNotes = (files: readonly FileResult[], names: readonly string[]): string[] =>

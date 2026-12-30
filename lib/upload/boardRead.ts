@@ -8,7 +8,7 @@ import { detectType } from "./detect";
 import { whyPdfRefused } from "./pdf";
 import { prepare, PrepareError } from "./prepare";
 import { READ_TIMEOUT_MS, type ReadTotals } from "./read";
-import { MAX_FILE_BYTES } from "./types";
+import { MAX_FILE_BYTES } from "@/lib/uploadLimits";
 
 // =============================================================================
 // Upload your own board (SPEC, Upload your own template; Jed, Dec 28: "Connect

@@ -1,22 +1,9 @@
 // =============================================================================
-// The upload engine's limits and what it returns (Phase 3; SPEC, Individual
-// Team Section: Upload). Shared by the route, the reader and the tests. No
-// file names anywhere: files are known by their place in the upload.
+// What the upload engine returns (Phase 3; SPEC, Individual Team Section:
+// Upload). Shared by the route, the reader and the tests; its limits are in
+// lib/uploadLimits.ts. No file names anywhere: files are known by their place
+// in the upload.
 // =============================================================================
-
-/** Jed: "20 MB, 10 files" (BUILD_PROGRESS, Upload limits). */
-export const MAX_FILES = 10;
-export const MAX_FILE_BYTES = 20 * 1024 * 1024;
-/**
- * Every file in one upload together (Jed, Dec 1: "Cap at 90 MB total").
- * Cloudflare refuses a request over 100 MB, and the server has 500 MB of
- * memory for the copies a read makes.
- */
-export const MAX_TOTAL_BYTES = 90 * 1024 * 1024;
-/** Pasted text, in characters. */
-export const MAX_TEXT_CHARS = 50_000;
-/** The whole request: the files at their total, the pasted text (up to 4 bytes a character) and the multipart framing. */
-export const MAX_BODY_BYTES = MAX_TOTAL_BYTES + 4 * MAX_TEXT_CHARS + 64 * 1024;
 
 import type { SportCode } from "@/lib/onboarding";
 import type { PlayerExtra, TeamCard } from "@/lib/yourBoard/contents";

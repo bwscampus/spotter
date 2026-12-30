@@ -36,7 +36,11 @@ export type FoundTeam = {
 
 export type RosterActions = {
   /** Reads the files (or pasted text) and says which teams are in them. Nothing is saved yet. */
-  read: (upload: { files: File[]; text: string | null; signal: AbortSignal }) => Promise<{ ok: true; teams: FoundTeam[] } | { ok: false; message: string }>;
+  read: (upload: {
+    files: File[];
+    text: string | null;
+    signal: AbortSignal;
+  }) => Promise<{ ok: true; teams: FoundTeam[] } | { ok: false; message: string; again?: boolean }>;
   /** Makes one of those teams, with what the person filled in, and returns its first board. */
   build: (
     team: {
@@ -64,7 +68,8 @@ export type RosterView =
   | { kind: "board"; board: FirstBoard }
   /** On Teams and Create Game: saved, with something to check or another team to add. */
   | { kind: "added"; board: FirstBoard }
-  | { kind: "failed"; message: string };
+  /** `again`: what to do over, when what was dropped or read is still good. */
+  | { kind: "failed"; message: string; again?: () => void };
 
 const SPORT_LABEL = Object.fromEntries(SPORTS.map((sport) => [sport.code, sport.label])) as Record<SportCode, string>;
 const PRIVACY = "Your files are read to build your board, then deleted.";
@@ -120,7 +125,8 @@ export function RosterForm({
     setView({ kind: "reading", step: "build" });
     const built = await actions.build({ name: draft.name, mascot: draft.mascot, sport: draft.sport, season: draft.season, color: draft.color }, which);
     if (!built.ok) {
-      setView({ kind: "failed", message: built.message });
+      // What was read is still here, so a save that failed isn't a file to find and read again.
+      setView({ kind: "failed", message: built.message, again: () => void build(draft, which, asked) });
       return;
     }
     const now = [...made, which];
@@ -149,7 +155,7 @@ export function RosterForm({
     // Cancelled, or the page moved on: whatever came back isn't wanted.
     if (mine.signal.aborted) return;
     if (!read.ok) {
-      setView({ kind: "failed", message: read.message });
+      setView({ kind: "failed", message: read.message, again: read.again ? () => void upload(files, text) : undefined });
       return;
     }
     setFound(read.teams);
@@ -286,7 +292,13 @@ export function RosterForm({
                 {/* A line for each file, when they had different troubles. */}
                 <span className="min-w-0 break-words whitespace-pre-line">{view.message}</span>
               </p>
-              <OneQuestion className="mb-6" question="What were you trying to upload?" onSend={(answer) => sendFeedback("upload", answer)} />
+              {view.again ? (
+                <Button className="mb-6" onClick={view.again}>
+                  Try again
+                </Button>
+              ) : (
+                <OneQuestion className="mb-6" question="What were you trying to upload?" onSend={(answer) => sendFeedback("upload", answer)} />
+              )}
             </>
           ) : null}
           <UploadRow

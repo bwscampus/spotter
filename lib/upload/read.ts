@@ -7,7 +7,8 @@ import { prepare, PrepareError } from "./prepare";
 import { findProblems, type ReadFile } from "./problems";
 import { UPLOAD_SYSTEM_PROMPT, userIntro } from "./prompt";
 import { UPLOAD_SCHEMA, UPLOAD_SCHEMA_NAME } from "./schema";
-import { MAX_FILE_BYTES, type FileCode, type FileResult, type SourceType, type UploadResult } from "./types";
+import { MAX_FILE_BYTES } from "@/lib/uploadLimits";
+import { type FileCode, type FileResult, type SourceType, type UploadResult } from "./types";
 
 // =============================================================================
 // Reads an upload: each file on its own model call, all at once, so one slow
