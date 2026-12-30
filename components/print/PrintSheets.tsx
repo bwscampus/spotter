@@ -84,7 +84,10 @@ function PartnerPage({ game }: { game: PrintGame }) {
             {stories.length > 0 ? (
               <>
                 <h3 className="mt-[1em] text-[1.1em] font-semibold">Storylines</h3>
-                <ul className={cn("mt-[0.3em] space-y-[0.4em]", players.length > LONG_ROSTER && "columns-2 gap-x-[0.15in]")}>
+                <ul
+                  data-columns={players.length > LONG_ROSTER ? "li" : undefined}
+                  className={cn("mt-[0.3em] space-y-[0.4em]", players.length > LONG_ROSTER && "columns-2 gap-x-[0.15in]")}
+                >
                   {stories.map((story, i) => (
                     <li key={i} className="break-inside-avoid border-l-[0.2em] pl-[0.5em] leading-[1.3]" style={{ borderColor: team.color }}>
                       {story}

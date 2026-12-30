@@ -43,7 +43,7 @@ export function BoardPages({ game }: { game: PrintGame }) {
           <div className="pp-top">
             <div>
               {storiesOn(game.rail, side).length ? (
-                <ol data-print-stories>
+                <ol data-print-stories data-columns="li">
                   {storiesOn(game.rail, side).map((story) => (
                     <li key={story.key}>
                       <StoryText story={story} />
@@ -67,9 +67,9 @@ export function BoardPages({ game }: { game: PrintGame }) {
               <ByQuarter away={game.away} home={game.home} sport={game.sport} />
             </div>
           </div>
-          <div className="pp-sections">
+          <div className="pp-sections" data-columns={view === "rows" ? ".pp-lead, .pp-lead + div > article" : undefined}>
             {teamPage(game, side).map((section) => (
-              <SectionBlock key={section.key} section={section} />
+              <SectionBlock key={section.key} section={section} rows={view === "rows"} />
             ))}
           </div>
         </div>
@@ -78,12 +78,21 @@ export function BoardPages({ game }: { game: PrintGame }) {
   });
 }
 
-function SectionBlock({ section }: { section: PrintSection }) {
+function SectionBlock({ section, rows }: { section: PrintSection; rows: boolean }) {
+  // In columns, the heading is one block with the first player: Safari has no other way to keep them together.
+  const [first, ...rest] = section.players;
   return (
     <section data-print-section={section.key} data-first={section.first || undefined} style={{ "--n": section.players.length } as CSSProperties}>
-      <h3>{section.name}</h3>
+      {rows ? (
+        <div className="pp-lead">
+          <h3>{section.name}</h3>
+          {first ? <Player entry={first} /> : null}
+        </div>
+      ) : (
+        <h3>{section.name}</h3>
+      )}
       <div>
-        {section.players.map((entry) => (
+        {(rows ? rest : section.players).map((entry) => (
           <Player key={entry.id} entry={entry} />
         ))}
       </div>

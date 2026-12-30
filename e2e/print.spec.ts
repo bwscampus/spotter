@@ -215,6 +215,38 @@ test("no line runs through the numbers, even in the smallest type", async ({ pag
   }
 });
 
+// Safari prints CSS columns as one column, which ran the last players off the bottom of the paper.
+test("a browser that prints no columns still prints every player and storyline where the page shows them", async ({ page }) => {
+  for (const query of [
+    "sport=basketball&kind=mine&layout=rows",
+    "sport=soccer&kind=mine",
+    "sport=football&kind=mine&layout=rows&roster=110",
+    "sport=football&kind=partner&roster=120",
+  ]) {
+    await page.goto(`/dev/styleguide/print?${query}`);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator("[data-sheet-content][data-fit-pt]").first()).toBeVisible({ timeout: 20_000 });
+    const places = () =>
+      page.locator("[data-print-pages] :is([data-print-player], [data-print-section] h3, li)").evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return [el.textContent!.slice(0, 20), Math.round(r.left), Math.round(r.top + scrollY), Math.round(r.width)].join();
+        }),
+      );
+    const before = await places();
+    expect(before.length, query).toBeGreaterThan(10);
+    // Nor does it keep a heading with what's under it, so they have to be one block.
+    const alone = await page
+      .locator('[data-print-pages] [data-view="rows"] [data-print-section] h3')
+      .evaluateAll((els) =>
+        els.filter((h3) => !h3.parentElement!.matches(".pp-lead") || getComputedStyle(h3.parentElement!).breakInside !== "avoid").map((h3) => h3.textContent),
+      );
+    expect(alone, query).toEqual([]);
+    await page.addStyleTag({ content: "[data-sheet] * { columns: auto !important; }" });
+    expect(await places(), query).toEqual(before);
+  }
+});
+
 test("every sport and the longest rosters fit their pages, with every storyline", async ({ page }) => {
   test.setTimeout(180_000);
   for (const query of PAGES) {

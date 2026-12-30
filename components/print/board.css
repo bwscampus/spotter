@@ -265,8 +265,11 @@
   columns: 42em;
   column-gap: 1em;
 }
-.pp[data-view="rows"] h3 {
-  break-after: avoid;
+/* A grid: WebKit still starts a plain block at the very foot of a column. */
+.pp[data-view="rows"] .pp-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  break-inside: avoid;
 }
 .pp[data-view="rows"] article {
   --room: 8.6em;
