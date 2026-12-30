@@ -401,7 +401,7 @@ export function CreateGame({
           <RosterForm
             key={missing}
             inTeams
-            intro={addTeamLine({ slot: missing, home, away, teams, neutral })}
+            intro={addTeamLine({ slot: missing, home, away, teams, neutral, gone: editing !== null && !adding && !initial?.[missing] })}
             onCancel={
               adding && slotToAdd({ home, away, adding: null, teams: teams.length }) !== missing
                 ? () => {

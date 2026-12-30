@@ -60,14 +60,18 @@ export function addTeamLine({
   away,
   teams,
   neutral,
+  gone = false,
 }: {
   slot: Slot;
   home: GameTeam | null;
   away: GameTeam | null;
   teams: readonly GameTeam[];
   neutral: boolean;
+  /** A scheduled game's team that was deleted, not one that was never picked. */
+  gone?: boolean;
 }): string {
   const other = slot === "home" ? away : home;
+  if (gone) return `This game's ${neutral ? slotLabel(slot, neutral) : slot + " team"} was deleted. Pick another above, or add it here.`;
   if (!other) return teams.length === 0 ? "A game needs two teams. Add the first one." : `Add the ${slotLabel(slot, neutral).toLowerCase()} team.`;
   const more = teams.some((team) => team.id !== other.id && team.sport === other.sport);
   return more ? "Pick the other team above to start, or add it here." : "Add the other team to start.";

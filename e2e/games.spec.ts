@@ -158,6 +158,50 @@ test.describe("the Games tab", () => {
     expect(await status()).toBe("live");
   });
 
+  test("a game whose team was deleted says so, and offers another team instead of buttons that can't work", async ({ page }) => {
+    const email = await signIn(page, testEmail("games-team-gone"));
+    const ids = await seed(email);
+    await page.goto("/teams");
+    await page.getByRole("button", { name: /^Delete Linden Grove Lions/ }).click();
+    await expect(page.getByText("Linden Grove Lions deleted. Its scheduled game will need another team.").first()).toBeVisible();
+    // Leaving the page deletes what's waiting at once.
+    await page.getByRole("link", { name: "Games", exact: true }).click();
+    await expect.poll(async () => await withDb(async (db) => (await db.query("select 1 from rosters where id = $1", [ids.away])).rowCount)).toBe(0);
+    await page.goto("/games");
+    const scheduled = page.getByRole("table", { name: /scheduled games/ });
+    await expect(scheduled).toContainText("Linden Grove at Harbor Point Mariners");
+    await expect(scheduled).toContainText("One of its teams was deleted.");
+    for (const name of ["Test board", "Print", "Start game"]) await expect(scheduled.getByRole("link", { name, exact: true })).toHaveCount(0);
+    await scheduled.getByRole("link", { name: "Pick another team" }).click();
+    await expect(page.getByText("This game's away team was deleted. Pick another above, or add it here.")).toBeVisible();
+  });
+
+  test("a team in a live game can't be deleted from under its board", async ({ page }) => {
+    const email = await signIn(page, testEmail("games-team-live"));
+    const ids = await seed(email);
+    await withDb((db) =>
+      db.query("update called_games set status = 'live', started_at = now(), home_school = 'Harbor Point', away_school = 'Linden Grove' where id = $1", [
+        ids.scheduled,
+      ]),
+    );
+    await page.goto("/teams");
+    await page.getByRole("button", { name: /^Delete Linden Grove Lions/ }).click();
+    await expect(page.getByText("Linden Grove Lions is in a live game. End the game first, then delete the team.")).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+  });
+
+  test("the scheduled note reads in the announcer's own time zone from the first draw", async ({ browser }) => {
+    const context = await browser.newContext({ timezoneId: "Pacific/Auckland" });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    await signIn(page, testEmail("games-note"));
+    await page.goto("/games?scheduled=2027-02-03T03:00:00.000Z");
+    await expect(page.getByRole("status").getByText("Scheduled for Wed, Feb 3, 4:00 PM")).toBeVisible();
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
   test("Delete shows an undo line; Undo puts the game back, and otherwise it's deleted", async ({ page }) => {
     const email = await signIn(page, testEmail("games-delete"));
     const ids = await seed(email);

@@ -15,6 +15,8 @@ import {
   sortTeams,
   staleDays,
   teamDetail,
+  deletedLine,
+  liveTeamLine,
   teamName,
   updatedLabel,
   type Part,
@@ -56,7 +58,7 @@ export function TeamsList({
   /** The time the page was drawn, the same on the server and in the browser. */
   now: number;
   /** Deletes the team for real, once its undo line has closed (or the page is left). False: it wasn't, so the row comes back. */
-  onDelete: (id: string) => Promise<boolean> | void;
+  onDelete: (id: string) => Promise<boolean | "live"> | void;
   /** What shows when there are no teams at all. */
   empty: ReactNode;
   /** The drop box Add a team opens above the rows (Jed, Dec 2). Given `close`, for its Cancel and once the team is made. */
@@ -91,11 +93,12 @@ export function TeamsList({
     setPending((ids) => ids.filter((x) => x !== id));
     setRemoved((ids) => [...ids, id]);
     void Promise.resolve(deleteRef.current(id)).then((ok) => {
-      if (ok !== false) return;
+      if (ok === true || ok === undefined) return;
       // It wasn't deleted: the row comes back, with a line saying so.
       setRemoved((ids) => ids.filter((x) => x !== id));
       const team = teamsRef.current.find((t) => t.id === id);
-      setNotDeleted(`${team ? teamName(team) : "That team"} wasn't deleted. Try again in a moment.`);
+      if (ok === "live" && team) setNotDeleted(liveTeamLine(team));
+      else setNotDeleted(`${team ? teamName(team) : "That team"} wasn't deleted. Try again in a moment.`);
     });
   }, []);
 
@@ -127,6 +130,7 @@ export function TeamsList({
   }, [commit]);
 
   const startDelete = (team: TeamRow) => {
+    if (team.live) return setNotDeleted(liveTeamLine(team));
     timers.current.set(
       team.id,
       setTimeout(() => {
@@ -137,7 +141,7 @@ export function TeamsList({
     setPending((ids) => [...ids, team.id]);
     setFocusUndo(team.id);
     setNotDeleted(null);
-    setSaid(`${teamName(team)} deleted.`);
+    setSaid(deletedLine(team));
   };
 
   const undo = (team: TeamRow) => {
@@ -212,7 +216,8 @@ export function TeamsList({
             </tbody>
           </table>
           {notDeleted ? (
-            <p role="alert" className="mt-6 text-danger">
+            // Below a long list it would be out of sight.
+            <p role="alert" ref={intoView} className="mt-6 text-danger">
               {notDeleted}
             </p>
           ) : null}
@@ -271,6 +276,8 @@ function PartCell({ part, now }: { part: Part; now: number }) {
   );
 }
 
+const intoView = (line: HTMLElement | null) => line?.scrollIntoView({ block: "nearest" });
+
 /** The undo line in a deleted team's place. `focus`: it was just deleted, so Undo takes the keyboard (once). */
 function UndoRow({ team, focus, onFocused, onUndo }: { team: TeamRow; focus: boolean; onFocused: () => void; onUndo: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -282,7 +289,7 @@ function UndoRow({ team, focus, onFocused, onUndo }: { team: TeamRow; focus: boo
   return (
     <tr data-undo={team.id} className="border-b border-rule">
       <td colSpan={COLUMNS.length + 1} className="h-[76px] py-2 align-middle text-slate">
-        {teamName(team)} deleted.
+        {deletedLine(team)}
         <Button ref={ref} variant="quiet" onClick={onUndo} className="ml-1">
           Undo
         </Button>

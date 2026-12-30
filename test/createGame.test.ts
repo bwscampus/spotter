@@ -27,6 +27,9 @@ describe("the team a game is missing", () => {
     const line = (teams: GameTeam[], home: GameTeam | null = a) => addTeamLine({ slot: home ? "away" : "home", home, away: null, teams, neutral: false });
     expect(line([], null)).toBe("A game needs two teams. Add the first one.");
     expect(line([a])).toBe("Add the other team to start.");
+    expect(addTeamLine({ slot: "away", home: a, away: null, teams: [a, b], neutral: false, gone: true })).toBe(
+      "This game's away team was deleted. Pick another above, or add it here.",
+    );
     // Another sport's team isn't one to pick.
     expect(line([a, f])).toBe("Add the other team to start.");
     expect(line([a, b])).toBe("Pick the other team above to start, or add it here.");

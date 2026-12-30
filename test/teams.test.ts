@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  deletedLine,
   DEFAULT_SORT,
   PAGE_COLOR,
   contrast,
@@ -31,6 +32,8 @@ function team(id: string, school: string, mascot: string | null, extra: Partial<
     stats: { has: false, at: null },
     schedule: { has: false, at: null },
     gamesCalled: 0,
+    gamesScheduled: 0,
+    live: false,
     updatedAt: ago(1),
     ...extra,
   };
@@ -96,5 +99,13 @@ describe("the Teams list", () => {
     expect(readableColor("#ffffff")).not.toBe("#ffffff");
     expect(readableColor(null)).toBeNull();
     expect(readableColor("gold")).toBeNull();
+  });
+});
+
+describe("deleting a team", () => {
+  it("says so when a scheduled game will be short a team", () => {
+    expect(deletedLine(mesa)).toBe("Mesa Grande Coyotes deleted.");
+    expect(deletedLine({ ...mesa, gamesScheduled: 1 })).toBe("Mesa Grande Coyotes deleted. Its scheduled game will need another team.");
+    expect(deletedLine({ ...mesa, gamesScheduled: 3 })).toBe("Mesa Grande Coyotes deleted. Its 3 scheduled games will need another team.");
   });
 });

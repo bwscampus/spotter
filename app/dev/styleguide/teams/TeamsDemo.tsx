@@ -38,6 +38,8 @@ function sampleTeams(now: number): TeamRow[] {
     stats: part(stats),
     schedule: part(schedule),
     gamesCalled,
+    gamesScheduled: id === "b" ? 1 : 0,
+    live: false,
     updatedAt: ago(Math.min(...[roster, stats, schedule].filter((d): d is number => d !== null))),
   });
   return [
