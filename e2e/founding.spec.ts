@@ -130,8 +130,13 @@ test.describe("/join", () => {
   test("a second code on the same account is refused", async ({ page }) => {
     await ownNetwork(page);
     await signIn(page, testEmail("twocodes"));
+    const mine = await card();
     await page.goto("/join");
-    await typeCode(page, await card());
+    await typeCode(page, mine);
+    await expect(page.getByText("You're in.")).toBeVisible();
+    // Their own card again: still theirs, never "already been used".
+    await page.goto("/join");
+    await typeCode(page, mine);
     await expect(page.getByText("You're in.")).toBeVisible();
     await page.goto("/join");
     await typeCode(page, await card());

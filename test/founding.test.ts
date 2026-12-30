@@ -21,6 +21,16 @@ describe("normalizeCode", () => {
     ["SC–2774", "SC-2774"],
     ["SC—2774", "SC-2774"],
     ["ＳＣ－２７７４", "SC-2774"],
+    // Copied from an email or a photo of the card, or read off it in a hurry.
+    ["#2774", "SC-2774"],
+    ["SC:2774", "SC-2774"],
+    ["SC/2774.", "SC-2774"],
+    ["\u201cSC-2774\u201d", "SC-2774"],
+    ["SC\u200b-2774", "SC-2774"],
+    ["Code: SC-2774", "SC-2774"],
+    ["SC-2O15", "SC-2015"],
+    ["sc 2ol5", "SC-2015"],
+    ["SC-20I5", "SC-2015"],
   ])("reads %j as %s", (typed, code) => {
     expect(normalizeCode(typed)).toBe(code);
   });
