@@ -395,3 +395,30 @@ Technical decisions, newest last, one line each with the reason. Add a line for 
 - 2026-12-30: A new roster is looked at before it's saved. `POST /api/teams/[id]/upload` with `mode: "look"` runs the same planner as the save and answers who comes off, what changes and whether the season differs, saving nothing. No undo table: the question comes before, so nothing is lost to undo.
 - 2026-12-30: The whole page takes a dropped file, and no page lets one navigate away. `UploadRow` listens on the window, and `DropGuard` in the root layout holds a drop nobody took, so a file let go on the live board can't replace it.
 - 2026-12-30: A lost database connection is heard by the pool and logged as a code. Unheard, `pg` throws it as the process's own error with the whole connection in the log.
+- 2026-12-30: Text that names players with their numbers is a roster, even written as a sentence (`lib/upload/prompt.ts`). Why: a coach's text with the whole team in it was called notes and turned away.
+- 2026-12-30: A jersey typed by hand must have a digit in it, the same as one from a file; "No. 7" and "#7" are 7 (`lib/players.ts`). Why: "n/a" and "TBD" were saved as numbers and printed on the board.
+- 2026-12-30: Every email address goes through one check that matches Better Auth's own (`lib/email.ts`). Why: ours let addresses through that Better Auth then refused with no words.
+- 2026-12-30: Card codes are read through spaces, dashes and other punctuation, with O as 0 and I or L as 1. Why: people type what they see on a card.
+- 2026-12-30: `/login`, `/signin`, `/signup` and the like go to `/sign-in`. Why: people guess addresses, and a sign-in page is where each guess was going.
+- 2026-12-30: A save that fails asks why only after it has failed: offline, signed out, or neither. Why: checking first would slow every save for a rare case, and "try again" is wrong advice to someone signed out.
+- 2026-12-30: When the session can't be read (the database is down), a signed-in page is drawn as `/cant-check` at the same address: nobody is let in and nobody is told they're signed out (`proxy.ts`). Why: it sent people to sign in again, which couldn't work either.
+- 2026-12-30: A phone is a narrow screen that is also touched (`phone:` and `laptop:` in Tailwind). Why: a laptop at 200% zoom is as narrow as a tablet and was being sent the phone's page.
+- 2026-12-30: Under 1024px wide, a row in Teams and Games stacks with a label on each value. Why: zoomed in, the last columns and Delete were off the screen.
+- 2026-12-30: The link that covers a whole row sits in its cells, not on the `<tr>`. Why: Safari ignores `position: relative` on a table row, so every row opened the last one.
+- 2026-12-30: A field with a limit says so when the limit is reached, and Contact refuses a message that's too long instead of cutting it. Why: words were lost without a word.
+- 2026-12-30: Leaving a team box in Create game picks the team when what's typed matches only one. Why: people type a name and press Tab, and the game was then made with no team.
+- 2026-12-30: A team in a game that's live can't be deleted, and storylines typed by hand survive a new roster and a new stats sheet. Why: both took away work or a board in use, silently.
+- 2026-12-30: The board editor and Create game share one "leave without saving?" guard. Why: only one of the two had it.
+- 2026-12-30: A game scheduled for one day and started on another is dated the day it's called. Why: the recap and Home gave a date nobody remembered.
+- 2026-12-30: A final score saves itself a second after both sides are typed. Why: people typed it and closed the tab.
+- 2026-12-30: "Find a player" in the live screen's … menu opens a player by typing. Why: the spec asks for search, and it's the way in when a name can't be heard or found by eye.
+- 2026-12-30: A saved mic that isn't plugged in falls back to the computer's own, and says so. A lost connection shows its line after 1.5 seconds, not at the first missed beat. Why: the first left the board deaf, and the second blinked at every hiccup.
+- 2026-12-30: A name said again within 4 seconds opens its tile if the tile has gone, and a close key takes back every hearing of that tile, not only the last. Why: a player the ball kept coming back to could stay closed, and Esc on a name said twice closed and reopened it.
+- 2026-12-30: Under 1280px wide the live board is drawn smaller in steps (`zoom` in `prep.css`), and drags and measuring take that into account. Why: at 125% zoom on a small laptop, names and numbers were cut.
+- 2026-12-30: A row on an uploaded board is given the height and width its number and name really take, and room its notes don't use goes to the stats. Why: 40 baseball players squeezed the Lineup card until names were sliced through.
+- 2026-12-30: In number rows the open row has a least height, the "Newest" tag gives way to the name, and only stat columns somebody has are drawn. Why: with 25 players or more the open player's stats were cut, beside empty columns.
+- 2026-12-30: On an uploaded board, a backup's long name in a formation bar takes two lines, a number cell in a narrow box becomes a strip, and a heading that needs another line once the board is drawn smaller gets it (`arrange.ts`, `outgrown`). Why: nothing is cut (Jed, Dec 30).
+- 2026-12-30: A batting or rotation spot keeps clear of a jersey number that has no badge around it. Why: 6 beside 22 read as 622.
+- 2026-12-30: Print pages are laid out at four times their size and scaled down (`Sheet.tsx`, `LAID_OUT`). Why: Chrome puts a line of type on a whole pixel, so at 5pt the rule under a heading ran through the numbers below it.
+- 2026-12-30: Printed columns are measured, then pinned in place with a grid (`Sheet.tsx`, `holdColumns`). Why: Safari prints CSS columns as one long column, and the last players fell off the page.
+- 2026-12-30: The unsubscribe page keeps "Turn back on" in its address, and Copy link shows the link when the browser won't copy. Why: a refresh undid the first, and the second said it had copied when it hadn't.

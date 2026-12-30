@@ -543,7 +543,7 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Did:** Pressed it on Sign in with the wifi off. Then the same with Continue with Google, and Sign out.
 - **Got:** The button spun and never stopped, with no message. The first screens, deleting a team, deleting an account and saving a team's color only said "Try again in a moment." Typing "delete" in small letters to confirm left the button gray, without a reason.
 - **Cause:** With no connection the sign-in library throws instead of answering, and nothing caught it. The rest were left out of the earlier fix (bugs 55 and 56).
-- **Fix:** Each one stops and says there's no internet, or that you've been signed out. Google's failure points to email. "delete" works in any case.
+- **Fix:** Each one stops and says there's no internet, or that you've been signed out. Google's failure points to email. "delete" typed small says to use capital letters.
 - **Commit:** c935f16
 
 ## 69. Typing both teams' names on Create game went nowhere
@@ -617,3 +617,107 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** Uploads check that a number has a digit in it. Typing one in didn't.
 - **Fix:** Same check when typed. "No. 7" and "#7" are 7, and a name in that box says it isn't a number and to leave it empty.
 - **Commit:** 09dd526
+
+## 78. A batter's spot ran into the jersey number: 6 and 22 read as 622
+
+- **Did:** Opened a baseball board with a long last name batting sixth, and a volleyball one with a long name in the rotation.
+- **Got:** "622 DELACROIX-HUME". In volleyball, spot 4 beside number 7 read as 47, which can be somebody else.
+- **Cause:** A box with a long name drops the circle around the number to save room, and the small gray spot number sat right against it.
+- **Fix:** The number keeps clear of the spot when it has no circle, and the name still fits. Found by looking at the final run's screenshots, so there's now a test that measures the gap.
+- **Commit:** aca6e0e
+
+## 79. In Safari, a school's heading lost its last line on an uploaded football board
+
+- **Did:** Opened an uploaded football board in Safari's engine, in a window small enough that the board is drawn smaller.
+- **Got:** The bottom line of the heading was cut off.
+- **Cause:** Every box is measured at full size. Safari's letters don't shrink as evenly as the boxes, so the heading wrapped to one more line afterwards.
+- **Fix:** Its height is read again once the board is drawn, and the board makes room.
+- **Commit:** 90cc4c1
+
+## 80. A damaged or oversized Word or Excel file could tie up the server
+
+- **Did:** Uploaded damaged and far too big Word and Excel files (made up for the test).
+- **Got:** They took far too long to be refused.
+- **Cause:** The readers had limits on parts of a file, not on the whole.
+- **Fix:** One limit for the whole file. It's read or refused in a moment, and one picture that's too big is left out without refusing the rest.
+- **Commit:** 4699289
+
+## 81. A block of numbers in pasted stats could vanish
+
+- **Did:** Pasted stats with the names first and a grid of two-digit numbers under them.
+- **Got:** The grid never reached the reader, and nothing said so.
+- **Cause:** Rich text files write their pictures out as letters and numbers, and those are taken out. A grid of two-digit numbers looked the same.
+- **Fix:** Only runs with no space in them are taken out. A rich text file with a very big picture reads now too, where it was called damaged.
+- **Commit:** 3f07723
+
+## 82. A very long made-up email address kept the server busy
+
+- **Did:** Sent far more text than an address can hold where an email goes.
+- **Got:** It took far too long to be refused.
+- **Cause:** It was tidied up before its length was checked.
+- **Fix:** The length is checked first.
+- **Commit:** 94316a7
+
+## 83. A new roster could give one player's stats and pronunciation to another
+
+- **Did:** Dropped a newer roster that lists J. Harrow #3 above Jonas Harrow #12, on a team with Jonas saved.
+- **Got:** J. Harrow got Jonas's stats and pronunciation, and Jonas came in as somebody new.
+- **Cause:** Each line of the roster was matched in turn, so an initial higher on the page could take the place of the player named in full below.
+- **Fix:** The surest names are matched first across the whole roster. An initial is matched last, and only when nobody else it could be is left.
+- **Commit:** cff34cf
+
+## 84. A schedule or another sport's list was called a second roster
+
+- **Did:** Dropped a roster with another sport's schedule that has no school name on it.
+- **Got:** "There was a second roster too. Only the first one was used."
+- **Cause:** One line for everything without a name.
+- **Fix:** It says which sport it was, or what it looks like, and that it wasn't used.
+- **Commit:** 3cf0760
+
+## 85. The offer to use a stats sheet's players could name the visitors
+
+- **Did:** Dropped a stats sheet with both teams on it, visitors first, on a team with no players.
+- **Got:** The offer listed the visitors, and saving used the right team.
+- **Cause:** The offer took the first team in the file.
+- **Fix:** It lists this team's players, the ones that are saved.
+- **Commit:** 3cf0760
+
+## 86. Esc on a tile a repeated name brought back wasn't counted as wrong
+
+- **Did:** Had a player pushed off by three others, said a name that brought them back by mistake, and pressed Esc.
+- **Got:** The tile closed, and the game's log never said it was wrong.
+- **Cause:** The matcher had already let go of that player, so it had nothing to take back.
+- **Fix:** The hearing that brought the tile back is logged as the wrong one.
+- **Commit:** 6987418
+
+## 87. An open player's first name or class could end in dots
+
+- **Did:** Opened a player with a long first name on a number-row board (soccer, lacrosse and others).
+- **Got:** The line over the last name ended in "...".
+- **Cause:** It was held to one line by cutting it.
+- **Fix:** What doesn't fit is left out whole, the newest tag first.
+- **Commit:** 08ae998
+
+## 88. Two onboarding questions had no Not now
+
+- **Did:** As a new user, dropped a file with two teams, then a stats sheet.
+- **Got:** The only ways on were to answer or to drop another file.
+- **Cause:** The two questions are new and were made without it.
+- **Fix:** Both have Not now.
+- **Commit:** 00ec609
+
+## 89. After saving one of two teams, Cancel hid it until a reload
+
+- **Did:** On Teams and on Create Game, added the first of two teams in a file, then dropped another file and pressed Cancel.
+- **Got:** The saved team wasn't in the list. Uploading it again would make it twice.
+- **Cause:** Cancel only closed the form.
+- **Fix:** Once a team is saved the button is Done, and it puts every saved team in the list.
+- **Commit:** 00ec609
+
+## 90. Start was refused for a storyline that wasn't on the screen
+
+- **Did:** Half typed a storyline, cleared a team's line, picked the same team again and pressed Start.
+- **Got:** "One of your storylines isn't finished. Fix it or cancel it first." with nothing to fix.
+- **Cause:** The storylines went away with the team, and what was typed was still remembered.
+- **Fix:** They're only out of sight while the line is empty, so what was typed is there again.
+- **Commit:** 43647bc
