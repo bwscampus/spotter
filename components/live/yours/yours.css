@@ -747,14 +747,21 @@
   background: none;
   color: var(--paper);
 }
-/* A bar has one short line: the start of a very long name says more than its number alone. */
+/* A bar has one short line. A name too long for it takes two: its first piece goes up beside the spot's own letters (Jed, Dec 30: nothing cuts words off). */
 .yb-tile[data-behind] .yb-chip > span {
   flex: 0 1 auto;
+  align-self: flex-end;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 4px 0;
   letter-spacing: clamp(-0.6px, calc((100cqw - 26px) / var(--len) - 6.2px), 0px);
-  font: 700 clamp(13px, calc((100cqw - 26px) / (var(--len) * 0.5)), 15px) / 21px var(--barlow);
+  font: 700 clamp(13px, calc((100cqw - 26px) / (var(--len) * 0.5)), 15px) / 13px var(--barlow);
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.yb-tile[data-behind][data-mode="chip"],
+.yb-tile[data-behind][data-mode="chip"] :is(.yb-rest, .yb-chip) {
+  overflow: visible;
 }
 .yb-tile[data-behind] .yb-chip b {
   color: inherit;
