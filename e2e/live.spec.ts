@@ -234,6 +234,8 @@ test.describe("Live screen", () => {
     await expect(page).toHaveURL(recapUrl);
     await expect(page.getByRole("region", { name: "Final score" }).getByLabel("Kettle Creek Comets")).toHaveValue("51");
     await expect(page.getByRole("region", { name: "Final score" }).getByLabel("Ashford Glen Falcons")).toHaveValue("58");
+    // A score that's already there isn't asked for again.
+    await expect(page.getByRole("region", { name: "Final score" }).getByRole("status")).toHaveText("Saved.");
     await expect(page.getByText("2 tiles shown")).toBeVisible();
 
     // Print board opens the game's print page, in Rows as left above, one page a team (Jed, Dec 22).

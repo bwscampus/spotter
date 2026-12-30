@@ -29,6 +29,8 @@ export function ScoreLines({
   const [values, setValues] = useState<[string, string]>([shown(teams[0].score), shown(teams[1].score)]);
   const [saved, setSaved] = useState<[string, string]>(values);
   const [note, setNote] = useState<string | null>(null);
+  // What the line under the scores says when nothing just happened: a saved score isn't asked for again.
+  const rest = saved[0] === "" ? "Type the final score, if you'd like." : values[0] === saved[0] && values[1] === saved[1] ? "Saved." : "\u00a0";
   /** The score being saved right now, so the same one isn't sent twice. */
   const inFlight = useRef<string | null>(null);
 
@@ -92,7 +94,7 @@ export function ScoreLines({
         ))}
       </div>
       <p role="status" className="mt-3 text-slate">
-        {note ?? "Type the final score, if you'd like."}
+        {note ?? rest}
       </p>
     </section>
   );
