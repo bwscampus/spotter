@@ -361,3 +361,19 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** Starting a game early kept its scheduled day.
 - **Fix:** A game started on another day takes the day and time it was called. One that starts late on its own night keeps its own.
 - **Commit:** 0fed084
+
+## 46. Zooming in cut names and numbers off the board
+
+- **Did:** Opened the board on a small laptop with Chrome zoomed to 125%, as someone who wants bigger type would.
+- **Got:** Names stopped short ("YARBOROU", "CASTELLA") and the third number in each box was sliced.
+- **Cause:** The board was made for windows at least 1280 wide. Zooming in makes the window narrower to the page.
+- **Fix:** Under 1280 the whole board is drawn a little smaller so everything fits. Dragging, resizing and opening players take that into account. Still bigger than at 100%.
+- **Commit:** c5da32b
+
+## 47. Uploaded boards that write the whole name broke long ones
+
+- **Did:** Used an uploaded board that writes "MATEO HERRERA" in wide letters, four boxes across.
+- **Got:** "HERRER / A" and "ALBRECH / T". On another design the second line of "DeShawn Okafor" was sliced through.
+- **Cause:** The rule that swaps to condensed letters in a narrow box only covered boards that write the last name alone. A name on two lines had more height than its place.
+- **Fix:** Narrow boxes use the condensed letters either way, and two lines fit.
+- **Commit:** b9d133a
