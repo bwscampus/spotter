@@ -163,6 +163,54 @@ test.describe("Create Game", () => {
     ]);
   });
 
+  test("a team typed and left is picked when only one fits, and the line says what to do when none or several do", async ({ page }) => {
+    const email = await signIn(page, testEmail("typed"));
+    const trees = ["Alder", "Birch", "Cedar", "Dogwood", "Elm", "Fir", "Ginkgo", "Hazel"].map((school) => ({
+      school,
+      mascot: "Trees",
+      sport: "basketball",
+      players: [],
+    }));
+    await seed(email, [MARINERS, ...trees]);
+    await page.goto("/games/new");
+    const home = page.getByRole("combobox", { name: "Home" });
+    const away = page.getByRole("combobox", { name: "Away" });
+
+    // The arrow keys keep the highlighted team in sight.
+    await home.focus();
+    for (let i = 0; i < 7; i++) {
+      await page.keyboard.press("ArrowDown");
+      const seen = await page.getByRole("option", { selected: true }).evaluate((option) => {
+        const list = option.closest("ul")!;
+        const [a, b] = [option.getBoundingClientRect(), list.getBoundingClientRect()];
+        const add = list.lastElementChild!.getBoundingClientRect();
+        return a.top >= b.top - 1 && (option === list.lastElementChild || a.bottom <= add.top + 1);
+      });
+      expect(seen, `down ${i + 1}`).toBe(true);
+    }
+
+    // Several fit: said, and what was typed is still there to finish.
+    await home.fill("trees");
+    await page.keyboard.press("Tab");
+    await expect(page.getByText("8 teams match “trees”. Pick one from the list.")).toBeVisible();
+    await home.click();
+    await expect(home).toHaveValue("trees");
+    await expect(page.getByRole("option", { name: /Hazel Trees/ })).toBeAttached();
+    // One fits: it's in.
+    await home.fill("harbor");
+    await page.keyboard.press("Tab");
+    await expect(home).toHaveValue("Harbor Point Mariners");
+    // None fits.
+    await away.fill("Nowhere High");
+    await page.getByRole("heading", { name: "Create game" }).click();
+    await expect(page.getByText("No team matches “Nowhere High”. Check the spelling, or pick Add a team in the list.")).toBeVisible();
+    // The whole name typed, then a click somewhere else.
+    await away.fill("Elm Trees");
+    await page.getByRole("heading", { name: "Create game" }).click();
+    await expect(away).toHaveValue("Elm Trees");
+    await expect(page.getByRole("button", { name: "Start game" })).toBeEnabled();
+  });
+
   test("a team from another sport gets a warning, and Start game opens the live screen", async ({ page }) => {
     const email = await signIn(page, testEmail("create-game-start"));
     await seed(email, [MARINERS, LAKERS]);

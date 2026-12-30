@@ -2,7 +2,7 @@
 
 import { Plus, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { presets } from "@/lib/motion/presets";
 import { noMatch, suggestTeams, teamName, type GameTeam } from "@/lib/createGame";
 import { teamDetail } from "@/lib/teams";
@@ -45,6 +45,11 @@ export function TeamLine({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const list = useRef<HTMLUListElement>(null);
+  // The list keeps its place while the arrow keys move through it, so the highlighted team is always in sight.
+  useEffect(() => {
+    if (open) list.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
 
   const shown = suggestTeams(teams, query, other);
   // One more row than teams: Add a team, always last.
@@ -57,6 +62,18 @@ export function TeamLine({
     setQuery("");
     setOpen(false);
   };
+
+  /** Leaving with a name typed and nothing picked: the one team it fits goes in, and otherwise the line says what to do. */
+  const leave = () => {
+    setOpen(false);
+    if (!team && query.trim() && shown.length === 1) pick(shown[0]);
+  };
+  const unpicked =
+    team || open || !query.trim()
+      ? null
+      : shown.length > 0
+        ? `${shown.length} teams match “${query.trim()}”. Pick one from the list.`
+        : noMatch(query, other, otherLabel, "Check the spelling, or pick Add a team in the list.");
 
   const add = () => {
     setQuery("");
@@ -91,17 +108,16 @@ export function TeamLine({
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
         aria-activedescendant={open ? optionId(active) : undefined}
-        aria-describedby={warning ? `${id}-warning` : team ? `${id}-detail` : undefined}
+        aria-describedby={warning || unpicked ? `${id}-warning` : team ? `${id}-detail` : undefined}
         autoComplete="off"
         placeholder="Search your teams"
         className="w-full border-0 border-b border-edge bg-transparent py-3 text-title font-light text-ink placeholder:text-body placeholder:text-slate focus:border-azure focus:shadow-[0_1px_0_0_var(--sc-azure)] focus-visible:outline-none"
         value={value}
         onFocus={() => {
-          setQuery("");
           setActive(0);
           setOpen(true);
         }}
-        onBlur={() => setOpen(false)}
+        onBlur={leave}
         onChange={(event) => {
           setQuery(event.target.value);
           setActive(0);
@@ -110,10 +126,10 @@ export function TeamLine({
         }}
         onKeyDown={onKeyDown}
       />
-      {warning ? (
-        <p id={`${id}-warning`} className="flex items-start gap-2 text-warning">
+      {warning || unpicked ? (
+        <p id={`${id}-warning`} role={unpicked ? "status" : undefined} className="flex items-start gap-2 text-warning">
           <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0" />
-          {warning}
+          {warning ?? unpicked}
         </p>
       ) : team ? (
         <p id={`${id}-detail`} className="text-slate">
@@ -125,6 +141,7 @@ export function TeamLine({
         {open ? (
           <motion.ul
             key="list"
+            ref={list}
             id={`${id}-list`}
             role="listbox"
             aria-label={`${label} suggestions`}
@@ -144,7 +161,7 @@ export function TeamLine({
                 aria-selected={index === active}
                 onMouseEnter={() => setActive(index)}
                 onClick={() => pick(choice)}
-                className={cn("cursor-pointer px-5 py-3", index === active && "bg-ink/[0.06]")}
+                className={cn("cursor-pointer scroll-mb-20 px-5 py-3", index === active && "bg-ink/[0.06]")}
               >
                 <span className="block text-ink">{teamName(choice)}</span>
                 <span className="block text-slate">{teamDetail(choice)}</span>
