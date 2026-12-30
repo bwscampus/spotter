@@ -3,7 +3,7 @@ import { baseballRoles, isPitcher, onlyPitches } from "@/lib/live/baseball";
 import { footballRoles, type FootballGroup } from "@/lib/live/football";
 import { hockeyChart } from "@/lib/live/hockey";
 import { volleyballChart } from "@/lib/live/volleyball";
-import type { BoardOrder } from "./order";
+import { goneFrom, type BoardOrder } from "./order";
 import { recentName, restLabels, type StatKind } from "./stats";
 
 // =============================================================================
@@ -51,7 +51,12 @@ export type Unit = "offense" | "defense";
 
 type Draft = { key: string; name: string; kind: StatKind | null; ordered?: boolean; first?: boolean; fixed?: boolean; unit?: Unit };
 
-const who = (player: LivePlayer) => player.who ?? `${player.last.toLowerCase()}|${player.jersey}`;
+/** Who a player is across roster saves: surname and number. */
+export const who = (player: Pick<LivePlayer, "who" | "last" | "jersey">): string => player.who ?? `${player.last.toLowerCase()}|${player.jersey}`;
+
+/** How a player taken off the board is remembered: who they are, and their first name when there's no number to tell brothers apart. */
+export const removedAs = (player: LivePlayer): string =>
+  (/\d/.test(player.jersey) ? who(player) : `${who(player)}|${player.first.toLowerCase()}`).slice(0, 120);
 
 function section(draft: Draft, players: readonly LivePlayer[], more: (player: LivePlayer) => Partial<Pick<Placed, "position" | "kind">> = () => ({})): Section {
   return {
@@ -225,9 +230,22 @@ function means(entry: string, at: string, place: Placed): boolean {
   return name === who && (was !== at || (FILLED[was] !== undefined && FILLED[was] === FILLED[now]));
 }
 
+/** Everyone the announcer hasn't taken off this game's board (Jed, Dec 30), for a board without sections. */
+export function stillOn(players: readonly LivePlayer[], order: BoardOrder | null | undefined): readonly LivePlayer[] {
+  const gone = goneFrom(order);
+  return gone.size ? players.filter((player) => !gone.has(removedAs(player))) : players;
+}
+
 /** The sections in the announcer's saved order. Anyone the order doesn't know (a new player) goes to the end of the section they start in. */
 export function inOrder(sections: Section[], order: BoardOrder | null): Section[] {
   if (!order) return sections;
+  const placed = placedIn(sections, order);
+  const gone = goneFrom(order);
+  // Taken off last, so nobody else's line, rotation or place in the order changes because of it.
+  return gone.size ? placed.map((s) => ({ ...s, players: s.players.filter((p) => !gone.has(removedAs(p.player))) })) : placed;
+}
+
+function placedIn(sections: Section[], order: BoardOrder): Section[] {
   // A list, not a map: brothers with one surname and no numbers share an entry, and both have to land.
   const free = sections.filter((s) => !s.fixed).flatMap((s) => s.players);
   const slots = sections
@@ -258,6 +276,23 @@ const kindIn = (s: Section, p: Placed): StatKind | null => (halves(p.entry)[0] =
 /** What to save for these sections. */
 export const orderOf = (sections: readonly Section[]): BoardOrder =>
   Object.fromEntries(sections.filter((s) => !s.fixed).map((s) => [s.key, s.players.map((p) => p.entry)]));
+
+/** The same, with everyone who's off the board kept in their place beside the same neighbours, so they come back to it. `start`: the sections nobody was dragged in. */
+export function orderKeeping(sections: readonly Section[], start: Section[], order: BoardOrder | null | undefined): BoardOrder {
+  const made = orderOf(sections);
+  const gone = goneFrom(order);
+  if (!order || !gone.size) return made;
+  for (const { key, players } of placedIn(start, order)) {
+    const list = made[key];
+    if (!list) continue;
+    players.forEach(({ player, entry }, i) => {
+      if (!gone.has(removedAs(player))) return;
+      const before = players.slice(0, i).findLast((p) => list.includes(p.entry));
+      list.splice(before ? list.lastIndexOf(before.entry) + 1 : 0, 0, entry);
+    });
+  }
+  return made;
+}
 
 /** The sections with one player moved to a place in a section. Unchanged (the same array) when they're already there, or it holds them already. */
 export function moved(sections: Section[], id: string, to: { section: string; index: number }): Section[] {

@@ -6,6 +6,8 @@
 // (test/cardPathIsolation.test.ts).
 // =============================================================================
 
+import { closeSchedules } from "./schedule";
+
 const ITEMS = "[data-stories] > [data-story]";
 
 /** Highlights the storylines of the players whose tiles are open, and only those. */
@@ -16,4 +18,6 @@ export function lightStories(root: ParentNode | null, open: Iterable<string>) {
     const player = item.dataset.storyPlayer;
     item.toggleAttribute("data-lit", Boolean(player && lit.has(player)));
   }
+  // A schedule left open is never over the player who was just called (Jed, Dec 30).
+  closeSchedules(root);
 }

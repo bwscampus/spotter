@@ -25,6 +25,8 @@ export type BoardProps = {
   orders?: TeamOrders;
   /** Football's tab: whose offense is up. */
   ball?: "home" | "away";
+  /** The teams have changed places (Jed, Dec 30): the home team is on the left, or on top. */
+  flip?: boolean;
   onOrder?: (side: "home" | "away", order: BoardOrder) => void;
 };
 
@@ -241,14 +243,6 @@ export function OpenFace({ team, player, className }: { team: LiveTeam; player: 
       <StatCells stats={[...player.lead, ...player.more]} className="h-[1.25em] shrink-0 gap-x-3 overflow-hidden px-1.5" />
       <Facts player={player} className="[&>li]:px-1.5" />
     </OpenFaceShell>
-  );
-}
-
-/** A team's own numbers on one line under its bar (record, scoring, ...); whatever doesn't fit is left out whole. */
-export function TeamLine({ stats, className }: { stats: LiveStat[]; className?: string }) {
-  if (!stats.length) return null;
-  return (
-    <StatCells stats={stats} className={cn("h-[1.6rem] shrink-0 items-center gap-x-4 overflow-hidden border-b border-rule px-2 leading-[1.6rem]", className)} />
   );
 }
 

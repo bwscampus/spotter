@@ -237,8 +237,31 @@ function build(
       };
     }),
   );
-  return liveTeam(side, { id: key, school, mascot, color, coach: null, storylines: [] }, players, schedule, sport, plan.today);
+  // Today's game, and four to come.
+  const later = [0, 1, 2, 3, 4].map((n): ScheduleSource => ({
+    game_date: dayBefore(plan.today, -n * plan.every),
+    opponent: n === 0 ? rival : plan.opponents[(n + 2) % plan.opponents.length],
+    site: (n === 0 ? side === "home" : n % 2 === 0) ? "H" : "A",
+    team_score: null,
+    opponent_score: null,
+    is_league: n < 3,
+  }));
+  return liveTeam(side, { id: key, school, mascot, color, ...COACH[key] }, players, [...schedule, ...later], sport, plan.today);
 }
+
+/** As typed on the team's page, some with a line about them. */
+const COACH: Record<string, { coach: string; storylines: string[] }> = {
+  w: { coach: "Dana Whitlow, 9th year, 171-98", storylines: ["Whitlow is 2 wins from a 20-win season"] },
+  c: { coach: "Marcus Tillery, 4th year, 61-42", storylines: ["Tillery played point guard here, class of 2004"] },
+  r: { coach: "Joe Farrow, 12th year, 204-131", storylines: [] },
+  m: { coach: "Ana Whitcomb, 5th year, 88-41", storylines: [] },
+  l: { coach: "Dan Prewitt, 6th year, 44-21", storylines: ["Prewitt has two league titles, 2022 and 2024"] },
+  v: { coach: "Luis Aldana, 3rd year, 21-13", storylines: [] },
+  h: { coach: "Mel Kaneshiro, 7th year", storylines: [] },
+  f: { coach: "Jo Barrett, 11th year, 212-96", storylines: ["Barrett has coached 14 all-league players"] },
+  n: { coach: "Kris Vanek, 8th year, 101-66-9", storylines: [] },
+  i: { coach: "Bill Sorley", storylines: ["Sorley won the state title in 2019"] },
+};
 
 type Said = [side: "home" | "away" | "both", playerId: string | null, headline: string, support: string];
 const SAID: Record<FakeSport, Said[]> = {
@@ -621,8 +644,39 @@ const ANY: [headline: string, support: string][] = [
   ["The school opened in 1957", "It has kept the same colors since"],
 ];
 
+/** How much was uploaded. `some`: a full home team against an away team with a roster and three past games, one never scored. `none`: two rosters and nothing else. */
+export type FakeData = "full" | "some" | "none";
+export const FAKE_DATA: readonly FakeData[] = ["full", "some", "none"];
+
+const rosterOnly = (team: LiveTeam): LiveTeam => ({
+  ...team,
+  record: null,
+  streak: null,
+  numbers: [],
+  coach: null,
+  storylines: [],
+  results: [],
+  players: team.players.map((player) => ({ ...player, lead: [], more: [], season: [], games: [], facts: [] })),
+});
+const someOf = (team: LiveTeam): LiveTeam => {
+  const past = team.results.filter((g) => g.when === "past").slice(-3);
+  const results = [...past.map((g, i) => (i === 1 ? { ...g, result: null } : g)), ...team.results.filter((g) => g.when !== "past").slice(0, 2)];
+  return { ...rosterOnly(team), record: "1-1", results };
+};
+
 /** A sport's made-up game as the live screen gets it. */
-export function fakeGame(sport: FakeSport, layout: LayoutKey = "boxes"): LiveGame {
+export function fakeGame(sport: FakeSport, layout: LayoutKey = "boxes", data: FakeData = "full"): LiveGame {
+  if (data !== "full") {
+    const game = fakeGame(sport, layout);
+    const rail = data === "none" ? [] : game.rail.filter((story) => story.side === "home");
+    return {
+      ...game,
+      away: data === "none" ? rosterOnly(game.away) : someOf(game.away),
+      home: data === "none" ? rosterOnly(game.home) : game.home,
+      rail,
+      stories: { away: [], home: data === "none" ? [] : game.stories.home },
+    };
+  }
   const [away, home] = TEAMS[sport]();
   const said = SAID[sport].map(([side, playerId, headline, support], i) => ({ key: `fake:${i}`, headline, support, side, playerId }) as Storyline);
   const fill = (["away", "home"] as const).flatMap((side) => {

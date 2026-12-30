@@ -1,11 +1,11 @@
 import { APP_NAME } from "@/lib/brand";
 import { byNumber, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import type { LayoutKey } from "@/lib/live/layouts";
-import type { TeamOrders } from "@/lib/live/prep/order";
-import { hasPrepBoard, inOrder, startingSections, type Placed } from "@/lib/live/prep/sections";
+import { cutFrom, cutKey, type TeamOrders } from "@/lib/live/prep/order";
+import { hasPrepBoard, inOrder, startingSections, stillOn, type Placed } from "@/lib/live/prep/sections";
 import { playerNumbers, type StatTable } from "@/lib/live/prep/stats";
 import type { SavedBoard } from "@/lib/live/template";
-import { storiesOn, type LiveStory, type RailStory } from "@/lib/storylines/types";
+import { boardOf, storiesOn, type LiveStory, type RailStory } from "@/lib/storylines/types";
 
 // =============================================================================
 // Printing a game (SPEC, Print and Sharing; Jed, Dec 22): who and what goes on
@@ -49,6 +49,18 @@ export interface PrintGame {
   layout: LayoutKey | null;
   /** Their own boards for the sport (Jed, Dec 7), drawn when `layout` is one of them. */
   boards: SavedBoard[];
+}
+
+/** The game without the storylines taken off its board (Jed, Dec 30), so paper has what the screen has. Players are left out as each page is made. */
+export function asLeft(game: PrintGame): PrintGame {
+  const cut = { away: cutFrom(game.orders.away), home: cutFrom(game.orders.home) };
+  if (!cut.away.size && !cut.home.size) return game;
+  const rail = game.rail.filter((story) => !cut[boardOf(story)].has(cutKey(story.key)));
+  // A storyline about both teams is in both lists, and kept with the side its board is on.
+  const on = new Set(rail.map((story) => story.key));
+  const known = new Set(game.rail.map((story) => story.key));
+  const kept = (side: "home" | "away") => game.stories[side].filter((story) => on.has(story.key) || !known.has(story.key));
+  return { ...game, rail, stories: { home: kept("home"), away: kept("away") } };
 }
 
 /**
@@ -96,7 +108,7 @@ export function teamPage(game: Pick<PrintGame, "sport" | "away" | "home" | "rail
   const storiesOf = (id: string) =>
     storiesOn(game.rail, side).flatMap((story, i) => (story.playerId === id ? [{ number: i + 1, headline: story.headline }] : []));
   if (!hasPrepBoard(game.sport)) {
-    const players = [...team.players].sort(byNumber).map((player): PrintPlayer => ({
+    const players = [...stillOn(team.players, game.orders[side])].sort(byNumber).map((player): PrintPlayer => ({
       id: player.id,
       player,
       position: player.position,
@@ -144,7 +156,7 @@ export function teamPage(game: Pick<PrintGame, "sport" | "away" | "home" | "rail
 export function partnerColumns(game: PrintGame): { team: LiveTeam; players: LivePlayer[]; stories: string[] }[] {
   return (["away", "home"] as const).map((side) => ({
     team: game[side],
-    players: [...game[side].players].sort(byNumber),
+    players: [...stillOn(game[side].players, game.orders[side])].sort(byNumber),
     stories: game.stories[side].map((story) => story.headline),
   }));
 }

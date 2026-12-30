@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize, Minimize } from "lucide-react";
+import { ArrowLeftRight, Maximize, Minimize } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { buttonClass } from "@/components/ds/Button";
 import type { InputDevice, MicGraph, MicStatus } from "@/lib/audio/useMicrophone";
@@ -44,6 +44,8 @@ export function TopBar({
   onView,
   ball = null,
   onBall,
+  flipped = false,
+  onFlip,
 }: {
   away: LiveTeam;
   home: LiveTeam;
@@ -68,6 +70,9 @@ export function TopBar({
   /** Football's tabs (Jed, Dec 23), in the matchup's place: whose offense is up, against the other's defense. Null: a board without them. */
   ball?: "away" | "home" | null;
   onBall?: (side: "away" | "home") => void;
+  /** The teams have changed places (Jed, Dec 30), and the button that does it. Without it there's no button. */
+  flipped?: boolean;
+  onFlip?: () => void;
 }) {
   const on = mic.status === "on" || mic.status === "starting";
   return (
@@ -91,7 +96,7 @@ export function TopBar({
           aria-label={`${fullName(away)} ${neutral ? "vs." : "at"} ${fullName(home)}: who has the ball`}
           className="mx-auto flex h-full min-w-0 items-stretch"
         >
-          {[away, home].map((team) => (
+          {(flipped ? [home, away] : [away, home]).map((team) => (
             <button
               key={team.side}
               type="button"
@@ -111,13 +116,7 @@ export function TopBar({
         </div>
       ) : (
         <p className="mx-auto min-w-0 truncate text-lead">
-          <span style={{ color: away.textColor }} className="font-medium">
-            {fullName(away)}
-          </span>{" "}
-          {neutral ? "vs." : "at"}{" "}
-          <span style={{ color: home.textColor }} className="font-medium">
-            {fullName(home)}
-          </span>
+          <Name team={away} short={Boolean(onFlip)} /> {neutral ? "vs." : "at"} <Name team={home} short={Boolean(onFlip)} />
         </p>
       )}
       {view && onView ? (
@@ -135,9 +134,22 @@ export function TopBar({
           ))}
         </div>
       ) : null}
-      <button type="button" onClick={onFullScreen} className={buttonClass("quiet", cn(bordered, "gap-2 whitespace-nowrap"))}>
+      {onFlip ? (
+        <button type="button" onClick={onFlip} aria-pressed={flipped} className={buttonClass("quiet", cn(bordered, "gap-2 whitespace-nowrap"))}>
+          <ArrowLeftRight className="size-5" aria-hidden />
+          Flip teams
+        </button>
+      ) : null}
+      <button
+        type="button"
+        onClick={onFullScreen}
+        aria-label={fullScreen ? "Exit full screen" : "Full screen"}
+        title={fullScreen ? "Exit full screen" : "Full screen"}
+        className={buttonClass("quiet", cn(bordered, "gap-2 whitespace-nowrap", onFlip && "max-[1439px]:px-2.5"))}
+      >
         {fullScreen ? <Minimize className="size-5" aria-hidden /> : <Maximize className="size-5" aria-hidden />}
-        {fullScreen ? "Exit full screen" : "Full screen"}
+        {/* A small laptop's bar has room for the picture and not the words, so the teams' names stay whole. */}
+        <span className={cn(onFlip && "max-[1439px]:hidden")}>{fullScreen ? "Exit full screen" : "Full screen"}</span>
       </button>
       <button
         ref={menuButton}
@@ -157,6 +169,14 @@ export function TopBar({
     </header>
   );
 }
+
+/** A team in the matchup. `short`: on a small laptop the school alone, so neither name is cut; both are in full over their players. */
+const Name = ({ team, short }: { team: LiveTeam; short: boolean }) => (
+  <span style={{ color: team.textColor }} className="font-medium">
+    {team.school || team.mascot}
+    {team.school && team.mascot ? <span className={cn(short && "max-[1439px]:hidden")}> {team.mascot}</span> : null}
+  </span>
+);
 
 const BARS = 10;
 /** Quietest level that lights the first bar, and the loudest (dBFS). */
@@ -284,6 +304,8 @@ export function MoreMenu({
   deviceId,
   onDevice,
   onRefresh,
+  removed = 0,
+  onPutBack,
   layouts,
   layout,
   onLayout,
@@ -296,6 +318,9 @@ export function MoreMenu({
   deviceId: string;
   onDevice: (id: string) => void;
   onRefresh: () => void;
+  /** How many players and storylines are off this game's board, and what puts them all back. */
+  removed?: number;
+  onPutBack?: () => void;
   layouts: LayoutOption[];
   layout: LayoutKey;
   onLayout: (key: LayoutKey) => void;
@@ -364,6 +389,20 @@ export function MoreMenu({
         <span className="w-5" />
         Refresh info
       </button>
+      {removed && onPutBack ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={item}
+          onClick={() => {
+            onPutBack();
+            onClose();
+          }}
+        >
+          <span className="w-5" />
+          Put back {removed} removed
+        </button>
+      ) : null}
       {layouts.length > 1 ? (
         <>
           <div className="my-2 border-t border-rule" />

@@ -567,7 +567,13 @@ export function playerNumbers(player: Source, kind: StatKind | null, sport: stri
   };
 }
 
-/** The team's best in the stats a sport leads with: "Points", "Bell 21.0". */
+/** TUNING: the most letters two tied leaders' names take on one line. */
+export const TIED_NAMES = 18;
+
+/**
+ * The team's best in the stats a sport leads with: "Points", "Bell 21.0". Everyone with the stat counts, so the only passer
+ * leads in passing and a tie names both: a row that's there for one team and not the other reads as a mistake (Jed, Dec 30).
+ */
 export function leaders(players: readonly LivePlayer[], sport: string): [string, string][] {
   return (LEADERS[sport] ?? []).flatMap(([name, kind, i]) => {
     const all = players
@@ -580,8 +586,12 @@ export function leaders(players: readonly LivePlayer[], sport: string): [string,
     const count = (unit: string) => all.filter((row) => row.unit === unit).length;
     const [unit] = [...new Set(all.map((row) => row.unit))].sort((a, b) => count(b) - count(a) || Number(a.endsWith(" total")) - Number(b.endsWith(" total")));
     const ranked = all.filter((row) => row.unit === unit).sort((a, b) => b.n - a.n);
-    // A lead needs someone to lead, and a tie isn't one.
-    return ranked.length > 1 && ranked[0].n > ranked[1].n ? [[name, `${ranked[0].last} ${ranked[0].value}`] as [string, string]] : [];
+    const best = ranked.filter((row) => row.n === ranked[0].n);
+    if (!best.length) return [];
+    const named = best.map((row) => row.last).join(", ");
+    // A side column holds two short surnames, not two long ones.
+    const who = best.length > 2 || (best.length > 1 && named.length > TIED_NAMES) ? `${best.length} tied at` : named;
+    return [[name, `${who} ${best[0].value}`] as [string, string]];
   });
 }
 
