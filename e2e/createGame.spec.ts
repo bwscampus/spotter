@@ -309,6 +309,61 @@ test.describe("Create Game", () => {
     await expect(page.getByRole("button", { name: "Schedule game" })).toBeVisible();
   });
 
+  test("one of two teams saved, then the other's file dropped again or not at all: the saved one is on the list (code review, Dec 30)", async ({ page }) => {
+    const email = await signIn(page, testEmail("create-game-half-upload"));
+    await seed(email, [MARINERS]);
+    await page.goto("/games/new");
+    const person = (number: string, first: string, last: string, team?: number) => ({
+      number,
+      first,
+      last,
+      position: "G",
+      grade: "",
+      height: "",
+      weight: "",
+      pronunciation: null,
+      unsure: false,
+      ...(team ? { team } : {}),
+    });
+    const both = {
+      index: 0,
+      ok: true,
+      source: "pdf",
+      kinds: ["roster"],
+      team: { school: "Bayside", mascot: "Gulls", level: null, sport: "Basketball", sportCode: "basketball", season: "2026-27", color: "#003594" },
+      otherTeams: [{ school: "Ashford", mascot: "Bears", level: null, color: null }],
+      players: [person("9", "Marcus", "Tobin"), person("4", "Owen", "Harrow", 1)],
+      stats: [],
+      schedule: [],
+    };
+    let answer: unknown = { files: [both], problems: [] };
+    await page.route("**/api/uploads/read", (route) => route.fulfill({ json: answer }));
+    const drop = async () => {
+      await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
+      await page
+        .locator('input[type="file"]')
+        .setInputFiles({ name: "roster.pdf", mimeType: "application/pdf", buffer: readFileSync("test/fixtures/uploads/hs-football-roster.pdf") });
+    };
+    await drop();
+    await page.getByRole("button", { name: "Bayside Gulls 1 player" }).click();
+    // The second one's save doesn't work, and the next file isn't a roster.
+    await page.route("**/api/onboarding/first-team", (route) => route.fulfill({ status: 500, json: { error: "That didn't save. Try again in a moment." } }));
+    await page.getByRole("button", { name: "Add that team too" }).click();
+    await page
+      .getByRole("button", { name: "Not now" })
+      .or(page.getByRole("button", { name: /^Continue|^Save|^Looks right|^Build/ }))
+      .first()
+      .click();
+    await expect(page.getByRole("alert").filter({ hasText: "That didn't save." })).toBeVisible();
+    answer = { files: [{ index: 0, ok: false, source: "pdf", code: "nothing_found" }], problems: [] };
+    await drop();
+    await expect(page.getByRole("alert").filter({ hasText: "We couldn't find a roster in that file." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cancel" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(line(page, "Away")).toHaveValue("Bayside Gulls", { timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Schedule game" })).toBeVisible();
+  });
+
   test("a team picked by hand while a file is still being read stays, and the file's team joins the list (code review, Dec 30)", async ({ page }) => {
     const email = await signIn(page, testEmail("create-game-late-upload"));
     await seed(email, [MARINERS, LIONS]);

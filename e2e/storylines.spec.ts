@@ -177,8 +177,34 @@ test.describe("Storylines", () => {
     await page.getByRole("button", { name: "Schedule game" }).click();
     await expect(page).toHaveURL(/\/games\?scheduled=/, { timeout: 15_000 });
 
-    await page.getByRole("link", { name: /^Edit / }).last().click();
+    await page
+      .getByRole("link", { name: /^Edit / })
+      .last()
+      .click();
     await section.getByRole("button", { name: "Review" }).click();
     for (const kept of ["Gym renamed this week", "Nine in a row at home", "Neither has lost since November"]) await expect(row(page, kept)).toBeVisible();
+  });
+
+  test("a storyline half typed when a team's line is cleared is still there when the team is picked again (code review, Dec 30)", async ({ page }) => {
+    test.setTimeout(60_000);
+    const email = await signIn(page, testEmail("storylines-repick"));
+    const { teams } = await seed(email);
+    await page.goto(`/games/new?home=${teams.falcons}&away=${teams.comets}`);
+    const section = page.getByRole("region", { name: "Storylines" });
+    await section.getByRole("button", { name: "Review" }).click();
+    await section.getByRole("button", { name: "Add your own" }).click();
+    const long = "Both of these teams have not lost since the middle of November";
+    await section.getByRole("textbox", { name: "Headline" }).fill(long);
+    const away = page.getByRole("combobox", { name: "Away" });
+    const name = await away.inputValue();
+    await away.fill(name.slice(0, 5));
+    await expect(section).toBeHidden();
+    await page.getByRole("option", { name }).click();
+    await expect(section.getByRole("textbox", { name: "Headline" })).toHaveValue(long);
+    await page.getByRole("button", { name: "Start game now" }).click();
+    await expect(page.getByText("One of your storylines isn't finished. Fix it or cancel it first.")).toBeVisible();
+    await section.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: "Start game now" }).click();
+    await expect(page).toHaveURL(/\/live/, { timeout: 15_000 });
   });
 });

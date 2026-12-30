@@ -54,7 +54,7 @@ export interface CreateGameActions {
   /** The team's players for the names list, or null when they didn't load (asked again after RETRY_MS). */
   playersFor: (teamId: string) => Promise<TeamPlayer[] | null>;
   /** The drop box that adds a team here: reads the file, makes the team, and hands it back for its line (two, when the file had both). */
-  addTeam: Pick<RosterActions, "read" | "build"> & { teams: () => GameTeam[] };
+  addTeam: Pick<RosterActions, "read" | "build"> & { teams: () => GameTeam[]; forget: () => void };
   /** Saves the scheduled game. On success the caller moves on. */
   schedule: (input: ScheduleInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   /** Starts the game with the choices made here. On success the caller moves on; an error shows under the buttons. */
@@ -408,14 +408,17 @@ export function CreateGame({
                 reading.current = true;
                 filled.current = false;
                 const read = await actions.addTeam.read(upload);
-                if (!read.ok) reading.current = false;
+                // A team already saved keeps the form up until it's in the list.
+                if (!read.ok && actions.addTeam.teams().length === 0) reading.current = false;
                 return read;
               },
               build: actions.addTeam.build,
               finish: async () => {
-                const [team, second] = actions.addTeam.teams();
+                const made = actions.addTeam.teams();
+                const [team, second] = made;
                 if (!team) return { ok: false };
-                setAdded((known) => [team, ...(second ? [second] : []), ...known]);
+                actions.addTeam.forget();
+                setAdded((known) => [...made, ...known]);
                 reading.current = false;
                 if (!filled.current) put(missing, team);
                 // Both teams were in the upload: the other one goes on the other line, if that's still empty.
@@ -469,17 +472,20 @@ export function CreateGame({
         />
       ) : null}
 
-      {both && stories?.pair === pair ? (
-        <StorylinesSetup
-          rows={stories.rows}
-          abouts={stories.abouts}
-          setup={setupNow}
-          onChange={(setup) => setStorySetupFor({ pair, setup })}
-          onDrafts={setDrafts}
-          unfinished={unfinished}
-          startEditing={initial?.storylines?.editing ?? null}
-          startAdding={initial?.storylines?.adding ?? false}
-        />
+      {/* Out of sight while a team's line is empty, not gone: what's half typed is there when the same team is picked again. */}
+      {stories ? (
+        <div key={stories.pair} hidden={!both || stories.pair !== pair}>
+          <StorylinesSetup
+            rows={stories.rows}
+            abouts={stories.abouts}
+            setup={storySetup.pair === stories.pair ? storySetup.setup : null}
+            onChange={(setup) => setStorySetupFor({ pair: stories.pair, setup })}
+            onDrafts={setDrafts}
+            unfinished={unfinished}
+            startEditing={initial?.storylines?.editing ?? null}
+            startAdding={initial?.storylines?.adding ?? false}
+          />
+        </div>
       ) : null}
 
       <AnimatePresence initial={false}>
