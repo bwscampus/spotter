@@ -1,0 +1,290 @@
+# QA coverage
+
+Every page, button, form, API route, upload type, sport and print view, and whether someone has used it in a real browser. Started Dec 30, 2026.
+
+- **untested**: nobody has tried it yet in this pass.
+- **passed**: used in a real browser (or called for real, for an API route), with the console, network and server log watched.
+- **stub**: works with a stand-in for an outside service. Not the same as passed.
+- **blocked**: couldn't be tested here, with the reason.
+
+Bugs are in [bugs.md](bugs.md).
+
+## Public pages
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| PUB-1 | Landing `/`: hero, See a demo, Sign in / Create an account, demo board, comparison table, how it works, your own board, Privacy line | untested | |
+| PUB-2 | Landing on a phone: Send to my laptop, Copy link | untested | |
+| PUB-3 | `/privacy`, `/terms`, `/about`: section links, links between them | untested | |
+| PUB-4 | `/contact`: topics, name, email, message, Send, Send another, bad input | untested | |
+| PUB-5 | Bottom bar: name, Privacy, Terms, Contact, About, Instagram, signed in and out | untested | |
+| PUB-6 | A page that isn't there, and one that broke (`not-found`, `error`) | untested | |
+| PUB-7 | `/unsubscribe`: good link, bad link, turn back on | untested | |
+| PUB-8 | Old links: `/auth/verify`, `/reset-password`, `/login`, `/games/:id/mic-check` | untested | |
+
+## Sign-in and accounts
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| ACC-1 | `/sign-in`: email link, bad email, Send it again, Use a different email | untested | |
+| ACC-2 | Sign-in link: works once, used twice, expired, wrong | untested | |
+| ACC-3 | Continue with Google | untested | |
+| ACC-4 | Password and reset (there are none: links explain) | untested | |
+| ACC-5 | `next=` after sign-in, only to this site | untested | |
+| ACC-6 | Session expired, on every kind of page and mid-edit | untested | |
+| ACC-7 | Sign out, and sign out in another tab mid-edit | untested | |
+| ACC-8 | `/join` card codes: valid, invalid, used, not dropped yet, odd typing, too many tries | untested | |
+| ACC-9 | Founding notice on Home | untested | |
+| ACC-10 | `/continue-on-laptop` (phone): email to laptop, Copy link, look around | untested | |
+| ACC-11 | `/use-chrome` (Firefox and others) | untested | |
+| ACC-12 | Delete my account | untested | |
+| ACC-13 | One account can't see or change another's pages | untested | |
+| ACC-14 | One account can't see or change another's data through the API | untested | |
+| ACC-15 | `/admin`, `/admin/codes`: 404 for everyone else | untested | |
+
+## Onboarding
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| ONB-1 | `/welcome`: name, sports, Other, roles, Continue, Not now | untested | |
+| ONB-2 | `/welcome/how-heard`: every choice, its follow-up, Continue, Not now | untested | |
+| ONB-3 | `/welcome/practice`: Turn on mic, three names, tap, Skip, Continue | untested | |
+| ONB-4 | `/welcome/roster`: drop, choose, paste, ask, Build my board, Yes, Something's off, Not now | untested | |
+| ONB-5 | Refresh, Back and jumping ahead during onboarding | untested | |
+
+## Home and profile
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| HOM-1 | `/home` before any team, before any game, and after games | untested | |
+| HOM-2 | First-game checklist | untested | |
+| HOM-3 | Resume, Test board, Invite, Print, Edit, Start game, View all games | untested | |
+| HOM-4 | Home on a phone | untested | |
+| HOM-5 | Profile: name, sports, roles | untested | |
+| HOM-6 | Profile: analytics over each period | untested | |
+| HOM-7 | Profile: Light and Night booth | untested | |
+| HOM-8 | Profile: reminder, recap and tips switches | untested | |
+| HOM-9 | Profile: subscription | untested | |
+| HOM-10 | Profile: your boards, sign out | untested | |
+
+## Upload: file types
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| TYP-1 | PDF | untested | |
+| TYP-2 | Scanned PDF | untested | |
+| TYP-3 | Word .docx: table, tabs, bullets, text boxes | untested | |
+| TYP-4 | Word .doc | untested | |
+| TYP-5 | Excel .xlsx | untested | |
+| TYP-6 | Excel .xls | untested | |
+| TYP-7 | CSV and TSV | untested | |
+| TYP-8 | Plain text | untested | |
+| TYP-9 | RTF | untested | |
+| TYP-10 | OpenDocument .odt and .ods | untested | |
+| TYP-11 | PowerPoint | untested | |
+| TYP-12 | JPG, PNG, WebP screenshot | untested | |
+| TYP-13 | GIF, BMP, TIFF, AVIF | untested | |
+| TYP-14 | HEIC | untested | |
+| TYP-15 | Sideways photo, with and without its rotation tag | untested | |
+| TYP-16 | Pasted text | untested | |
+| TYP-17 | Pasted picture | untested | |
+| TYP-18 | Picker, drag and drop, help text and server agree | untested | |
+
+## Upload: trouble
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| TRB-1 | Wrong extension | untested | |
+| TRB-2 | Empty file | untested | |
+| TRB-3 | Corrupt or cut-off file | untested | |
+| TRB-4 | Password-protected PDF, Word, Excel | untested | |
+| TRB-5 | Over 20 MB; over 90 MB together; more than 10 files | untested | |
+| TRB-6 | 30 pages | untested | |
+| TRB-7 | The same file twice | untested | |
+| TRB-8 | Several files at once | untested | |
+| TRB-9 | Roster, stats and schedule in one file | untested | |
+| TRB-10 | Both teams in one file | untested | |
+| TRB-11 | Stats with no roster (Todd's PDF) | untested | |
+| TRB-12 | Schedule with no roster | untested | |
+| TRB-13 | Something that isn't any of them | untested | |
+| TRB-14 | Wrong team | untested | |
+| TRB-15 | Wrong sport | untested | |
+| TRB-16 | Last season's file | untested | |
+| TRB-17 | Cancel halfway | untested | |
+| TRB-18 | Refresh or leave mid-upload | untested | |
+| TRB-19 | Retry after a failure | untested | |
+| TRB-20 | Double-click and double drop | untested | |
+| TRB-21 | File dropped outside the box | untested | |
+| TRB-22 | Offline, server error, AI down, over the limit | untested | |
+
+## Upload: every place that takes one
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| PLC-1 | Onboarding screen 3 | untested | |
+| PLC-2 | Teams, no teams yet | untested | |
+| PLC-3 | Teams, Add a team | untested | |
+| PLC-4 | Create Game, Add the other team | untested | |
+| PLC-5 | A team's page: roster, stats, schedule | untested | |
+| PLC-6 | A team's page: New roster, Add to this roster, Cancel | untested | |
+| PLC-7 | Boards: upload a board | untested | |
+
+## Teams and players
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| TEA-1 | `/teams`: rows, sort by every column, search, stale warning, Delete, Undo | untested | |
+| TEA-2 | `/teams/:id`: edit every cell, Escape, Enter, Tab | untested | |
+| TEA-3 | Add player, Delete player, Undo, Redo (buttons and keys) | untested | |
+| TEA-4 | Team color, coach, storylines (add, edit, remove), team info boxes | untested | |
+| TEA-5 | Duplicate numbers, no number, 0 and 00 | untested | |
+| TEA-6 | Two players with one last name, one-word names, very long names | untested | |
+| TEA-7 | Accents, apostrophes, hyphens, suffixes, "Last, First" | untested | |
+| TEA-8 | 5 players, 40 for baseball, 100 for football | untested | |
+| TEA-9 | Missing stats, zero games played | untested | |
+| TEA-10 | A newer roster over edits made by hand | untested | |
+| TEA-11 | The same player in two teams; a team with no players | untested | |
+| TEA-12 | Edits while signed out or offline | untested | |
+
+## Games
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| GAM-1 | `/games/new`: both teams, search, neutral site, date, time, Schedule game, Start game now | untested | |
+| GAM-2 | Same team twice, no opponent, no teams, two sports | untested | |
+| GAM-3 | Past date, no date, no time, time zones, daylight saving | untested | |
+| GAM-4 | Same or similar names | untested | |
+| GAM-5 | Storylines: Review, pin, unpin, move, edit, hide, show again, add your own | untested | |
+| GAM-6 | Edit a scheduled game, unsaved changes, Save changes | untested | |
+| GAM-7 | `/games`: sort, search, reminder switch, Delete, Undo, completed games | untested | |
+| GAM-8 | Start game on another day: Start it now, Not now | untested | |
+| GAM-9 | Edit or delete a team that has a game | untested | |
+| GAM-10 | `/games/:id/invite`: Copy link, Email it, Remove, Make a new link | untested | |
+| GAM-11 | `/join/:token`: signed out, signed in, full, ended, host's own link | untested | |
+| GAM-12 | Double submits | untested | |
+
+## Boards
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| BRD-1 | Basketball: Boxes, Rows | untested | |
+| BRD-2 | Football: Boxes, Rows, both tabs | untested | |
+| BRD-3 | Baseball: Boxes, Rows, 40 players (the known suspect) | untested | |
+| BRD-4 | Volleyball: Boxes, Rows | untested | |
+| BRD-5 | Ice hockey: Boxes, Rows | untested | |
+| BRD-6 | Other sports: number rows | untested | |
+| BRD-7 | Every design in "start from one of our designs" | untested | |
+| BRD-8 | `/my-board`: upload, preview, name, save, use, edit, rename, delete | untested | |
+| BRD-9 | Edit a board: move, wider, narrower, remove, notes, Redo, Undo | untested | |
+| BRD-10 | An odd uploaded board, with more columns than expected | untested | |
+| BRD-11 | Open 1, 2, 3 and 4 players on each | untested | |
+| BRD-12 | Compare, schedules, Flip teams, drag, resize, remove, Undo, Put back | untested | |
+| BRD-13 | Check things off | untested | |
+| BRD-14 | 1280x720, 1280x800, 1366x768, 1440x900, 1920x1080, and browser zoom | untested | |
+
+## Live game
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| LIV-1 | Mic screen, Turn on my mic, blocked, no mic, Try again | untested | |
+| LIV-2 | Names said: first, last, both, similar, mispronounced | untested | |
+| LIV-3 | Numbers with and without a cue | untested | |
+| LIV-4 | Fast speech, crowd noise, long silence | untested | |
+| LIV-5 | Mic unplugged, switched | untested | |
+| LIV-6 | Wifi drops and comes back | untested | |
+| LIV-7 | Laptop sleeps | untested | |
+| LIV-8 | Refresh mid-game, Resume | untested | |
+| LIV-9 | Two tabs | untested | |
+| LIV-10 | A full game's length | untested | |
+| LIV-11 | Open a player by hand when listening fails | untested | |
+| LIV-12 | Keys: Esc, X, Tab, 2, 3, Undo | untested | |
+| LIV-13 | ... menu: audio, Refresh info, boards | untested | |
+| LIV-14 | Full screen | untested | |
+| LIV-15 | Test board, Done testing | untested | |
+| LIV-16 | End game, Keep calling, recap | untested | |
+| LIV-17 | Edit a team or game while it's on | untested | |
+| LIV-18 | Booth partner: joins, opens, leaves, host ends | untested | |
+
+## After the game
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| REC-1 | `/games/:id/recap`: names said, missed, Fix pronunciation, Teach it | untested | |
+| REC-2 | Final score | untested | |
+| REC-3 | Download players, Download what the mic heard | untested | |
+| REC-4 | Set up your next game, Print board, Invite | untested | |
+| REC-5 | Refresh, Back, open tomorrow, open another's | untested | |
+
+## Print
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| PRI-1 | Basketball: My board, Partner sheet | untested | |
+| PRI-2 | Football: My board, Partner sheet | untested | |
+| PRI-3 | Baseball, 40 players: My board, Partner sheet | untested | |
+| PRI-4 | Volleyball: My board, Partner sheet | untested | |
+| PRI-5 | Ice hockey: My board, Partner sheet | untested | |
+| PRI-6 | An uploaded board and a design | untested | |
+| PRI-7 | No players, missing stats, long names | untested | |
+
+## Emails (stubbed: written to a file, never sent)
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| EML-1 | Sign-in, continue on laptop, invite | untested | |
+| EML-2 | Day before, before the game, recap, tips, season | untested | |
+| EML-3 | Turned off by its switch and by its link | untested | |
+
+## Browsers and devices
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| BRW-1 | Chrome | untested | |
+| BRW-2 | Safari (WebKit) | untested | |
+| BRW-3 | Firefox | untested | |
+| BRW-4 | Phone and tablet | untested | |
+| BRW-5 | Keyboard only | untested | |
+| BRW-6 | Zoom 80% to 200% | untested | |
+| BRW-7 | Back, forward and refresh on every page | untested | |
+
+## API routes
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| API-1 | `POST /api/uploads/read` | untested | |
+| API-2 | `POST /api/onboarding/first-team` | untested | |
+| API-3 | `PATCH DELETE /api/teams/:id` | untested | |
+| API-4 | `POST /api/teams/:id/players` | untested | |
+| API-5 | `PATCH DELETE /api/teams/:id/players/:playerId` | untested | |
+| API-6 | `POST /api/teams/:id/upload` | untested | |
+| API-7 | `GET /api/teams/:id/names` | untested | |
+| API-8 | `POST /api/games` | untested | |
+| API-9 | `PATCH DELETE /api/games/:id` | untested | |
+| API-10 | `GET /api/games/:id/log.csv` | untested | |
+| API-11 | `GET /api/games/storylines` | untested | |
+| API-12 | `POST /api/my-board/read` | untested | |
+| API-13 | `GET PATCH DELETE /api/account` | untested | |
+| API-14 | `POST /api/deepgram/token`, `/check-keyterms` | untested | |
+| API-15 | `GET /api/booth/:gameId/events`, `POST .../opens`, `.../mic` | untested | |
+| API-16 | `POST /api/contact`, `/api/events`, `/api/unsubscribe` | untested | |
+| API-17 | `POST /api/cron/emails`, `GET /api/stats/today`, `/api/health` | untested | |
+| API-18 | Server actions: welcome, how-heard, roster, practice, live, start, recap, invite, join, my-board, feedback, codes | untested | |
+
+## Whole run, start to finish
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| RUN-1 | Basketball | untested | |
+| RUN-2 | Football | untested | |
+| RUN-3 | Baseball | untested | |
+| RUN-4 | Volleyball | untested | |
+| RUN-5 | Ice hockey | untested | |
+| RUN-6 | A sport without its own board | untested | |
+
+## Odd things
+
+| ID | What | Status | Notes |
+|---|---|---|---|
+| ODD-1 | Steps in the wrong order | untested | |
+| ODD-2 | Instructions ignored, labels misread | untested | |
+| ODD-3 | Anything else found on the way | untested | |
