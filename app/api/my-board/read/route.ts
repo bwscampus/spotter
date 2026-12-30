@@ -23,11 +23,11 @@ export const maxDuration = 95;
 const MESSAGES: Record<BoardCode | "unreadable", string> = {
   file_too_large: "That file is too big. Upload one up to 20 MB.",
   empty_file: "That file is empty. Try another one.",
-  unsupported_type: "Upload a photo or a PDF of your board.",
+  unsupported_type: "That isn't a photo or a PDF. If your board is in Word or Excel, open it there, save it as a PDF, and upload that. Or take a photo of it.",
   unreadable_file: "That file is damaged and won't open. Save it again, or take a photo of the board.",
   locked_file: "That file has a password on it. Save a copy without the password, or take a photo of the board.",
   file_too_long: "That file is too big to read. Try a photo of the board.",
-  not_a_board: "That file didn't look like a board. Try a clearer photo of the whole page, or a PDF.",
+  not_a_board: "That file didn't look like a board. Try a clearer photo of the whole page. If it's a roster or stats, add it to a team in Teams instead.",
   bad_answer: "That board couldn't be read. Try a clearer photo of the whole page.",
   ai_timeout: "Reading took too long. Try again, or try a smaller photo.",
   ai_failed: "Something went wrong reading that. Try again in a moment.",

@@ -69,11 +69,16 @@ test.describe("Upload your own board", () => {
     await page.route("**/api/my-board/read", (route) =>
       route.fulfill({
         status: 422,
-        json: { code: "not_a_board", error: "That file didn't look like a board. Try a clearer photo of the whole page, or a PDF." },
+        json: {
+          code: "not_a_board",
+          error: "That file didn't look like a board. Try a clearer photo of the whole page. If it's a roster or stats, add it to a team in Teams instead.",
+        },
       }),
     );
     await page.locator("input[type=file]").setInputFiles({ name: "board.png", mimeType: "image/png", buffer: PNG });
-    await expect(page.getByRole("main").getByRole("alert")).toHaveText("That file didn't look like a board. Try a clearer photo of the whole page, or a PDF.");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+      "That file didn't look like a board. Try a clearer photo of the whole page. If it's a roster or stats, add it to a team in Teams instead.",
+    );
 
     // A board: drawn blank, with no made-up team on it (Jed, Dec 29).
     await page.unroute("**/api/my-board/read");
