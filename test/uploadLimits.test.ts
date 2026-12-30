@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
+import { cleanEmail } from "@/lib/email/address";
 import { docText } from "@/lib/upload/doc";
 import { prepare } from "@/lib/upload/prepare";
 import { wordPictures, wordText } from "@/lib/upload/word";
@@ -100,6 +101,9 @@ describe("long runs", () => {
         piece,
       ).toContain("0 Jaylen Pruitt");
     }
+  });
+  it("of periods aren't an email address", () => {
+    expect(quick(() => cleanEmail(`${".".repeat(RUN * 2)}x`)).length).toBeGreaterThan(254);
   });
 });
 
