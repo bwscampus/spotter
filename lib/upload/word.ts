@@ -1,4 +1,6 @@
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8 } from "fflate";
+import { withoutEmptyEnd } from "./row";
+import { openParts, zipParts } from "./zip";
 
 // =============================================================================
 // A Word file's text (Jed, Dec 29: an announcer's rosters were .docx and were
@@ -8,7 +10,7 @@ import { strFromU8, unzipSync } from "fflate";
 // as a spreadsheet's is.
 // =============================================================================
 
-/** The document part unzipped. A long roster is well under 1 MB. */
+/** The pages unzipped, all together, and the same again for the headers. A long roster is well under 1 MB. */
 const MAX_XML_BYTES = 20 * 1024 * 1024;
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
@@ -27,27 +29,25 @@ const PICTURE = /^word\/media\/[^/]+\.(png|jpe?g|gif|tiff?|webp)$/i;
 /** A page with this many lines that have a number in them has its roster typed out. */
 const TYPED_LINES = 8;
 const MAX_PICTURES = 4;
+/** Each. */
 const MAX_PICTURE_BYTES = 20 * 1024 * 1024;
 
-function parts(bytes: Uint8Array, wanted: RegExp, most: number): Uint8Array[] {
-  const files = unzipSync(bytes, {
-    filter: ({ name, originalSize }) => {
-      if (!wanted.test(name)) return false;
-      if (originalSize > most) throw new Error("too big");
-      return true;
-    },
-  });
-  return Object.keys(files)
+const inOrder = (files: Record<string, Uint8Array>) =>
+  Object.keys(files)
     .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
     .map((name) => files[name]);
-}
 
 export function wordText(bytes: Uint8Array): string {
-  const pages = parts(bytes, PAGE, MAX_XML_BYTES);
+  const parts = zipParts(bytes);
+  const named = (name: RegExp) => parts.filter((part) => name.test(part.name));
+  const pages = inOrder(openParts(bytes, named(PAGE), MAX_XML_BYTES));
   if (pages.length === 0) throw new Error("no document");
+  // Headers too big to be headers are left out: the page is what matters.
+  const headers = named(HEADER);
+  const small = headers.reduce((sum, { size }) => sum + size, 0) <= MAX_XML_BYTES;
   // A header can be stored once for each kind of page: each line of it once.
-  const header = [...new Set(parts(bytes, HEADER, MAX_XML_BYTES).flatMap((part) => xmlLines(part)))];
-  return [...header, ...pages.flatMap((part) => xmlLines(part))].join("\n");
+  const header = [...new Set(small ? inOrder(openParts(bytes, headers, MAX_XML_BYTES)).flatMap(xmlLines) : [])];
+  return [...header, ...pages.flatMap(xmlLines)].join("\n");
 }
 
 /**
@@ -56,30 +56,39 @@ export function wordText(bytes: Uint8Array): string {
  */
 export function wordPictures(bytes: Uint8Array, text: string): Uint8Array[] {
   if (text.split("\n").filter((line) => /\d/.test(line)).length >= TYPED_LINES) return [];
-  const pictures = parts(bytes, PICTURE, MAX_PICTURE_BYTES);
-  // The largest few, in the page's own order.
-  const kept = [...pictures].sort((a, b) => b.length - a.length).slice(0, MAX_PICTURES);
-  return pictures.filter((picture) => kept.includes(picture));
+  // The largest few, in the page's own order. One too big to use is left out, not the whole file.
+  const kept = zipParts(bytes)
+    .filter(({ name, size }) => PICTURE.test(name) && size <= MAX_PICTURE_BYTES)
+    .sort((a, b) => b.size - a.size)
+    .slice(0, MAX_PICTURES);
+  return inOrder(openParts(bytes, kept, MAX_PICTURES * MAX_PICTURE_BYTES));
+}
+
+/** Cut out by hand: a pattern looks for the end again from every start, which takes minutes when there are thousands and no end. */
+function withoutTabStops(xml: string): string {
+  const [start, ...rest] = xml.split("<w:tabs>");
+  const after = rest.map((piece) => {
+    const end = piece.indexOf("</w:tabs>");
+    return end < 0 ? piece : piece.slice(end + "</w:tabs>".length);
+  });
+  return [start, ...after].join("");
 }
 
 function xmlLines(part: Uint8Array): string[] {
   // A paragraph's tab stops are its settings, not tabs someone typed.
-  const xml = strFromU8(part).replace(/<w:tabs>[^]*?<\/w:tabs>/g, "");
+  const xml = withoutTabStops(strFromU8(part));
 
   const lines: string[] = [];
   let line = "";
   let cells = 0; // How many table cells deep: a paragraph's end inside one is a space, not a new line.
   let old = 0; // Inside a text box's second copy, kept for old versions of Word.
   const end = () => {
-    const said = line
-      .replace(/[^\S\n]+/g, " ")
-      .replace(/^[ |]+$|( \|)+ ?$/g, "")
-      .trim();
+    const said = withoutEmptyEnd(line.replace(/[^\S\n]+/g, " ")).trim();
     if (said) lines.push(said);
     line = "";
   };
   // Tags and the text of w:t; anything else (deleted text, field codes) is passed over.
-  for (const [, close, tag, rest, text] of xml.matchAll(/<(\/?)(w:t|w:tab|w:br|w:cr|w:p|w:tc|w:tr|mc:Fallback|w:noBreakHyphen)(\s[^>]*|\/)?>([^<]*)/g)) {
+  for (const [, close, tag, rest, text] of xml.matchAll(/<(\/?)(w:t|w:tab|w:br|w:cr|w:p|w:tc|w:tr|mc:Fallback|w:noBreakHyphen)(\s[^<>]*|\/)?>([^<]*)/g)) {
     const empty = rest?.endsWith("/") ?? false;
     if (tag === "mc:Fallback") {
       if (!empty) old = Math.max(0, old + (close ? -1 : 1));

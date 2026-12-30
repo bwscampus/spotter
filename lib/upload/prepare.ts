@@ -1,11 +1,14 @@
+import { zipSync } from "fflate";
 import convertHeic from "heic-convert";
 import readExcelFile from "read-excel-file/node";
 import sharp from "sharp";
 import { imagePart, pdfPart, textPart, type ContentPart } from "@/lib/ai/openrouter";
 import { decodeText } from "./detect";
 import { docText, LockedDocError } from "./doc";
+import { withoutEmptyEnd } from "./row";
 import type { SourceType } from "./types";
 import { wordPictures, wordText } from "./word";
+import { openParts, zipParts } from "./zip";
 
 // =============================================================================
 // Turns one file into what the model reads, all in memory (TECH_RULES 3):
@@ -102,19 +105,17 @@ async function shrink(image: Buffer): Promise<Buffer> {
   );
 }
 
+/** A workbook unzipped. A season of box scores is a few MB. */
+const MAX_WORKBOOK_BYTES = 60 * 1024 * 1024;
+
 /** Every sheet as "=== sheet: Name ===" and then one "a | b | c" line per row. Never given a path: only the bytes. */
 export async function spreadsheetText(workbook: Buffer): Promise<string> {
-  const sheets = await readExcelFile(workbook);
+  // The reader opens everything in the file, so it's given only the parts that hold cells, already opened up to a size.
+  const cells = zipParts(workbook).filter(({ name }) => /\.(xml|rels)$/i.test(name));
+  const sheets = await readExcelFile(Buffer.from(zipSync(openParts(workbook, cells, MAX_WORKBOOK_BYTES), { level: 0 })));
   const parts: string[] = [];
   for (const { sheet, data } of sheets) {
-    const rows = data
-      .map((row) =>
-        row
-          .map(cellText)
-          .join(" | ")
-          .replace(/(\s\|\s)+$/, ""),
-      )
-      .filter((line) => line.replace(/[\s|]/g, "") !== "");
+    const rows = data.map((row) => withoutEmptyEnd(row.map(cellText).join(" | "))).filter((line) => line.replace(/[\s|]/g, "") !== "");
     if (rows.length === 0) continue;
     parts.push(`=== sheet: ${sheet} ===`, ...rows);
   }

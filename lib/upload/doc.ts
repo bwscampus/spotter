@@ -1,3 +1,5 @@
+import { withoutEmptyEnd } from "./row";
+
 // =============================================================================
 // An old Word file's text (.doc, Word 97 to 2003; Jed, Dec 30: Word files work
 // anywhere a roster can be uploaded). Written here, not taken from npm: the one
@@ -34,7 +36,8 @@ function streamsOf(file: Buffer): (name: string) => Buffer {
   for (let seen = 0; more < END; seen++) {
     if (seen > sectors) throw new Error("circle");
     const list = sector(more);
-    for (let at = 0; at < size - 4; at += 4) tableSectors.push(list.readUInt32LE(at));
+    for (let at = 0; at < size - 4; at += 4) if (list.readUInt32LE(at) < END) tableSectors.push(list.readUInt32LE(at));
+    if (tableSectors.length > sectors + 109) throw new Error("table");
     more = list.readUInt32LE(size - 4);
   }
   const table = (parts: Buffer[]) => {
@@ -54,22 +57,23 @@ function streamsOf(file: Buffer): (name: string) => Buffer {
 
   const directory = read(file.readUInt32LE(48));
   const entries = new Map<string, { first: number; length: number }>();
-  let small = Buffer.alloc(0);
+  let small: Buffer | null = null;
   for (let at = 0; at + 128 <= directory.length; at += 128) {
     const letters = Math.min(directory.readUInt16LE(at + 64), 64);
     const kind = directory[at + 66];
     const entry = { first: directory.readUInt32LE(at + 116), length: directory.readUInt32LE(at + 120) };
-    if (kind === 5) small = read(entry.first);
+    if (kind === 5) small ??= read(entry.first);
     else if (kind === 2 && letters > 2) entries.set(directory.toString("utf16le", at, at + letters - 2), entry);
   }
   // Streams under 4 KB are packed in 64-byte pieces inside the root's own stream.
+  const packed = small ?? Buffer.alloc(0);
   const nextSmall = table([read(file.readUInt32LE(60))]);
   return (name) => {
     const entry = entries.get(name);
     if (!entry) throw new Error("no stream");
     const all =
       entry.length < 4096
-        ? Buffer.concat(follow(entry.first, nextSmall, small.length / 64).map((id) => small.subarray(id * 64, id * 64 + 64)))
+        ? Buffer.concat(follow(entry.first, nextSmall, packed.length / 64).map((id) => packed.subarray(id * 64, id * 64 + 64)))
         : read(entry.first);
     return all.subarray(0, entry.length);
   };
@@ -79,6 +83,7 @@ function streamsOf(file: Buffer): (name: string) => Buffer {
 function rowEnds(doc: Buffer, table: Buffer): (at: number) => boolean {
   const start = doc.readUInt32LE(0x102);
   const pages = Math.max(0, Math.floor((doc.readUInt32LE(0x106) - 4) / 8));
+  if (pages > doc.length / 512) throw new Error("pages");
   const ends: [number, number][] = [];
   for (let i = 0; i < pages; i++) {
     const at = (table.readUInt32LE(start + (pages + 1) * 4 + i * 4) & 0x3fffff) * 512;
@@ -164,13 +169,13 @@ function lines(text: string): string[] {
         return [...before.flatMap((line) => line.split(/[\n\v]/)), row.map((value) => value.replace(/[\r\n\v\f]+/g, " ").trim()).join(" | ")];
       })
       .map((line) =>
-        line
-          .replace(/\t/g, " | ")
-          // Marks for pictures, notes and soft hyphens.
-          .replace(/[\x00-\x08\x0e-\x1f]/g, "")
-          .replace(/\s+/g, " ")
-          .replace(/^[ |]+$|( \|)+ ?$/g, "")
-          .trim(),
+        withoutEmptyEnd(
+          line
+            .replace(/\t/g, " | ")
+            // Marks for pictures, notes and soft hyphens.
+            .replace(/[\x00-\x08\x0e-\x1f]/g, "")
+            .replace(/\s+/g, " "),
+        ).trim(),
       )
       .filter((line) => line !== "")
   );
