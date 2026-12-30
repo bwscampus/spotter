@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, buttonClass } from "@/components/ds/Button";
+import { CopyByHand } from "@/components/ds/CopyByHand";
 import { APP_NAME } from "@/lib/brand";
 
 // Where each browser comes from: the makers' own download pages.
@@ -15,6 +16,7 @@ export const EDGE_DOWNLOAD = "https://www.microsoft.com/edge/download";
  */
 export function UseChromeOrEdge() {
   const [copied, setCopied] = useState(false);
+  const [byHand, setByHand] = useState<string | null>(null);
   return (
     <div className="w-full max-w-[520px]">
       <h1 className="text-heading font-light">Use Chrome or Edge</h1>
@@ -35,13 +37,18 @@ export function UseChromeOrEdge() {
           try {
             await navigator.clipboard.writeText(window.location.href);
             setCopied(true);
+            setByHand(null);
           } catch {
             setCopied(false);
+            setByHand(window.location.href);
           }
         }}
       >
         {copied ? "Link copied" : "Copy this page's link"}
       </Button>
+      <p className="mt-1 text-slate" aria-live="polite">
+        {byHand ? <CopyByHand url={byHand} /> : null}
+      </p>
     </div>
   );
 }

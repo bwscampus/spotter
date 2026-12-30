@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { Button, ButtonLink } from "@/components/ds/Button";
+import { CopyByHand } from "@/components/ds/CopyByHand";
 import { APP_NAME } from "@/lib/brand";
 import { reminderIcs, reminderLabel } from "@/lib/calendar";
 
@@ -74,7 +75,7 @@ export function ContinueOnLaptop({
         </Button>
       </div>
       <p className="mt-3 min-h-[1.6em] text-slate" aria-live="polite">
-        {copied === "yes" ? "Paste it into a text or a note to yourself." : copied === "failed" ? "Couldn't copy. Use the link in the email instead." : ""}
+        {copied === "yes" ? "Paste it into a text or a note to yourself." : copied === "failed" ? <CopyByHand url={pageUrl} /> : ""}
       </p>
       <ButtonLink href={lookAroundHref} variant="quiet" className="mt-4 -ml-3">
         Look around on this phone
