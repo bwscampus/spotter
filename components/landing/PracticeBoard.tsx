@@ -153,7 +153,7 @@ export function PracticeBoard({
         menuButton={null}
         listening
       />
-      <BesideStories {...PRACTICE_BOARD} rail={PRACTICE_RAIL}>
+      <BesideStories {...PRACTICE_BOARD} rail={PRACTICE_RAIL} sport="basketball">
         {/* A div, not the live screen's <main>: the landing page has its own, and several boards. */}
         <div ref={main} className="min-h-0 min-w-0">
           <Board {...PRACTICE_BOARD} rail={PRACTICE_RAIL} />

@@ -90,7 +90,7 @@ export function MockLive({
         menuButton={null}
         before={before}
       />
-      <BesideStories {...PRACTICE_BOARD} rail={PRACTICE_RAIL} bare={!side}>
+      <BesideStories {...PRACTICE_BOARD} rail={PRACTICE_RAIL} bare={!side} sport={Board === BuiltIn.Board ? "basketball" : undefined}>
         <main ref={main} className="min-h-0 min-w-0" aria-label="Board">
           <Board {...PRACTICE_BOARD} rail={PRACTICE_RAIL} />
         </main>

@@ -3,7 +3,7 @@ import { baseballRoles, isPitcher, onlyPitches } from "@/lib/live/baseball";
 import { footballRoles, type FootballGroup } from "@/lib/live/football";
 import { hockeyChart } from "@/lib/live/hockey";
 import { volleyballChart } from "@/lib/live/volleyball";
-import type { BoardOrder } from "./order";
+import { goneFrom, type BoardOrder } from "./order";
 import { recentName, restLabels, type StatKind } from "./stats";
 
 // =============================================================================
@@ -51,7 +51,12 @@ export type Unit = "offense" | "defense";
 
 type Draft = { key: string; name: string; kind: StatKind | null; ordered?: boolean; first?: boolean; fixed?: boolean; unit?: Unit };
 
-const who = (player: LivePlayer) => player.who ?? `${player.last.toLowerCase()}|${player.jersey}`;
+/** Who a player is across roster saves: surname and number. */
+export const who = (player: Pick<LivePlayer, "who" | "last" | "jersey">): string => player.who ?? `${player.last.toLowerCase()}|${player.jersey}`;
+
+/** How a player taken off the board is remembered: who they are, and their first name when there's no number to tell brothers apart. */
+export const removedAs = (player: LivePlayer): string =>
+  (/\d/.test(player.jersey) ? who(player) : `${who(player)}|${player.first.toLowerCase()}`).slice(0, 120);
 
 function section(draft: Draft, players: readonly LivePlayer[], more: (player: LivePlayer) => Partial<Pick<Placed, "position" | "kind">> = () => ({})): Section {
   return {
@@ -226,8 +231,21 @@ function means(entry: string, at: string, place: Placed): boolean {
 }
 
 /** The sections in the announcer's saved order. Anyone the order doesn't know (a new player) goes to the end of the section they start in. */
+/** Everyone the announcer hasn't taken off this game's board (Jed, Dec 30), for a board without sections. */
+export function stillOn(players: readonly LivePlayer[], order: BoardOrder | null | undefined): readonly LivePlayer[] {
+  const gone = goneFrom(order);
+  return gone.size ? players.filter((player) => !gone.has(removedAs(player))) : players;
+}
+
 export function inOrder(sections: Section[], order: BoardOrder | null): Section[] {
   if (!order) return sections;
+  const placed = placedIn(sections, order);
+  const gone = goneFrom(order);
+  // Taken off last, so nobody else's line, rotation or place in the order changes because of it.
+  return gone.size ? placed.map((s) => ({ ...s, players: s.players.filter((p) => !gone.has(removedAs(p.player))) })) : placed;
+}
+
+function placedIn(sections: Section[], order: BoardOrder): Section[] {
   // A list, not a map: brothers with one surname and no numbers share an entry, and both have to land.
   const free = sections.filter((s) => !s.fixed).flatMap((s) => s.players);
   const slots = sections

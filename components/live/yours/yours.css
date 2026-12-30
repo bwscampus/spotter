@@ -423,8 +423,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.yb-info [data-all] {
-  display: none;
+.yb-info :is([data-all], [data-schedule]) {
   flex: none;
   margin-right: -4px;
   padding: 0 4px;
@@ -432,8 +431,20 @@
   text-decoration: underline;
   text-transform: none;
 }
-.yb-info:is([data-more], [data-all-open]) [data-all] {
-  display: block;
+.yb-info:not([data-more], [data-all-open]) [data-all] {
+  display: none;
+}
+.yb-info [data-schedule] {
+  margin-left: auto;
+}
+/* A game in a line or in the team's bar opens the whole schedule too. */
+:is(.yb-oneline, .yb-team) [data-schedule] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.yb-team [data-schedule]:focus-visible {
+  outline-color: currentColor;
 }
 /* Shown whole, over what's beside it */
 .yb-info[data-all-open] {
@@ -553,7 +564,7 @@
   font-size: 13px;
   line-height: 18px;
 }
-.yb-oneline > span {
+.yb-oneline > :is(span, button) {
   min-width: 0;
 }
 .yb-chips {

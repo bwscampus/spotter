@@ -3,18 +3,20 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { fullName, type LiveTeam } from "@/lib/live/board";
-import { teamInfo } from "@/lib/live/prep/info";
-import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
+import type { Coach } from "@/lib/live/prep/info";
+import { sizesOf, withSizes, type BoardOrder, type TeamOrders } from "@/lib/live/prep/order";
 import { layOut, place, type Child, type View } from "@/lib/live/prep/place";
 import { hasUnits, inOrder, moved, onTab, orderOf, startingSections, type Placed, type Section, type Unit } from "@/lib/live/prep/sections";
 import type { Cell, PlayerNumbers, StatTable } from "@/lib/live/prep/stats";
 import type { RailStory } from "@/lib/storylines/types";
 import { NoPlayers } from "../parts";
 import { arrangePrep } from "./arrange";
+import { CoachLine, coachesOf } from "./Coach";
 import { barlow } from "./font";
 import { bioOf, nameRoom, numbersOf, oneNumber } from "./numbers";
 import { StoryText } from "./pieces";
 import { useDrag, type DropTarget } from "./useDrag";
+import { useResize } from "./useResize";
 import "./prep.css";
 
 // =============================================================================
@@ -37,22 +39,28 @@ export type PrepBoardProps = {
   orders?: TeamOrders;
   /** Football's tab: whose offense is up, against the other's defense. */
   ball?: "home" | "away";
-  /** Called when a player is dropped. Without it nobody can be dragged. */
+  /** The teams have changed places: the home team is on the left. */
+  flip?: boolean;
+  /** Called when a player is dropped or a section resized. Without it neither can be. */
   onOrder?: (side: "home" | "away", order: BoardOrder) => void;
 };
 
-/** TUNING, in px: a panel between two storyline boards on a 1440x900 screen. */
-const BETWEEN = 454;
+/** TUNING, in px: a panel between the two side columns on a 1440x900 screen. */
+const BETWEEN = 424;
 
-export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders, ball = "away", onOrder }: PrepBoardProps) {
+export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders, ball = "away", flip = false, onOrder }: PrepBoardProps) {
+  const coaches = useMemo(() => coachesOf(away, home, rail), [away, home, rail]);
+  const longest = Math.max(...[away, home].map((team) => nameRoom(fullName(team))));
   return (
     <div className="pb" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
-      {[away, home].map((team) => (
+      {(flip ? [home, away] : [away, home]).map((team) => (
         <TeamPanel
           key={team.side}
           sport={sport}
           team={team}
-          them={team === away ? home : away}
+          coach={coaches[team.side]}
+          coachLines={coaches.lines}
+          longest={longest}
           view={view}
           rail={rail}
           order={orders?.[team.side] ?? null}
@@ -67,12 +75,24 @@ export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders
 /** A section that shares its last row is named again there: its first band keeps its key as the board changes. */
 const firstRow = (children: readonly Child[], section: Section) => children.find((c) => c.kind === "band" && c.section.key === section.key)?.row;
 
+/**
+ * What a section's height is kept under: the section that starts in the same rows (two that share a row are one height),
+ * by the row of its first band. Null: the band is only naming a section again where it goes on.
+ */
+const sizeKeys = (children: readonly Child[]) => {
+  const keys = new Map<number, string>();
+  for (const c of children) if (c.kind === "band" && !keys.has(c.row) && firstRow(children, c.section) === c.row) keys.set(c.row, c.section.key);
+  return keys;
+};
+
 const vars = (values: Record<string, number>) => values as unknown as CSSProperties;
 
 function TeamPanel({
   sport,
   team,
-  them,
+  coach,
+  coachLines,
+  longest,
   view,
   rail,
   order,
@@ -81,7 +101,11 @@ function TeamPanel({
 }: {
   sport: string;
   team: LiveTeam;
-  them: LiveTeam;
+  coach: Coach | null;
+  /** How many lines both teams' coaches take. */
+  coachLines: number;
+  /** The longer team name's length, in average letters: both are drawn in one size. */
+  longest: number;
   view: View;
   rail: readonly RailStory[];
   order: BoardOrder | null;
@@ -90,13 +114,18 @@ function TeamPanel({
 }) {
   const start = useMemo(() => startingSections(team.players, sport), [team.players, sport]);
   const saved = useMemo(() => onTab(inOrder(start, order), unit), [start, order, unit]);
-  const info = useMemo(() => teamInfo(team, them, sport), [team, them, sport]);
+  const sizes = useMemo(() => sizesOf(order), [order]);
   // The order while someone is being dragged; dropped, it's the saved one.
   const [draft, setDraft] = useState<Section[] | null>(null);
   const live = useRef<Section[] | null>(null);
   const sections = draft ?? saved;
-  const panel = layOut(sections, view, info, { empty: draft !== null, width: BETWEEN });
-  const { template, spots } = place(panel.children, panel.cols, () => false);
+  const panel = layOut(sections, view, { empty: draft !== null, width: BETWEEN });
+  const keys = sizeKeys(panel.children);
+  const weightOf = (row: number) => sizes[keys.get(row) ?? ""] ?? 1;
+  const children = panel.children.map((child) => (child.kind === "band" ? { ...child, weight: weightOf(child.row) } : child));
+  const { template, spots } = place(children, panel.cols, () => false);
+  /** The section over each band with one, by the row it's in: what its line is dragged against. */
+  const bands = children.filter((child) => child.kind === "band" && !child.hidden);
 
   const root = useRef<HTMLElement | null>(null);
   const grid = useRef<HTMLDivElement | null>(null);
@@ -128,7 +157,7 @@ function TeamPanel({
     start: () => change(saved),
     over: (id, target) => {
       const { now } = find(id) ?? {};
-      if (now) change(moved(now, id, spotOf(now, target, panel.children)));
+      if (now) change(moved(now, id, spotOf(now, target)));
     },
     step: (id, by) => {
       const at = find(id);
@@ -156,7 +185,10 @@ function TeamPanel({
     },
   });
 
-  const line = [...team.numbers.filter((n) => n.label !== "League").map((n) => `${n.value} ${n.label}`), team.streak, team.coach && `Coach ${team.coach}`];
+  useResize(root, grid, Boolean(onOrder) && team.players.length > 0, {
+    commit: (made) => onOrder?.(team.side, withSizes({ ...sizes, ...made })),
+  });
+
   const league = team.numbers.find((n) => n.label === "League")?.value;
   return (
     <section
@@ -164,15 +196,15 @@ function TeamPanel({
       className="pb-team"
       data-side={team.side}
       aria-label={fullName(team)}
-      style={{ "--team": team.color, "--on-team": team.onColor, "--team-text": team.textColor } as CSSProperties}
+      style={{ "--team": team.color, "--on-team": team.onColor, "--team-text": team.textColor, ...vars({ "--name": longest }) } as CSSProperties}
     >
       <header>
         <h2>{fullName(team)}</h2>
         {unit ? <strong>{unit}</strong> : null}
         {team.record ? <b>{team.record}</b> : null}
         {league ? <span>{league} league</span> : null}
-        <p>{line.filter(Boolean).join(" · ")}</p>
       </header>
+      {coachLines ? <CoachLine coach={coach} lines={coachLines} /> : null}
       {team.players.length ? (
         <div className="pb-panel">
           <div
@@ -185,7 +217,7 @@ function TeamPanel({
             className="pb-grid"
             style={{ gridTemplateRows: template }}
           >
-            {panel.children.map((child, i) => {
+            {children.map((child, i) => {
               const spot = spots[i];
               const style: CSSProperties = spot ? { gridRow: spot.row, gridColumn: spot.column } : { display: "none" };
               const item = {
@@ -195,7 +227,8 @@ function TeamPanel({
                 "data-span": child.span,
                 "data-off": child.hidden ? "" : undefined,
               };
-              if (child.kind === "band")
+              if (child.kind === "band") {
+                const over = bands.findLast((band) => band.row < child.row);
                 return (
                   <Band
                     key={`band:${child.section.key}:${child.row === firstRow(panel.children, child.section) ? "" : child.row}`}
@@ -204,9 +237,12 @@ function TeamPanel({
                     view={view}
                     sport={sport}
                     style={style}
+                    data-weight={child.weight}
+                    data-size={keys.get(child.row)}
+                    over={onOrder && !child.hidden && over ? over.section.name : null}
                   />
                 );
-              if (child.kind === "info") return <InfoTile key={`info:${child.info.title}`} {...item} info={child.info} wide={child.span > 1} style={style} />;
+              }
               const { placed, section } = child;
               const { player } = placed;
               const numbers = numbersOf(placed, sport);
@@ -255,16 +291,13 @@ function TeamPanel({
 // Where a dragged player goes
 // -----------------------------------------------------------------------------
 
-/** On a player: their place. On a section's band: its first place. On the team info at a section's end: its last. */
-function spotOf(sections: readonly Section[], target: DropTarget, children: readonly Child[]): { section: string; index: number } {
+/** On a player: their place. On a section's band: its first place. */
+function spotOf(sections: readonly Section[], target: DropTarget): { section: string; index: number } {
   if (target.kind === "tile") {
     const section = sections.find((s) => s.players.some((p) => p.id === target.key));
     return { section: section?.key ?? "", index: section?.players.findIndex((p) => p.id === target.key) ?? 0 };
   }
-  if (target.kind === "band") return { section: target.key, index: 0 };
-  const at = children.findIndex((c) => c.kind === "info" && c.info.title === target.key);
-  const before = children.slice(0, at).findLast((c) => c.kind === "tile");
-  return { section: before?.kind === "tile" ? before.section.key : "", index: Infinity };
+  return { section: target.key, index: 0 };
 }
 
 /** One place along, into the next section at an end. A section that already has this player (a two-way player) is passed over. */
@@ -294,13 +327,34 @@ function bandOf(section: Section, sport: string): { labels: string[]; totals: bo
   return { labels, totals: all.every((rest) => rest.every((cell) => !cell || cell.total)) };
 }
 
-type ItemProps = { style: CSSProperties; "data-item": string };
+type ItemProps = { style: CSSProperties; "data-item": string; "data-weight": number; "data-size": string | undefined };
 
-function Band({ section, view, sport, ...rest }: ItemProps & { section: Section; view: View; sport: string }) {
+/** The line between two sections is dragged up and down by this band, like a window's edge (./useResize.ts). */
+function Grip({ over, under, weight }: { over: string; under: string; weight: number }) {
+  return (
+    <span
+      role="separator"
+      tabIndex={0}
+      aria-orientation="horizontal"
+      aria-label={`Resize ${over} and ${under}`}
+      aria-valuemin={0}
+      aria-valuenow={Math.round(weight * 100)}
+      aria-valuetext={weight === 0 ? `${under}: numbers and names` : `${under}: ${Math.round(weight * 100)}%`}
+      title="Drag to resize. Double-click to reset."
+      data-grip
+      className="pb-grip"
+    />
+  );
+}
+
+/** `over`: the section above, when the line between the two can be dragged. */
+function Band({ section, view, sport, over, ...rest }: ItemProps & { section: Section; view: View; sport: string; over: string | null }) {
+  const grip = over ? <Grip over={over} under={section.name} weight={rest["data-weight"]} /> : null;
   if (view === "boxes")
     return (
       <h3 {...rest} data-key={section.key} className="pb-band">
         {section.name}
+        {grip}
       </h3>
     );
   const recent = section.players.some((p) => numbersOf(p, sport).recent);
@@ -313,23 +367,8 @@ function Band({ section, view, sport, ...rest }: ItemProps & { section: Section;
         <span key={i}>{labels[i] ?? ""}</span>
       ))}
       <span>{recent ? section.recent : ""}</span>
+      {grip}
     </h3>
-  );
-}
-
-function InfoTile({ info, wide, ...rest }: ItemProps & { info: { title: string; rows: [string, string][] }; wide: boolean }) {
-  return (
-    <div {...rest} data-key={info.title} className="pb-info" data-wide={wide || undefined}>
-      <h4>{info.title}</h4>
-      <dl>
-        {info.rows.map(([label, value], i) => (
-          <div key={`${label}-${i}`}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
   );
 }
 
@@ -477,7 +516,7 @@ function OpenFace({ placed, numbers, stories }: { placed: Placed; numbers: Playe
         {stories.length || player.facts.length ? (
           <div className="pb-notes">
             {stories.map((story) => (
-              <p key={story.key} data-check="story" className="pb-story">
+              <p key={story.key} data-check="story" data-story-key={story.key} className="pb-story">
                 <StoryText story={story} />
               </p>
             ))}

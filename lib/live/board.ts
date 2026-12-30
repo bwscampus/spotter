@@ -51,7 +51,18 @@ export interface LivePlayer {
   extra?: PlayerExtra | null;
 }
 
-export type GameResult = { date: string; opponent: string; site: "vs" | "at" | "vs*"; result: string | null; league: boolean; today: boolean };
+export type GameResult = {
+  date: string;
+  opponent: string;
+  site: "vs" | "at" | "vs*";
+  result: string | null;
+  league: boolean;
+  today: boolean;
+  /** "2026-12-11": for the day of the week. */
+  iso?: string;
+  /** Where it falls against the game being called. A game with no score isn't one still to come just because nobody typed the score. */
+  when?: "past" | "today" | "next";
+};
 
 export interface LiveTeam {
   side: "home" | "away";
@@ -341,6 +352,8 @@ export function liveTeam(
     streak = `${won(last) ? "W" : "L"}${n}`;
   }
   const league = played.filter((g) => g.is_league);
+  const lastPlayed = played.at(-1)?.game_date ?? "";
+  const when = (date: string): GameResult["when"] => (date === today ? "today" : (today ? date < today : date <= lastPlayed) ? "past" : "next");
   const scoring = SCORING[sport];
   const numbers: LiveStat[] = [];
   if (league.length) numbers.push({ label: "League", value: tally(league) });
@@ -379,6 +392,8 @@ export function liveTeam(
       result: g.team_score === null || g.opponent_score === null ? null : `${won(g) ? "W" : lost(g) ? "L" : "T"} ${g.team_score}-${g.opponent_score}`,
       league: g.is_league,
       today: g.game_date === today,
+      iso: g.game_date,
+      when: when(g.game_date),
     })),
     players: players.map((p) => livePlayer(p, sport, today)),
     cards: cleanCards(team.cards),

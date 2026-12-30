@@ -6,13 +6,15 @@ import { fullName, type LiveTeam } from "@/lib/live/board";
 import type { BoardOrder } from "@/lib/live/prep/order";
 import { moved, orderOf, type Section } from "@/lib/live/prep/sections";
 import { fit } from "@/lib/yourBoard/fit";
-import { nextGameOf } from "@/lib/yourBoard/info";
+import { GAMES, nextGameOf } from "@/lib/yourBoard/info";
 import type { BoardLayout } from "@/lib/yourBoard/layout";
+import { edit } from "@/lib/yourBoard/edit";
 import { cast, dress, groupsOf, guessTall, planBoard, type Drawn, type Item, type Side } from "@/lib/yourBoard/plan";
 import type { Group } from "@/lib/yourBoard/who";
 import type { BoardProps } from "../parts";
 import { barlow } from "../prep/font";
 import { nameRoom } from "../prep/numbers";
+import { Schedules } from "../prep/Games";
 import { StoryText } from "../prep/pieces";
 import { useDrag, type DropTarget } from "../prep/useDrag";
 import { archivo } from "./font";
@@ -33,8 +35,13 @@ import "./yours.css";
 const PAGE = { width: 1424, height: 786 };
 
 const EMPTY: Item[] = [];
+const EMPTY_RAIL: NonNullable<BoardProps["rail"]> = [];
 
-export function YourBoard({ layout, away, home, rail = [], orders, ball = "away", onOrder }: BoardProps & { layout: BoardLayout }) {
+/** The layout with its teams in each other's places (Jed, Dec 30): the same change the board's editor makes. */
+const flippedOf = (layout: BoardLayout): BoardLayout => edit(layout, [{ do: "teams", how: "swap" }]).layout;
+
+export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders, ball = "away", flip = false, onOrder }: BoardProps & { layout: BoardLayout }) {
+  const layout = useMemo(() => (flip ? flippedOf(made) : made), [made, flip]);
   const teams = useMemo(() => ({ away, home, ball }), [away, home, ball]);
   // The order while someone is being dragged; dropped, it's the saved one.
   const [draft, setDraft] = useState<{ side: Side; groups: Group[] } | null>(null);
@@ -45,8 +52,8 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
   }, [layout, teams, orders]);
   const plan = useMemo(() => {
     const now = (key: "a" | "b") => (draft?.side === saved.sideOf[key] ? draft.groups : saved[key]);
-    return planBoard(layout, teams, { groups: { a: now("a"), b: now("b") }, rail });
-  }, [layout, teams, rail, saved, draft]);
+    return planBoard(layout, teams, { groups: { a: now("a"), b: now("b") }, rail, orders });
+  }, [layout, teams, rail, saved, draft, orders]);
   // A first guess, for the server's drawing: the real sizes come in before the screen paints.
   const guess = useMemo(() => fit(plan.zone, { ...PAGE, open: [], tall: guessTall(plan.items) }), [plan]);
 
@@ -88,6 +95,7 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
   /** The two teams in the order the page has them. Football's halves change hands, so it's always away, home. */
   const homeFirst = layout.sport !== "football" && plan.items.find((item) => item.is === "team")?.team.side === "home";
   const compared = homeFirst ? [home, away] : [away, home];
+  const onLeft = plan.items.find((item) => item.is === "team")?.team ?? away;
 
   const draw = (item: Drawn) => {
     const base = {
@@ -120,7 +128,7 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
             )}
             <ul data-stories className="yb-stories" data-many={item.stories.length > 4 ? "" : undefined}>
               {item.stories.map((story) => (
-                <li key={story.key} data-story data-check="story" data-story-player={story.playerId ?? undefined}>
+                <li key={story.key} data-story data-story-key={story.key} data-check="story" data-story-player={story.playerId ?? undefined}>
                   <i aria-hidden style={{ background: story.side === "both" ? "var(--ink)" : (story.side === "away" ? away : home).color }} />
                   <span>
                     <StoryText story={story} />
@@ -170,6 +178,7 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
           <section key={item.id} {...base} className="yb-block yb-info" data-least={leastInfo(item)}>
             <h3 className="yb-band">
               <span>{item.title}</span>
+              <ScheduleButton parts={item.parts} />
               {/* A box cut short, or down to its heading, opens over the board: nothing is out of reach. */}
               <button type="button" data-all aria-label={`All of ${item.title}`} onClick={showAll}>
                 All
@@ -181,9 +190,15 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
       case "line":
         return (
           <p key={item.id} {...base} className="yb-oneline">
-            {item.infos.map((info) => (
-              <InfoLine key={info.key} info={info} />
-            ))}
+            {item.infos.map((info) =>
+              GAMES.has(info.kind) && item.team.results.length ? (
+                <button key={info.key} type="button" data-schedule={item.side} aria-expanded="false">
+                  <InfoLine info={info} />
+                </button>
+              ) : (
+                <InfoLine key={info.key} info={info} />
+              ),
+            )}
           </p>
         );
       case "chips":
@@ -333,15 +348,30 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
           {(team.players.length ? mine(team.side) : EMPTY).map(draw)}
         </TeamLayer>
       ))}
+      <Schedules left={onLeft} right={onLeft === home ? away : home} />
     </div>
   );
 }
 
+/** On a box about a team's games: its whole schedule, or both teams' when the box has both. */
+function ScheduleButton({ parts }: { parts: Extract<Item, { is: "info" }>["parts"] }) {
+  const sides = parts.filter(({ team, infos }) => team.results.length > 0 && infos.some((info) => GAMES.has(info.kind))).map(({ team }) => team.side);
+  return sides.length ? (
+    <button type="button" data-schedule={sides.join(" ")} aria-expanded="false" className="yb-schedule">
+      Schedule
+    </button>
+  ) : null;
+}
+
 /** The least a box of team info says anything at: its heading, whose it is, the columns' names and a line. */
 const leastInfo = ({ parts, named }: Extract<Item, { is: "info" }>) => {
+  // Every team's last five, or none of them: never three of one and five of the other (Jed, Dec 30).
+  const five = Math.max(0, ...parts.map((part) => part.infos.find((info) => info.kind === "results")?.pairs.length ?? 0));
   const boxed = parts.flatMap((part) => part.infos).some((info) => info.table || info.pairs.length || info.lines.length > 1);
   const both = named && parts.length > 1;
-  return 22 + 18 * (1 + ((named && boxed) || both ? 1 : 0) + (parts.some((part) => part.infos.some((info) => info.table?.cols.length)) ? 1 : 0));
+  return (
+    22 + 18 * (Math.max(1, five) + ((named && boxed) || both ? 1 : 0) + (parts.some((part) => part.infos.some((info) => info.table?.cols.length)) ? 1 : 0))
+  );
 };
 
 /** Shows a box of team info whole, over what's beside it, or puts it back. Straight to the DOM, like opening a player. */
@@ -460,7 +490,17 @@ function TeamBar({ item, ...rest }: { item: Extract<Item, { is: "team" }>; style
       {shows.includes("streak") && team.streak ? <span>{team.streak}</span> : null}
       <p>
         {right[0] ? <span>{right[0]}</span> : null}
-        {right[1] ? <span>Next: {right[1]}</span> : null}
+        {right[1] ? (
+          <span>
+            {team.results.length ? (
+              <button type="button" data-schedule={team.side} aria-expanded="false">
+                Next: {right[1]}
+              </button>
+            ) : (
+              `Next: ${right[1]}`
+            )}
+          </span>
+        ) : null}
       </p>
     </header>
   );

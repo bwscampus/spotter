@@ -171,7 +171,7 @@ function Live({ state }: { state: string }) {
         onEnd={() => undefined}
         menuButton={null}
       />
-      <BesideStories away={away} home={home} rail={rail}>
+      <BesideStories away={away} home={home} rail={rail} sport="basketball">
         <main
           ref={(el) => {
             root.current = el;

@@ -1,4 +1,4 @@
-import { place, type Item, type Placing, type View } from "@/lib/live/prep/place";
+import { place, resize, type Item, type Placing, type Room, type View } from "@/lib/live/prep/place";
 
 // =============================================================================
 // Fits a team's players into their panel, whoever is open, with no scrolling
@@ -21,6 +21,7 @@ const read = (el: HTMLElement): Item => ({
   span: Number(el.dataset.span),
   hidden: el.hasAttribute("data-off"),
   len: Number(el.style.getPropertyValue("--len")) || 0,
+  weight: el.dataset.weight === undefined ? 1 : Number(el.dataset.weight),
 });
 
 type Panel = {
@@ -37,13 +38,25 @@ type Panel = {
 const SQUEEZES = ["1", "2"];
 const ONE_LINE = 38;
 
+function panelOf(grid: HTMLElement): Panel {
+  const children = [...grid.querySelectorAll<HTMLElement>(":scope > [data-item]")];
+  // The writer numbers the open ones in the order they came.
+  const open = children.filter((el) => el.hasAttribute("data-open")).sort((a, b) => Number(a.dataset.turn) - Number(b.dataset.turn));
+  return { grid, children, items: children.map(read), open, width: 0, height: 0, heights: new Map() };
+}
+
+/** The sizes the section at `band` and the one above it get when the line between them is dragged `by` px, by their bands. */
+export function resized(grid: HTMLElement, band: HTMLElement, by: number): Map<HTMLElement, number> | null {
+  const panel = panelOf(grid);
+  measure(panel);
+  const zoom = parseFloat(grid.style.zoom) || 1;
+  const { children, items } = panel;
+  const made = resize(items, Number(grid.dataset.cols), (i) => children[i].hasAttribute("data-open"), roomIn(panel, zoom), children.indexOf(band), by / zoom);
+  return made && new Map([...made].map(([i, weight]) => [children[i], weight]));
+}
+
 export function arrangePrep(root: HTMLElement) {
-  const panels = [...root.querySelectorAll<HTMLElement>("[data-prep-grid]")].map((grid): Panel => {
-    const children = [...grid.querySelectorAll<HTMLElement>(":scope > [data-item]")];
-    // The writer numbers the open ones in the order they came.
-    const open = children.filter((el) => el.hasAttribute("data-open")).sort((a, b) => Number(a.dataset.turn) - Number(b.dataset.turn));
-    return { grid, children, items: children.map(read), open, width: 0, height: 0, heights: new Map() };
-  });
+  const panels = [...root.querySelectorAll<HTMLElement>("[data-prep-grid]")].map(panelOf);
   for (const { grid, open } of panels) {
     grid.style.zoom = "";
     open.forEach((el, i) => {
@@ -96,13 +109,16 @@ function stackNotes(panels: Panel[]) {
   }
 }
 
-const fit = ({ grid, children, items, width, height, heights }: Panel, zoom = 1) =>
-  place(items, Number(grid.dataset.cols), (i) => children[i].hasAttribute("data-open"), {
-    view: grid.dataset.view as View,
-    width: width / zoom,
-    height: height / zoom,
-    open: (i) => heights.get(children[i]) ?? 0,
-  });
+const roomIn = ({ grid, children, width, height, heights }: Panel, zoom = 1): Room => ({
+  view: grid.dataset.view as View,
+  width: width / zoom,
+  height: height / zoom,
+  open: (i) => heights.get(children[i]) ?? 0,
+});
+const fit = (panel: Panel, zoom = 1) => {
+  const { grid, children, items } = panel;
+  return place(items, Number(grid.dataset.cols), (i) => children[i].hasAttribute("data-open"), roomIn(panel, zoom));
+};
 
 function write(panel: Panel, placing: Placing) {
   const { grid, children, height } = panel;
@@ -114,9 +130,11 @@ function write(panel: Panel, placing: Placing) {
   grid.style.gridTemplateRows = placing.template;
   grid.style.setProperty("--band", `${placing.band}px`);
   grid.style.setProperty("--gap", `${placing.gap}px`);
-  if (placing.row !== null) grid.toggleAttribute("data-compact", grid.dataset.view === "rows" && placing.row < ONE_LINE);
+  const rows = grid.dataset.view === "rows";
   children.forEach((el, i) => {
     const spot = placing.spots[i];
+    // By section: a tall one beside a short one keeps its two lines.
+    el.toggleAttribute("data-compact", rows && (placing.tall[i] ?? 0) < ONE_LINE);
     el.style.display = spot ? "" : "none";
     el.toggleAttribute("data-small", placing.small[i]);
     if (!spot) return;

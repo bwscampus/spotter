@@ -21,7 +21,7 @@ const START_PX = 6;
 export const SLIDE_MS = 180;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
-export type DropTarget = { kind: "tile" | "band" | "info"; key: string };
+export type DropTarget = { kind: "tile" | "band"; key: string };
 
 export type DragActions = {
   /** Someone was picked up: the board starts a draft of the order. */

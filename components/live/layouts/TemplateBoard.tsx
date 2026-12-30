@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { byNumber, fullName, nameSize, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import { footballRoles } from "@/lib/live/football";
+import { stillOn } from "@/lib/live/prep/sections";
 import { templateStats, type BoardTemplate } from "@/lib/live/template";
 import { sheetName, type SheetFont } from "@/lib/live/sheet";
 import type { LiveStory } from "@/lib/storylines/types";
@@ -46,19 +47,39 @@ export function byUnit(players: readonly LivePlayer[]): Record<(typeof UNIT_ORDE
 const storiesFor = (team: LiveTeam, stories: BoardProps["stories"]): readonly LiveStory[] =>
   stories?.[team.side] ?? team.storylines.map((headline, i) => ({ key: `team:${i}`, headline, playerId: null }));
 
-export function TemplateBoard({ away, home, template, paper = false, stories }: TemplateBoardProps) {
+export function TemplateBoard({ away, home, template, paper = false, stories, orders, flip = false }: TemplateBoardProps) {
   return (
     <div
       className={cn("grid h-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)]", template.sheet?.rows ? "gap-4" : template.density === "tight" ? "gap-1" : "gap-2")}
     >
-      <TeamSide team={away} template={template} paper={paper} stories={storiesFor(away, stories)} />
-      <TeamSide team={home} template={template} paper={paper} stories={storiesFor(home, stories)} />
+      {(flip ? [home, away] : [away, home]).map((team) => (
+        <TeamSide
+          key={team.side}
+          team={team}
+          players={stillOn(team.players, orders?.[team.side])}
+          template={template}
+          paper={paper}
+          stories={storiesFor(team, stories)}
+        />
+      ))}
     </div>
   );
 }
 
-function TeamSide({ team, template, paper, stories }: { team: LiveTeam; template: BoardTemplate; paper: boolean; stories: readonly LiveStory[] }) {
-  const ordered = templateOrder(team.players, template.order);
+function TeamSide({
+  team,
+  players,
+  template,
+  paper,
+  stories,
+}: {
+  team: LiveTeam;
+  players: readonly LivePlayer[];
+  template: BoardTemplate;
+  paper: boolean;
+  stories: readonly LiveStory[];
+}) {
+  const ordered = templateOrder(players, template.order);
   const { sheet } = template;
   if (sheet?.rows) return <SheetRows team={team} players={ordered} template={template} sheet={sheet} paper={paper} stories={stories} />;
   const groups =

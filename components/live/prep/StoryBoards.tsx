@@ -1,18 +1,23 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import type { LiveTeam } from "@/lib/live/board";
+import { sideFacts } from "@/lib/live/prep/info";
 import { storiesOn, type RailStory } from "@/lib/storylines/types";
+import { attachSchedules } from "../schedule";
 import { barlow } from "./font";
+import { hasGames, TeamGames } from "./Games";
 import { StoryText, storyWords } from "./pieces";
 import "./prep.css";
 
 // =============================================================================
-// Each team's storylines on a board of their own, down its side of the live
-// screen with the players between them (Jed, Dec 27). A player's storyline
-// starts with their number, and is lit while their tile is open
-// (../lightStories.ts); a click checks one off (../checkOff.ts). Nothing
-// scrolls and no storyline is left out (Jed, Dec 23).
+// What's beside and under the players on the live screen. Down each team's side
+// (Jed, Dec 27 and 30): its numbers, its leaders, then its storylines. Along the
+// bottom, its last five games and next two (./Games.tsx). Both teams always get
+// the same blocks at the same heights, in every sport; what one of them doesn't
+// have is said in words. A player's storyline starts with their number, and is
+// lit while their tile is open (../lightStories.ts); a click checks one off
+// (../checkOff.ts). Nothing scrolls and no storyline is left out (Jed, Dec 23).
 // =============================================================================
 
 type Props = {
@@ -21,16 +26,20 @@ type Props = {
   rail: readonly RailStory[];
   /** An uploaded board that draws its own storylines: nothing beside it. */
   bare?: boolean;
+  /** Our own board's sport: team stats, leaders and games go with it. Without it (an uploaded sheet has its own), only storylines. */
+  sport?: string;
+  /** The teams have changed places (Jed, Dec 30): the home team is on the left. */
+  flip?: boolean;
   children?: ReactNode;
 };
 
-/** The live screen's middle: the players (`children`, always in the same place, so a new storyline never draws them again) with the storylines beside them. */
-export function BesideStories({ away, home, rail, bare = false, children }: Props) {
+/** The live screen's middle: the players (`children`, always one element, so a new storyline never draws them again) with everything else around them. */
+export function BesideStories({ away, home, rail, bare = false, sport, flip = false, children }: Props) {
   const root = useRef<HTMLDivElement | null>(null);
   const split = !bare;
   useLayoutEffect(() => {
     if (split && root.current) fitBoards(root.current);
-  }, [split, away, home, rail]);
+  }, [split, away, home, rail, sport, flip]);
   useEffect(() => {
     const el = root.current;
     if (!split || !el || typeof ResizeObserver === "undefined") return;
@@ -40,49 +49,117 @@ export function BesideStories({ away, home, rail, bare = false, children }: Prop
     void document.fonts?.ready.then(() => fitBoards(el));
     return () => watch.disconnect();
   }, [split]);
-  // A team with nothing pinned leaves its width to the players.
-  const [left, right] = [away, home].map((team) => {
+  useEffect(() => (root.current ? attachSchedules(root.current) : undefined), []);
+
+  const facts = useMemo(() => (split && sport ? sideFacts(away, home, sport) : null), [split, sport, away, home]);
+  // On our own board both sides are there as soon as either has something to say. Beside an uploaded sheet, a team with nothing pinned leaves its width to the players.
+  const told = facts && (rail.length > 0 || facts.away.stats.length > 0 || facts.away.leaders.length > 0);
+  const teams = flip ? [home, away] : [away, home];
+  const [left, right] = teams.map((team) => {
     const stories = split ? storiesOn(rail, team.side) : [];
-    return stories.length ? <StoryBoard team={team} stories={stories} /> : null;
+    return told || (!facts && stories.length) ? <StoryBoard key={team.side} team={team} stories={stories} facts={facts?.[team.side]} /> : null;
   });
-  const columns = [left && "244px", "minmax(0,1fr)", right && "244px"].filter(Boolean).join(" ");
+  const side = facts ? "clamp(244px, 19%, 300px)" : "244px";
+  const columns = [left && side, "minmax(0,1fr)", right && side].filter(Boolean).join(" ");
+  const games = facts !== null && hasGames(away, home);
   return (
-    <div ref={root} className="grid min-h-0 gap-2 p-2" style={{ gridTemplateColumns: columns }}>
+    <div
+      ref={root}
+      className="grid min-h-0 gap-2 p-2"
+      style={{ gridTemplateColumns: columns, gridTemplateRows: games ? "minmax(0,1fr) auto" : "minmax(0,1fr)" }}
+      data-flipped={flip || undefined}
+    >
       {left}
-      {children}
+      <Fragment key="players">{children}</Fragment>
       {right}
+      {games ? (
+        <div key="games" className="pb-games-row" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
+          {teams.map((team) => (
+            <TeamGames key={team.side} team={team} them={team === away ? home : away} />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-export function StoryBoard({ team, stories }: { team: LiveTeam; stories: readonly RailStory[] }) {
+export function StoryBoard({ team, stories, facts }: { team: LiveTeam; stories: readonly RailStory[]; facts?: ReturnType<typeof sideFacts>["away"] }) {
   const numbers = new Map(team.players.map((player) => [player.id, player.jersey]));
+  const count = stories.length === 1 ? "1 storyline" : `${stories.length} storylines`;
+  const name = team.school || team.mascot;
   return (
     <aside
       className="pb-rail pb-told"
       data-side={team.side}
-      aria-label={`${team.school} storylines`}
+      aria-label={`${name} ${facts ? "stats, leaders and " : ""}storylines`}
       style={{ "--barlow": barlow.style.fontFamily, "--team": team.color, "--on-team": team.onColor, "--team-text": team.textColor } as CSSProperties}
     >
       <header>
-        <h2>{team.school}</h2>
-        <span>{stories.length === 1 ? "1 storyline" : `${stories.length} storylines`}</span>
+        <h2>{name}</h2>
+        {facts ? null : <span>{count}</span>}
       </header>
-      <ul data-stories>
-        {stories.map((story) => {
-          const number = story.playerId ? numbers.get(story.playerId) : undefined;
-          return (
-            // The number isn't part of the words: checkOff.ts keeps a storyline by what it says.
-            <li key={story.key} data-story data-check="story" data-words={storyWords(story)} data-story-player={story.playerId ?? undefined}>
-              <span className="pb-told-no">{number ?? <i aria-hidden />}</span>
-              <span>
-                <StoryText story={story} />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      {facts ? <SideFacts {...facts} /> : null}
+      {facts ? <h3 className="pb-band">Storylines{stories.length ? <span>{stories.length}</span> : null}</h3> : null}
+      {stories.length ? (
+        <ul data-stories>
+          {stories.map((story) => {
+            const number = story.playerId ? numbers.get(story.playerId) : undefined;
+            return (
+              // The number isn't part of the words: checkOff.ts keeps a storyline by what it says.
+              <li
+                key={story.key}
+                data-story
+                data-story-key={story.key}
+                data-check="story"
+                data-words={storyWords(story)}
+                data-story-player={story.playerId ?? undefined}
+              >
+                <span className="pb-told-no">{number ?? <i aria-hidden />}</span>
+                <span>
+                  <StoryText story={story} />
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p data-none>No storylines pinned</p>
+      )}
     </aside>
+  );
+}
+
+/** The team's numbers and leaders. Every label is there for both teams; a number one of them doesn't have leaves its place empty. */
+function SideFacts({ stats, leaders }: ReturnType<typeof sideFacts>["away"]) {
+  return (
+    <>
+      {stats.length ? (
+        <section data-block="stats">
+          <h3 className="pb-band">Team stats</h3>
+          <dl className="pb-nums">
+            {stats.map(({ label, value }) => (
+              <div key={label}>
+                <dd>{value}</dd>
+                <dt>{label}</dt>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+      {leaders.length ? (
+        <section data-block="leaders">
+          <h3 className="pb-band">Leaders</h3>
+          <dl className="pb-leads">
+            {leaders.map(({ label, value }, i) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value ?? (i === 0 && leaders.every((fact) => !fact.value) ? <i>No player stats yet</i> : null)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+    </>
   );
 }
 
@@ -94,7 +171,8 @@ function fitBoards(root: HTMLElement) {
   const boards = [...root.querySelectorAll<HTMLElement>(".pb-told")];
   const over = (board: HTMLElement) => board.scrollHeight - board.clientHeight > 1;
   for (const board of boards) {
-    board.querySelector<HTMLElement>("[data-stories]")!.style.zoom = "";
+    const list = board.querySelector<HTMLElement>("[data-stories]");
+    if (list) list.style.zoom = "";
     for (const item of board.querySelectorAll("[data-brief]")) item.removeAttribute("data-brief");
   }
   for (let size = TYPE.most; size >= TYPE.least; size -= TYPE.step) {
@@ -107,7 +185,7 @@ function fitBoards(root: HTMLElement) {
       item.setAttribute("data-brief", "");
     }
     // Only a window far shorter than a laptop's: drawn smaller, like a team's panel, sooner than scrolled or cut.
-    const list = board.querySelector<HTMLElement>("[data-stories]")!;
-    if (over(board)) list.style.zoom = String(Math.max(0.1, 1 - (board.scrollHeight - board.clientHeight) / list.offsetHeight));
+    const list = board.querySelector<HTMLElement>("[data-stories]");
+    if (list && over(board)) list.style.zoom = String(Math.max(0.1, 1 - (board.scrollHeight - board.clientHeight) / list.offsetHeight));
   }
 }
