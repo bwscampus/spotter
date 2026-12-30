@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { GAME_LINKS } from "@/lib/gameLinks";
 import { CREATE_GAME_PATH } from "@/lib/nav";
 import type { GameRow } from "@/lib/games";
-import { GamesList, type GameLinks } from "./GamesList";
+import type { GameLinks } from "./GameButtons";
+import { GamesList } from "./GamesList";
 
 /** Deletes a game for real. keepalive: it still goes when the page is being left. */
 async function deleteGame(id: string): Promise<boolean> {

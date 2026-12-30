@@ -25,7 +25,7 @@ async function CreateGameForViewer({ searchParams }: { searchParams: PageProps<"
     season,
     color,
   }));
-  // Back from Teams' Create team, or a reload: only the account's own teams fill a line.
+  // The address's teams (a rematch, a start that asked to sign in): only the account's own fill a line.
   const find = (id: string | null | undefined) => teams.find((team) => team.id === id) ?? null;
   // ?game=<id>: a scheduled game's row on Games, opened to change it (Jed, Dec 2). Only the account's own.
   const gameId = one(params.game);
@@ -39,8 +39,9 @@ async function CreateGameForViewer({ searchParams }: { searchParams: PageProps<"
       />
     );
   }
-  const home = find(one(params.home));
   const away = find(one(params.away));
+  // With one team there's nothing to choose: it's in the Home line already, and the page asks for the other (Jed, Dec 30).
+  const home = find(one(params.home)) ?? (teams.length === 1 && !away ? teams[0] : null);
   return <CreateGameScreen teams={teams} initial={{ home, away: away?.id === home?.id ? null : away, neutral: one(params.neutral) === "1" }} />;
 }
 

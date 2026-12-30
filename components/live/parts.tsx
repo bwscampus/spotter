@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
-import { type LivePlayer, type LiveStat, type LiveTeam, nameSize } from "@/lib/live/board";
+import { nameRoom, type LivePlayer, type LiveStat, type LiveTeam } from "@/lib/live/board";
 import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
 import type { View } from "@/lib/live/prep/place";
 import type { LiveStory, RailStory } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
+import { barlow } from "./prep/font";
 
 // =============================================================================
 // Pieces every live board shares (Phase 5), on real data. A tile is drawn
@@ -78,11 +79,18 @@ export function OpenFaceShell({ player, className, style, children }: { player: 
   );
 }
 
-/** The LAST name as big as its box allows (container units), never under 18px unless a board says so. */
-export function LastName({ player, max, min, className }: { player: LivePlayer; max: number; min?: number; className?: string }) {
+/** The LAST name in the prep board's condensed type, as big as its box allows (container units) and never cut: the longest go on two lines (Jed, Dec 30). */
+export function LastName({ player, max, className }: { player: LivePlayer; max: number; className?: string }) {
   return (
     <span className={cn("block [container-type:inline-size]", className)}>
-      <span className="block truncate leading-[1.05] font-medium tracking-[-0.01em] uppercase" style={{ fontSize: nameSize(player.last, max, min) }}>
+      <span
+        className="block leading-[1.05] [overflow-wrap:anywhere] uppercase"
+        style={{
+          fontFamily: barlow.style.fontFamily,
+          fontWeight: 800,
+          fontSize: `clamp(13px, calc(100cqw / ${(nameRoom(player.last) * 0.5).toFixed(2)}), ${max}px)`,
+        }}
+      >
         {player.last}
       </span>
     </span>
@@ -168,9 +176,7 @@ export function NewestTag({ team, block = false }: { team: LiveTeam; block?: boo
 /** Position, grade, height and weight on one line. */
 export function Bio({ player, className }: { player: LivePlayer; className?: string }) {
   return (
-    <span className={cn("text-body whitespace-nowrap text-slate", className)}>
-      {[player.position, player.grade, player.height, player.weight].filter(Boolean).join(" ")}
-    </span>
+    <span className={cn("text-body text-slate", className)}>{[player.position, player.grade, player.height, player.weight].filter(Boolean).join(" ")}</span>
   );
 }
 
@@ -190,7 +196,7 @@ export function NumberBlock({ team, player, className }: { team: LiveTeam; playe
 export function SayIt({ team, player, className }: { team: LiveTeam; player: LivePlayer; className?: string }) {
   if (!player.respelling) return null;
   return (
-    <p className={cn("shrink-0 truncate text-lead leading-tight", className)} style={{ color: team.textColor }}>
+    <p className={cn("shrink-0 text-lead leading-tight [overflow-wrap:anywhere]", className)} style={{ color: team.textColor }}>
       Say it: {player.respelling}
     </p>
   );
@@ -211,7 +217,7 @@ export function Facts({ player, className }: { player: LivePlayer; className?: s
   return (
     <ul className={cn(wholeLines, "text-body leading-snug", className)}>
       {player.facts.map((f, i) => (
-        <li key={i} data-check="fact" className="truncate">
+        <li key={i} data-check="fact">
           {f}
         </li>
       ))}
@@ -230,8 +236,8 @@ export function OpenFace({ team, player, className }: { team: LiveTeam; player: 
       <NewestTag team={team} block />
       <div className="flex shrink-0 items-center gap-2 pt-1 pr-1 pl-1.5">
         <NumberBlock team={team} player={player} className="h-10 min-w-10 text-title" />
-        <p className="flex min-w-0 flex-1 items-baseline gap-2 overflow-hidden text-body leading-tight">
-          {player.first} <Bio player={player} className="min-w-0 truncate text-ink" />
+        <p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-body leading-tight">
+          {player.first} <Bio player={player} className="text-ink" />
         </p>
         <CloseTile player={player} />
       </div>
@@ -241,14 +247,6 @@ export function OpenFace({ team, player, className }: { team: LiveTeam; player: 
       <StatCells stats={[...player.lead, ...player.more]} className="h-[1.25em] shrink-0 gap-x-3 overflow-hidden px-1.5" />
       <Facts player={player} className="[&>li]:px-1.5" />
     </OpenFaceShell>
-  );
-}
-
-/** A team's own numbers on one line under its bar (record, scoring, ...); whatever doesn't fit is left out whole. */
-export function TeamLine({ stats, className }: { stats: LiveStat[]; className?: string }) {
-  if (!stats.length) return null;
-  return (
-    <StatCells stats={stats} className={cn("h-[1.6rem] shrink-0 items-center gap-x-4 overflow-hidden border-b border-rule px-2 leading-[1.6rem]", className)} />
   );
 }
 

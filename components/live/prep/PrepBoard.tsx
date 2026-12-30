@@ -3,17 +3,20 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { fullName, type LiveTeam } from "@/lib/live/board";
-import { teamInfo } from "@/lib/live/prep/info";
+import { alone, compared } from "@/lib/live/prep/compare";
+import { teamInfo, type Info } from "@/lib/live/prep/info";
+import { ownBoxes } from "@/lib/live/prep/ownBoxes";
 import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
 import { layOut, place, type Child, type View } from "@/lib/live/prep/place";
 import { hasUnits, inOrder, moved, onTab, orderOf, startingSections, type Placed, type Section, type Unit } from "@/lib/live/prep/sections";
 import type { Cell, PlayerNumbers, StatTable } from "@/lib/live/prep/stats";
 import type { RailStory } from "@/lib/storylines/types";
+import { cn } from "@/lib/utils";
 import { NoPlayers } from "../parts";
 import { arrangePrep } from "./arrange";
 import { barlow } from "./font";
 import { bioOf, nameRoom, numbersOf, oneNumber } from "./numbers";
-import { StoryText } from "./pieces";
+import { InfoRows, StoryText } from "./pieces";
 import { useDrag, type DropTarget } from "./useDrag";
 import "./prep.css";
 
@@ -90,7 +93,10 @@ function TeamPanel({
 }) {
   const start = useMemo(() => startingSections(team.players, sport), [team.players, sport]);
   const saved = useMemo(() => onTab(inOrder(start, order), unit), [start, order, unit]);
-  const info = useMemo(() => teamInfo(team, them, sport), [team, them, sport]);
+  const info = useMemo(() => {
+    const [away, home] = team.side === "away" ? [team, them] : [them, team];
+    return teamInfo(team, them, sport, ownBoxes(team, sport, unit, compared(away, home, sport)));
+  }, [team, them, sport, unit]);
   // The order while someone is being dragged; dropped, it's the saved one.
   const [draft, setDraft] = useState<Section[] | null>(null);
   const live = useRef<Section[] | null>(null);
@@ -156,8 +162,9 @@ function TeamPanel({
     },
   });
 
-  const line = [...team.numbers.filter((n) => n.label !== "League").map((n) => `${n.value} ${n.label}`), team.streak, team.coach && `Coach ${team.coach}`];
   const league = team.numbers.find((n) => n.label === "League")?.value;
+  // The averages are in the matchup, side by side (StoryBoards.tsx).
+  const line = [league && `${league} league`, ...alone(team, them), team.streak, team.coach && `Coach ${team.coach}`].filter(Boolean);
   return (
     <section
       ref={root}
@@ -167,11 +174,11 @@ function TeamPanel({
       style={{ "--team": team.color, "--on-team": team.onColor, "--team-text": team.textColor } as CSSProperties}
     >
       <header>
-        <h2>{fullName(team)}</h2>
+        {/* The top bar has both teams' whole names. */}
+        <h2>{team.mascot || team.school}</h2>
         {unit ? <strong>{unit}</strong> : null}
         {team.record ? <b>{team.record}</b> : null}
-        {league ? <span>{league} league</span> : null}
-        <p>{line.filter(Boolean).join(" · ")}</p>
+        {line.length ? <Parts as="p" parts={line} /> : null}
       </header>
       {team.players.length ? (
         <div className="pb-panel">
@@ -206,7 +213,7 @@ function TeamPanel({
                     style={style}
                   />
                 );
-              if (child.kind === "info") return <InfoTile key={`info:${child.info.title}`} {...item} info={child.info} wide={child.span > 1} style={style} />;
+              if (child.kind === "info") return <InfoTile key={`info:${child.info.key}`} {...item} info={child.info} wide={child.span > 1} style={style} />;
               const { placed, section } = child;
               const { player } = placed;
               const numbers = numbersOf(placed, sport);
@@ -221,6 +228,7 @@ function TeamPanel({
                   data-player={player.id}
                   data-team={team.side}
                   data-first={section.first || undefined}
+                  data-long-name={nameRoom(player.last) > LONG_NAME || undefined}
                   className="pb-tile"
                   style={{ ...style, ...vars({ "--len": nameRoom(player.last), "--say": player.respelling?.length ?? 0 }) }}
                 >
@@ -262,7 +270,7 @@ function spotOf(sections: readonly Section[], target: DropTarget, children: read
     return { section: section?.key ?? "", index: section?.players.findIndex((p) => p.id === target.key) ?? 0 };
   }
   if (target.kind === "band") return { section: target.key, index: 0 };
-  const at = children.findIndex((c) => c.kind === "info" && c.info.title === target.key);
+  const at = children.findIndex((c) => c.kind === "info" && c.info.key === target.key);
   const before = children.slice(0, at).findLast((c) => c.kind === "tile");
   return { section: before?.kind === "tile" ? before.section.key : "", index: Infinity };
 }
@@ -317,31 +325,31 @@ function Band({ section, view, sport, ...rest }: ItemProps & { section: Section;
   );
 }
 
-function InfoTile({ info, wide, ...rest }: ItemProps & { info: { title: string; rows: [string, string][] }; wide: boolean }) {
+function InfoTile({ info, wide, ...rest }: ItemProps & { info: Info; wide: boolean }) {
   return (
-    <div {...rest} data-key={info.title} className="pb-info" data-wide={wide || undefined}>
+    <div {...rest} data-key={info.key} className="pb-info" data-wide={wide || undefined}>
       <h4>{info.title}</h4>
-      <dl>
-        {info.rows.map(([label, value], i) => (
-          <div key={`${label}-${i}`}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <InfoRows info={info} />
     </div>
   );
 }
 
-/** First name, then position, then year: what doesn't fit drops whole. */
-const First = ({ placed: { player, position }, alone = false }: { placed: Placed; alone?: boolean }) => (
-  <span className="pb-first">
-    {(alone ? [player.first] : [player.first, position, player.grade]).filter(Boolean).map((part, i) => (
+/** Facts in a row with a dot between them. They wrap onto more lines, and never in the middle of one (prep.css). */
+const Parts = ({ as: Tag = "span", className, parts }: { as?: "span" | "p"; className?: string; parts: readonly (string | null | undefined)[] }) => (
+  <Tag className={cn("pb-parts", className)}>
+    {parts.filter(Boolean).map((part, i) => (
       <span key={i}>{part}</span>
     ))}
-  </span>
+  </Tag>
 );
 
+/** First name, then position, then year: in a short box or row, what doesn't fit drops whole. */
+const First = ({ placed: { player, position }, alone = false }: { placed: Placed; alone?: boolean }) => (
+  <Parts className="pb-first" parts={alone ? [player.first] : [player.first, position, player.grade]} />
+);
+
+/** A surname longer than this (nameRoom) takes the box's whole width, under the number and the first name. */
+const LONG_NAME = 11;
 /** Past this many letters a pronunciation can take two lines in a narrow box. */
 const LONG_RESPELLING = 15;
 /** Longer than this wraps in a box between two storyline boards on a small laptop. */
@@ -374,10 +382,16 @@ function BoxFace({ placed, numbers, spot }: FaceProps) {
         </span>
         <Small placed={placed} numbers={numbers} />
       </span>
-      {player.respelling ? (
-        <em data-long={player.respelling.length > LONG_RESPELLING || undefined} data-wide={player.respelling.length > WIDE_RESPELLING || undefined}>
-          {player.respelling}
-        </em>
+      {/* What they play and their year get a line of their own, beside how to say the name when both fit on it. */}
+      {cells.length || player.respelling ? (
+        <span className="pb-say">
+          {cells.length ? <Parts className="pb-plays" parts={[placed.position, player.grade]} /> : null}
+          {player.respelling ? (
+            <em data-long={player.respelling.length > LONG_RESPELLING || undefined} data-wide={player.respelling.length > WIDE_RESPELLING || undefined}>
+              {player.respelling}
+            </em>
+          ) : null}
+        </span>
       ) : null}
       {cells.length ? (
         <span className="pb-stats" data-long={cells.map((cell) => cell.value).join("").length > 11 || undefined}>
@@ -398,13 +412,8 @@ function BoxFace({ placed, numbers, spot }: FaceProps) {
       <span className="pb-tail">
         {numbers.recent || (numbers.other && cells.length) ? (
           <span className="pb-recent">
-            {numbers.recent ? (
-              <>
-                <b>{numbers.recent.label}</b> {numbers.recent.text}
-              </>
-            ) : (
-              numbers.other
-            )}
+            {numbers.recent ? <b>{numbers.recent.label}</b> : null}
+            <Parts parts={(numbers.recent?.text ?? numbers.other)?.split(" · ") ?? []} />
           </span>
         ) : null}
       </span>
@@ -422,19 +431,17 @@ function RowFace({ placed, numbers, spot, band }: FaceProps & { band: ReturnType
       </span>
       <span className="pb-who">
         <span className="pb-last">{player.last}</span>
-        <First placed={placed} />
-        {player.respelling ? <em>{player.respelling}</em> : null}
+        <span className="pb-say">
+          <First placed={placed} />
+          {player.respelling ? <em>{player.respelling}</em> : null}
+        </span>
       </span>
       {numbers.rest.some(Boolean) ? (
         [0, 1, 2].map((i) => <RowStat key={i} cell={numbers.rest[i]} label={band.labels[i]} totals={band.totals} />)
       ) : (
-        <span className="pb-bio">
-          {(numbers.other ? [numbers.other] : [player.height, player.weight, player.hometown]).filter(Boolean).map((part, i) => (
-            <span key={i}>{part}</span>
-          ))}
-        </span>
+        <Parts className="pb-bio" parts={numbers.other ? [numbers.other] : [player.height, player.weight, player.hometown]} />
       )}
-      <span className="pb-recent">{numbers.recent?.text}</span>
+      <Parts className="pb-recent" parts={numbers.recent?.text.split(" · ") ?? []} />
       <Small placed={placed} numbers={numbers} />
     </>
   );

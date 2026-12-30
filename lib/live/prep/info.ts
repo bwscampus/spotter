@@ -8,7 +8,14 @@ import { leaders } from "./stats";
 // from the two schedules and the players' stats; one we don't have is left out.
 // =============================================================================
 
-export type Info = { title: string; rows: [string, string][] };
+export type Info = {
+  key: string;
+  title: string;
+  rows: [string, string][];
+  /** The team's own boxes (ownBoxes.ts) also have words and tables. */
+  lines?: string[];
+  table?: { cols: string[]; rows: string[][] } | null;
+};
 export type MatchupRow = { label: string; away: string; home: string };
 
 const played = (team: LiveTeam) => team.results.filter((g) => g.result && !g.today);
@@ -42,19 +49,17 @@ export function matchup(away: LiveTeam, home: LiveTeam): MatchupRow[] {
   return rows;
 }
 
-const LONG: Record<string, string> = { PPG: "Points", GF: "Goals", GA: "Allowed" };
+const size = (box: Info) => box.rows.length + (box.lines?.length ?? 0) + (box.table?.rows.length ?? 0);
 
-/** The tiles for one team, most useful first. */
-export function teamInfo(team: LiveTeam, them: LiveTeam, sport: string): Info[] {
-  const stats: [string, string][] = [
-    ...team.numbers.map((n): [string, string] => [LONG[n.label] ?? n.label, n.value]),
-    ...(team.streak ? [["Streak", team.streak] as [string, string]] : []),
-  ];
+/** The tiles for one team, most useful first; `own` are the boxes its files had. The team's record, averages and streak are on its header already (Jed, Dec 30: nothing twice). */
+export function teamInfo(team: LiveTeam, them: LiveTeam, sport: string, own: readonly Info[] = []): Info[] {
   const last = played(team).slice(-5).reverse();
   return [
-    { title: `Last ${last.length}`, rows: last.map((g): [string, string] => [`${g.site === "at" ? "@ " : ""}${g.opponent}`, g.result!]) },
-    { title: "Leaders", rows: leaders(team.players, sport) },
-    { title: "Team stats", rows: stats },
-    { title: `Against ${them.mascot || them.school}`, rows: meetings(team, them).map((g): [string, string] => [g.date, g.result!]) },
-  ].filter((info) => info.rows.length > 0);
+    // As many as the tile has room for, the latest first (prep.css).
+    { key: "latest", title: "Latest games", rows: last.map((g): [string, string] => [`${g.site === "at" ? "@ " : ""}${g.opponent}`, g.result!]) },
+    ...own.filter((box) => size(box) > 1),
+    { key: "leaders", title: "Leaders", rows: leaders(team.players, sport) },
+    { key: "against", title: `Against ${them.mascot || them.school}`, rows: meetings(team, them).map((g): [string, string] => [g.date, g.result!]) },
+    ...own.filter((box) => size(box) === 1),
+  ].filter((info) => info.rows.length > 0 || info.lines?.length || info.table);
 }

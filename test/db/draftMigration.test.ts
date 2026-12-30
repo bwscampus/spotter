@@ -55,7 +55,10 @@ describe("0025_draft_games.sql on existing games", () => {
     } = await copy.query("insert into users (google_sub, email, approved) values ('sub-backfill', 'backfill@example.com', true) returning id");
     const {
       rows: [{ id: open }],
-    } = await copy.query("insert into called_games (owner_id, home_school, away_school, sport) values ($1, 'Harborview', 'Millbrook', 'football') returning id", [owner]);
+    } = await copy.query(
+      "insert into called_games (owner_id, home_school, away_school, sport) values ($1, 'Harborview', 'Millbrook', 'football') returning id",
+      [owner],
+    );
     const {
       rows: [{ id: ended }],
     } = await copy.query(
@@ -73,15 +76,24 @@ describe("0025_draft_games.sql on existing games", () => {
     // The insert a replica still running the old code makes: no status, no started_at.
     const {
       rows: [old],
-    } = await copy.query("insert into called_games (owner_id, home_school, away_school) values ($1, 'A', 'B') returning status, started_at is not null as started", [owner]);
+    } = await copy.query(
+      "insert into called_games (owner_id, home_school, away_school) values ($1, 'A', 'B') returning status, started_at is not null as started",
+      [owner],
+    );
     expect(old).toEqual({ status: "live", started: true });
 
     // A draft: a date, no start, no schools needed.
     const {
       rows: [draft],
-    } = await copy.query("insert into called_games (owner_id, status, started_at, game_date) values ($1, 'draft', null, '2026-11-06') returning status", [owner]);
+    } = await copy.query("insert into called_games (owner_id, status, started_at, game_date) values ($1, 'draft', null, '2026-11-06') returning status", [
+      owner,
+    ]);
     expect(draft.status).toBe("draft");
-    await expect(copy.query("insert into called_games (owner_id, status, started_at) values ($1, 'draft', null)", [owner])).rejects.toMatchObject({ code: "23514" });
-    await expect(copy.query("insert into called_games (owner_id, status, home_school, away_school) values ($1, 'ended', 'A', 'B')", [owner])).rejects.toMatchObject({ code: "23514" });
+    await expect(copy.query("insert into called_games (owner_id, status, started_at) values ($1, 'draft', null)", [owner])).rejects.toMatchObject({
+      code: "23514",
+    });
+    await expect(
+      copy.query("insert into called_games (owner_id, status, home_school, away_school) values ($1, 'ended', 'A', 'B')", [owner]),
+    ).rejects.toMatchObject({ code: "23514" });
   });
 });

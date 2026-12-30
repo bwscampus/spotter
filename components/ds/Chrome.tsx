@@ -25,12 +25,15 @@ export function TopBar({ tabs, actions, className }: { tabs: ReactNode; actions:
   );
 }
 
-/** The bottom bar: one thin line on every screen except the live board (SPEC, Bottom Bar). 44px tall: 9/13 of the first version (Jed, Dec 2). */
-export function BottomBar() {
+/**
+ * The bottom bar: one thin line on every screen except the live board (SPEC, Bottom Bar). 44px tall: 9/13 of the first version (Jed, Dec 2).
+ * `nameHref`: where the name goes. Home, or the front page for a visitor (Jed, Dec 30; components/shell/SessionBottomBar.tsx).
+ */
+export function BottomBar({ nameHref = HOME_PATH }: { nameHref?: string }) {
   return (
     <footer className="border-t border-rule/70">
       <div className="mx-auto flex min-h-11 max-w-[1120px] flex-wrap items-center gap-x-8 gap-y-1 px-gutter py-1.5 text-slate">
-        <Link href={HOME_PATH} className="font-medium text-ink">
+        <Link href={nameHref} className="font-medium text-ink">
           {APP_NAME}
         </Link>
         {/* On a phone the line can't fit at 18px: the links take the first row, the name and the year the second. */}

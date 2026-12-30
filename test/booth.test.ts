@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { hereLine, markName, openBoothLink, RECONNECT_MS, type EventSourceLike, type LinkDeps } from "@/lib/booth/client";
+import { boothLines, markName, nowHere, openBoothLink, RECONNECT_MS, type EventSourceLike, type Here, type LinkDeps } from "@/lib/booth/client";
 import { emailFor, joinedLine, matchupOf, schoolsOf, whenOf, type InviteGame } from "@/lib/booth/invite";
 import { nameOr, readBoothMessage, type BoothMessage } from "@/lib/booth/wire";
 import { preGameEmail } from "@/lib/email/gameEmails";
@@ -56,10 +56,11 @@ describe("the relay's messages", () => {
 
   it("reads each kind it sends", () => {
     const messages: BoothMessage[] = [
-      { type: "hello", here: ["Dana Reyes"] },
+      { type: "hello", here: ["Dana Reyes", "Lee Park"], on: ["Lee Park"] },
       { type: "open", playerId: PLAYER, by: "Sam" },
       { type: "joined", name: "Sam Ortiz" },
       { type: "left", name: "Sam Ortiz" },
+      { type: "mic", name: "Sam Ortiz", on: true },
       { type: "ended", by: "Dana Reyes" },
       { type: "removed", by: "Dana Reyes" },
     ];
@@ -73,6 +74,7 @@ describe("the relay's messages", () => {
       JSON.stringify({ type: "chat", text: "hi" }),
       JSON.stringify({ type: "open", playerId: "Robert'); drop table", by: "Sam" }),
       JSON.stringify({ type: "open", playerId: PLAYER }),
+      JSON.stringify({ type: "mic", name: "Sam" }),
       JSON.stringify({ type: "joined", name: "" }),
       JSON.stringify({ type: "hello", here: [1] }),
       JSON.stringify({ type: "ended", by: "x".repeat(201) }),
@@ -217,14 +219,30 @@ describe("the laptop's link to its booth", () => {
     expect(markName("")).toBe("your partner");
   });
 
-  it("says who's here in the bottom bar, and stays on while anyone is", () => {
-    const here = (...names: string[]) => new Map(names.map((name) => [name, 1]));
-    expect(hereLine(here())).toBeUndefined();
-    expect(hereLine(here("Sam Ortiz"))).toEqual({ line: "Sam Ortiz joined: both mics on", on: true });
-    expect(hereLine(here("Sam Ortiz", "Lee Park"))).toEqual({ line: "Sam Ortiz and Lee Park joined: both mics on", on: true });
-    // On a partner's board, once the host is here.
-    expect(hereLine(here("Lee Park", "Dana Reyes"), "Dana Reyes")).toEqual({ line: "With Dana Reyes: both mics on", on: true });
-    expect(hereLine(here("Lee Park"), "Dana Reyes")).toEqual({ line: "Lee Park joined: both mics on", on: true });
+  it("says who's here and what each of their mics is really doing (Jed, Dec 30)", () => {
+    const after = (...messages: BoothMessage[]) => messages.reduce(nowHere, new Map() as Here);
+    const hello: BoothMessage = { type: "hello", here: ["Lee Park", "Dana Reyes"], on: ["Dana Reyes"] };
+    expect(boothLines(after())).toEqual([]);
+    // The host leads on a partner's board.
+    expect(boothLines(after(hello), "Dana Reyes")).toEqual([
+      { line: "With Dana Reyes, mic on", on: true },
+      { line: "Lee Park joined, mic off", on: false },
+    ]);
+    const sam = after({ type: "joined", name: "Sam Ortiz" });
+    expect(boothLines(sam)).toEqual([{ line: "Sam Ortiz joined, mic off", on: false }]);
+    const on = nowHere(sam, { type: "mic", name: "Sam Ortiz", on: true });
+    expect(boothLines(on)).toEqual([{ line: "Sam Ortiz joined, mic on", on: true }]);
+    expect(boothLines(nowHere(on, { type: "mic", name: "Sam Ortiz", on: false }))[0].on).toBe(false);
+    expect(boothLines(nowHere(on, { type: "left", name: "Sam Ortiz" }))).toEqual([]);
+    // A tile opening says nothing about who's here, and a new stream starts over.
+    expect(nowHere(on, { type: "open", playerId: "11111111-2222-4333-8444-555555555555", by: "Sam Ortiz" })).toEqual(on);
+    expect(boothLines(nowHere(on, { type: "hello", here: [], on: [] }))).toEqual([]);
+  });
+
+  it("counts two people who share a name", () => {
+    const two = nowHere(new Map(), { type: "hello", here: ["Sam", "Sam"], on: ["Sam"] });
+    const one = nowHere(two, { type: "left", name: "Sam" });
+    expect(boothLines(one)).toEqual([{ line: "Sam joined, mic on", on: true }]);
   });
 });
 

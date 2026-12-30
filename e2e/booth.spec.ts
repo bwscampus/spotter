@@ -63,6 +63,14 @@ async function joinAs(browser: Browser, link: string, name: string): Promise<{ p
   return { page, email };
 }
 
+/** What a board sends when its mic goes on or off. The mic itself needs the speech service, which a test account doesn't call. */
+const sayMic = (page: Page, on: boolean) =>
+  page.evaluate(async (on) => {
+    const id = location.pathname.split("/")[2];
+    const res = await fetch(`/api/booth/${id}/mic`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }) });
+    if (!res.ok) throw new Error(String(res.status));
+  }, on);
+
 test.describe("Booth partner", () => {
   test.skip(!hasDatabase(), NO_DATABASE);
 
@@ -99,8 +107,13 @@ test.describe("Booth partner", () => {
     await expect(host.getByText("Sam Ortiz")).toBeVisible();
     await host.goto(`/games/${gameId}/live`);
     await boardOpens(host);
-    await expect(host.getByText("Sam Ortiz joined: both mics on")).toBeVisible({ timeout: 15_000 });
-    await expect(sam.page.getByText("With Dana Reyes: both mics on")).toBeVisible({ timeout: 15_000 });
+    // Each says what the other's mic is really doing (Jed, Dec 30): off, until it's turned on.
+    await expect(host.getByText("Sam Ortiz joined, mic off")).toBeVisible({ timeout: 15_000 });
+    await expect(sam.page.getByText("With Dana Reyes, mic off")).toBeVisible({ timeout: 15_000 });
+    await sayMic(host, true);
+    await expect(sam.page.getByText("With Dana Reyes, mic on")).toBeVisible({ timeout: 15_000 });
+    await sayMic(host, false);
+    await expect(sam.page.getByText("With Dana Reyes, mic off")).toBeVisible({ timeout: 15_000 });
     // The partner's board leaves rather than ends; the host's game is still live.
     await expect(sam.page.getByRole("button", { name: "Leave game" })).toBeVisible();
 

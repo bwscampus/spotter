@@ -107,14 +107,14 @@ describe("the drawn sheet", () => {
 
   it("puts season stats in the blank columns on screen, and leaves them blank on paper", () => {
     expect(html(BOARD)).not.toContain(">Fouls<");
-    expect(html(BOARD)).toContain('truncate">PPG<');
+    expect(html(BOARD)).toContain('anywhere]">PPG<');
     expect(html(BOARD, true)).toContain(">Fouls<");
-    expect(html(BOARD, true)).not.toContain('truncate">PPG<');
+    expect(html(BOARD, true)).not.toContain('anywhere]">PPG<');
   });
 
   it("prints the sheet's own stats beside its blank columns", () => {
     const out = html({ ...BOARD, stats: ["PPG"] }, true);
-    expect(out).toContain('truncate">PPG<');
+    expect(out).toContain('anywhere]">PPG<');
     expect(out).toContain(">Fouls<");
   });
 

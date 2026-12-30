@@ -7,6 +7,7 @@ import { cleanSavedBoard, type SavedBoard } from "@/lib/live/template";
 import { compose } from "@/lib/yourBoard/compose";
 import { ALL_PRESETS } from "@/lib/yourBoard/presets";
 import { DESIGN_SPORTS, designGame } from "@/lib/practice/designTeams";
+import { longNames } from "../fakeGames";
 
 const yes = async () => true;
 const stay = async () => ({ ok: false as const, message: "This is a sample game." });
@@ -16,6 +17,7 @@ const stay = async () => ({ ok: false as const, message: "This is a sample game.
  *   ?spec={a saved board layout as JSON} or ?type=fb1 (one of lib/yourBoard/presets.ts); without one, the built-in board
  *   &sport=football|basketball|baseball|ice_hockey|volleyball (only without a spec: a layout has its own)
  *   &open=h12Merritt,r2Sato (player ids)
+ *   &names=long (long surnames, schools and coaches: nothing may be cut)
  */
 export function UploadBoardDemo() {
   const query = useSearchParams();
@@ -35,10 +37,11 @@ export function UploadBoardDemo() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, [open]);
-  const game = useMemo(
-    () => designGame(sport, template ? { id: "00000000-0000-4000-8000-000000000002", name: "Uploaded board", template } : null),
-    [sport, template],
-  );
+  const long = query.get("names") === "long";
+  const game = useMemo(() => {
+    const made = designGame(sport, template ? { id: "00000000-0000-4000-8000-000000000002", name: "Uploaded board", template } : null);
+    return long ? longNames(made) : made;
+  }, [sport, template, long]);
   if (spec && !template) return <p className="p-6">That layout can&apos;t be read.</p>;
   return <LiveScreen key={sport} game={game} endGame={stay} rememberLayout={yes} pickName={yes} saveOrder={yes} />;
 }

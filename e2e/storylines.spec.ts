@@ -49,6 +49,10 @@ test.describe("Storylines", () => {
 
     await page.goto(`/games/new?home=${teams.falcons}&away=${teams.comets}`);
     const section = page.getByRole("region", { name: "Storylines" });
+    // One line until it's opened (Jed, Dec 30).
+    await expect(section.getByRole("heading", { name: "13 storylines on the board" })).toBeVisible({ timeout: 15_000 });
+    await expect(section.getByText("Pruitt is 12 points from 1,000")).toHaveCount(0);
+    await section.getByRole("button", { name: "Review" }).click();
     // Each team has its own list, its top 12 pinned from the start (Jed, Dec 27).
     const [comets, falcons] = ["Comets", "Falcons"].map((name) => section.getByRole("region", { name: `${name} storylines` }));
     await expect(comets.getByText("7 of 12 pinned")).toBeVisible({ timeout: 15_000 });
@@ -81,7 +85,7 @@ test.describe("Storylines", () => {
     await expect(comets.getByText("8 of 12 pinned")).toBeVisible();
 
     // Start game: straight to the live screen, with no board of their own to pick.
-    await page.getByRole("button", { name: "Start game" }).click();
+    await page.getByRole("button", { name: "Start game now" }).click();
     await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
     const gameId = page.url().match(/games\/([0-9a-f-]+)\/live/)![1];
 

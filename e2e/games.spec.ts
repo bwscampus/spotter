@@ -67,7 +67,8 @@ test.describe("the Games tab", () => {
     const ids = await seed(email);
     await page.getByRole("banner").getByRole("link", { name: "Games", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Games" })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("link", { name: "Create game" })).toHaveAttribute("href", "/games/new");
+    // With games in it, the header has the one Create game (Jed, Dec 30).
+    await expect(page.getByRole("main").getByRole("link", { name: "Create game" })).toHaveCount(0);
 
     const scheduled = page.getByRole("table", { name: /scheduled games/ });
     const completed = page.getByRole("table", { name: /completed games/ });
@@ -83,7 +84,7 @@ test.describe("the Games tab", () => {
     await expect(reminders).toHaveAttribute("aria-checked", "false");
     await expect.poll(async () => (await gameRow(ids.scheduled))?.reminders).toBe(false);
 
-    // The four buttons, Print among them, and no Mic check (Jed, Dec 6).
+    // The five buttons, Print among them, and no Mic check (Jed, Dec 6).
     await expect(scheduled.getByRole("link", { name: "Mic check" })).toHaveCount(0);
     for (const [name, path] of [
       ["Test board", `/games/${ids.scheduled}/test-board`],
@@ -93,6 +94,7 @@ test.describe("the Games tab", () => {
     ] as const) {
       await expect(scheduled.getByRole("link", { name, exact: true })).toHaveAttribute("href", path);
     }
+    await expect(scheduled.getByRole("link", { name: /^Edit / })).toHaveAttribute("href", `/games/new?game=${ids.scheduled}`);
     // The test board is the game's real board (Jed, Dec 6), open at once with nothing to pick (Jed, Dec 22).
     await scheduled.getByRole("link", { name: "Test board", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/test-board$`));
@@ -108,24 +110,52 @@ test.describe("the Games tab", () => {
     await expect(page.getByRole("table", { name: /completed games/ })).toContainText("Mesa Grande Coyotes");
   });
 
-  test("a click on a scheduled row opens it in Create Game, and Schedule saves the change", async ({ page }) => {
+  test("a click on a scheduled row opens it to edit, says what isn't saved, and Save changes saves it", async ({ page }) => {
     const email = await signIn(page, testEmail("games-edit"));
     const ids = await seed(email);
     await page.goto("/games");
-    await page.getByRole("link", { name: "Linden Grove Lions at Harbor Point Mariners" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Change game" })).toBeVisible();
+    await page.getByRole("link", { name: "Linden Grove Lions at Harbor Point Mariners", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Edit game" })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Home", exact: true })).toHaveValue("Harbor Point Mariners");
     await expect(page.getByRole("combobox", { name: "Away", exact: true })).toHaveValue("Linden Grove Lions");
 
-    await page.getByRole("button", { name: "Schedule game" }).click();
     await expect(page.getByLabel("Start time")).toHaveValue("19:00");
+    await expect(page.getByText("Not saved yet")).toHaveCount(0);
     await page.getByLabel("Start time").fill("18:30");
-    await page.getByRole("button", { name: "Schedule", exact: true }).click();
+    await expect(page.getByText("Not saved yet")).toBeVisible();
+    // Leaving asks before losing it (Jed, Dec 30).
+    let asked = "";
+    page.once("dialog", (dialog) => {
+      asked = dialog.message();
+      void dialog.dismiss();
+    });
+    await page.getByRole("banner").getByRole("link", { name: "Teams", exact: true }).click();
+    await expect.poll(() => asked).not.toBe("");
+    await expect(page.getByLabel("Start time")).toHaveValue("18:30");
+    await page.getByRole("button", { name: "Save changes" }).click();
 
     await expect(page).toHaveURL(/\/games\?scheduled=/);
     await expect(page.getByRole("table", { name: /scheduled games/ })).toContainText("6:30 PM");
     const count = await withDb(async (db) => (await db.query("select count(*)::int as n from called_games where home_roster_id = $1", [ids.home])).rows[0].n);
     expect(count).toBe(1);
+  });
+
+  test("Start game asks on a day that isn't the game's, and starts it when told to (Jed, Dec 30)", async ({ page }) => {
+    const email = await signIn(page, testEmail("games-start-asks"));
+    const ids = await seed(email);
+    await page.goto("/games");
+    const scheduled = page.getByRole("table", { name: /scheduled games/ });
+    const status = async () => (await withDb((db) => db.query("select status from called_games where id = $1", [ids.scheduled]))).rows[0].status;
+    await scheduled.getByRole("link", { name: "Start game", exact: true }).click();
+    await expect(scheduled.getByText(/^This game is .+\. Start it now\?$/)).toBeVisible();
+    await scheduled.getByRole("button", { name: "Not now" }).click();
+    await expect(scheduled.getByText(/Start it now\?$/)).toHaveCount(0);
+    expect(await status()).toBe("draft");
+
+    await scheduled.getByRole("link", { name: "Start game", exact: true }).click();
+    await scheduled.getByRole("button", { name: "Start it now" }).click();
+    await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/live$`), { timeout: 20_000 });
+    expect(await status()).toBe("live");
   });
 
   test("Delete shows an undo line; Undo puts the game back, and otherwise it's deleted", async ({ page }) => {
@@ -136,7 +166,7 @@ test.describe("the Games tab", () => {
     await page.getByRole("button", { name: `Delete ${name}` }).click();
     await expect(page.getByRole("cell", { name: `${name} deleted. Undo` })).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByRole("link", { name })).toBeVisible();
+    await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: `Delete ${name}` }).click();
     // Leaving the page deletes what's waiting at once.
@@ -150,6 +180,7 @@ test.describe("the Games tab", () => {
     await expect(page.getByText("No games scheduled.")).toBeVisible();
     await expect(page.getByText("No games called yet.")).toBeVisible();
     await expect(page.getByRole("searchbox")).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("link", { name: "Create game" })).toHaveAttribute("href", "/games/new");
   });
 
   for (const [width, height] of [

@@ -14,6 +14,14 @@ describe("a team page's coach and storylines change, checked (Jed, Dec 3)", () =
     expect(cleanTeamNotesPatch({ color: null })).toEqual({ color: null });
   });
 
+  it("takes one box off by its place and its title, and refuses anything else (Jed, Dec 30)", () => {
+    expect(cleanTeamNotesPatch({ removeCard: { at: 0, title: "Staff" } })).toEqual({ removeCard: { at: 0, title: "Staff" } });
+    for (const removeCard of [null, "Staff", { at: -1, title: "Staff" }, { at: 1.5, title: "Staff" }, { at: 0 }, { at: 999, title: "Staff" }])
+      expect(cleanTeamNotesPatch({ removeCard })).toBeNull();
+    // The boxes themselves are never taken from the browser.
+    expect(cleanTeamNotesPatch({ cards: [{ kind: "notes" }] })).toBeNull();
+  });
+
   it("refuses more than 8 storylines, one over 120 characters, a coach over 80, wrong types and an empty change", () => {
     expect(cleanTeamNotesPatch({ storylines: Array.from({ length: 9 }, (_, i) => `Line ${i}`) })).toBeNull();
     expect(cleanTeamNotesPatch({ storylines: ["x".repeat(121)] })).toBeNull();

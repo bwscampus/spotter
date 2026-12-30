@@ -8,7 +8,7 @@ import { LineInput } from "@/components/ds/LineInput";
 import { ProfileButton } from "@/components/ds/ProfileButton";
 import { Switch } from "@/components/ds/Switch";
 import { Working } from "@/components/ds/Working";
-import { ActivityCharts } from "@/components/home/ActivityCharts";
+import { ActivityCharts } from "./ActivityCharts";
 import type { Activity } from "@/lib/activity";
 import type { DisplayMode } from "@/lib/displayMode";
 import { MY_BOARD_PATH, UPLOAD_BOARD_PATH } from "@/lib/nav";
@@ -145,7 +145,7 @@ export function ProfileWindow({
             ) : section === "Profile" ? (
               <ProfileSection data={data} actions={actions} />
             ) : section === "Analytics" ? (
-              <ActivityCharts activity={data.activity} now={data.now} size="large" />
+              <ActivityCharts activity={data.activity} now={data.now} />
             ) : section === "Personalization" ? (
               <PersonalizationSection mode={data.mode} setMode={actions.setMode} onLeave={() => change(false)} />
             ) : section === "Notifications" ? (

@@ -1,3 +1,4 @@
+import type { CardKind, TeamCard } from "@/lib/yourBoard/contents";
 import { liveTeam, type LiveTeam, type PlayerSource, type ScheduleSource } from "@/lib/live/board";
 import type { LayoutKey } from "@/lib/live/layouts";
 import { NO_ORDERS } from "@/lib/live/prep/order";
@@ -237,8 +238,60 @@ function build(
       };
     }),
   );
-  return liveTeam(side, { id: key, school, mascot, color, coach: null, storylines: [] }, players, schedule, sport, plan.today);
+  return liveTeam(side, { id: key, school, mascot, color, coach: null, storylines: [], cards: FILED[sport]?.[side] }, players, schedule, sport, plan.today);
 }
+
+/** The team info some of the made-up teams' files had: the board fills in what baseball and volleyball don't say. */
+const box = (kind: CardKind, title: string, rest: Partial<TeamCard>): TeamCard => ({ kind, title, side: null, lines: [], table: null, ...rest });
+const byQuarter = (title: string, cols: string[], school: string, own: string[], them: string[]) =>
+  box("quarters", title, {
+    table: {
+      cols: ["", ...cols],
+      rows: [
+        [school, ...own],
+        ["Opponents", ...them],
+      ],
+    },
+  });
+const numbers = (rows: [string, string][]) => box("stats", "Team stats", { table: { cols: [], rows } });
+const FILED: Partial<Record<FakeSport, Record<"away" | "home", TeamCard[]>>> = {
+  football: {
+    away: [
+      numbers([
+        ["Total yards", "412.3"],
+        ["Rushing", "188.6"],
+        ["Passing", "223.7"],
+        ["Third down", "46%"],
+        ["Turnovers", "9"],
+        ["Penalties a game", "5.4"],
+      ]),
+      byQuarter("Score by quarter", ["1", "2", "3", "4", "OT"], "Lincoln", ["82", "104", "67", "71", "3"], ["31", "48", "39", "42", "0"]),
+      box("notes", "Team notes", { lines: ["Won the coin toss 8 times, deferred all 8", "Scored first in 7 of 9"] }),
+    ],
+    home: [
+      numbers([
+        ["Total yards", "368.9"],
+        ["Rushing", "201.2"],
+        ["Passing", "167.7"],
+        ["Third down", "41%"],
+        ["Turnovers", "12"],
+        ["Time of possession", "26:14"],
+      ]),
+      byQuarter("Score by quarter", ["1", "2", "3", "4", "OT"], "Valley", ["64", "88", "59", "77", "0"], ["38", "41", "52", "45", "0"]),
+    ],
+  },
+  basketball: {
+    away: [byQuarter("Score by quarter", ["1st", "2nd", "3rd", "4th"], "Westview", ["221", "248", "239", "262"], ["190", "204", "211", "233"])],
+    home: [
+      byQuarter("Score by quarter", ["1st", "2nd", "3rd", "4th"], "Central", ["230", "218", "244", "219"], ["187", "215", "199", "208"]),
+      box("notes", "Team notes", { lines: ["9-1 when leading at the half"] }),
+    ],
+  },
+  ice_hockey: {
+    away: [byQuarter("Goals by period", ["1st", "2nd", "3rd", "OT"], "North Shore", ["14", "21", "18", "2"], ["9", "12", "15", "1"])],
+    home: [byQuarter("Goals by period", ["1st", "2nd", "3rd", "OT"], "Iron Range", ["17", "15", "19", "1"], ["10", "14", "11", "2"])],
+  },
+};
 
 type Said = [side: "home" | "away" | "both", playerId: string | null, headline: string, support: string];
 const SAID: Record<FakeSport, Said[]> = {
@@ -675,6 +728,26 @@ export function crowded(game: LiveGame, size: number): LiveGame {
     return { ...team, players: [...team.players, ...extra] };
   };
   return { ...game, away: fill(game.away), home: fill(game.home) };
+}
+
+const LONG_OPPONENTS = ["Pine Hollow", "Northwest Catholic", "Harlow Bay", "St. Bartholomew's", "Mount Pleasant West", "Tolland Ridge"];
+const LONG_PLAYERS = ["Papadopoulos-Fitz", "Vandenberghe", "Oyelaran-Whitcombe", "Wojciechowski", "De la Rosa"];
+
+/** The same game with names as long as real ones get: nothing on the board may be cut off (Jed, Dec 30). */
+export function longNames(game: LiveGame): LiveGame {
+  const long = (team: LiveTeam, school: string, mascot: string, coach: string): LiveTeam => ({
+    ...team,
+    school,
+    mascot,
+    coach,
+    results: team.results.map((g, i) => ({ ...g, opponent: LONG_OPPONENTS[i % LONG_OPPONENTS.length] })),
+    players: team.players.map((player, i) => (i % 3 ? player : { ...player, last: LONG_PLAYERS[(i / 3) % LONG_PLAYERS.length], first: "Christopher" })),
+  });
+  return {
+    ...game,
+    away: long(game.away, "Ashford Glen", "Thunderbirds", "Alexandra Whitfield"),
+    home: long(game.home, "Northwest Catholic", "Crusaders", "Maximilian Brandt"),
+  };
 }
 
 /** Who is open in the "open" screenshots: one per team. */

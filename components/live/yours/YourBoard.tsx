@@ -8,7 +8,7 @@ import { moved, orderOf, type Section } from "@/lib/live/prep/sections";
 import { fit } from "@/lib/yourBoard/fit";
 import { nextGameOf } from "@/lib/yourBoard/info";
 import type { BoardLayout } from "@/lib/yourBoard/layout";
-import { cast, dress, groupsOf, guessTall, planBoard, type Drawn, type Item, type Side } from "@/lib/yourBoard/plan";
+import { cast, dress, sayLines, groupsOf, guessTall, planBoard, type Drawn, type Item, type Side } from "@/lib/yourBoard/plan";
 import type { Group } from "@/lib/yourBoard/who";
 import type { BoardProps } from "../parts";
 import { barlow } from "../prep/font";
@@ -224,7 +224,13 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
             <h3 className="yb-band">{item.title}</h3>
             <div>
               {item.players.map((player) => (
-                <button key={player.id} type="button" data-opens={`${item.side}:${player.id}`}>
+                <button
+                  key={player.id}
+                  type="button"
+                  data-opens={`${item.side}:${player.id}`}
+                  data-long={nameRoom(player.last) > 9 || undefined}
+                  style={vars({ "--len": nameRoom(player.last) })}
+                >
                   <b>{player.jersey}</b> <span>{player.last}</span>
                 </button>
               ))}
@@ -264,7 +270,8 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
         const { player } = item.placed;
         const stories = rail.filter((story) => story.playerId === player.id);
         const box = guess.boxes.get(item.id);
-        const { lines, lean, sub } = dress(item.size, box?.h ?? 0);
+        const says = player.respelling && (item.stacked || item.dress.say === "under") ? player.respelling.length : 0;
+        const { lines, lean, sub, say } = dress(item.size, box?.h ?? 0, sayLines(item.size, box?.w ?? 0, says));
         const mode = guess.modes.get(item.id);
         return (
           <div
@@ -280,11 +287,12 @@ export function YourBoard({ layout, away, home, rail = [], orders, ball = "away"
             data-mode={mode === "behind" ? "chip" : mode}
             data-behind={mode === "behind" ? "" : undefined}
             data-lean={lean ? "" : undefined}
+            data-says={says || undefined}
             data-bare={lines === 0 ? "" : undefined}
             className="yb-tile"
             style={{
               ...base.style,
-              ...vars({ "--len": nameRoom(player.last), "--all": nameRoom(`${player.first} ${player.last}`), "--lines": lines, "--sub": sub }),
+              ...vars({ "--len": nameRoom(player.last), "--all": nameRoom(`${player.first} ${player.last}`), "--lines": lines, "--sub": sub, "--say": say }),
             }}
           >
             <RestFace item={item} stories={stories} sport={layout.sport} look={look} />

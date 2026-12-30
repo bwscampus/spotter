@@ -33,7 +33,6 @@ export function EditableCell({
   onSave,
   children,
   startEditing = false,
-  oneLine = false,
   onClose,
   className,
 }: {
@@ -42,8 +41,6 @@ export function EditableCell({
   onSave: (values: Record<string, string>) => void;
   children: ReactNode;
   startEditing?: boolean;
-  /** Reads as one line, cut off at the cell's edge with an ellipsis; the click shows it all. */
-  oneLine?: boolean;
   /** Editing ended, saved or not. */
   onClose?: () => void;
   className?: string;
@@ -92,8 +89,7 @@ export function EditableCell({
         onClick={open}
         aria-label={`Edit ${label}`}
         className={cn(
-          "-mx-2 block min-h-12 w-[calc(100%+1rem)] rounded-md px-2 py-2 text-left transition-colors hover:bg-ink/[0.04] focus-visible:bg-ink/[0.04]",
-          oneLine && "truncate",
+          "-mx-2 block min-h-12 w-[calc(100%+1rem)] rounded-md px-2 py-2 text-left wrap-break-word transition-colors hover:bg-ink/[0.04] focus-visible:bg-ink/[0.04]",
           className,
         )}
       >

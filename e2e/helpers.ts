@@ -188,3 +188,40 @@ export function upcomingPractice<T extends { matchup: { game_date: string } }>(d
   const label = new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric" }).format(when);
   return { data: { ...data, matchup: { ...data.matchup, game_date: date } }, label };
 }
+
+/**
+ * Text only partly shown inside `selector`: a box that hides what overflows it
+ * has an edge crossing the letters, or it runs off the window. Text hidden
+ * whole isn't counted: a board leaves out whole items when a box is full.
+ */
+export const cutWords = (page: Page, selector: string): Promise<string[]> =>
+  page.evaluate((selector) => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.querySelector(selector)!, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node.parentElement;
+      if (!node.textContent?.trim() || !el || el.closest(".sr-only, [hidden], svg")) continue;
+      const style = getComputedStyle(el);
+      if (style.visibility === "hidden" || style.display === "none") continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const lines = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
+      const shown = lines.map((r) => ({ left: r.left, right: Math.min(r.right, innerWidth), top: r.top, bottom: r.bottom }));
+      for (let box: Element | null = el; box && box !== document.documentElement; box = box.parentElement) {
+        const { overflowX, overflowY } = getComputedStyle(box);
+        if (overflowX === "visible" && overflowY === "visible") continue;
+        const edge = box.getBoundingClientRect();
+        for (const r of shown) {
+          r.left = Math.max(r.left, edge.left);
+          r.right = Math.min(r.right, edge.right);
+          r.top = Math.max(r.top, edge.top);
+          r.bottom = Math.min(r.bottom, edge.bottom);
+        }
+      }
+      const gone = shown.map((r) => r.right - r.left <= 1.5 || r.bottom - r.top <= 2.5);
+      if (gone.every(Boolean)) continue;
+      const cut = shown.some((r, i) => gone[i] || lines[i].width - (r.right - r.left) > 1 || lines[i].height - (r.bottom - r.top) > lines[i].height * 0.3);
+      if (cut) out.push(node.textContent.trim().slice(0, 80));
+    }
+    return out;
+  }, selector);

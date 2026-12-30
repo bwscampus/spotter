@@ -11,16 +11,16 @@ export function PracticeBar({ said, goal, error = false, children }: { said: num
   const count = Math.min(said, goal);
   const done = count >= goal;
   return (
-    <header className="relative z-30 flex h-16 items-center gap-6 border-b border-rule bg-surface px-4">
-      <div className="flex min-w-0 flex-1 items-baseline gap-4 whitespace-nowrap">
+    <header className="relative z-30 flex min-h-16 items-center gap-6 border-b border-rule bg-surface px-4">
+      <div className="flex min-w-0 flex-1 items-baseline gap-4 [&>*:not(p)]:whitespace-nowrap">
         {error ? null : <StepLine step="practice" />}
         <h1 className="text-title font-medium">{done ? "That's how it works" : "Say three names"}</h1>
         {error ? (
-          <p role="alert" className="min-w-0 truncate text-body text-danger">
+          <p role="alert" className="min-w-0 text-body leading-tight text-danger">
             That didn&apos;t save. Check your connection and try again.
           </p>
         ) : (
-          <p className="min-w-0 truncate text-body text-slate">{done ? "Next, your own roster." : "Try “Pruitt” or “Hargrove.” Their tiles open."}</p>
+          <p className="min-w-0 text-body leading-tight text-slate">{done ? "Next, your own roster." : "Try “Pruitt” or “Hargrove.” Their tiles open."}</p>
         )}
       </div>
       <div className="flex shrink-0 items-center gap-5">

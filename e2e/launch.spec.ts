@@ -76,7 +76,7 @@ test.describe("accounts, events and /admin", () => {
     const email = await signIn(page, testEmail("admin"));
     // Streamed, as every signed-in page here: the not-found page, the same as for any other address.
     await page.goto("/admin");
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Admin" })).toHaveCount(0);
 
     // Only the database owner may set is_admin (0055), as Jed's own account is set on testrun2. Locally DATABASE_URL is the owner.

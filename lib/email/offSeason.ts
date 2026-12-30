@@ -105,7 +105,7 @@ export function seasonStartEmail(season: SeasonStart, links: EmailLinks, mailing
       { kind: "text", text: `${season.label} season is about two weeks away.` },
       { kind: "text", text: `Upload your teams now, and your first board will be ready before ${season.firstWord}.` },
     ],
-    button: { text: "Upload a team", url: at(links.appUrl, "/teams") },
+    button: { text: "Add a team", url: at(links.appUrl, "/teams") },
     footer: footerFor("tips", links, mailingAddress),
   });
 }

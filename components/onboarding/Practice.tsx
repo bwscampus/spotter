@@ -5,6 +5,7 @@ import { Button } from "@/components/ds/Button";
 import { TranscriptBar } from "@/components/live/Frame";
 import { MicGatePanel, useMicGate } from "@/components/live/MicGate";
 import { createBoardWriter, type BoardWriter } from "@/components/live/boardWriter";
+import { writeWords } from "@/components/live/heard";
 import { builtInBoard } from "@/components/live/layouts";
 import { afterPaint } from "@/lib/afterPaint";
 import { useMicrophone } from "@/lib/audio/useMicrophone";
@@ -83,7 +84,7 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
       const line = `${heardFinal.current} ${text}`.trim().slice(-HEARD_CHARS);
       if (results.is_final && text) heardFinal.current = line;
       const heard = document.querySelector<HTMLElement>("[data-practice-board] [data-heard]");
-      if (heard) heard.textContent = line;
+      if (heard) writeWords(heard, line);
     });
   };
   useDeepgramStream({

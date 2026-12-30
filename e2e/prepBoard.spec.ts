@@ -79,8 +79,12 @@ const misfits = (page: Page) =>
         for (const part of tile.querySelectorAll(".pb-open :is(h4, em, td, .pb-partner, button)"))
           if (seen(part) && part.getBoundingClientRect().right > face.right - 2) out.push(`${tile.dataset.key}: ${part.textContent} is off the side`);
         const [tag, table] = [tile.querySelector(".pb-partner"), tile.querySelector(".pb-tables")];
-        if (tile.hasAttribute("data-older") && tag && table && seen(tag) && tag.getBoundingClientRect().right > table.getBoundingClientRect().left)
-          out.push(`${tile.dataset.key}: the partner's name runs into the season`);
+        if (tile.hasAttribute("data-older") && tag && table && seen(tag)) {
+          // On a line of its own under the season (Jed, Dec 30), so touching it means both across and down.
+          const [name, season] = [tag.getBoundingClientRect(), table.getBoundingClientRect()];
+          if (name.right > season.left && name.top < season.bottom - 1 && name.bottom > season.top + 1)
+            out.push(`${tile.dataset.key}: the partner's name runs into the season`);
+        }
       }
       const { zoom } = panel.querySelector<HTMLElement>(".pb-grid")!.style;
       if (zoom) out.push(`drawn at ${zoom}`);
@@ -119,7 +123,7 @@ for (const sport of SPORTS)
     test.setTimeout(90_000);
     for (const view of ["boxes", "rows"]) {
       await openDemo(page, `sport=${sport}&view=${view}`);
-      for (const tab of sport === "football" ? ["Lincoln ball", "Valley ball"] : [null]) {
+      for (const tab of sport === "football" ? ["Lincoln Lions ball", "Valley Vikings ball"] : [null]) {
         if (tab) await page.getByRole("button", { name: tab }).click();
         for (const open of [0, 1, 3]) {
           await openSome(page, open);
@@ -247,7 +251,7 @@ test("the longest storylines all fit, 12 a team, and none is left out", async ({
 test("football's tabs: a click or the Tab key switches, and a name from the other tab opens on this one", async ({ page }) => {
   await openDemo(page, "sport=football&view=boxes");
   const bands = (side: string) => page.locator(`.pb-team[data-side=${side}] .pb-band:not([data-off])`).allTextContents();
-  const [lincoln, valley] = [page.getByRole("button", { name: "Lincoln ball" }), page.getByRole("button", { name: "Valley ball" })];
+  const [lincoln, valley] = [page.getByRole("button", { name: "Lincoln Lions ball" }), page.getByRole("button", { name: "Valley Vikings ball" })];
   await expect(lincoln).toHaveAttribute("aria-pressed", "true");
   expect(await bands("away")).toContain("Quarterback");
   expect(await bands("home")).toEqual(["Front seven", "Secondary"]);

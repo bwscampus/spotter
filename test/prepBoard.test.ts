@@ -335,7 +335,7 @@ describe("storylines", () => {
       expect(text(tile(story.playerId!).querySelector("[data-face=open] .pb-notes > :first-child"))).toContain(own[0].headline);
     }
     const { away, home, rail } = game;
-    const beside = (stories = rail) => act(() => root.render(createElement(BesideStories, { away, home, rail: stories }, createElement("main"))));
+    const beside = (stories = rail) => act(() => root.render(createElement(BesideStories, { away, home, sport, rail: stories }, createElement("main"))));
     beside();
     const rows = (box: Element) => [...box.querySelectorAll("[data-stories] > [data-story]")].map(text);
     // One down each side, the players between them; each player's storyline starts with their number.

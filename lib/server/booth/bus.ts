@@ -18,6 +18,8 @@ import { query } from "../db";
 //
 // Who's here: a person's first stream for a game says "joined"; their last
 // one closing says "left" after a short wait, so a reload doesn't flicker.
+// Each laptop also says whether its mic is on (app/api/booth/[gameId]/mic),
+// held only while that person is here.
 //
 // PRIVACY: nothing here is stored. A NOTIFY payload is held by Postgres only
 // until every listener has it, and carries player ids and the booth's own
@@ -53,6 +55,8 @@ interface BusState {
   /** Tells this process's own NOTIFYs apart from another's. */
   instance: string;
   games: Map<string, Set<Subscriber>>;
+  /** Per game, the people here whose mic is on. */
+  mics: Map<string, Set<string>>;
   listener: pg.Client | null;
   listening: boolean;
   ready: boolean;
@@ -62,6 +66,7 @@ const BUS = Symbol.for("statcast.booth-bus");
 const state: BusState = ((globalThis as { [BUS]?: BusState })[BUS] ??= {
   instance: randomUUID(),
   games: new Map(),
+  mics: new Map(),
   listener: null,
   listening: false,
   ready: false,
@@ -80,11 +85,12 @@ function deliver(gameId: string, message: BoothMessage, route: Route): void {
   }
 }
 
-/** The names of the people with a stream open for the game here, but one. */
-export function here(gameId: string, except: string): string[] {
+/** The names of the people with a stream open for the game here, but one, and which of them have their mic on. */
+export function here(gameId: string, except: string): { here: string[]; on: string[] } {
   const names = new Map<string, string>();
   for (const subscriber of state.games.get(gameId) ?? []) if (subscriber.userId !== except) names.set(subscriber.userId, subscriber.name);
-  return [...names.values()];
+  const mics = state.mics.get(gameId);
+  return { here: [...names.values()], on: [...names].filter(([userId]) => mics?.has(userId)).map(([, name]) => name) };
 }
 
 const isHere = (gameId: string, userId: string) => [...(state.games.get(gameId) ?? [])].some((s) => s.userId === userId);
@@ -92,7 +98,12 @@ const isHere = (gameId: string, userId: string) => [...(state.games.get(gameId) 
 /** Sends a message to the booth, here and in every other process. Never throws. */
 export function publish(gameId: string, message: BoothMessage, route: Route = {}): void {
   deliver(gameId, message, route);
-  const payload = JSON.stringify({ i: state.instance, g: gameId, m: message, r: route });
+  relay(gameId, message, route);
+}
+
+/** `mic`: whose mic it is, so each process keeps its own list right, and whether they're only leaving this one. */
+function relay(gameId: string, message: BoothMessage, route: Route, mic?: MicOf): void {
+  const payload = JSON.stringify({ i: state.instance, g: gameId, m: message, r: route, u: mic });
   // Postgres refuses a payload of 8000 bytes or more; a booth message is a few hundred.
   if (payload.length >= 7900) return;
   // Through the relay's own connection when it's up; else the pool's, so a
@@ -105,6 +116,29 @@ export function publish(gameId: string, message: BoothMessage, route: Route = {}
   sent.catch(() => {
     // The other processes miss this one; this process already has it.
   });
+}
+
+type MicOf = { id: string; leaving: boolean };
+
+/** Notes a person's mic in this process's list. False when the list said so already. */
+function noteMic(gameId: string, userId: string, on: boolean): boolean {
+  const mics = state.mics.get(gameId) ?? new Set<string>();
+  if (mics.has(userId) === on) return false;
+  if (on) mics.add(userId);
+  else mics.delete(userId);
+  if (mics.size) state.mics.set(gameId, mics);
+  else state.mics.delete(gameId);
+  return true;
+}
+
+/**
+ * Says a person's mic went on or off. The others hear it only when it changed: a laptop says it again on every new stream.
+ * Each process decides that by its own list, so it's always relayed: during a deploy the "off" can reach one that never heard the "on".
+ */
+export function setMic(gameId: string, userId: string, name: string, on: boolean, leaving = false): void {
+  const message: BoothMessage = { type: "mic", name, on };
+  if (noteMic(gameId, userId, on)) deliver(gameId, message, { except: userId });
+  relay(gameId, message, { except: userId }, { id: userId, leaving });
 }
 
 /** Opens a laptop's place in the booth. Returns how to leave it. */
@@ -122,7 +156,9 @@ export function subscribe(gameId: string, userId: string, name: string, send: Se
     current.delete(subscriber);
     if (current.size === 0) state.games.delete(gameId);
     setTimeout(() => {
-      if (!isHere(gameId, userId)) publish(gameId, { type: "left", name });
+      if (isHere(gameId, userId)) return;
+      setMic(gameId, userId, name, false, true);
+      publish(gameId, { type: "left", name });
     }, LEFT_AFTER_MS).unref?.();
   };
 }
@@ -156,8 +192,10 @@ function ensureListening(): void {
   client.on("notification", (note) => {
     if (note.channel !== CHANNEL || !note.payload) return;
     try {
-      const { i, g, m, r } = JSON.parse(note.payload) as { i: string; g: string; m: BoothMessage; r: Route };
+      const { i, g, m, r, u } = JSON.parse(note.payload) as { i: string; g: string; m: BoothMessage; r: Route; u?: MicOf };
       if (i === state.instance || typeof g !== "string") return;
+      // Someone who left the other process but is here hasn't turned their mic off.
+      if (u && m.type === "mic" && ((u.leaving && isHere(g, u.id)) || !noteMic(g, u.id, m.on))) return;
       deliver(g, m, r ?? {});
     } catch {
       // Not one of ours.
@@ -177,6 +215,7 @@ function ensureListening(): void {
 /** Test hook: forget every stream, and close the relay's own connection. */
 export async function resetBoothBus(): Promise<void> {
   state.games.clear();
+  state.mics.clear();
   const client = state.listener;
   state.listener = null;
   state.listening = false;

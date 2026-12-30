@@ -33,7 +33,7 @@ async function send(url: string, method: string, body?: unknown, keepalive = tru
  * A team's own page wired to the server: each cell edit, add and delete saves
  * through /api/teams/[id]/players, and a dropped file is read by the upload
  * engine, then put on this team through /api/teams/[id]/upload. The color,
- * coach and storylines save through /api/teams/[id].
+ * coach, storylines and team info save through /api/teams/[id].
  */
 export function Team({ teamId, title, players, notes: initialNotes }: { teamId: string; title: string; players: PlayerRow[]; notes: TeamNotes }) {
   const base = `/api/teams/${encodeURIComponent(teamId)}`;
@@ -44,8 +44,8 @@ export function Team({ teamId, title, players, notes: initialNotes }: { teamId: 
   const saveNotes: SaveTeamNotes = async (patch) => {
     const result = await send(base, "PATCH", patch);
     if (!result.ok) return result;
-    const { color, coach, storylines } = result.value as TeamNotes;
-    return { ok: true, notes: { color, coach, storylines } };
+    const { color, coach, storylines, cards } = result.value as TeamNotes;
+    return { ok: true, notes: { color, coach, storylines, cards } };
   };
 
   const actions: PlayerActions = {

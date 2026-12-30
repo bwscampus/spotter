@@ -67,26 +67,29 @@ test("inputs and search are lines, not boxes", async ({ page }) => {
   }
 });
 
-test("the sample Home uses the system: the next games first, then the welcome, then the activity", async ({ page }) => {
+test("the sample Home uses the system: a live game first, then the next games, then the welcome", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dev/styleguide/home");
   const games = page.getByRole("region", { name: "Your next games" });
-  await expect(games.getByRole("link", { name: "Linden Grove Lions at Harbor Point Mariners" })).toBeVisible();
+  await expect(games.getByRole("link", { name: "Linden Grove Lions at Harbor Point Mariners", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeAttached();
   const welcome = page.getByText(/Dana[.?]$/);
   await expect(welcome).toBeVisible();
   const line = await welcome.innerText();
-  const order = await page.evaluate((w) => ["Your next games", w, "Your activity"].map((t) => document.body.innerText.indexOf(t)), line);
+  const order = await page.evaluate((w) => ["Live now", "Your next games", w].map((t) => document.body.innerText.indexOf(t)), line);
+  expect(order[0]).toBeGreaterThanOrEqual(0);
   expect(order[0]).toBeLessThan(order[1]);
   expect(order[1]).toBeLessThan(order[2]);
+  await expect(page.getByText("Your activity")).toHaveCount(0);
 
-  // One filled button per game: Start game.
-  const first = games.getByRole("listitem").first();
-  await expect(first.getByRole("link", { name: "Start game" })).toHaveClass(/bg-azure/);
-  for (const name of ["Test board", "Invite"]) await expect(first.getByRole("link", { name })).not.toHaveClass(/bg-azure/);
-
-  await page.getByRole("button", { name: "6m" }).click();
-  await expect(page.getByRole("button", { name: "6m" })).toHaveAttribute("aria-pressed", "true");
+  // Start game is the filled one on the game's own day only (Jed, Dec 30).
+  const later = games.getByRole("listitem").filter({ hasText: "Northgate Ravens" });
+  for (const name of ["Start game", "Test board", "Invite"]) await expect(later.getByRole("link", { name })).not.toHaveClass(/bg-azure/);
+  // Any other day, it asks before it starts anything.
+  await later.getByRole("link", { name: "Start game" }).click();
+  await expect(later.getByText(/Start it now\?$/)).toBeVisible();
+  await later.getByRole("button", { name: "Not now" }).click();
+  await expect(later.getByRole("button", { name: "Start it now" })).toHaveCount(0);
 
   expect(await smallText(page)).toEqual([]);
   expect(await sideScroll(page)).toBeLessThanOrEqual(0);

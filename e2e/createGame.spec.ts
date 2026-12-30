@@ -104,17 +104,17 @@ test.describe("Create Game", () => {
     await expect(page.getByRole("button", { name: "Schedule game" })).toHaveCount(0);
 
     await pick(page, "Home", "harbor", "Harbor Point Mariners");
-    // The other line offers only basketball until something is typed, and always Upload a new team last.
+    // The other line offers only basketball until something is typed, and always Add a team last.
     await line(page, "Away").click();
     await expect(page.getByRole("listbox", { name: "Away suggestions" }).getByRole("option")).toHaveText([
       "Linden Grove LionsBasketball, 2026-27",
-      "Upload a new team",
+      "Add a team",
     ]);
     await page.getByRole("option", { name: /Linden Grove Lions/ }).click();
 
     // Both picked: the two buttons, and no Mic check (Jed, Dec 6).
     await expect(page.getByRole("button", { name: "Schedule game" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start game now" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Mic check" })).toHaveCount(0);
 
     // Same or similar names: the Smiths, the one with better stats first, both opening until one is picked (Jed, Dec 3).
@@ -135,13 +135,13 @@ test.describe("Create Game", () => {
     await expect(line(page, "Team 1")).toHaveValue("Harbor Point Mariners");
     await expect(line(page, "Team 2")).toHaveValue("Linden Grove Lions");
 
-    await page.getByRole("button", { name: "Schedule game" }).click();
+    // The date and time are right there; no second step (Jed, Dec 30).
     await page.getByLabel("Date").fill(tomorrow());
     await page.getByLabel("Start time").fill("19:00");
-    await page.getByRole("button", { name: "Schedule", exact: true }).click();
+    await page.getByRole("button", { name: "Schedule game" }).click();
 
     await expect(page).toHaveURL(/\/games\?scheduled=/);
-    await expect(page.getByRole("status")).toContainText(/Scheduled for \w{3}, \w{3} \d{1,2}, 7:00 PM/);
+    await expect(page.getByRole("status").filter({ hasText: /Scheduled for \w{3}, \w{3} \d{1,2}, 7:00 PM/ })).toBeVisible();
 
     const saved = await withDb(async (db) => {
       const { rows } = await db.query(
@@ -173,7 +173,7 @@ test.describe("Create Game", () => {
     // No shared names, so no list at all.
     await expect(page.getByRole("heading", { name: "Same or similar names" })).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Start game" }).click();
+    await page.getByRole("button", { name: "Start game now" }).click();
     // The home team's sport decides the board, which just opens (Jed, Dec 22).
     await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
     await expect(page.locator("[data-live-board] [data-view=boxes]").first()).toBeVisible();
@@ -193,7 +193,7 @@ test.describe("Create Game", () => {
     await color.fill("#4a5563");
     await expect(page.getByText("#4A5563")).toHaveCount(0);
     await color.fill("#0b6e4f");
-    await page.getByRole("button", { name: "Start game", exact: true }).click();
+    await page.getByRole("button", { name: "Start game now", exact: true }).click();
     await expect(page).toHaveURL(/\/live$/, { timeout: 20_000 });
     const saved = await withDb((db) => db.query("select primary_color from rosters where id = $1", [ids.teams["Harbor Point"]]));
     expect(saved.rows[0].primary_color).toBe("#0b6e4f");
@@ -209,7 +209,7 @@ test.describe("Create Game", () => {
     const names = page.getByRole("radiogroup", { name: "Who opens on “Smith”" });
     await expect(names.getByRole("radio")).toHaveCount(2, { timeout: 15_000 });
     await names.getByRole("radio", { name: /Caleb Smith/ }).click();
-    await page.getByRole("button", { name: "Start game" }).click();
+    await page.getByRole("button", { name: "Start game now" }).click();
     await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
     const picks = await withDb(async (db) => {
       const { rows } = await db.query("select name_picks from called_games where home_roster_id = $1", [ids.teams["Harbor Point"]]);
@@ -218,16 +218,15 @@ test.describe("Create Game", () => {
     expect(picks).toEqual([[ids.players["Caleb Smith"]]]);
   });
 
-  test("Upload a new team goes to Teams with the drop box open, and comes back with the new team in its line", async ({ page }) => {
+  test("a second team is added right here, in the line that's missing one (Jed, Dec 30)", async ({ page }) => {
     const email = await signIn(page, testEmail("create-game-upload"));
     await seed(email, [MARINERS]);
     await page.goto("/games/new");
-    await pick(page, "Home", "harbor", "Harbor Point Mariners");
-    await line(page, "Away").click();
-    await page.getByRole("listbox", { name: "Away suggestions" }).getByRole("option", { name: "Upload a new team" }).click();
-
-    await expect(page).toHaveURL(/\/teams\?.*create=away/);
-    await expect(page.getByRole("button", { name: "Create team" })).toHaveAttribute("aria-expanded", "true");
+    // The only team is already in, and with nothing to pick for the other the page says what's missing.
+    await expect(line(page, "Home")).toHaveValue("Harbor Point Mariners");
+    const add = page.getByRole("region", { name: "Add a team" });
+    await expect(add.getByText("Add the other team to start.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Schedule game" })).toHaveCount(0);
     await page.route("**/api/uploads/read", (route) =>
       route.fulfill({
         json: {
@@ -255,16 +254,100 @@ test.describe("Create Game", () => {
       buffer: readFileSync("test/fixtures/uploads/hs-football-roster.pdf"),
     });
 
-    await expect(page).toHaveURL(/\/games\/new\?/);
+    await expect(line(page, "Away")).toHaveValue("Bayside Gulls", { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/games\/new/);
     await expect(line(page, "Home")).toHaveValue("Harbor Point Mariners");
-    await expect(line(page, "Away")).toHaveValue("Bayside Gulls");
+    await expect(page.getByRole("button", { name: "Schedule game" })).toBeVisible();
   });
 
-  test("Create team on Teams opens the drop box and Cancel closes it", async ({ page }) => {
+  test("a team picked by hand while a file is still being read stays, and the file's team joins the list (code review, Dec 30)", async ({ page }) => {
+    const email = await signIn(page, testEmail("create-game-late-upload"));
+    await seed(email, [MARINERS, LIONS]);
+    let answer = () => {};
+    const held = new Promise<void>((done) => (answer = done));
+    await page.route("**/api/uploads/read", async (route) => {
+      await held;
+      await route.fulfill({
+        json: {
+          files: [
+            {
+              index: 0,
+              ok: true,
+              source: "pdf",
+              kinds: ["roster"],
+              team: { school: "Bayside", mascot: "Gulls", level: null, sport: "Basketball", sportCode: "basketball", season: "2026-27", color: "#003594" },
+              players: [{ number: "9", first: "Marcus", last: "Tobin", position: "G", grade: "", height: "", weight: "", pronunciation: null, unsure: false }],
+              stats: [],
+              schedule: [],
+            },
+          ],
+          problems: [],
+        },
+      });
+    });
+    await page.goto("/games/new");
+    await pick(page, "Home", "harbor", "Harbor Point Mariners");
+    await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "roster.pdf",
+      mimeType: "application/pdf",
+      buffer: readFileSync("test/fixtures/uploads/hs-football-roster.pdf"),
+    });
+    await expect(page.getByRole("button", { name: "Choose files" })).toHaveCount(0);
+    await pick(page, "Away", "linden", "Linden Grove Lions");
+    answer();
+    // The box goes once the team is made.
+    await expect(page.getByRole("region", { name: "Add a team" })).toHaveCount(0, { timeout: 15_000 });
+    await expect(line(page, "Away")).toHaveValue("Linden Grove Lions");
+    await line(page, "Away").fill("bayside");
+    await expect(page.getByRole("option", { name: /Bayside Gulls/ })).toBeVisible();
+  });
+
+  test("an edited game asks before Back drops it, and before it starts with its date box emptied (code review, Dec 30)", async ({ page }) => {
+    const email = await signIn(page, testEmail("create-game-leave"));
+    const ids = await seed(email, [MARINERS, LIONS]);
+    const game = await withDb(async (db) => {
+      const { rows } = await db.query(
+        `insert into called_games (owner_id, home_roster_id, away_roster_id, status, sport, starts_at, time_zone, game_date)
+         select owner_id, id, $2, 'draft', sport, now() + interval '4 days', 'America/New_York', (now() + interval '4 days')::date from rosters where id = $1 returning id`,
+        [ids.teams["Harbor Point"], ids.teams["Linden Grove"]],
+      );
+      return rows[0].id as string;
+    });
+    await page.goto("/games");
+    await page.getByRole("link", { name: /^Edit / }).click();
+    await expect(page.getByRole("heading", { name: "Edit game" })).toBeVisible();
+    await page.getByLabel("Start time").fill("18:15");
+    await expect(page.getByText("Not saved yet")).toBeVisible();
+
+    const asked: string[] = [];
+    let leave = false;
+    page.on("dialog", (dialog) => {
+      asked.push(dialog.message());
+      return leave ? dialog.accept() : dialog.dismiss();
+    });
+    await page.evaluate(() => history.back());
+    await expect.poll(() => asked.length).toBe(1);
+    expect(asked[0]).toContain("aren't saved");
+    await expect(page.getByLabel("Start time")).toHaveValue("18:15");
+    await expect(page).toHaveURL(/\/games\/new\?game=/);
+
+    await page.getByLabel("Date").fill("");
+    await page.getByRole("button", { name: "Start game", exact: true }).click();
+    await expect(page.getByText(/^This game is .*Start it now\?$/)).toBeVisible();
+    const status = await withDb((db) => db.query("select status from called_games where id = $1", [game]));
+    expect(status.rows[0].status).toBe("draft");
+
+    leave = true;
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(/\/games$/);
+  });
+
+  test("Add a team on Teams opens the drop box and Cancel closes it", async ({ page }) => {
     const email = await signIn(page, testEmail("create-team"));
     await seed(email, [MARINERS]);
     await page.goto("/teams");
-    await page.getByRole("button", { name: "Create team" }).click();
+    await page.getByRole("button", { name: "Add a team" }).click();
     await expect(page.getByRole("button", { name: "Choose files" })).toBeVisible();
     await expect(page.getByText("No teams yet")).toHaveCount(0);
     await page.getByRole("button", { name: "Cancel" }).click();
@@ -282,7 +365,7 @@ test.describe("Create Game", () => {
       await page.goto("/games/new");
       await pick(page, "Home", "harbor", "Harbor Point Mariners");
       await pick(page, "Away", "linden", "Linden Grove Lions");
-      await page.getByRole("button", { name: "Schedule game" }).click();
+      await expect(page.getByRole("button", { name: "Schedule game" })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Same or similar names" })).toBeVisible();
       expect(await smallText(page)).toEqual([]);
       expect(await sideScroll(page)).toBeLessThanOrEqual(0);

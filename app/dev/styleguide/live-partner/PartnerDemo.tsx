@@ -70,7 +70,7 @@ export function PartnerDemo({ state: asked }: { state: string | null }) {
         endLabel={guest ? "Leave game" : "End game"}
         menuButton={null}
       />
-      <BesideStories away={game.away} home={game.home} rail={game.rail}>
+      <BesideStories sport={game.sport} away={game.away} home={game.home} rail={game.rail}>
         <main
           ref={(el) => {
             root.current = el;
@@ -86,12 +86,12 @@ export function PartnerDemo({ state: asked }: { state: string | null }) {
         micOn
         partner={
           state === "joined"
-            ? { line: "Sam Ortiz joined: both mics on", on: true }
+            ? [{ line: "Sam Ortiz joined, mic on", on: true }]
             : state === "left"
-              ? { line: "Sam Ortiz left", on: false }
+              ? [{ line: "Sam Ortiz left", on: false }]
               : state === "partner"
-                ? { line: "With Dana Reyes: both mics on", on: true }
-                : null
+                ? [{ line: "With Dana Reyes, mic off", on: false }]
+                : []
         }
       />
       {state === "ended" ? <BoothNotice kind="ended" host="Dana Reyes" onClose={() => undefined} onContinue={() => undefined} /> : null}

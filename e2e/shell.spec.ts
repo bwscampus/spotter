@@ -5,7 +5,7 @@ import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText } from "./helpe
 // header is always there unless you are signed out or in a live game. Signed-in
 // pages need an account (e2e/signIn.spec.ts covers the gate), so these sign in first.
 
-const TABS = ["Home", "Teams", "Games"];
+const TABS = ["Home", "Teams", "Games", "Boards"];
 const FOOTER = ["Privacy", "Terms", "Contact", "About"];
 
 async function expectHeader(page: Page, current: string | null) {
@@ -21,9 +21,10 @@ async function expectHeader(page: Page, current: string | null) {
   await expect(header.getByRole("button", { name: "Your account" })).toHaveText("S");
 }
 
-async function expectBottomBar(page: Page) {
+/** `home`: where the name leads, Home for someone signed in and the front page for a visitor (Jed, Dec 30). */
+async function expectBottomBar(page: Page, home = "/home") {
   const footer = page.getByRole("contentinfo");
-  await expect(footer.getByRole("link", { name: "StatCast", exact: true })).toHaveAttribute("href", "/home");
+  await expect(footer.getByRole("link", { name: "StatCast", exact: true })).toHaveAttribute("href", home);
   const site = footer.getByRole("navigation", { name: "Site" });
   for (const name of FOOTER) await expect(site.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(footer.getByText("StatCast 2026", { exact: true })).toBeVisible();
@@ -109,5 +110,12 @@ test.describe("signed in", () => {
 test("the landing page has the bottom bar and no header", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("banner")).toHaveCount(0);
-  await expectBottomBar(page);
+  await expectBottomBar(page, "/");
+});
+
+test("an address with nothing behind it says so, with a way back (Jed, Dec 30)", async ({ page }) => {
+  const response = await page.goto("/no-such-page");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("href", "/");
 });

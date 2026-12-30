@@ -172,8 +172,8 @@ export default function Landing() {
               Upload your own template
             </h2>
             <p className={cn(body, "mt-4")}>
-              Upload files of your previous prep boards, and {APP_NAME} will use that model to build its digital versions. If you don’t want to use your own
-              template, choose from one of our preset options.
+              Upload files of your previous prep boards, and {APP_NAME} will use that model to build its digital versions. If you don’t have one, every sport
+              comes with a board ready to go.
             </p>
           </div>
           <TemplateCollage />
@@ -200,7 +200,7 @@ export default function Landing() {
               Storylines, not just stats
             </h2>
             <p className={cn(body, "mt-4")}>
-              Record chases, streaks, rematches and common opponents sit beside your board with each team’s coach and schedule, ready when the moment comes.
+              Record chases, streaks, rematches and common opponents sit beside your players on each team’s own storyline board, ready when the moment comes.
             </p>
           </div>
           <div className="frosted mx-auto w-fit rounded-glass p-3">

@@ -16,7 +16,9 @@ import { sendContinueLink } from "./email";
 //
 // Like a sign-in link (TECH_RULES), only the token's SHA-256 is stored, and it
 // works once; it lasts CONTINUE_LINK_HOURS. The page to open is stored with it,
-// never in the link. One email per phone session, however often the page loads.
+// never in the link. One email per phone session, however often the page loads,
+// and another whenever Home's "Send to my laptop" asks for one (Jed, Dec 30):
+// the first link may be used or a day old by then. At most one a minute.
 // =============================================================================
 
 const HANDOFF = "laptop-handoff:";
@@ -31,12 +33,16 @@ export const laptopHandoff = () =>
     endpoints: {
       sendLaptopLink: createAuthEndpoint(
         "/laptop-handoff/send",
-        { method: "POST", use: [sessionMiddleware], body: z.object({ next: z.string().max(512).optional() }) },
+        { method: "POST", use: [sessionMiddleware], body: z.object({ next: z.string().max(512).optional(), again: z.boolean().optional() }) },
         async (ctx) => {
           const { session, user } = ctx.context.session;
           const adapter = ctx.context.internalAdapter;
           // Once per session: a second load of the page, or two at once, sends nothing more.
-          const first = await adapter.reserveVerificationValue({ identifier: `${SENT}${session.id}`, value: "1", expiresAt: new Date(session.expiresAt) });
+          // Asked for again, once a minute: a reload or a second press sends nothing more.
+          const minute = Math.floor(Date.now() / 60_000);
+          const sent = ctx.body.again ? `${SENT}${session.id}:${minute}` : `${SENT}${session.id}`;
+          const expiresAt = ctx.body.again ? new Date((minute + 2) * 60_000) : new Date(session.expiresAt);
+          const first = await adapter.reserveVerificationValue({ identifier: sent, value: "1", expiresAt });
           if (!first) return ctx.json({ status: true, sent: false });
 
           const token = generateRandomString(32, "a-z", "A-Z", "0-9");
@@ -52,7 +58,7 @@ export const laptopHandoff = () =>
             await sendContinueLink(user.email, url.toString());
           } catch (error) {
             // Not sent: free this session's one email, so the next visit can ask again.
-            await adapter.deleteVerificationByIdentifier(`${SENT}${session.id}`);
+            await adapter.deleteVerificationByIdentifier(sent);
             await adapter.deleteVerificationByIdentifier(handoff);
             throw error;
           }

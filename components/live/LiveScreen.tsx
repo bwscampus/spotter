@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, buttonClass } from "@/components/ds/Button";
 import { afterPaint } from "@/lib/afterPaint";
-import { hereLine, markName, openBoothLink, type BoothLink } from "@/lib/booth/client";
+import { boothLines, markName, nowHere, openBoothLink, type BoothLine, type BoothLink, type Here } from "@/lib/booth/client";
 import type { BoothMessage } from "@/lib/booth/wire";
 import { useMicrophone } from "@/lib/audio/useMicrophone";
 import { useWakeLock } from "@/lib/audio/useWakeLock";
@@ -29,6 +29,7 @@ import { BoothNotice, type BoothNoticeKind } from "./BoothNotice";
 import { createBoardWriter, type BoardWriter, type CloseHow, type OpenHow } from "./boardWriter";
 import { bordered, MoreMenu, TopBar, TranscriptBar } from "./Frame";
 import { attachCheckOff } from "./checkOff";
+import { writeWords } from "./heard";
 import { lightStories } from "./lightStories";
 import { createNotice } from "./notice";
 import { LayoutPicker } from "./LayoutPicker";
@@ -261,8 +262,8 @@ function Live({
   const link = useRef<BoothLink | null>(null);
   const outgoing = useRef<string[]>([]);
   const shareOpen = useRef<(id: string, how: OpenHow) => void>(() => undefined);
-  // Who else has their board open, by name (two people can share one): opens are sent only while someone's here.
-  const here = useRef(new Map<string, number>());
+  // Who else has their board open: opens are sent only while someone's here.
+  const here = useRef<Here>(new Map());
   const sendOpens = () => {
     const ids = outgoing.current;
     outgoing.current = [];
@@ -275,7 +276,7 @@ function Live({
       if (outgoing.current.length === 1) afterPaint(() => sendOpens());
     };
   });
-  const [boothLine, setBoothLine] = useState<{ line: string; on: boolean } | null>(null);
+  const [boothLine, setBoothLine] = useState<BoothLine[]>([]);
   const [boothNotice, setBoothNotice] = useState<BoothNoticeKind | null>(null);
   const onBooth = useEffectEvent((message: BoothMessage) => {
     switch (message.type) {
@@ -283,20 +284,13 @@ function Live({
         writer.current?.openPlayer(message.playerId, { from: markName(message.by) });
         return;
       case "hello":
-        here.current = new Map();
-        for (const name of message.here) here.current.set(name, (here.current.get(name) ?? 0) + 1);
-        setBoothLine(hereLine(here.current, partner?.host) ?? null);
-        return;
       case "joined":
-        here.current.set(message.name, (here.current.get(message.name) ?? 0) + 1);
-        setBoothLine(hereLine(here.current, partner?.host) ?? null);
-        return;
-      case "left": {
-        const count = (here.current.get(message.name) ?? 1) - 1;
-        if (count > 0) here.current.set(message.name, count);
-        else here.current.delete(message.name);
-        // Someone still here keeps the line on; the last one out says who left.
-        setBoothLine(hereLine(here.current, partner?.host) ?? { line: `${message.name} left`, on: false });
+      case "left":
+      case "mic": {
+        here.current = nowHere(here.current, message);
+        const lines = boothLines(here.current, partner?.host);
+        // Someone still here keeps the line; the last one out says who left.
+        setBoothLine(lines.length === 0 && message.type === "left" ? [{ line: `${message.name} left`, on: false }] : lines);
         return;
       }
       case "ended":
@@ -304,7 +298,7 @@ function Live({
         if (!partner) return;
         link.current = null;
         here.current = new Map();
-        setBoothLine(null);
+        setBoothLine([]);
         setBoothNotice(message.type);
         return;
     }
@@ -319,6 +313,11 @@ function Live({
       if (link.current === made) link.current = null;
     };
   }, [boothRole, game.id]);
+  // The others' boards say what this mic is really doing (Jed, Dec 30).
+  const micOn = mic.status === "on";
+  useEffect(() => {
+    link.current?.mic(micOn);
+  }, [micOn, boothRole, game.id]);
   /** The partner closes their board: the mic goes off and they go to Games. */
   const exitBoard = () => {
     link.current?.close();
@@ -413,7 +412,7 @@ function Live({
     const line = `${heardFinal.current} ${text}`.trim().slice(-HEARD_CHARS);
     if (results.is_final && text) heardFinal.current = line;
     const heard = document.querySelector<HTMLElement>("[data-live-board] [data-heard]");
-    if (heard) heard.textContent = line;
+    if (heard) writeWords(heard, line);
   };
 
   // Only ever run after paint: the browser's log, and the game's count of names said and held back.
@@ -597,7 +596,7 @@ function Live({
           ) : null
         }
       />
-      <BesideStories away={game.away} home={game.home} rail={game.rail} bare={below}>
+      <BesideStories sport={game.sport} away={game.away} home={game.home} rail={game.rail} bare={below}>
         <main
           ref={(el) => {
             boardRoot.current = el;

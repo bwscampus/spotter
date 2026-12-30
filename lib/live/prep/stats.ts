@@ -567,6 +567,69 @@ export function playerNumbers(player: Source, kind: StatKind | null, sport: stri
   };
 }
 
+/** What a team's stats add up to: a season's count, or a rate from the counts behind it. */
+type Total = { label: string; kind: StatKind; of: Labels } | { label: string; kind: StatKind; made: Labels; tried: Labels; places: number; times: number };
+
+const TOTALS: Record<string, readonly Total[]> = {
+  football: [
+    { label: "Passing yards", kind: "qb", of: YDS },
+    { label: "Rushing yards", kind: "rush", of: YDS },
+    { label: "Sacks", kind: "front", of: ["SCK", "SACKS", "SACK", "SK"] },
+    { label: "Interceptions made", kind: "front", of: ["INT", "INTS"] },
+  ],
+  basketball: [
+    { label: "FG%", kind: "hoops", made: FGM, tried: FGA, places: 1, times: 100 },
+    { label: "3P%", kind: "hoops", made: ["3PM", "3FGM", "3PTM"], tried: ["3PA", "3FGA", "3PTA"], places: 1, times: 100 },
+    { label: "FT%", kind: "hoops", made: ["FTM"], tried: ["FTA"], places: 1, times: 100 },
+  ],
+  baseball: [
+    { label: "Batting average", kind: "bat", made: H, tried: AB, places: 3, times: 1 },
+    { label: "Home runs", kind: "bat", of: ["HR"] },
+    { label: "Stolen bases", kind: "bat", of: ["SB"] },
+  ],
+  volleyball: [
+    { label: "Kills", kind: "volley", of: ["K", "KILLS"] },
+    { label: "Aces", kind: "volley", of: ["SA", "ACE", "ACES"] },
+    { label: "Digs", kind: "volley", of: ["D", "DIG", "DIGS"] },
+  ],
+  ice_hockey: [
+    { label: "Shots", kind: "skater", of: ["SOG", "S", "SHOTS"] },
+    { label: "Penalty minutes", kind: "skater", of: ["PIM"] },
+  ],
+};
+TOTALS.softball = TOTALS.baseball;
+
+/**
+ * A team's season added up from its players' (Jed, Dec 30: a "comparison on
+ * stats you know"). Only counts are added, never averages, and a rate needs
+ * both its counts from everyone it counts: one player's attempts missing
+ * leaves the rate out.
+ */
+export function teamTotals(players: readonly Pick<LivePlayer, "season">[], sport: string): [string, string][] {
+  return (TOTALS[sport] ?? []).flatMap((total): [string, string][] => {
+    const spec = SPECS[total.kind];
+    const lines = players.map((player) => readSeason(player.season).filter((line) => belongs(line, spec, sport)));
+    const add = (labels: Labels) => {
+      const found = lines.map((own) => count(own, labels));
+      return {
+        found,
+        sum: found.reduce<number>((n, x) => n + (x ?? 0), 0),
+        any: found.some((n) => n !== null),
+        whole: found.every((n) => n === null || Number.isInteger(n * 2)),
+      };
+    };
+    if ("of" in total) {
+      const { sum, any, whole } = add(total.of);
+      // Halves are shared sacks. Anything finer is an average printed under a count's name.
+      return any && whole ? [[total.label, sum.toLocaleString("en-US")]] : [];
+    }
+    const [made, tried] = [add(total.made), add(total.tried)];
+    const matched = made.found.every((n, i) => (n === null) === (tried.found[i] === null));
+    if (!matched || !made.whole || !tried.whole || !tried.sum) return [];
+    return [[total.label, decimals((made.sum / tried.sum) * total.times, total.places)]];
+  });
+}
+
 /** The team's best in the stats a sport leads with: "Points", "Bell 21.0". */
 export function leaders(players: readonly LivePlayer[], sport: string): [string, string][] {
   return (LEADERS[sport] ?? []).flatMap(([name, kind, i]) => {

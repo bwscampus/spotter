@@ -1,20 +1,5 @@
 import { byNumber, fullName, leadColumns, type LivePlayer, type LiveTeam } from "@/lib/live/board";
-import {
-  Bio,
-  CloseTile,
-  Facts,
-  LastName,
-  NewestTag,
-  NoPlayers,
-  OpenFaceShell,
-  RestFace,
-  SayIt,
-  StatCells,
-  TeamLine,
-  Tile,
-  recordLine,
-  type BoardProps,
-} from "../parts";
+import { Bio, CloseTile, Facts, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace, SayIt, StatCells, Tile, recordLine, type BoardProps } from "../parts";
 
 // "Number rows", the board of every sport without the prep board: both teams side by
 // side, a team bar, then one row per player in strict number order (00 before
@@ -38,18 +23,19 @@ export function NumberRows({ away, home }: BoardProps) {
 function TeamRows({ team }: { team: LiveTeam }) {
   const players = [...team.players].sort(byNumber);
   const columns = leadColumns(players, COLUMNS);
+  const league = team.numbers.find((n) => n.label === "League")?.value;
   return (
     <section className="flex min-h-0 flex-col border border-rule bg-surface" aria-label={fullName(team)}>
-      <h2 className="flex items-baseline gap-2 px-2" style={{ background: team.color, color: team.onColor }}>
-        <span className="truncate text-title font-medium">{fullName(team)}</span>
-        <span className="ml-auto text-body whitespace-nowrap tabular-nums">{recordLine(team)}</span>
+      <h2 className="flex flex-wrap items-baseline gap-x-2 px-2" style={{ background: team.color, color: team.onColor }}>
+        {/* The top bar has both whole names; the matchup beside the players has the averages. */}
+        <span className="text-title font-medium">{team.mascot || team.school}</span>
+        <span className="ml-auto text-body tabular-nums">{[recordLine(team), league && `${league} league`].filter(Boolean).join(", ")}</span>
       </h2>
-      <TeamLine stats={team.numbers} />
-      <div className={`${row} items-baseline border-b border-rule text-body text-slate`}>
+      <div className={`${row} items-end border-b border-rule text-body text-slate`}>
         <span className="text-center">#</span>
         <span>Player</span>
         {Array.from({ length: COLUMNS }, (_, i) => (
-          <span key={i} className="truncate text-right">
+          <span key={i} className="text-right text-[14px] leading-tight [overflow-wrap:anywhere]">
             {columns[i] ?? ""}
           </span>
         ))}
@@ -86,9 +72,10 @@ function Row({ team, player, columns }: { team: LiveTeam; player: LivePlayer; co
       >
         {player.jersey}
       </span>
-      <span className="flex min-w-0 items-baseline gap-2">
+      {/* The surname has the first claim on the line; a first name with no room beside it is left out whole, and is on the open tile. */}
+      <span className="flex h-[1.7em] min-w-0 flex-row-reverse flex-wrap content-start items-center justify-end gap-x-2 overflow-hidden">
+        <LastName player={player} max={26} className="grid min-h-full min-w-[60%] flex-1 content-center" />
         <span className="shrink-0 text-body text-slate">{player.first}</span>
-        <LastName player={player} max={26} className="min-w-0 flex-1" />
       </span>
       {Array.from({ length: COLUMNS }, (_, i) => (
         <span key={i} className="text-right text-body tabular-nums">
@@ -110,8 +97,8 @@ function OpenSpace({ team, player }: { team: LiveTeam; player: LivePlayer }) {
           {player.jersey}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-baseline gap-2 overflow-hidden text-body leading-tight">
-            {player.first} <Bio player={player} className="min-w-0 truncate text-ink" />
+          <p className="flex flex-wrap items-baseline gap-x-2 text-body leading-tight">
+            {player.first} <Bio player={player} className="text-ink" />
           </p>
           <LastName player={player} max={40} />
         </div>
