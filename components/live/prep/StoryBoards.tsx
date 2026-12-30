@@ -7,7 +7,6 @@ import { sideFacts } from "@/lib/live/prep/info";
 import { ownBoxes } from "@/lib/live/prep/ownBoxes";
 import { storiesOn, type RailStory } from "@/lib/storylines/types";
 import { attachSchedules } from "../schedule";
-import { zoomOf } from "../zoom";
 import { barlow } from "./font";
 import { gamesFit, hasGames, TeamGames } from "./Games";
 import { ByQuarter, Matchup, StoryText, storyWords } from "./pieces";
@@ -338,7 +337,7 @@ function fitBoards(root: HTMLElement) {
     for (let tries = 0; tries < 6; tries++) {
       const past = lists.map((list) => {
         const board = list.closest<HTMLElement>(".pb-told")!;
-        return 1 - ((board.scrollHeight - board.clientHeight) * zoomOf(board)) / list.getBoundingClientRect().height;
+        return 1 - (board.scrollHeight - board.clientHeight) / (parseFloat(getComputedStyle(list).height) * (parseFloat(list.style.zoom) || 1));
       });
       const by = Math.min(1, ...past);
       if (by === 1) break;

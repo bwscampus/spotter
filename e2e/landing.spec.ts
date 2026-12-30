@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { sideScroll } from "./helpers";
+import { cutWords, sideScroll } from "./helpers";
 
 // The landing page (Jed's demo, Dec 3): the press box opens it, every board on
 // it is the real live board with the made-up practice teams, names are "said"
@@ -44,6 +44,8 @@ test("the laptop and the demo show the real board, and a name opens a tile", asy
   await expect(heard).toHaveCount(1);
   const last = await heard.textContent();
   await expect(demo.locator(`[data-player="${named}"] [data-face="open"]`)).toContainText(last!.toUpperCase(), { ignoreCase: true });
+  // Drawn small, it's still the booth's board: no teammate's numbers are cut to make room for the open tile.
+  expect(await cutWords(page, "#demo [data-live-board]")).toEqual([]);
 });
 
 test("a hidden tab holds every board still", async ({ page }) => {
