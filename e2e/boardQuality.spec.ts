@@ -638,3 +638,33 @@ for (const [sport, design] of [
     await page.keyboard.press("Escape");
     await expect(panels).toHaveCount(0);
   });
+
+// Chrome's own zoom makes the window smaller to the page: 125% on a 1366x768 laptop is 1093 wide, and on 1280x800, 1024.
+for (const sport of SPORTS)
+  test(`${sport}: zoomed in to 125% on a small laptop, no name or number is cut`, async ({ page }) => {
+    for (const view of sport === "soccer" ? ["rows"] : ["boxes", "rows"])
+      for (const [width, height] of [
+        [1093, 530],
+        [1024, 560],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await openDemo(page, query(sport, `&view=${view}&names=long`));
+        const cut = () =>
+          page.evaluate(() => {
+            const over = (el: Element) => {
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              return range.getBoundingClientRect().right > el.closest("[data-tile]")!.getBoundingClientRect().right + 1;
+            };
+            const parts = [...document.querySelectorAll<HTMLElement>("[data-tile] :is(.pb-last, .pb-stats > *, td, .truncate)")];
+            return parts
+              .filter((el) => el.getClientRects().length && (over(el) || (el.matches(".pb-last") && el.scrollWidth > el.clientWidth + 1)))
+              .map((el) => el.textContent);
+          });
+        await expect.poll(cut, { message: `${sport} ${view} at ${width}` }).toEqual([]);
+        // The same with someone up.
+        await page.locator("[data-tile]:not([data-off]) [data-face=rest]:visible").nth(2).click();
+        await expect(page.locator("[data-tile][data-open]")).toHaveCount(1);
+        await expect.poll(cut, { message: `${sport} ${view} at ${width}, one open` }).toEqual([]);
+      }
+  });

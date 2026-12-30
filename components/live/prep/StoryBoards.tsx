@@ -7,6 +7,7 @@ import { sideFacts } from "@/lib/live/prep/info";
 import { ownBoxes } from "@/lib/live/prep/ownBoxes";
 import { storiesOn, type RailStory } from "@/lib/storylines/types";
 import { attachSchedules } from "../schedule";
+import { zoomOf } from "../zoom";
 import { barlow } from "./font";
 import { gamesFit, hasGames, TeamGames } from "./Games";
 import { ByQuarter, Matchup, StoryText, storyWords } from "./pieces";
@@ -79,7 +80,7 @@ export function BesideStories({ away, home, rail, bare = false, sport, flip = fa
   return (
     <div
       ref={root}
-      className="relative grid min-h-0 gap-2 p-2"
+      className="pb-fit relative grid min-h-0 gap-2 p-2"
       style={{ gridTemplateColumns: columns, gridTemplateRows: games ? "minmax(0,1fr) auto" : "minmax(0,1fr)" }}
       data-flipped={flip || undefined}
     >
@@ -337,7 +338,7 @@ function fitBoards(root: HTMLElement) {
     for (let tries = 0; tries < 6; tries++) {
       const past = lists.map((list) => {
         const board = list.closest<HTMLElement>(".pb-told")!;
-        return 1 - (board.scrollHeight - board.clientHeight) / list.getBoundingClientRect().height;
+        return 1 - ((board.scrollHeight - board.clientHeight) * zoomOf(board)) / list.getBoundingClientRect().height;
       });
       const by = Math.min(1, ...past);
       if (by === 1) break;

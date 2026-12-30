@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
+import { zoomOf } from "../zoom";
 
 // =============================================================================
 // Dragging a player to a new spot (Jed, Dec 22): the one animation on the live
@@ -56,9 +57,6 @@ function slide(grid: HTMLElement, dragged: HTMLElement | null, change: () => voi
     tile.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], { duration: SLIDE_MS, easing: EASE });
   }
 }
-
-/** A panel too full for its window is drawn smaller (arrange.ts): the pointer moves in the screen's pixels, the tiles in the grid's own. */
-const zoomOf = (grid: HTMLElement) => parseFloat(grid.style.zoom) || 1;
 
 type Held = { id: string; tile: HTMLElement; grab: { x: number; y: number }; at: { x: number; y: number }; over: string | null };
 
@@ -149,7 +147,9 @@ export function useDrag(ref: RefObject<HTMLElement | null>, enabled: boolean, ac
       const settled = () => tile.removeAttribute("data-lifted");
       if (still()) settled();
       else {
-        const settle = tile.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: "none" }], {
+        // The pointer moves in the screen's pixels, the tiles in the grid's own.
+        const [x, y] = [(from.left - to.left) / zoomOf(grid), (from.top - to.top) / zoomOf(grid)];
+        const settle = tile.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], {
           duration: SLIDE_MS,
           easing: EASE,
         });
