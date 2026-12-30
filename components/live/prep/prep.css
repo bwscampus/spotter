@@ -401,7 +401,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pb-box:has(.pb-bio) .pb-tail:not(:has(:not(:empty))) {
+.pb-box:has(.pb-bio) .pb-tail:empty {
   display: none;
 }
 /* In Rows, across the columns their numbers would take: what doesn't fit drops whole. */
@@ -434,35 +434,6 @@
   color: var(--azure);
 }
 
-/* The feed's live numbers take recent form's place. */
-.pb-tail [data-tonight]:not(:empty) ~ *,
-.pb-recent > [data-tonight]:not(:empty) + span {
-  display: none;
-}
-.pb-tile [data-tonight="rest"] {
-  height: 1lh;
-  color: var(--azure);
-  font-weight: 700;
-  line-height: 1.15;
-}
-.pb-tonight {
-  margin-top: 4px;
-  color: var(--azure);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-/* A player opened earlier has one line: tonight's, in the season's place. */
-.pb-tile[data-older] .pb-tonight {
-  flex: 1 1 0;
-  min-width: 0;
-  margin: 0;
-  font-size: 14px;
-}
-.pb-tile[data-older] .pb-tonight:not(:empty) ~ .pb-body {
-  display: none;
-}
-
 /* Recent form takes what the name and the numbers leave (kept empty in a box without any): the line or nothing, never half of it. */
 .pb-tail {
   container: tail / size;
@@ -476,7 +447,7 @@
   margin: 0 -3px;
   font-size: max(13px, var(--u) * 13);
 }
-.pb-tail :is(.pb-recent, [data-tonight]) {
+.pb-tail .pb-recent {
   margin: 0 3px;
 }
 @container tail (max-height: 15.9px) {
@@ -503,11 +474,7 @@
   }
 }
 @container (max-height: 89.9px) {
-  .pb-box:has(em:not([data-long])) .pb-first {
-    display: none;
-  }
-  /* Two lines of it would push the numbers' labels out. */
-  .pb-box em[data-long] {
+  .pb-box:has(em) .pb-first {
     display: none;
   }
 }

@@ -1641,17 +1641,6 @@
   font-size: 14px;
   line-height: 1.25;
 }
-/* The feed's live numbers (../tonight.css). */
-.yb-tonight {
-  color: var(--azure);
-  font-size: 13px;
-  font-weight: 700;
-}
-.yb-open .yb-tonight {
-  margin-top: 4px;
-  font-size: 15px;
-  line-height: 1.25;
-}
 .yb-body {
   display: flex;
   align-items: flex-start;

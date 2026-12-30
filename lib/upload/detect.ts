@@ -19,14 +19,14 @@ export function detectType(bytes: Uint8Array): SourceType | null {
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "png";
   if (ascii(bytes, 0, 4) === "RIFF" && ascii(bytes, 8, 12) === "WEBP") return "webp";
   if (ascii(bytes, 4, 8) === "ftyp" && HEIF_BRANDS.has(ascii(bytes, 8, 12))) return "heic";
-  // A zip: an .xlsx when it holds the workbook part. The name is near the start of the central directory or a local header.
-  if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) return isXlsx(bytes) ? "xlsx" : null;
+  // A zip: an .xlsx or a Word .docx by the part it holds. The name is near the start of the central directory or a local header.
+  if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) return holds(bytes, "xl/workbook.xml") ? "xlsx" : holds(bytes, "word/document.xml") ? "docx" : null;
   return detectText(bytes);
 }
 
-function isXlsx(bytes: Uint8Array): boolean {
+function holds(bytes: Uint8Array, part: string): boolean {
   // The part names are stored uncompressed in the zip headers.
-  const marker = new TextEncoder().encode("xl/workbook.xml");
+  const marker = new TextEncoder().encode(part);
   outer: for (let i = 0; i <= bytes.length - marker.length; i++) {
     for (let j = 0; j < marker.length; j++) if (bytes[i + j] !== marker[j]) continue outer;
     return true;

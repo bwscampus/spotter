@@ -27,8 +27,6 @@ export interface GameRow {
   finalScore: string | null;
   /** Called as someone else's booth partner: no recap of its own (Jed, Dec 6). */
   guest?: true;
-  /** A basketball game of their own: it can have live stats (Jed, Dec 29). */
-  liveStats?: true;
 }
 
 /** "Linden Grove Lions at Harbor Point Mariners", or "A vs. B" at a neutral site (Jed, Dec 2). */

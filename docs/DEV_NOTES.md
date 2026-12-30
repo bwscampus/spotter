@@ -93,14 +93,6 @@ railway ssh -p 0cf6dedf-4e5a-4396-a2a0-f8ef34d88fb0 -e testrun2 -s spotter -- sh
 - **Making an admin:** only the database owner can set `users.is_admin` or the plan fields (`guard_user_admin`, `guard_user_plan`, `is_app_role()` in 0055). On testrun2 or production, over `railway ssh` as for SQL above, with the environment and system identifier shown to Jed and his YES: `update users set is_admin = true where email = '<the address>'`. Locally the owner is `postgres`.
 - **Charging** stays off until `CHARGING` in `lib/plans.ts` is true and Stripe is built (SPEC, Pricing).
 
-## Live stats from SIDEARM (Dec 29)
-
-- **Turn it on:** set `LIVE_STATS_ACCOUNTS` (emails, comma separated) on Railway, and nothing else. The feed is public. Then Games, Live stats on a basketball game, paste the school's live stats page, Check, Save.
-- **Before tip-off** SIDEARM still shows the school's last game. Check says which one, saving is fine, and the board shows no live numbers until the feed has a game on this game's date between these two teams. So the game's date in StatCast has to be right.
-- **If SIDEARM ever gives a key:** `SIDEARM_API_KEY`, `SIDEARM_API_KEY_HEADER` (`X-API-Key` unless told otherwise; `Authorization: Bearer` works) and, for another host, `SIDEARM_API_BASE_URL`.
-- **Field names** are in `lib/live/stats/sidearm.ts`, from a real finished women's game. Not yet seen: a game in progress, men's, overtime. `test/fixtures/sidearmGame.ts` has the same shape with made-up names.
-- **Never** commit a real feed: it has players' names.
-
 ## Launch day (items 9 and 10)
 
 In this order, after the launch-ready PR merges into `testrun2`. Production steps go through the Railway MCP or CLI with the production environment named, and every data change waits for Jed's typed YES at that moment.

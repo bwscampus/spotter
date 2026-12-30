@@ -79,6 +79,7 @@ const INTRO: Record<SourceType, string> = {
   webp: "Here is the file, a photo or screenshot.",
   heic: "Here is the file, a photo.",
   xlsx: 'Here is the file, a spreadsheet. Each sheet starts with a line "=== sheet: name ===" and each row is its cells separated by " | ".',
+  docx: 'Here is the file, a Word document, as its text. A table\'s rows are one line each, with the cells separated by " | "; a tab in a line is also " | ".',
   csv: "Here is the file, a CSV spreadsheet.",
   text: "Here is the file, as text the announcer pasted or uploaded.",
 };

@@ -1,3 +1,4 @@
+import { fromStatsNotes, withRoster } from "./rosterFromStats";
 import { currentSeason } from "./firstBoard";
 import {
   addStatLine,
@@ -197,10 +198,13 @@ export function planTeamUpdate(
   unread = 0,
 ): TeamUpdateResult {
   const otherTeam = files.filter((file) => aboutAnotherTeam(file, team));
-  const usable = files.filter((file) => !otherTeam.includes(file));
+  // A team with no players yet can start from its stats.
+  const { files: usable, made } = saved.length
+    ? { files: files.filter((file) => !otherTeam.includes(file)), made: false }
+    : withRoster(files.filter((file) => !otherTeam.includes(file)));
   if (usable.length === 0) return { ok: false, code: otherTeam.length > 0 ? "other_team" : "nothing_usable" };
 
-  const notes: string[] = [];
+  const notes: string[] = made ? fromStatsNotes(usable.flatMap((file) => file.answer.players)) : [];
   const rosters = usable.filter((file) => file.answer.kinds.includes("roster") && file.answer.players.length > 0);
   const rosterFile = rosters[0];
 

@@ -10,8 +10,6 @@ export const GAME_LINKS = {
   edit: (row: Pick<GameRow, "id">) => `${CREATE_GAME_PATH}?game=${encodeURIComponent(row.id)}`,
   testBoard: (row: Pick<GameRow, "id">) => game(row, "test-board"),
   invite: (row: Pick<GameRow, "id">) => game(row, "invite"),
-  /** Links the game to its live stats feed (Jed, Dec 29): only for the accounts that have it. */
-  liveStats: (row: Pick<GameRow, "id">) => game(row, "live-stats"),
   /** Start game (Phase 5): the start page makes it live and opens the live screen. */
   start: (row: Pick<GameRow, "id">) => `/games/start?game=${encodeURIComponent(row.id)}`,
   /** A live game's Resume (Jed, Dec 3): straight back to its live screen. */

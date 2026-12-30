@@ -139,7 +139,7 @@ export function TeamPage({
             ) : null}
             <UploadRow
               title={view.kind === "failed" ? "Try another file" : "Drop a file to update this team"}
-              hint="A roster, stats or a schedule. PDF, photo or spreadsheet. Or paste it."
+              hint="A roster, stats or a schedule. PDF, photo, spreadsheet or Word file. Or paste it."
               onFiles={(files) => void take(files, null)}
               disabled={!hydrated}
             />

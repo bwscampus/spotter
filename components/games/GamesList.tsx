@@ -46,7 +46,6 @@ export interface GameLinks {
   start: (game: GameRow) => string;
   /** A live game's Resume: its live screen. */
   resume: (game: GameRow) => string;
-  liveStats: (game: GameRow) => string;
   /** A click on a completed row: its recap, where the score can be added or changed (Jed, Dec 5). */
   recap: (game: GameRow) => string;
 }
@@ -69,7 +68,6 @@ export function GamesList({
   onDelete,
   onReminders,
   remindersOff = false,
-  liveStats = false,
 }: {
   games: GameRow[];
   /** The time the page was drawn, the same on the server and in the browser. */
@@ -82,8 +80,6 @@ export function GamesList({
   onReminders: (id: string, on: boolean) => Promise<boolean>;
   /** The profile's reminder emails are off, which wins over every game's switch (Jed, Dec 2). */
   remindersOff?: boolean;
-  /** This account may link a basketball game to SIDEARM's live stats (Jed, Dec 29). */
-  liveStats?: boolean;
 }) {
   const timeZone = useTimeZone();
   const [query, setQuery] = useState("");
@@ -218,12 +214,9 @@ export function GamesList({
             {live.map((game) => (
               <li key={game.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-rule py-3">
                 <span className="text-lead">{matchup(game)}</span>
-                <span className="flex gap-2">
-                  {liveStats && game.liveStats ? <RowLink href={links.liveStats(game)}>Live stats</RowLink> : null}
-                  <ButtonLink href={links.resume(game)} className="min-h-12 px-8 text-lead" aria-label={`Resume ${matchup(game)}`}>
-                    Resume
-                  </ButtonLink>
-                </span>
+                <ButtonLink href={links.resume(game)} className="min-h-12 px-8 text-lead" aria-label={`Resume ${matchup(game)}`}>
+                  Resume
+                </ButtonLink>
               </li>
             ))}
           </ul>
@@ -272,7 +265,6 @@ export function GamesList({
                     <RowLink href={links.testBoard(game)}>Test board</RowLink>
                     <RowLink href={links.invite(game)}>Invite</RowLink>
                     <RowLink href={links.print(game)}>Print</RowLink>
-                    {liveStats && game.liveStats ? <RowLink href={links.liveStats(game)}>Live stats</RowLink> : null}
                     <RowLink href={links.start(game)} primary>
                       Start game
                     </RowLink>

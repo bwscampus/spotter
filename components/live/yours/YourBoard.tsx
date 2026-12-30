@@ -18,7 +18,6 @@ import { useDrag, type DropTarget } from "../prep/useDrag";
 import { archivo } from "./font";
 import { arrangeYours, forget, keepBoard } from "./arrange";
 import { Field, InfoLine, InfoParts, OpenFace, RestFace, vars } from "./faces";
-import "../tonight.css";
 import "./yours.css";
 
 // =============================================================================

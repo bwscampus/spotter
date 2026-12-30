@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   const choice = cleanTeamChoice(team);
   if (!choice) return fail(400, "team_incomplete", "Add the team's name, mascot and sport first.");
   const planned = planFirstTeam(choice, cleanReadFiles(files), typeof unread === "number" && unread >= 0 ? Math.min(10, Math.floor(unread)) : 0);
-  if (!planned.ok) return fail(422, "no_roster", "We couldn't find a roster in those files. A PDF, a photo of the roster or a spreadsheet works best.");
+  if (!planned.ok) return fail(422, "no_roster", "We couldn't find a roster in those files. A PDF, a photo, a spreadsheet or a Word file of the roster works best.");
 
   const saved = await saveFirstTeam(gate.user.id, planned.plan);
   if (!saved.ok) return fail(saved.message ? 409 : 500, "not_saved", saved.message ?? SAVE_FAILED);

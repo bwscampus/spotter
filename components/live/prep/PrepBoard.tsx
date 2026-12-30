@@ -15,7 +15,6 @@ import { barlow } from "./font";
 import { bioOf, nameRoom, numbersOf, oneNumber } from "./numbers";
 import { StoryText } from "./pieces";
 import { useDrag, type DropTarget } from "./useDrag";
-import "../tonight.css";
 import "./prep.css";
 
 // =============================================================================
@@ -397,7 +396,6 @@ function BoxFace({ placed, numbers, spot }: FaceProps) {
         </span>
       )}
       <span className="pb-tail">
-        <span data-tonight="rest" />
         {numbers.recent || (numbers.other && cells.length) ? (
           <span className="pb-recent">
             {numbers.recent ? (
@@ -436,10 +434,7 @@ function RowFace({ placed, numbers, spot, band }: FaceProps & { band: ReturnType
           ))}
         </span>
       )}
-      <span className="pb-recent">
-        <span data-tonight="rest" />
-        <span>{numbers.recent?.text}</span>
-      </span>
+      <span className="pb-recent">{numbers.recent?.text}</span>
       <Small placed={placed} numbers={numbers} />
     </>
   );
@@ -478,7 +473,6 @@ function OpenFace({ placed, numbers, stories }: { placed: Placed; numbers: Playe
           ×
         </button>
       </header>
-      <p data-tonight="open" className="pb-tonight" />
       <div className="pb-body">
         {stories.length || player.facts.length ? (
           <div className="pb-notes">

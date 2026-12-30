@@ -4,7 +4,6 @@ import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
 import type { View } from "@/lib/live/prep/place";
 import type { LiveStory, RailStory } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
-import "./tonight.css";
 
 // =============================================================================
 // Pieces every live board shares (Phase 5), on real data. A tile is drawn
@@ -66,7 +65,6 @@ export function RestFace({ player, className, style, children }: { player: LiveP
   return (
     <button type="button" data-face="rest" aria-label={`Open ${player.first} ${player.last}`} className={className} style={style}>
       {children}
-      <span data-tonight="rest" data-spare="23" className="text-body text-azure" />
     </button>
   );
 }
@@ -240,7 +238,6 @@ export function OpenFace({ team, player, className }: { team: LiveTeam; player: 
       {/* The LAST name has the tile's whole width, so a narrow spot never cuts it off. */}
       <LastName player={player} max={40} className="shrink-0 px-1.5" />
       <SayIt team={team} player={player} className="px-1.5" />
-      <p data-tonight="open" className="shrink-0 px-1.5 text-body leading-tight font-medium text-azure" />
       <StatCells stats={[...player.lead, ...player.more]} className="h-[1.25em] shrink-0 gap-x-3 overflow-hidden px-1.5" />
       <Facts player={player} className="[&>li]:px-1.5" />
     </OpenFaceShell>
