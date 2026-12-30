@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
+import { ReadyButton } from "./ReadyButton";
 import { Spinner } from "./Spinner";
 
 // Three kinds, so a screen has one obvious action:
@@ -38,8 +39,10 @@ export function Button({
   children,
   ...props
 }: ComponentProps<"button"> & { variant?: ButtonVariant; working?: boolean }) {
+  // A form's own button works before the page's code is there, so only one with something to run waits for it.
+  const Pressed = props.onClick ? ReadyButton : "button";
   return (
-    <button
+    <Pressed
       type={type}
       className={buttonClass(variant, cn(working && "disabled:opacity-90", className))}
       disabled={disabled || working}
@@ -48,7 +51,7 @@ export function Button({
     >
       {working ? <Spinner /> : null}
       {children}
-    </button>
+    </Pressed>
   );
 }
 

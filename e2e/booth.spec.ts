@@ -37,7 +37,7 @@ async function boardOpens(page: Page) {
 }
 
 /** A new account follows the link: signs in by email from the Join page, gives a name, joins, and lands on their board. */
-async function joinAs(browser: Browser, link: string, name: string): Promise<{ page: Page; email: string }> {
+async function joinAs(browser: Browser, link: string, name: string, { slowWifi = false } = {}): Promise<{ page: Page; email: string }> {
   const page = await (await browser.newContext({ timezoneId: ZONE, viewport: { width: 1280, height: 800 } })).newPage();
   const email = testEmail(name.split(" ")[0].toLowerCase());
   await page.goto(link);
@@ -57,7 +57,16 @@ async function joinAs(browser: Browser, link: string, name: string): Promise<{ p
   await continueButton.click();
   await expect(page).toHaveURL(/\/join\//, { timeout: 30_000 });
   await expect(page.getByText(`Signed in as ${name}.`)).toBeVisible();
+  if (slowWifi) {
+    // The page is there to read before its code has arrived. A press that early used to go nowhere.
+    await page.route("**/_next/static/**", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      await route.continue().catch(() => undefined);
+    });
+    await page.reload({ waitUntil: "commit" });
+  }
   await page.getByRole("button", { name: "Join the game" }).click();
+  await page.unroute("**/_next/static/**");
   await expect(page).toHaveURL(/\/games\/booth\/[0-9a-f-]+\/live$/, { timeout: 30_000 });
   await boardOpens(page);
   return { page, email };
@@ -145,7 +154,7 @@ test.describe("Booth partner", () => {
     await expect(sam.page.getByRole("heading", { name: "You were removed from this game" })).toBeVisible();
 
     // A second partner; the host ends the game; Continue keeps their board, alone.
-    const lee = await joinAs(browser, link, "Lee Park");
+    const lee = await joinAs(browser, link, "Lee Park", { slowWifi: true });
     await host.goto(`/games/${gameId}/live`);
     await boardOpens(host);
     await host.getByRole("button", { name: "End game" }).click();
