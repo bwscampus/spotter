@@ -20,7 +20,7 @@ Bugs are in [bugs.md](bugs.md).
 | PUB-5 | Bottom bar: name, Privacy, Terms, Contact, About, Instagram, signed in and out | untested | |
 | PUB-6 | A page that isn't there, and one that broke (`not-found`, `error`) | untested | |
 | PUB-7 | `/unsubscribe`: good link, bad link, turn back on | untested | |
-| PUB-8 | Old links: `/auth/verify`, `/reset-password`, `/login`, `/games/:id/mic-check` | untested | |
+| PUB-8 | Old links: `/auth/verify`, `/reset-password`, `/login`, `/games/:id/mic-check` | passed | Bug 59: /login and friends |
 
 ## Sign-in and accounts
 
@@ -29,43 +29,43 @@ Bugs are in [bugs.md](bugs.md).
 | ACC-1 | `/sign-in`: email link, bad email, Send it again, Use a different email | passed | Bad and odd emails refused with a reason; caps and spaces fine |
 | ACC-2 | Sign-in link: works once, used twice, expired, wrong | passed | Used and expired links, Send it again, double click |
 | ACC-3 | Continue with Google | untested | |
-| ACC-4 | Password and reset (there are none: links explain) | untested | |
-| ACC-5 | `next=` after sign-in, only to this site | untested | |
+| ACC-4 | Password and reset (there are none: links explain) | passed | Old password and reset links say Passwords are gone, with Sign in |
+| ACC-5 | `next=` after sign-in, only to this site | passed | 11 addresses, evil ones too: never leaves the site |
 | ACC-6 | Session expired, on every kind of page and mid-edit | passed | Every save tried signed out: bugs 55, 56 |
-| ACC-7 | Sign out, and sign out in another tab mid-edit | untested | |
+| ACC-7 | Sign out, and sign out in another tab mid-edit | passed | Signed out in another tab mid-edit: says so, keeps what's typed, saves after signing in again |
 | ACC-8 | `/join` card codes: valid, invalid, used, not dropped yet, odd typing, too many tries | passed | By hand: 10 wrong codes, a card not dropped yet, 13 odd typings, own code again, second card, someone else's, 12 tries. Bugs 57, 58 |
 | ACC-9 | Founding notice on Home | untested | |
 | ACC-10 | `/continue-on-laptop` (phone): email to laptop, Copy link, look around | untested | |
 | ACC-11 | `/use-chrome` (Firefox and others) | untested | |
 | ACC-12 | Delete my account | untested | |
-| ACC-13 | One account can't see or change another's pages | untested | |
-| ACC-14 | One account can't see or change another's data through the API | untested | |
-| ACC-15 | `/admin`, `/admin/codes`: 404 for everyone else | untested | |
+| ACC-13 | One account can't see or change another's pages | passed | 8 pages with an id, plus every address that takes one, opened as a second account: Page not found, nothing shown |
+| ACC-14 | One account can't see or change another's data through the API | passed | Every API route and all 26 server actions called with another account's ids, signed out, from another site, and as a booth partner. Nothing changed, nothing shown |
+| ACC-15 | `/admin`, `/admin/codes`: 404 for everyone else | passed | Not found for everyone else, signed in or not |
 
 ## Onboarding
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| ONB-1 | `/welcome`: name, sports, Other, roles, Continue, Not now | untested | |
+| ONB-1 | `/welcome`: name, sports, Other, roles, Continue, Not now | passed | Blank name, other sports, double click, jumping ahead |
 | ONB-2 | `/welcome/how-heard`: every choice, its follow-up, Continue, Not now | untested | |
-| ONB-3 | `/welcome/practice`: Turn on mic, three names, tap, Skip, Continue | untested | |
-| ONB-4 | `/welcome/roster`: drop, choose, paste, ask, Build my board, Yes, Something's off, Not now | untested | |
-| ONB-5 | Refresh, Back and jumping ahead during onboarding | untested | |
+| ONB-3 | `/welcome/practice`: Turn on mic, three names, tap, Skip, Continue | passed | Tap and Skip by hand; the mic with a stand-in for the speech service (e2e) |
+| ONB-4 | `/welcome/roster`: drop, choose, paste, ask, Build my board, Yes, Something's off, Not now | passed | Pasted greeting, pasted roster read for real, color question, Yes, Something's off |
+| ONB-5 | Refresh, Back and jumping ahead during onboarding | passed | Refresh, Back and later steps typed in by hand |
 
 ## Home and profile
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| HOM-1 | `/home` before any team, before any game, and after games | untested | |
-| HOM-2 | First-game checklist | untested | |
-| HOM-3 | Resume, Test board, Invite, Print, Edit, Start game, View all games | untested | |
-| HOM-4 | Home on a phone | untested | |
-| HOM-5 | Profile: name, sports, roles | untested | |
-| HOM-6 | Profile: analytics over each period | untested | |
-| HOM-7 | Profile: Light and Night booth | untested | |
-| HOM-8 | Profile: reminder, recap and tips switches | untested | |
-| HOM-9 | Profile: subscription | untested | |
-| HOM-10 | Profile: your boards, sign out | untested | |
+| HOM-1 | `/home` before any team, before any game, and after games | passed | Nothing yet, one team, scheduled, live, ended |
+| HOM-2 | First-game checklist | passed | Each step ticks off as it's done |
+| HOM-3 | Resume, Test board, Invite, Print, Edit, Start game, View all games | passed | Each button from Home and from Games; bug 61 |
+| HOM-4 | Home on a phone | passed | Bugs 61 and 62 |
+| HOM-5 | Profile: name, sports, roles | passed | Bugs 55 and 63 |
+| HOM-6 | Profile: analytics over each period | passed | Each period, with and without games |
+| HOM-7 | Profile: Light and Night booth | passed | Stays after a reload and on another laptop |
+| HOM-8 | Profile: reminder, recap and tips switches | passed | Each switch saves |
+| HOM-9 | Profile: subscription | passed | Early access, and with a founding card |
+| HOM-10 | Profile: your boards, sign out | passed | Signing out in another tab too |
 
 ## Upload: file types
 
@@ -180,7 +180,7 @@ Bugs are in [bugs.md](bugs.md).
 | BRD-11 | Open 1, 2, 3 and 4 players on each | passed | The 4th closes the oldest |
 | BRD-12 | Compare, schedules, Flip teams, drag, resize, remove, Undo, Put back | passed | 6 sports, real games, kept after a reload |
 | BRD-13 | Check things off | passed | Kept after a reload |
-| BRD-14 | 1280x720, 1280x800, 1366x768, 1440x900, 1920x1080, and browser zoom | untested | |
+| BRD-14 | 1280x720, 1280x800, 1366x768, 1440x900, 1920x1080, and browser zoom | passed | Every size, and 80% to 200% zoom |
 
 ## Live game
 
@@ -244,31 +244,31 @@ Bugs are in [bugs.md](bugs.md).
 | BRW-3 | Firefox | untested | |
 | BRW-4 | Phone and tablet | untested | |
 | BRW-5 | Keyboard only | untested | |
-| BRW-6 | Zoom 80% to 200% | untested | |
+| BRW-6 | Zoom 80% to 200% | passed | Bugs 61, 62 and 63 |
 | BRW-7 | Back, forward and refresh on every page | untested | |
 
 ## API routes
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| API-1 | `POST /api/uploads/read` | untested | |
-| API-2 | `POST /api/onboarding/first-team` | untested | |
-| API-3 | `PATCH DELETE /api/teams/:id` | untested | |
-| API-4 | `POST /api/teams/:id/players` | untested | |
-| API-5 | `PATCH DELETE /api/teams/:id/players/:playerId` | untested | |
-| API-6 | `POST /api/teams/:id/upload` | untested | |
-| API-7 | `GET /api/teams/:id/names` | untested | |
-| API-8 | `POST /api/games` | untested | |
-| API-9 | `PATCH DELETE /api/games/:id` | untested | |
-| API-10 | `GET /api/games/:id/log.csv` | untested | |
-| API-11 | `GET /api/games/storylines` | untested | |
-| API-12 | `POST /api/my-board/read` | untested | |
-| API-13 | `GET PATCH DELETE /api/account` | untested | |
-| API-14 | `POST /api/deepgram/token`, `/check-keyterms` | untested | |
-| API-15 | `GET /api/booth/:gameId/events`, `POST .../opens`, `.../mic` | untested | |
+| API-1 | `POST /api/uploads/read` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-2 | `POST /api/onboarding/first-team` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-3 | `PATCH DELETE /api/teams/:id` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-4 | `POST /api/teams/:id/players` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-5 | `PATCH DELETE /api/teams/:id/players/:playerId` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-6 | `POST /api/teams/:id/upload` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-7 | `GET /api/teams/:id/names` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-8 | `POST /api/games` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-9 | `PATCH DELETE /api/games/:id` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-10 | `GET /api/games/:id/log.csv` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-11 | `GET /api/games/storylines` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-12 | `POST /api/my-board/read` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-13 | `GET PATCH DELETE /api/account` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
+| API-14 | `POST /api/deepgram/token`, `/check-keyterms` | stub | Refuses who it should; the speech service itself is blocked here, so its answer is a stand-in |
+| API-15 | `GET /api/booth/:gameId/events`, `POST .../opens`, `.../mic` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
 | API-16 | `POST /api/contact`, `/api/events`, `/api/unsubscribe` | untested | |
 | API-17 | `POST /api/cron/emails`, `GET /api/stats/today`, `/api/health` | untested | |
-| API-18 | Server actions: welcome, how-heard, roster, practice, live, start, recap, invite, join, my-board, feedback, codes | untested | |
+| API-18 | Server actions: welcome, how-heard, roster, practice, live, start, recap, invite, join, my-board, feedback, codes | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
 
 ## Whole run, start to finish
 

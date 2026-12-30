@@ -465,3 +465,43 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** The page didn't check whether the used card was yours.
 - **Fix:** Your own card says "You're in. StatCast is free for you, for life." again.
 - **Commit:** 5aa2bdf
+
+## 59. Typing thestatcast.com/login was a dead end
+
+- **Did:** Typed /login, /signup, /signin or /register after the site's address, the way people do.
+- **Got:** "Page not found. The link may be old, or it belongs to another account."
+- **Cause:** Only /sign-in existed.
+- **Fix:** All of them go to the sign-in page.
+- **Commit:** 36e3fce
+
+## 60. Renaming a board you'd deleted in another tab blamed the name
+
+- **Did:** Deleted a board in one tab, then renamed it in another.
+- **Got:** "That name didn't save. Give the board a name of up to 60 letters." No name would have worked.
+- **Cause:** One message covered both a bad name and a missing board.
+- **Fix:** It says the board isn't in your account anymore, and to reload.
+- **Commit:** 36e3fce
+
+## 61. Zoomed in, StatCast told a laptop to go find a laptop
+
+- **Did:** Zoomed Chrome to 200%, or put it on half of a small laptop's screen, and opened Home.
+- **Got:** "Games are called on a laptop, in Chrome or Edge. Send to my laptop", with Create game, Start game, Edit, Print and Resume all gone. No way back into a live game.
+- **Cause:** Any narrow window counted as a phone.
+- **Fix:** It takes a touch screen as well as a narrow window. A laptop keeps every button at any zoom.
+- **Commit:** d0a46b6
+
+## 62. Teams and Games printed words on top of words on a phone or a narrow window
+
+- **Did:** Opened Teams or Games on a phone, at 150% to 200% zoom, or with Chrome on half the screen.
+- **Got:** Headings and values drawn over the team's name, columns off the right edge, Delete out of sight, buttons squeezed into a sliver. Boards ran off a phone's side too.
+- **Cause:** Fixed column widths that only fit a full laptop window. The test for it couldn't see it on a phone, because it measured a page the phone had already zoomed out.
+- **Fix:** Under a laptop's full width each row stacks, with every value labelled. The headings stay, so sorting still works. The test now measures the right thing and looks for words over words.
+- **Commit:** 34757ae
+
+## 63. The profile window was a sliver on a phone
+
+- **Did:** Opened Your account on a phone, or on a laptop zoomed to 150% or more.
+- **Got:** On a phone, a column so thin the email ran one letter to a line. Zoomed in, Sign out and Close were below the window's edge with no way to scroll to them.
+- **Cause:** The section list had a fixed width and didn't scroll.
+- **Fix:** On a phone the sections go on top and the window scrolls. In a short window the list scrolls. Emptying your name puts the old one back without still saying "Saved."
+- **Commit:** d8c2304
