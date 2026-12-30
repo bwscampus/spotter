@@ -17,7 +17,9 @@ async function expectHeader(page: Page, current: string | null) {
     if (tab === current) await expect(link).toHaveAttribute("aria-current", "page");
     else await expect(link).not.toHaveAttribute("aria-current");
   }
-  await expect(header.getByRole("link", { name: "Create game" })).toBeVisible();
+  // One Create game on every page: Games with no games yet has its own large one (Jed, Dec 30).
+  await expect(page.getByRole("link", { name: "Create game" })).toHaveCount(1);
+  await expect((current === "Games" ? page.getByRole("main") : header).getByRole("link", { name: "Create game" })).toBeVisible();
   await expect(header.getByRole("button", { name: "Your account" })).toHaveText("S");
 }
 

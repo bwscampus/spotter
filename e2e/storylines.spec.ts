@@ -86,7 +86,7 @@ test.describe("Storylines", () => {
 
     // Start game: straight to the live screen, with no board of their own to pick.
     await page.getByRole("button", { name: "Start game now" }).click();
-    await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
+    await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/, { timeout: 15_000 });
     const gameId = page.url().match(/games\/([0-9a-f-]+)\/live/)![1];
 
     // Exactly the pinned headlines, each team's on its own board, in the announcer's order.

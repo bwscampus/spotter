@@ -37,12 +37,19 @@ export function BesideStories({ sport, away, home, rail, bare = false, children 
   useEffect(() => {
     const el = root.current;
     if (!split || !el || typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(() => fitBoards(el));
-    watch.observe(el);
-    // Words measured in a stand-in font can wrap differently once ours arrives.
-    void document.fonts?.ready.then(() => fitBoards(el));
-    return () => watch.disconnect();
-  }, [split]);
+    // Its own size, and anything in it or beside it that grows after it was fitted: a late font, a team header taking a second line.
+    // In the next frame, because fitting changes the very sizes watched here; fitted again, they come out the same and it rests.
+    let frame = 0;
+    const watch = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => fitBoards(el));
+    });
+    for (const part of [el, ...el.querySelectorAll(".pb-told > *, .pb-team > header")]) watch.observe(part);
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+    };
+  }, [split, away, home, rail]);
   const [lefts, rights] = [away, home].map((team) => (split ? storiesOn(rail, team.side) : []));
   const facts = useMemo(
     () => ({

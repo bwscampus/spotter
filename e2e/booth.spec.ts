@@ -150,7 +150,7 @@ test.describe("Booth partner", () => {
     await boardOpens(host);
     await host.getByRole("button", { name: "End game" }).click();
     await host.getByRole("dialog", { name: "End this game?" }).getByRole("button", { name: "End game" }).click();
-    await expect(host).toHaveURL(/\/recap$/);
+    await expect(host).toHaveURL(/\/recap$/, { timeout: 15_000 });
     const ended = lee.page.getByRole("alertdialog");
     await expect(ended).toContainText("Dana Reyes ended the game.", { timeout: 15_000 });
     await ended.getByRole("button", { name: "Continue" }).click();

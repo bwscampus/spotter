@@ -83,7 +83,7 @@ test("the sample Home uses the system: a live game first, then the next games, t
   await expect(page.getByText("Your activity")).toHaveCount(0);
 
   // Start game is the filled one on the game's own day only (Jed, Dec 30).
-  const later = games.getByRole("listitem").filter({ hasText: "Northgate Ravens" });
+  const later = games.getByRole("listitem").filter({ hasText: "St. Brendan Friars" });
   for (const name of ["Start game", "Test board", "Invite"]) await expect(later.getByRole("link", { name })).not.toHaveClass(/bg-azure/);
   // Any other day, it asks before it starts anything.
   await later.getByRole("link", { name: "Start game" }).click();

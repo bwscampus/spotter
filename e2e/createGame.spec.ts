@@ -308,8 +308,8 @@ test.describe("Create Game", () => {
     const ids = await seed(email, [MARINERS, LIONS]);
     const game = await withDb(async (db) => {
       const { rows } = await db.query(
-        `insert into called_games (owner_id, home_roster_id, away_roster_id, status, sport, starts_at, time_zone, game_date)
-         select owner_id, id, $2, 'draft', sport, now() + interval '4 days', 'America/New_York', (now() + interval '4 days')::date from rosters where id = $1 returning id`,
+        `insert into called_games (owner_id, home_roster_id, away_roster_id, status, sport, started_at, starts_at, time_zone, game_date)
+         select owner_id, id, $2, 'draft', sport, null, now() + interval '4 days', 'America/New_York', (now() + interval '4 days')::date from rosters where id = $1 returning id`,
         [ids.teams["Harbor Point"], ids.teams["Linden Grove"]],
       );
       return rows[0].id as string;

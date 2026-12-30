@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, signIn, testEmail } from "./helpers";
+import { NO_DATABASE, cutWords, hasDatabase, signIn, testEmail } from "./helpers";
 
 // The prep board (Jed, Dec 22) in a real browser: both views fit a laptop for
 // every sport however many are open (Jed, Dec 23: no scrolling), football's two
@@ -224,6 +224,16 @@ test("in a window far too short for them, the storylines are drawn smaller, neve
   expect((await rail()).scroll).toBe("hidden");
 });
 
+test("the storyline boards fit themselves again when their words or a team's header grow after they're drawn (Jed, Dec 30)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openDemo(page, "sport=baseball&view=boxes&names=long");
+  // What a font arriving late does on a slow laptop.
+  await page.addStyleTag({ content: ".pb-told li { line-height: 1.34 !important } .pb-team > header { padding-block: 14px !important }" });
+  const over = () => page.evaluate(() => Math.max(...[...document.querySelectorAll(".pb-told")].map((el) => el.scrollHeight - el.clientHeight)));
+  await expect.poll(over).toBeLessThanOrEqual(1);
+  await expect.poll(() => cutWords(page, "[data-live-board]")).toEqual([]);
+});
+
 test("the longest storylines all fit, 12 a team, and none is left out", async ({ page }) => {
   for (const [width, height] of [
     [1440, 900],
@@ -313,7 +323,9 @@ for (const sport of SPORTS)
         return {
           page: document.documentElement.scrollHeight - innerHeight,
           panels: [...document.querySelectorAll(".pb-panel, .pb-rail")].map((el) => el.scrollHeight - el.clientHeight),
-          small: [...document.querySelectorAll(".pb *, .pb-rail *")].filter((el) => text(el) && parseFloat(getComputedStyle(el).fontSize) < 13).length,
+          small: [...document.querySelectorAll(".pb *, .pb-rail *")].filter(
+            (el) => text(el) && el.getClientRects().length && parseFloat(getComputedStyle(el).fontSize) < 13,
+          ).length,
           cut: [...document.querySelectorAll(".pb-last")]
             .filter((el) => el.getClientRects().length && el.scrollWidth > el.clientWidth + 1)
             .map((el) => {

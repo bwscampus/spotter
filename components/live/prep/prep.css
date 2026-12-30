@@ -599,6 +599,15 @@
     display: inline;
   }
 }
+/* Any pronunciation and what they play, on two lines in a narrow box, need this much. */
+@container (max-height: 116.9px) {
+  .pb-box:has(em):has(.pb-stats) .pb-plays {
+    display: none;
+  }
+  .pb-box:has(em):has(.pb-stats) .pb-first > span + span {
+    display: inline;
+  }
+}
 @container (max-height: 104.9px) and (max-width: 160px) {
   .pb-box em[data-long] {
     display: none;
