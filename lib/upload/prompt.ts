@@ -9,7 +9,7 @@ import type { SourceType } from "./types";
 export const UPLOAD_SYSTEM_PROMPT = `You read one file a sports announcer uploaded to prepare for a game: a team roster, season statistics, a schedule, or a mix of them. It is usually a high school or college team in any sport. Return what the file says, in the JSON schema.
 
 KINDS
-- "roster": a list of the team's players (names, usually numbers, often positions, grades, heights, weights).
+- "roster": a list of the team's players (names, usually numbers, often positions, grades, heights, weights). A message that names several players with their numbers in plain sentences ("starters are Reyes 3, Tanaka 12") is one too.
 - "stats": players' statistics (season totals or averages, career totals, or game-by-game lines).
 - "schedule": the team's games (dates, opponents, results).
 - List every kind the file holds. A stats sheet that lists every player is "stats", not "roster", unless it also gives roster details such as positions, grades or heights for the players.
