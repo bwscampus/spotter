@@ -377,3 +377,51 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** The rule that swaps to condensed letters in a narrow box only covered boards that write the last name alone. A name on two lines had more height than its place.
 - **Fix:** Narrow boxes use the condensed letters either way, and two lines fit.
 - **Commit:** b9d133a
+
+## 48. When listening stopped mid-game, nothing said so
+
+- **Did:** Lost the wifi for a while during a game with the mic on. Then the same signed out in another tab, and with the speech service refusing us.
+- **Got:** Only a small "Not listening" at the top. The bottom line kept the last words heard, as if it were still working. A refusal showed setup notes meant for a developer. On the practice step, a new user's first try, nothing was said at all.
+- **Cause:** The board knew why but only passed on one of the reasons, word for word.
+- **Fix:** After a second and a half the bottom bar says what happened, whether it will fix itself, and that players still open with a click (or Skip, on the practice step). It clears itself when listening is back.
+- **Commit:** eeb501b
+
+## 49. Position and height printed on top of each other
+
+- **Did:** Opened the board for two teams with only a roster (no stats) on an ordinary laptop, then on a big monitor.
+- **Got:** "G · Sr." and "6'1" · 180" overlapped. The bigger the screen, the worse.
+- **Cause:** The type grew with the box but the space between lines didn't. The demo teams had no heights, so nobody saw it.
+- **Fix:** The spacing grows with the type, and the demo teams have heights and weights.
+- **Commit:** 02c9be0
+
+## 50. Yesterday's headset stopped today's mic
+
+- **Did:** Picked a headset for one game, then came back the next day without it and pressed Turn on mic.
+- **Got:** "The selected input device is not available. Plug it in or pick another device." No sign of where to pick one (it's in the … menu). When another app had the mic, the message didn't say what to do either.
+- **Cause:** The mic asked for that exact headset and gave up.
+- **Fix:** The computer's own mic comes on instead, and the bar says "The mic you picked isn't plugged in. Using MacBook Microphone." The headset is used again when it's back. The other messages name the app to close and the … menu.
+- **Commit:** c343085
+
+## 51. In a fast sequence, a player said again didn't open
+
+- **Did:** "Carter brings it up, to Nguyen, to Okonkwo, to Wynn, back to Carter", all in a few seconds.
+- **Got:** Wynn's tile pushed Carter's off (three are up at most), and "back to Carter" opened nothing. Said over and over, he could stay closed for as long as the ball kept coming back to him.
+- **Cause:** A name said again within 4 seconds counts as already on the board, and nobody checked whether it still was.
+- **Fix:** Said again, a player whose tile has gone opens again. One that's still up stays as it is.
+- **Commit:** 2d97da4
+
+## 52. Esc didn't close a player who'd been said twice
+
+- **Did:** Said a name twice in a row, then pressed Esc (or X, 2 or 3).
+- **Got:** The tile closed and opened again in the same instant, so the key looked broken. It took a second press.
+- **Cause:** The key took back the last time the name was heard, which put the time before it back up.
+- **Fix:** One press takes back every hearing of that tile. It opens again the next time the name is said.
+- **Commit:** 2d97da4
+
+## 53. A final score was lost by a refresh
+
+- **Did:** Typed both scores on the Game over page and refreshed, or closed the tab, without clicking anywhere else first.
+- **Got:** The score was gone, with no word that it hadn't saved.
+- **Cause:** It only saved on Enter or on leaving both boxes.
+- **Fix:** It also saves itself a second after both are typed, and says "Saved."
+- **Commit:** 54a1fc5

@@ -186,34 +186,34 @@ Bugs are in [bugs.md](bugs.md).
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| LIV-1 | Mic screen, Turn on my mic, blocked, no mic, Try again | untested | |
-| LIV-2 | Names said: first, last, both, similar, mispronounced | untested | |
-| LIV-3 | Numbers with and without a cue | untested | |
-| LIV-4 | Fast speech, crowd noise, long silence | untested | |
-| LIV-5 | Mic unplugged, switched | untested | |
-| LIV-6 | Wifi drops and comes back | untested | |
-| LIV-7 | Laptop sleeps | untested | |
-| LIV-8 | Refresh mid-game, Resume | untested | |
-| LIV-9 | Two tabs | untested | |
-| LIV-10 | A full game's length | untested | |
-| LIV-11 | Open a player by hand when listening fails | untested | |
-| LIV-12 | Keys: Esc, X, Tab, 2, 3, Undo | untested | |
-| LIV-13 | ... menu: audio, Refresh info, boards | untested | |
-| LIV-14 | Full screen | untested | |
-| LIV-15 | Test board, Done testing | untested | |
-| LIV-16 | End game, Keep calling, recap | untested | |
-| LIV-17 | Edit a team or game while it's on | untested | |
-| LIV-18 | Booth partner: joins, opens, leaves, host ends | untested | |
+| LIV-1 | Mic screen, Turn on my mic, blocked, no mic, Try again | stub | Real browser mic permissions with a fake mic: our screen, blocked with the steps, none plugged in, another app has it, last time's headset gone (bug 50) |
+| LIV-2 | Names said: first, last, both, similar, mispronounced | stub | 45 spoken lines with a stand-in for Deepgram, the real matcher: similar, shared, first, both and misheard names. What it misses is on Jed's list |
+| LIV-3 | Numbers with and without a cue | stub | Numbers need a word beside them (number, a position, the team); 0 and 00 told apart |
+| LIV-4 | Fast speech, crowd noise, long silence | stub | 60 names in 3 seconds, crowd noise at low confidence, the warning after 75 quiet seconds; bugs 51 and 52 |
+| LIV-5 | Mic unplugged, switched | stub | Unplugged, plugged back in, switched to another in the menu while listening |
+| LIV-6 | Wifi drops and comes back | stub | Drops, stalls, no key, refused, signed out, limited, down: says so and comes back by itself (bug 48) |
+| LIV-7 | Laptop sleeps | stub | Tab frozen 15 s, as when a laptop sleeps, with its connection dropped: listening again within 4 s |
+| LIV-8 | Refresh mid-game, Resume | passed | The board comes back, tiles closed, mic off until pressed; Resume from Home and Games |
+| LIV-9 | Two tabs | passed | Each tab keeps its own tiles; ending in one leaves the other working, and ending there too lands on the recap |
+| LIV-10 | A full game's length | stub | 9,000 lines, more than a 2.5 hour game: memory from 14.6 to 17 MB, no slower, recap and both downloads right |
+| LIV-11 | Open a player by hand when listening fails | passed | By click, and by Find a player, with the connection down, refused, offline and the mic off |
+| LIV-12 | Keys: Esc, X, Tab, 2, 3, Undo | passed | Bug 52. Football's Tab, and Ctrl+Z after taking a player off |
+| LIV-13 | ... menu: audio, Refresh info, boards | passed | Find a player, switch mic, Refresh info, Upload your own board |
+| LIV-14 | Full screen | passed | In and out |
+| LIV-15 | Test board, Done testing | passed | Counts nothing, Done testing goes back to Games, the game stays scheduled |
+| LIV-16 | End game, Keep calling, recap | passed |  |
+| LIV-17 | Edit a team or game while it's on | passed | A new last name in the team table shows, and is listened for, after Refresh info; tiles close, as decided Dec 5 |
+| LIV-18 | Booth partner: joins, opens, leaves, host ends | passed | Join, both ways by tap and voice in about 0.1 s, partner offline and back, host ends: the partner can continue alone |
 
 ## After the game
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| REC-1 | `/games/:id/recap`: names said, missed, Fix pronunciation, Teach it | untested | |
-| REC-2 | Final score | untested | |
-| REC-3 | Download players, Download what the mic heard | untested | |
-| REC-4 | Set up your next game, Print board, Invite | untested | |
-| REC-5 | Refresh, Back, open tomorrow, open another's | untested | |
+| REC-1 | `/games/:id/recap`: names said, missed, Fix pronunciation, Teach it | passed | Taught a misspelling the mic wrote, and the next game opened the right player on it |
+| REC-2 | Final score | passed | Bug 53 |
+| REC-3 | Download players, Download what the mic heard | passed |  |
+| REC-4 | Set up your next game, Print board, Invite | passed |  |
+| REC-5 | Refresh, Back, open tomorrow, open another's | passed | Another account gets Page not found on the recap, live, print, invite, test and booth pages |
 
 ## Print
 
