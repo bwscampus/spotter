@@ -143,43 +143,43 @@ Bugs are in [bugs.md](bugs.md).
 | TEA-8 | 5 players, 40 for baseball, 100 for football | passed | 5, 40 and 100 |
 | TEA-9 | Missing stats, zero games played | passed | Shows Add stats; no zeros made up |
 | TEA-10 | A newer roster over edits made by hand | passed | Storylines, pronunciation kept; the rest listed first |
-| TEA-11 | The same player in two teams; a team with no players | untested | |
+| TEA-11 | The same player in two teams; a team with no players | passed | Same roster in two teams, and a team with nobody on it |
 | TEA-12 | Edits while signed out or offline | passed | Both keep the typing and say why |
 
 ## Games
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| GAM-1 | `/games/new`: both teams, search, neutral site, date, time, Schedule game, Start game now | untested | |
-| GAM-2 | Same team twice, no opponent, no teams, two sports | untested | |
-| GAM-3 | Past date, no date, no time, time zones, daylight saving | untested | |
-| GAM-4 | Same or similar names | untested | |
-| GAM-5 | Storylines: Review, pin, unpin, move, edit, hide, show again, add your own | untested | |
-| GAM-6 | Edit a scheduled game, unsaved changes, Save changes | untested | |
-| GAM-7 | `/games`: sort, search, reminder switch, Delete, Undo, completed games | untested | |
-| GAM-8 | Start game on another day: Start it now, Not now | untested | |
-| GAM-9 | Edit or delete a team that has a game | untested | |
-| GAM-10 | `/games/:id/invite`: Copy link, Email it, Remove, Make a new link | untested | |
-| GAM-11 | `/join/:token`: signed out, signed in, full, ended, host's own link | untested | |
-| GAM-12 | Double submits | untested | |
+| GAM-1 | `/games/new`: both teams, search, neutral site, date, time, Schedule game, Start game now | passed | Real browser and e2e |
+| GAM-2 | Same team twice, no opponent, no teams, two sports | passed | Bug 29 |
+| GAM-3 | Past date, no date, no time, time zones, daylight saving | passed | Empty and skipped times (clock change) included. Bugs 32 and 45 |
+| GAM-4 | Same or similar names | passed | e2e createGame |
+| GAM-5 | Storylines: Review, pin, unpin, move, edit, hide, show again, add your own | passed | Bug 33 |
+| GAM-6 | Edit a scheduled game, unsaved changes, Save changes | passed |  |
+| GAM-7 | `/games`: sort, search, reminder switch, Delete, Undo, completed games | passed | Sorted 2 lists by every heading |
+| GAM-8 | Start game on another day: Start it now, Not now | passed | Bug 45 |
+| GAM-9 | Edit or delete a team that has a game | passed | Bugs 30 and 31 |
+| GAM-10 | `/games/:id/invite`: Copy link, Email it, Remove, Make a new link | passed | Bugs 34 to 36 |
+| GAM-11 | `/join/:token`: signed out, signed in, full, ended, host's own link | passed | Bugs 34 to 36 |
+| GAM-12 | Double submits | passed | Schedule, Start, End, Save board and Delete double-clicked: one of each |
 
 ## Boards
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| BRD-1 | Basketball: Boxes, Rows | untested | |
-| BRD-2 | Football: Boxes, Rows, both tabs | untested | |
-| BRD-3 | Baseball: Boxes, Rows, 40 players (the known suspect) | untested | |
-| BRD-4 | Volleyball: Boxes, Rows | untested | |
-| BRD-5 | Ice hockey: Boxes, Rows | untested | |
-| BRD-6 | Other sports: number rows | untested | |
-| BRD-7 | Every design in "start from one of our designs" | untested | |
-| BRD-8 | `/my-board`: upload, preview, name, save, use, edit, rename, delete | untested | |
-| BRD-9 | Edit a board: move, wider, narrower, remove, notes, Redo, Undo | untested | |
-| BRD-10 | An odd uploaded board, with more columns than expected | untested | |
-| BRD-11 | Open 1, 2, 3 and 4 players on each | untested | |
-| BRD-12 | Compare, schedules, Flip teams, drag, resize, remove, Undo, Put back | untested | |
-| BRD-13 | Check things off | untested | |
+| BRD-1 | Basketball: Boxes, Rows | passed | 14 a side |
+| BRD-2 | Football: Boxes, Rows, both tabs | passed | 60 and 100 a side |
+| BRD-3 | Baseball: Boxes, Rows, 40 players (the known suspect) | passed | 40 a side, 3 open. Bug 27 |
+| BRD-4 | Volleyball: Boxes, Rows | passed | 14 a side |
+| BRD-5 | Ice hockey: Boxes, Rows | passed | 22 a side |
+| BRD-6 | Other sports: number rows | passed | Soccer, 20 a side |
+| BRD-7 | Every design in "start from one of our designs" | passed | All 22 designs, 4 sizes |
+| BRD-8 | `/my-board`: upload, preview, name, save, use, edit, rename, delete | passed | Real AI. Bug 43 |
+| BRD-9 | Edit a board: move, wider, narrower, remove, notes, Redo, Undo | passed | Real AI. Bug 44 |
+| BRD-10 | An odd uploaded board, with more columns than expected | passed | Bugs 27, 28, 39, 40 |
+| BRD-11 | Open 1, 2, 3 and 4 players on each | passed | The 4th closes the oldest |
+| BRD-12 | Compare, schedules, Flip teams, drag, resize, remove, Undo, Put back | passed | 6 sports, real games, kept after a reload |
+| BRD-13 | Check things off | passed | Kept after a reload |
 | BRD-14 | 1280x720, 1280x800, 1366x768, 1440x900, 1920x1080, and browser zoom | untested | |
 
 ## Live game
@@ -219,13 +219,13 @@ Bugs are in [bugs.md](bugs.md).
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| PRI-1 | Basketball: My board, Partner sheet | untested | |
-| PRI-2 | Football: My board, Partner sheet | untested | |
-| PRI-3 | Baseball, 40 players: My board, Partner sheet | untested | |
-| PRI-4 | Volleyball: My board, Partner sheet | untested | |
-| PRI-5 | Ice hockey: My board, Partner sheet | untested | |
-| PRI-6 | An uploaded board and a design | untested | |
-| PRI-7 | No players, missing stats, long names | untested | |
+| PRI-1 | Basketball: My board, Partner sheet | passed | Bugs 37 and 38 |
+| PRI-2 | Football: My board, Partner sheet | passed | Readable up to about 25 a side. At 60 to 100 a side the type is 3 points: a decision for Jed |
+| PRI-3 | Baseball, 40 players: My board, Partner sheet | passed | Small at 40 a side (4 to 5 points): same decision |
+| PRI-4 | Volleyball: My board, Partner sheet | passed |  |
+| PRI-5 | Ice hockey: My board, Partner sheet | passed |  |
+| PRI-6 | An uploaded board and a design | passed | Bugs 39 to 41 |
+| PRI-7 | No players, missing stats, long names | passed | Bug 42 |
 
 ## Emails (stubbed: written to a file, never sent)
 

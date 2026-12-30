@@ -209,3 +209,155 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** Eight columns in the wide typeface don't fit a 300 px box.
 - **Fix:** Numbers use the narrow typeface in a narrow box. Every player in all 22 designs checked at two laptop sizes.
 - **Commit:** cbe9020
+
+## 27. Names sliced in half on an uploaded lineup card (the 40-player suspect)
+
+- **Did:** Uploaded a wide baseball lineup card, then opened a game with 40 players a side.
+- **Got:** Names and numbers in the Lineup and Bullpen rows were cut through the middle, a line ran down through every name, and "Rosenthal" broke into "Rosenth" and "al". On other boards "OBI" showed as "O" over "BI".
+- **Cause:** The room set aside for a row didn't count how the board draws its numbers (a cell with the position under it, a circle, a box), and a pronunciation beside a name could squeeze the name instead of the other way round.
+- **Fix:** Rows and boxes are given the height and width their number really takes. In a short row the position sits beside the number. In a narrow box the number's cell goes across the top. The name is always whole; a pronunciation shows whole or waits for the open player. Checked by drawing all 22 designs with every way a board writes numbers and names.
+- **Commit:** 2f81035
+
+## 28. A results or leaders box on a board ended with half a row
+
+- **Did:** Used a hockey design and a football design on a 1280-wide laptop.
+- **Got:** The last row of Results or Leaders was sliced through.
+- **Cause:** Boxes placed in a spare spot among the players were never measured, so nothing knew where their rows end.
+- **Fix:** They're measured like the other boxes and stop between rows.
+- **Commit:** 2f81035
+
+## 29. "No team matches" for a team that's right there
+
+- **Did:** Picked a team as Home, then typed the same team's name under Away.
+- **Got:** "No team matches 'Ridgeline Hawks'", with Ridgeline Hawks on the other line.
+- **Cause:** A team can't play itself, so it's left out of the list, and the list only knew how to say nothing was found.
+- **Fix:** It says "Ridgeline Hawks is already in Home. Pick another team."
+- **Commit:** e0ee602
+
+## 30. A deleted team left its scheduled games with dead buttons
+
+- **Did:** Deleted a team that had a game scheduled, then opened the game from Games.
+- **Got:** The game stayed on Home and Games as if nothing had happened. Print went to "Page not found", Test board said one of its teams was deleted, Start game failed, and Home called the team "Away team".
+- **Cause:** Deleting a team empties its place in its games, but nothing looked for the empty place until a button was pressed, and only a started game kept the school's name.
+- **Fix:** The undo line says "Its scheduled game will need another team." The game keeps the school's name, says "One of its teams was deleted", and offers Pick another team in place of the buttons that can't work.
+- **Commit:** 671e387
+
+## 31. Deleting a team during its game lost the board
+
+- **Did:** Deleted a team from a second tab while its game was live.
+- **Got:** The game vanished from "Live now", and the live board was gone on its next refresh.
+- **Cause:** Nothing checked for a live game.
+- **Fix:** The team stays, with "… is in a live game. End the game first, then delete the team." The server refuses it too.
+- **Commit:** 671e387
+
+## 32. An error on Games right after scheduling, anywhere but the server's time zone
+
+- **Did:** Scheduled a game on a computer set to Pacific time.
+- **Got:** The browser logged an error and drew the whole page twice, with the wrong time in the "Scheduled for" note first.
+- **Cause:** The server wrote the note in its own time zone, and the browser in the announcer's.
+- **Fix:** The note waits for the browser, which knows the announcer's time zone.
+- **Commit:** d43cdb1
+
+## 33. A storyline typed but not added was thrown away
+
+- **Did:** Typed a storyline, didn't press Add storyline, and pressed Schedule game. Also pressed Done, or Edit on another storyline.
+- **Got:** The game was scheduled without it, and nothing said so.
+- **Cause:** An open form kept its words to itself until its own button was pressed.
+- **Fix:** Schedule, Start, Done and Edit all save what's in the open form first. If it can't be saved (over 8 words), they stop and say so. Leaving a new game that has storylines asks first.
+- **Commit:** 783aac3
+
+## 34. A partner on an old invite link was told to "try again"
+
+- **Did:** Opened an invite, waited, and pressed Join the game after the announcer had made a new link.
+- **Got:** "That didn't work. Try again in a moment." It never would.
+- **Cause:** The page knew only that joining failed, not why.
+- **Fix:** It checks the link again and says what happened: replaced, full, over, or removed.
+- **Commit:** 727633b
+
+## 35. Broken wording for a host or partner with no name
+
+- **Did:** Invited a partner from an account that skipped the name question.
+- **Got:** "on your board and on theirs's", "ask Your booth partner to make room", and a button called "Keep Your".
+- **Cause:** The stand-in name was cut up as if it were a real one.
+- **Fix:** They read "on theirs", "ask your booth partner" and "Keep them".
+- **Commit:** 727633b
+
+## 36. A partner was told a game was over when it was short a team
+
+- **Did:** Joined a scheduled game after the host had deleted one of its teams.
+- **Got:** The partner landed on their own Games page, with no reason given.
+- **Cause:** No team meant no board, and no board was treated as a finished game.
+- **Fix:** The link says "This game isn't ready yet. It needs its second team."
+- **Commit:** 727633b
+
+## 37. Printed boards had a line through every number
+
+- **Did:** Printed My board in any sport.
+- **Got:** The line under each table's headings ran through the top of the numbers below it, and section names touched the edge of their black bars. The bigger the roster, the worse it got. On a football board it looked crossed out.
+- **Cause:** Chrome places a line of type on a whole pixel. At 4 to 6 point type that shift is a tenth of the letter's height.
+- **Fix:** Each page is laid out at four times its size and scaled down whole, so the shift is too small to see. Same pages, same type sizes.
+- **Commit:** 6366e25
+
+## 38. A long hyphenated name printed over the stats
+
+- **Did:** Printed My board as Rows with a player called O'Shaughnessy-Nakamura.
+- **Got:** The end of "O'SHAUGHNESSY-" sat on top of the stat names.
+- **Cause:** The name's column had a fixed width, and nothing made room for a piece too long to break.
+- **Fix:** A name with a long piece is set a little smaller.
+- **Commit:** 6366e25
+
+## 39. Your own board left out stats with the box mostly empty
+
+- **Did:** Opened or printed an uploaded football board, where a player has five or six stats.
+- **Got:** Two or three of them, and a blank box under them.
+- **Cause:** The page was built to give stats more rows when there's room, but the setting that says how many rows was never filled in.
+- **Fix:** Room the notes don't use goes to the rest of the stats.
+- **Commit:** 0f44378
+
+## 40. A backup with a long name was only a number
+
+- **Did:** Put a backup called O'Shaughnessy-Nakamura behind a starter on a formation board.
+- **Got:** "46" with no name beside it.
+- **Cause:** A name too wide for the bar dropped to a second line that's hidden.
+- **Fix:** The bar shows as much of the name as fits, with three dots.
+- **Commit:** 0f44378
+
+## 41. The printed board had a Schedule button on it
+
+- **Did:** Printed an uploaded board.
+- **Got:** An underlined "Schedule" on the paper, which does nothing there.
+- **Cause:** The button wasn't marked as screen-only.
+- **Fix:** It's left off the paper.
+- **Commit:** 0f44378
+
+## 42. A team with no stats printed tiny, on a quarter of the page
+
+- **Did:** Printed Rows for a team whose roster has no stats yet (any sport).
+- **Got:** Everyone squeezed into a narrow strip on the left at under 6 points, and the rest of the page blank.
+- **Cause:** The name's column was always sized to leave room for numbers and notes.
+- **Fix:** With no numbers or notes to show, the name takes the row, and the type is about twice as big.
+- **Commit:** 961aaeb
+
+## 43. An unsaved board disappeared without a word
+
+- **Did:** Uploaded an old board, moved a few boxes, then clicked Teams (or Start over, or closed the tab).
+- **Got:** The board and every change to it were gone.
+- **Cause:** The preview only lived on the page, and nothing asked before leaving it.
+- **Fix:** It asks first, the same way Create game does. Saving with notes that haven't been used yet asks too.
+- **Commit:** 15a7c6c
+
+## 44. Undo threw away notes on other boxes
+
+- **Did:** Wrote a note on a player's box, took another box off, then pressed Undo.
+- **Got:** The box came back, and the note was gone.
+- **Cause:** Undo dropped every note on a box, because the boxes' numbers had changed.
+- **Fix:** A note goes back to the box it was on. One written since the change is kept as a note on the whole board.
+- **Commit:** 15a7c6c
+
+## 45. A game called tonight was filed months from now
+
+- **Did:** Started a game scheduled for February 5 on December 30 ("Start it now"), called it and ended it.
+- **Got:** Completed and the recap said "Fri, Feb 5, 7:00 PM". Its recap email would have waited for February too.
+- **Cause:** Starting a game early kept its scheduled day.
+- **Fix:** A game started on another day takes the day and time it was called. One that starts late on its own night keeps its own.
+- **Commit:** 0fed084
