@@ -753,3 +753,11 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** Narrow letters only took over in boxes too thin for a 10-letter name.
 - **Fix:** Longer names switch to them sooner.
 - **Commit:** 4a1265f
+
+## 95. A libero with a long last name lost the bottom of their stats
+
+- **Did:** Opened two players on an uploaded volleyball board whose libero, in a very narrow box, is "Oyelaran-Whitcombe".
+- **Got:** The labels under the libero's numbers were cut off at the bottom of the box.
+- **Cause:** In a box that narrow a long last name goes under the number, on up to two lines, but the layout counted the height as if it sat beside it. The name bar's second line of next games took the spare height that had hidden this.
+- **Fix:** The layout counts those lines, for the box's height and for how many notes fit.
+- **Commit:** 6d3637d
