@@ -139,6 +139,7 @@ test.describe("accounts, events and /admin", () => {
     await expect(confirm).toBeDisabled();
     await dialog.getByLabel("Type DELETE to confirm").fill("delete");
     await expect(confirm).toBeDisabled();
+    await expect(dialog.getByText("In capital letters: DELETE.")).toBeVisible();
     await dialog.getByLabel("Type DELETE to confirm").fill("DELETE");
     await confirm.click();
 

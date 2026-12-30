@@ -413,7 +413,8 @@ function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () =>
   const [typed, setTyped] = useState("");
   const [state, setState] = useState<"idle" | "deleting">("idle");
   const [failed, setFailed] = useState<string>();
-  const confirmed = typed.trim().toUpperCase() === "DELETE";
+  const confirmed = typed.trim() === "DELETE";
+  const small = !confirmed && typed.trim().toUpperCase() === "DELETE";
   return (
     <Panel title="Account">
       <p className="text-slate">Signed in as</p>
@@ -452,7 +453,7 @@ function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () =>
               autoCapitalize="characters"
               spellCheck={false}
               onChange={(event) => setTyped(event.target.value)}
-              error={failed}
+              error={failed ?? (small ? "In capital letters: DELETE." : undefined)}
             />
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Button type="submit" disabled={!confirmed || state === "deleting"} working={state === "deleting"} className="bg-danger hover:bg-danger/90">
