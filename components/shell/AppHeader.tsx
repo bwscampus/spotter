@@ -36,7 +36,10 @@ export function AppHeader({ account }: { account: HeaderAccount | null }) {
           {/* Phones are view only (Jed): no Create game there. */}
           {/* Nor beside a page's own large one (SPEC: only one of the two shows): Games with no games yet.
               Asks for the tab too, because Next keeps a page you left in the document, hidden. */}
-          <ButtonLink href={CREATE_GAME_PATH} className="max-md:hidden [body:has([data-own-create]):has(header_a[href='/games'][aria-current])_&]:hidden">
+          <ButtonLink
+            href={CREATE_GAME_PATH}
+            className="shrink-0 phone:hidden [body:has([data-own-create]):has(header_a[href='/games'][aria-current])_&]:hidden"
+          >
             Create game
           </ButtonLink>
           {account ? <Profile initials={account.initials} mode={account.mode} /> : <span className="size-12" aria-hidden="true" />}

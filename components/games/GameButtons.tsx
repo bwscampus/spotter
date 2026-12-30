@@ -34,7 +34,7 @@ export interface GameLinks {
 
 const small = "min-h-11 px-5";
 /** A laptop's job: not offered on a phone (Jed, Dec 30). */
-const laptop = "max-md:hidden";
+const laptop = "phone:hidden";
 
 export function GameButtons({
   game,

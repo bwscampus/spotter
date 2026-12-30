@@ -88,8 +88,8 @@ for (const { width, height } of [
   });
 }
 
-test("on a phone, sign-up goes to the laptop and the demo is close up on a tile", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("on a phone, sign-up goes to the laptop and the demo is close up on a tile", async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Send to my laptop" }).first()).toHaveAttribute("href", "/sign-in");
   await expect(page.getByRole("button", { name: "Copy link" }).first()).toBeVisible();
