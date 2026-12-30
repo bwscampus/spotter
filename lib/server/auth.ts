@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { cache } from "react";
 import type { Approval } from "@/lib/auth/approval";
-import { SIGNED_OUT_NOTE, SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
+import { SIGNED_OUT_NOTE, SWITCHED_OFF_NOTE, VERIFY_NOTE } from "@/lib/usage/limits";
 import { getAuth } from "./betterAuth";
 import { queryOne } from "./db";
 import { NO_STORE } from "./request";
@@ -15,7 +15,6 @@ import type { WelcomeStep } from "@/lib/nav";
 export type GateCode = "signed_out" | "not_approved" | "approval_unavailable" | "email_not_verified";
 
 /** Said beside the 403 when an account hasn't confirmed its email. Every Google or emailed-link sign-in confirms it, so only accounts from the old build can see this. */
-export const VERIFY_NOTE = `Confirm your email first: sign in to ${APP_NAME} with Google or an email link.`;
 export type Refusal = { ok: false; response: Response };
 export type Allowed = { ok: true; user: SessionUser };
 

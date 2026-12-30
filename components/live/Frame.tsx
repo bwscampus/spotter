@@ -10,6 +10,7 @@ import { fullName, teamNames, type LiveTeam } from "@/lib/live/board";
 import { findPlayers, type FoundPlayer } from "@/lib/live/findPlayer";
 import type { LayoutKey, LayoutOption } from "@/lib/live/layouts";
 import type { View } from "@/lib/live/prep/place";
+import type { Trouble } from "@/lib/live/trouble";
 import { cn } from "@/lib/utils";
 
 // =============================================================================
@@ -295,6 +296,7 @@ function LevelMeter({ graph }: { graph: MicGraph | null }) {
  */
 export function TranscriptBar({
   error,
+  trouble = null,
   micOn = false,
   maySleep = false,
   partner = [],
@@ -302,6 +304,8 @@ export function TranscriptBar({
   warning = null,
 }: {
   error: string | null;
+  /** The mic is on and its words aren't getting through (./useTrouble.ts): said in place of the words heard. */
+  trouble?: Trouble | null;
   micOn?: boolean;
   maySleep?: boolean;
   /** Each person in the booth with what their mic is doing, "Sam Ortiz joined, mic on", or "Sam Ortiz left" (Jed, Dec 6 and 30): still, at the right end. */
@@ -319,6 +323,10 @@ export function TranscriptBar({
       {error ? (
         <p role="alert" className="text-danger">
           {error}
+        </p>
+      ) : trouble ? (
+        <p role={trouble.alert ? "alert" : "status"} className={cn("min-w-[16rem] flex-1", trouble.alert ? "text-danger" : "text-ink")}>
+          {trouble.text}
         </p>
       ) : micOn ? (
         <>

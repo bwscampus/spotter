@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, upcomingPractice, openTile } from "./helpers";
+import { NO_DATABASE, fakeDeepgram, hasDatabase, sideScroll, signIn, smallText, testEmail, upcomingPractice, openTile } from "./helpers";
 
 // The live screen (Phase 5, Jed, Dec 3), on the made-up practice teams:
 // Start game makes the game live, the first basketball game asks which board,
@@ -76,10 +76,15 @@ test.describe("Live screen", () => {
     await expect(page.getByText(/^This game is .+\. Start it now\?$/)).toBeVisible();
     await page.getByRole("button", { name: "Start it now" }).click();
     await expect(page).toHaveURL(new RegExp(`/games/${gameId}/live$`));
-    // Scheduled again, so it's the next game after this one's recap.
+    // Scheduled again, for its own day (starting it early moved it to today), so it's the next game after this one's recap.
     const undo = new pg.Client({ connectionString: process.env.DATABASE_URL });
     await undo.connect();
-    await undo.query("update called_games set status = 'draft', started_at = null where id = $1", [gameId]).finally(() => undo.end());
+    await undo
+      .query(
+        "update called_games set status = 'draft', started_at = null, starts_at = now() + interval '14 days', game_date = current_date + 14 where id = $1",
+        [gameId],
+      )
+      .finally(() => undo.end());
 
     // The same two teams started from Create Game: a new live game, straight on the board in Boxes, with no board of their own to pick (Jed, Dec 22).
     await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
@@ -352,6 +357,57 @@ test.describe("Live screen", () => {
     // Turn on mic while blocked opens the help again.
     await page.getByRole("button", { name: "Turn on mic" }).click();
     await expect(help).toBeVisible();
+  });
+
+  test("when listening stops, the bottom bar says why, that players still open by hand, and when it's back", async ({ page }) => {
+    test.setTimeout(90_000);
+    const deepgram = await fakeDeepgram(page);
+    const email = await signIn(page, testEmail("live-dropped"));
+    const { teams } = await seed(email);
+    await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
+    const bar = page.getByRole("contentinfo", { name: "What the mic hears" });
+    const light = page.locator("[data-listening]");
+    await page
+      .getByRole("button", { name: /Turn on (my )?mic/ })
+      .first()
+      .click();
+    await expect(light).toBeVisible();
+    deepgram.say("Pruitt brings it up");
+    await expect(bar).toContainText("Pruitt brings it up");
+
+    // The connection goes: no old words left up as if they were new, and what to do meanwhile.
+    deepgram.refuse({ status: 502, json: { code: "unavailable", error: "Deepgram token request failed (HTTP 500)." } });
+    await deepgram.drop();
+    await expect(bar).toContainText("The connection dropped. Trying again on its own. You can still open players by clicking them.");
+    await expect(bar).not.toContainText("Pruitt brings it up");
+    expect(await smallText(page)).toEqual([]);
+
+    // Signed out in another tab.
+    deepgram.refuse({
+      status: 401,
+      json: { code: "signed_out", error: "You've been signed out. Sign in again in a new tab, then come back here and try again." },
+    });
+    await expect(bar).toContainText("You've been signed out, so the mic isn't listening. Sign in again in a new tab and it picks up on its own.", {
+      timeout: 15_000,
+    });
+
+    // Back, by itself.
+    deepgram.refuse(null);
+    await expect(light).toBeVisible({ timeout: 15_000 });
+    await expect(bar).not.toContainText("signed out");
+    deepgram.say("Pruitt again");
+    await expect(bar).toContainText("Pruitt again");
+
+    // Something only we can fix: never our own setup notes.
+    deepgram.refuse({
+      status: 401,
+      json: { code: "invalid_key", error: "Deepgram rejected the API key (401). Check DEEPGRAM_API_KEY in .env.local and restart." },
+    });
+    await deepgram.drop();
+    await expect(bar.getByRole("alert")).toContainText(
+      "The mic can't listen right now. It's a problem on our side: turn the mic off and on to try again. You can still open players by clicking them.",
+    );
+    await expect(bar).not.toContainText("API");
   });
 
   test("says so when the browser won't keep the screen awake", async ({ page }) => {

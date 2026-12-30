@@ -160,13 +160,23 @@ export async function openTile(page: Page, name: string): Promise<void> {
 export async function fakeDeepgram(page: Page) {
   let socket: WebSocketRoute | null = null;
   let at = 0;
-  await page.route("**/api/deepgram/token", (route) => route.fulfill({ json: { accessToken: "e2e" } }));
+  let refusal: { status: number; json: unknown } | null = null;
+  await page.route("**/api/deepgram/token", (route) => route.fulfill(refusal ?? { json: { accessToken: "e2e" } }));
   await page.routeWebSocket(/^wss:\/\/api\.deepgram\.com\//, (ws) => {
     socket = ws;
     at = 0;
   });
   return {
     open: () => socket !== null,
+    /** Every token asked for from now on is refused this way; null answers them again. */
+    refuse: (how: { status: number; json: unknown } | null) => {
+      refusal = how;
+    },
+    /** Deepgram hangs up. */
+    drop: async () => {
+      await socket?.close({ code: 1011 });
+      socket = null;
+    },
     say: (transcript: string) => {
       if (!socket) throw new Error("The page hasn't opened its Deepgram socket.");
       const start = at;

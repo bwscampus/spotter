@@ -7,6 +7,7 @@ import { MicGatePanel, useMicGate } from "@/components/live/MicGate";
 import { createBoardWriter, type BoardWriter } from "@/components/live/boardWriter";
 import { writeWords } from "@/components/live/heard";
 import { builtInBoard } from "@/components/live/layouts";
+import { useTrouble } from "@/components/live/useTrouble";
 import { afterPaint } from "@/lib/afterPaint";
 import { useMicrophone } from "@/lib/audio/useMicrophone";
 import type { DeepgramResults } from "@/lib/deepgram/config";
@@ -87,13 +88,14 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
       if (heard) writeWords(heard, line);
     });
   };
-  useDeepgramStream({
+  const connection = useDeepgramStream({
     graph: mic.graph,
     enabled: mic.status === "on",
     keyterms: voice.keyterms,
     boost: mic.source === "room",
     onResults: (results, _receivedAt, connectionId) => onResults(results, connectionId),
   });
+  const trouble = useTrouble(mic.status === "on", connection, "Skip goes on without it.");
 
   // The live board's keys (components/live/LiveScreen.tsx): Esc and X close the newest tile, 2 and 3 the second and third newest.
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
@@ -154,7 +156,7 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
       <main ref={boardRoot} className="min-h-0 min-w-0 p-2" aria-label="Practice board">
         <Board away={PRACTICE_STEP.board.away} home={PRACTICE_STEP.board.home} />
       </main>
-      <TranscriptBar error={micGate.error} micOn={mic.status === "on"} />
+      <TranscriptBar error={micGate.error} trouble={trouble} micOn={mic.status === "on"} />
       {micGate.panel ? <MicGatePanel {...micGate.panel} /> : null}
     </div>
   );

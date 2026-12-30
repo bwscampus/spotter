@@ -37,6 +37,7 @@ import { closeSchedules } from "./schedule";
 import { Undo, type UndoItem } from "./Undo";
 import { lightStories } from "./lightStories";
 import { createNotice } from "./notice";
+import { useTrouble } from "./useTrouble";
 import { LayoutPicker } from "./LayoutPicker";
 import { MicGatePanel, useMicGate } from "./MicGate";
 import { boardFor } from "./layouts";
@@ -569,6 +570,7 @@ function Live({
     onResults: (results, _receivedAt, connectionId) => onResults(results, connectionId),
   });
   const listening = mic.status === "on" && connection.status === "open";
+  const trouble = useTrouble(mic.status === "on", connection);
 
   // "Not hearing anything" (SPEC: 75 seconds): checked once a second, off the voice path.
   useEffect(() => {
@@ -748,7 +750,8 @@ function Live({
         </main>
       </BesideStories>
       <TranscriptBar
-        error={mic.status === "error" ? micGate.error : mic.status === "on" && connection.status === "failed" ? connection.reason : null}
+        error={mic.status === "error" ? micGate.error : null}
+        trouble={trouble}
         warning={lost.length ? orderLostLine(lost) : null}
         micOn={mic.status === "on"}
         maySleep={maySleep}
