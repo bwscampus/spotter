@@ -162,6 +162,14 @@ export function takeBack(voice: Pick<Voice, "engine" | "idOfSlot">, slot: number
   return { ...first, display, rows: first.rows.filter((row) => row.type !== "match") };
 }
 
+/** The log's row for a tile that a repeat opened and the announcer closed with a key: the matcher no longer had that player up, so it has nothing to take back. */
+export const wrongHearing = (row: LogRow, wallTime = Date.now()): LogRow => ({
+  ...row,
+  at: new Date(wallTime).toISOString(),
+  type: "wrong",
+  reason: "announcer_said_wrong",
+});
+
 /** One tile the step opens. */
 export interface Opening {
   id: string;
@@ -169,8 +177,8 @@ export interface Opening {
   scoring: boolean;
   /** Others the same words opened with this player (a shared last name), for the × presses. */
   namesakes: string[];
-  /** Said again a moment later: opens only a tile that isn't up any more. */
-  again?: true;
+  /** Said again a moment later, in this row: opens only a tile that isn't up any more. */
+  again?: LogRow;
 }
 
 export interface Step {
@@ -284,7 +292,7 @@ export function step(
     const scoring = at > 0 && scoringBefore(texts, at, voice.sport);
     const wait = !waiting.final && byNumberOnly(row);
     for (const id of ids) {
-      const opening: Opening = { id, scoring, namesakes: ids.filter((other) => other !== id), ...(again ? { again } : {}) };
+      const opening: Opening = { id, scoring, namesakes: ids.filter((other) => other !== id), ...(again ? { again: row } : {}) };
       if (wait && !open.has(id) && !upBefore.has(id)) held.set(id, opening);
       else {
         held.delete(id);

@@ -11,6 +11,7 @@ import {
   SETTLED,
   step,
   takeBack,
+  wrongHearing,
   withPick,
   type VoiceGame,
   type VoicePlayer,
@@ -368,7 +369,15 @@ describe("said again within the matcher's 4 seconds", () => {
     run.say("inside to tuipulotu", true, 700);
     expect(run.shown).not.toContain(nguyen.rosterId);
     const back = run.say("back to nguyen", true, 700);
-    expect(back.open).toEqual([{ id: nguyen.rosterId, scoring: false, namesakes: [], again: true }]);
+    expect(back.open).toEqual([{ id: nguyen.rosterId, scoring: false, namesakes: [], again: expect.objectContaining({ type: "repeat", word: "nguyen" }) }]);
+    // Esc on it: the matcher has nothing to take back, so the hearing that opened it is what's logged as wrong.
+    expect(keyClose([nguyen.rosterId], 0, run.shown, new Map([[nguyen.rosterId, []]]))).toEqual({ id: nguyen.rosterId, wrong: null });
+    expect(wrongHearing(back.open[0].again!, 0)).toMatchObject({
+      type: "wrong",
+      reason: "announcer_said_wrong",
+      word: "nguyen",
+      slots: back.open[0].again!.slots,
+    });
     // The next name leaves him up: the board itself keeps the three newest.
     expect(run.say("pruitt cuts", true, 5000).close).not.toContain(nguyen.rosterId);
   });

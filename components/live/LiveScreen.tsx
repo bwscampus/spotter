@@ -23,7 +23,7 @@ import { GAME_LINKS } from "@/lib/gameLinks";
 import { MY_BOARD_PATH } from "@/lib/nav";
 import { clearCheckpoint, readCheckpoint, writeCheckpoint } from "@/lib/recap/checkpoint";
 import { createTally, type TallySnapshot } from "@/lib/recap/tally";
-import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, takeBack, type Waiting, withPick } from "@/lib/live/voice";
+import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, takeBack, type Waiting, withPick, wrongHearing } from "@/lib/live/voice";
 import { SPORTS } from "@/lib/onboarding";
 import type { LiveGame } from "@/lib/server/repo/live";
 import { cn } from "@/lib/utils";
@@ -310,6 +310,8 @@ function Live({
   const shown = useRef<string[]>([]);
   /** Players the voice step opened, and who opened with them (a shared name), while their tiles stay open: for the × presses and keys. */
   const namesakes = useRef(new Map<string, string[]>());
+  /** The hearing that put a player back up after three others had pushed them off, for a key close to log as wrong. */
+  const reopened = useRef(new Map<string, LogRow>());
   const xPresses = useRef(new Map<string, number>());
   /** Number-only first guesses waiting for the settled words, and the closes waiting on them (lib/live/voice.ts). */
   const waiting = useRef<Omit<Waiting, "final">>(SETTLED);
@@ -318,6 +320,7 @@ function Live({
     shown.current = [];
     waiting.current = SETTLED;
     namesakes.current.clear();
+    reopened.current.clear();
   }, [game, voice]);
 
   // ---------------------------------------------------------------------------
@@ -522,7 +525,10 @@ function Live({
     for (const opening of next.open) {
       if (opening.again && board.openPlayers().includes(opening.id)) continue;
       // On football's other tab, they open on the one that's up: a misheard name never flips the board (Jed, Dec 23).
-      if (board.openPlayer(opening.id, { scoring: opening.scoring })) namesakes.current.set(opening.id, onBoard(opening.namesakes));
+      if (!board.openPlayer(opening.id, { scoring: opening.scoring })) continue;
+      namesakes.current.set(opening.id, onBoard(opening.namesakes));
+      if (opening.again) reopened.current.set(opening.id, opening.again);
+      else reopened.current.delete(opening.id);
     }
   };
 
@@ -598,8 +604,13 @@ function Live({
     if (!board) return;
     const decided = keyClose(board.openPlayers(), slot, shown.current, namesakes.current);
     if (!decided) return;
+    const alone = namesakes.current.get(decided.id)?.length === 0;
     board.closeAt(slot, "key");
-    if (decided.wrong === null) return;
+    if (decided.wrong === null) {
+      const heardAgain = reopened.current.get(decided.id);
+      if (heardAgain && alone) afterPaint(() => logRows([wrongHearing(heardAgain)]));
+      return;
+    }
     const outcome = takeBack(voice, decided.wrong);
     // Not settled words: a number still waiting keeps waiting.
     apply(outcome, [], false);
