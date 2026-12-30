@@ -49,6 +49,13 @@ describe("an edit", () => {
 
   it("never leaves a player without a last name", () => {
     expect(cleanPlayerEdit({ last: "   " })).toEqual({ ok: false, message: "A player needs a name." });
+    expect(cleanPlayerEdit({ first: " ", last: "" })).toEqual({ ok: false, message: "A player needs a name." });
+  });
+
+  it("keeps a player who goes by one name, in whichever box it was typed, and a number typed with its #", () => {
+    expect(cleanPlayerEdit({ first: "Pelé", last: "" })).toEqual({ ok: true, patch: { first: null, last: "Pelé" } });
+    expect(cleanNewPlayer({ jersey: "# 22", first: "Pelé", last: "" })).toMatchObject({ ok: true, player: { jersey: "22", first: null, last: "Pelé" } });
+    expect(cleanPlayerEdit({ jersey: "#" })).toEqual({ ok: true, patch: { jersey: null } });
   });
 
   it("takes stats and storylines one per line, drops blank lines, and keeps to the card's limits", () => {

@@ -74,11 +74,15 @@ export function cleanPlayerEdit(input: unknown): CleanEdit {
     if (!(field in raw)) continue;
     const value = raw[field];
     if (value !== null && typeof value !== "string") return { ok: false, message: "That edit couldn't be read." };
-    const text = value === null ? "" : oneLine(value);
+    const typed = value === null ? "" : oneLine(value);
+    // A number typed as "#12" is 12.
+    const text = field === "jersey" ? typed.replace(/^#\s*/, "") : typed;
     if (text.length > TEXT_MAX[field]) return { ok: false, message: `Keep it to ${TEXT_MAX[field]} characters.` };
     if (field === "last") {
-      if (text === "") return { ok: false, message: "A player needs a name." };
-      patch.last = text;
+      // One name, typed in the first box, is the player's name.
+      if (text === "" && !patch.first) return { ok: false, message: "A player needs a name." };
+      patch.last = text || patch.first!;
+      if (text === "") patch.first = null;
     } else {
       patch[field] = text === "" ? null : text;
     }

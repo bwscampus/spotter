@@ -180,6 +180,53 @@ test.describe("a team's page", () => {
     await expect(playerRow(page, "Owen Harrow")).toContainText("Jr.");
   });
 
+  test("an edit that can't be saved stays open with what was typed and why, beside it", async ({ page }) => {
+    const email = testEmail("team-refused");
+    await signIn(page, email);
+    await page.goto(`/teams/${await seedTeam(email)}`);
+    const okafor = playerRow(page, "Okafor");
+
+    // Too long: nothing is sent, and the typing is still there to fix. Escape puts the old number back.
+    await okafor.getByRole("button", { name: "Edit Marcus Okafor's number" }).click();
+    await page.getByRole("textbox", { name: "Number" }).fill("12345");
+    await page.keyboard.press("Enter");
+    await expect(okafor.getByRole("alert")).toHaveText("Keep it to 4 characters.");
+    await expect(page.getByRole("textbox", { name: "Number" })).toHaveValue("12345");
+    await page.keyboard.press("Escape");
+    await expect(okafor.getByRole("button", { name: "Edit Marcus Okafor's number" })).toBeFocused();
+    await expect(okafor.getByRole("cell").first()).toHaveText("0");
+
+    // The save doesn't come through: the storyline is still there, and saves the next time.
+    await page.route("**/players/*", (route) => route.abort("connectionreset"), { times: 1 });
+    await okafor.getByRole("button", { name: "Edit Marcus Okafor's storylines" }).click();
+    const story = page.getByRole("textbox", { name: "Storylines, one line each" });
+    await story.fill("Led the league in rushing");
+    await page.keyboard.press("Control+Enter");
+    await expect(okafor.getByRole("alert")).toContainText("didn't save");
+    await expect(story).toHaveValue("Led the league in rushing");
+    await page.keyboard.press("Control+Enter");
+    await settled(page);
+    await page.reload();
+    await expect(okafor).toContainText("Led the league in rushing");
+  });
+
+  test("a player who goes by one name can be added from either box", async ({ page }) => {
+    const email = testEmail("team-one-name");
+    await signIn(page, email);
+    await page.goto(`/teams/${await seedTeam(email)}`);
+    await page.getByRole("button", { name: "Add player" }).click();
+    const form = page.getByRole("form", { name: "Add a player" });
+    await form.getByLabel("#").fill("#10");
+    await form.getByLabel("First name").fill("Pelé");
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(playerRow(page, "Pelé").getByRole("cell").first()).toHaveText("10");
+    // One that can't be added says why beside the boxes, and keeps them.
+    await form.getByLabel("Last name").fill("x".repeat(81));
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(form.getByRole("alert")).toHaveText("Keep it to 80 characters.");
+    await expect(form.getByLabel("Last name")).toHaveValue("x".repeat(81));
+  });
+
   test("Add pronunciation in one tap, kept for every game", async ({ page }) => {
     await openTeam(page, "team-say");
     await playerRow(page, "Wesley Harrow").getByRole("button", { name: "Add pronunciation" }).click();
