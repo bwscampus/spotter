@@ -37,6 +37,11 @@ TEAM
 - coach: the head coach's name as printed, without the word "Coach" (for example "Renata Vasquez"); "" when the file doesn't name one. Never an assistant coach.
 - storylines: the team's own storylines or notes, when the file has any, in the file's order: short headlines about the team or its players that an announcer would mention (for example "Won 9 straight at home", "Okafor has thrown a TD in every game"). Keep each one short, under 120 characters, as worded in the file. At most 8. A file of mostly roster or stats with one storyline in it still gives that storyline. Leave out a player's own bio or notes that belong to one player row, and never write a storyline the file doesn't have: an empty list when there are none.
 
+OTHER_TEAMS
+- Most files are about one team: an empty list. Only when the file lists the players, or the players' statistics, of two or more teams (both teams in one game program or box score, the varsity and then the JV) is there an entry for each team after the first, in the file's order, with school, mascot, level and color as in TEAM. TEAM is then the first one listed.
+- team, on every player and stats table: which team it belongs to. 0 is the file's own team (TEAM), 1 is the first of other_teams, 2 the second. Always 0 when other_teams is empty.
+- Never for the opponents on a schedule, a line of opponents' totals, or a player's old school.
+
 PLAYERS (only when the file is a roster)
 - One entry per player, in the file's order. Never merge two entries: two players can share a number, and brothers can share a surname. Leave out coaches and staff.
 - A finished spotting board (a box for each player, usually offense on one page and defense on the other) is a roster too. It can show one player in several places: several boxes, and a roster list down the side. Give each player once, with the details from their boxes. Go down the whole roster list to its last name, often 35 to 70 players: everyone in it is in your answer, even a player who has no box. Its position is what's printed in the box ("OL, DL") and the heading over each of their boxes, or at the top of the column it's in, as printed, offense first: "WR, Secondary" for a player with a box under WR and one under "Secondary", "Front seven" for one only there. Leave out returns (KR, PR) and words that aren't a job ("Starters", "Skill positions").

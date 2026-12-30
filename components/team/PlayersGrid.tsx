@@ -1,12 +1,13 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Trash2, TriangleAlert } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ds/Button";
 import { EditableCell, UndoRedo } from "@/components/ds/Cells";
 import { LineInput } from "@/components/ds/LineInput";
 import { IconButton } from "@/components/ds/Rows";
+import { WorthALook } from "@/components/ds/WorthALook";
 import {
   EMPTY_HISTORY,
   PRONUNCIATION_EXAMPLE,
@@ -201,18 +202,7 @@ export function PlayersGrid({
     // aria-busy while changes are still saving.
     <section aria-label="Players" aria-busy={pending > 0 || undefined}>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        {allNotes.length > 0 ? (
-          <ul aria-label="Worth a look" className="flex flex-col gap-1">
-            {allNotes.map((note) => (
-              <li key={note} className="flex items-start gap-2 text-slate">
-                <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0 text-warning" />
-                {note}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <span />
-        )}
+        {allNotes.length > 0 ? <WorthALook notes={allNotes} className="gap-1" /> : <span />}
         <div className="ml-auto">
           <UndoRedo onUndo={() => void undo()} onRedo={() => void redo()} canUndo={history.done.length > 0} canRedo={history.undone.length > 0} />
         </div>

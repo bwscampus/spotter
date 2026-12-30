@@ -122,10 +122,10 @@ describe("planFirstTeam", () => {
       rosterFile(0, [player("5", "Elijah", "Brennan-Moss")]),
       statsFile(1, [row("5", "Renata", "Voss", ["1", "2", "3"])], "Northgate"),
     ]);
-    const planned = planFirstTeam(choice, files, 1);
+    const planned = planFirstTeam(choice, files);
     if (!planned.ok) throw new Error("no plan");
     expect(planned.plan.players[0].season_lines).toEqual([]);
-    expect(planned.plan.board.notes).toEqual(["One file looks like it's for another team, so it wasn't used.", "One file couldn't be read."]);
+    expect(planned.plan.board.notes).toEqual(["Nothing about Northgate Lakers was used here: that's another team."]);
   });
 
   // The made-up spotting board (hs-football-board.pdf), as it should be read: its stats are printed in each player's box, not in a table.
@@ -163,11 +163,18 @@ describe("planFirstTeam", () => {
     expect(cleanTeamChoice({ ...choice, color: "navy" })).not.toHaveProperty("color");
   });
 
-  it("uses the first roster and says when there was more than one", () => {
-    const planned = planFirstTeam(choice, cleanReadFiles([rosterFile(0, [player("1", "A", "B")]), rosterFile(1, [player("2", "C", "D")])]));
+  it("uses the first of two rosters that put different people in the same numbers, and says so", () => {
+    const planned = planFirstTeam(choice, cleanReadFiles([rosterFile(0, [player("1", "A", "B")]), rosterFile(1, [player("1", "C", "D")])]));
     if (!planned.ok) throw new Error("no plan");
-    expect(planned.plan.players.map((p) => p.jersey)).toEqual(["1"]);
-    expect(planned.plan.board.notes).toContain("Only the first roster was used. The other one wasn't.");
+    expect(planned.plan.players.map((p) => p.last_name)).toEqual(["B"]);
+    expect(planned.plan.board.notes).toContain("There was a second roster too. Only the first one was used.");
+  });
+
+  it("says when the roster is from a season that's over", () => {
+    const old = planFirstTeam({ ...choice, season: "2024-25" }, cleanReadFiles([rosterFile(0, [player("1", "A", "B")])]), new Date("2026-12-30T12:00:00Z"));
+    expect(old.ok && old.plan.board.notes).toContain("This roster is from 2024-25. When you have this season's, drop it on the team's page.");
+    const now = planFirstTeam({ ...choice, season: "2026-27" }, cleanReadFiles([rosterFile(0, [player("1", "A", "B")])]), new Date("2026-12-30T12:00:00Z"));
+    expect(now.ok && now.plan.board.notes).toEqual([]);
   });
 
   it("needs a roster", () => {

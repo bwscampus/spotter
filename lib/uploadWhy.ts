@@ -25,6 +25,11 @@ const FORMATS: Record<RefusedFormat, string> = {
 
 export const READING_DOWN = "Reading files isn't working right now. Try again in a moment.";
 
+/** Pasted or dragged words that are only a web address. */
+export const isOnlyLink = (text: string) => /^(https?:\/\/|www\.)\S+$/i.test(text.trim());
+export const ONLY_A_LINK =
+  "That's a link, and StatCast can't open links. Open it yourself, then drop the file it leads to, or copy the roster off the page and paste it here.";
+
 const NEXT: Record<Wanted, string> = {
   roster: "Drop the team's roster or its stats sheet: a PDF, a photo, a spreadsheet or a Word file.",
   team: "Drop this team's roster, stats or schedule.",

@@ -169,6 +169,7 @@ test.describe("the Teams tab", () => {
               source: "pdf",
               kinds: ["roster"],
               team: { school: "Los Angeles", mascot: "Rams", level: null, sport: "Football", sportCode: "football", season: "2026-27", color: "#003594" },
+              otherTeams: [],
               players: [{ number: "9", first: "Marcus", last: "Tobin", position: "QB", grade: "", height: "", weight: "", pronunciation: null, unsure: false }],
               stats: [],
               schedule: [],

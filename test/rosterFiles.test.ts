@@ -67,6 +67,7 @@ const stats = (names = NAMES, scope = "season"): FileResult => ({
   kinds: ["stats"],
   looksLike: null,
   team: team as never,
+  otherTeams: [],
   players: [],
   stats: [
     {
@@ -106,10 +107,9 @@ describe("stats with no roster", () => {
       ["33", "Xavier", "Blankenship"],
     ]);
     expect(planned.plan.players[2].season_lines).toEqual(["GP 9, PTS 90, AVG 10.0"]);
-    expect(planned.plan.board.notes.slice(0, 2)).toEqual([
-      expect.stringContaining("The players came from the stats"),
-      expect.stringContaining("Check number 00"),
-    ]);
+    // It prints a 0 as well, so its 00 is a real 00 and isn't asked about (test/readTeams.test.ts).
+    expect(planned.plan.board.notes[0]).toContain("The players came from the stats");
+    expect(planned.plan.board.notes.join()).not.toContain("Check number 00");
   });
 
   it("start a saved team that has no players, and never touch one that has a roster of its own in the upload", () => {

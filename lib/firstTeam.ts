@@ -6,7 +6,8 @@ import { MAX_STAT_LINE_CHARS, MAX_STAT_LINES } from "./players";
 import { cleanColor, MAX_TEAM_STORYLINES } from "./teamNotes";
 import { highSchoolFact, normalizeAnswer, type FileAnswer } from "./upload/normalize";
 import { findProblems, sameSchool, statRowIsPlayer, type ReadFile } from "./upload/problems";
-import { fromStatsNotes, withRoster } from "./rosterFromStats";
+import { notUsedNotes, sortTeams } from "./readTeams";
+import { fromStatsNotes, hasRoster } from "./rosterFromStats";
 import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
 
 // =============================================================================
@@ -178,19 +179,20 @@ export function cleanReadFiles(input: unknown): ReadFile[] {
 export type PlanResult = { ok: true; plan: FirstTeamPlan } | { ok: false; code: "no_roster" };
 
 /**
- * The first team from what was read. The roster is the first file that has
- * one (a team is one school and one sport: BUILD_PROGRESS). Files about
- * another team aren't used. With no roster, the stats' own players start the
- * team. `unread` is how many files couldn't be read.
+ * A new team from what was read: the first team in it, with every page of its
+ * roster (lib/readTeams.ts). The browser sends one team's files at a time, so
+ * a second team here is only named in the notes. With no roster, the stats'
+ * own players start the team.
  */
-export function planFirstTeam(choice: TeamChoice, read: readonly ReadFile[], unread = 0): PlanResult {
-  const { files, made } = withRoster(read);
-  const problems = findProblems(files);
-  const otherTeam = new Set(problems.flatMap((problem) => (problem.code === "different_team" ? problem.files : [])));
-  const usable = files.filter((file) => !otherTeam.has(file.index));
-  const rosters = usable.filter((file) => file.answer.kinds.includes("roster") && file.answer.players.length > 0);
-  const rosterFile = rosters[0];
-  if (!rosterFile) return { ok: false, code: "no_roster" };
+export function planFirstTeam(choice: TeamChoice, read: readonly ReadFile[], now: Date = new Date()): PlanResult {
+  const {
+    teams: [mine, ...others],
+    left,
+  } = sortTeams(read);
+  if (!mine) return { ok: false, code: "no_roster" };
+  const usable = mine.joined;
+  const problems = findProblems(usable);
+  const rosterFile = usable.find(hasRoster)!;
   const roster = rosterFile.answer;
 
   // Stat lines: every stats row from the usable files, on the player it belongs to.
@@ -243,12 +245,11 @@ export function planFirstTeam(choice: TeamChoice, read: readonly ReadFile[], unr
       flag: flags[i],
     })),
     notes: [
-      ...(made ? fromStatsNotes(roster.players) : []),
-      ...boardNotes({ problems, rosterFile, notOnRoster, otherTeamFiles: otherTeam.size, unread, gamesLeftOut }),
+      ...(mine.from === "stats" ? fromStatsNotes(roster.players) : []),
+      ...(choice.season < currentSeason(now) ? [`This roster is from ${choice.season}. When you have this season's, drop it on the team's page.`] : []),
+      ...boardNotes({ problems, rosterFile, notOnRoster, gamesLeftOut }),
       ...missedNotes(usable),
-      ...(rosters.length > 1
-        ? [`Only the first roster was used. ${rosters.length - 1 === 1 ? "The other one wasn't" : `The other ${rosters.length - 1} weren't`}.`]
-        : []),
+      ...notUsedNotes(roster.team, [...others.map((one) => one.team), ...left.map((file) => file.answer.team)]),
     ],
   };
 
@@ -520,15 +521,11 @@ function boardNotes({
   problems,
   rosterFile,
   notOnRoster,
-  otherTeamFiles,
-  unread,
   gamesLeftOut,
 }: {
   problems: ReturnType<typeof findProblems>;
   rosterFile: ReadFile;
   notOnRoster: StatRow[];
-  otherTeamFiles: number;
-  unread: number;
   gamesLeftOut: number;
 }): string[] {
   const notes: string[] = [];
@@ -550,13 +547,6 @@ function boardNotes({
   } else if (unsure.length > 1) notes.push(`${unsure.length} names were hard to read. They're marked on the board.`);
 
   if (problems.some((problem) => problem.code === "level_mismatch")) notes.push("These files mix JV and varsity. The team uses the roster's level.");
-  if (otherTeamFiles > 0)
-    notes.push(
-      otherTeamFiles === 1
-        ? "One file looks like it's for another team, so it wasn't used."
-        : `${otherTeamFiles} files look like they're for another team, so they weren't used.`,
-    );
-  if (unread > 0) notes.push(unread === 1 ? "One file couldn't be read." : `${unread} files couldn't be read.`);
   if (gamesLeftOut > 0)
     notes.push(`${gamesLeftOut === 1 ? "One game wasn't" : `${gamesLeftOut} games weren't`} saved to the schedule: the file didn't give a date.`);
   return notes;

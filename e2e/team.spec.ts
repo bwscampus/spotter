@@ -226,6 +226,7 @@ test.describe("a team's page", () => {
               source: "pdf",
               kinds: ["roster"],
               team: { school: "Lakeview", mascot: "Lakers", level: "varsity", sport: "Football", sportCode: "football", season: "2026-27", color: null },
+              otherTeams: [],
               players: [
                 { number: "0", first: "Marcus", last: "Okafor", position: "QB", grade: "Sr.", height: "", weight: "", pronunciation: null, unsure: false },
                 { number: "22", first: "Isaiah", last: "Ferreira", position: "RB", grade: "Jr.", height: "", weight: "", pronunciation: null, unsure: false },
@@ -247,8 +248,10 @@ test.describe("a team's page", () => {
     await expect(playerRow(page, "Owen Harrow")).toHaveCount(1);
 
     await drop();
+    // Who comes off is said before it's done, not after (Dec 30).
+    await expect(page.getByText(/A new roster takes off 2 players who aren.t in it: .*Owen Harrow/)).toBeVisible();
     await page.getByRole("button", { name: "New roster" }).click();
-    await expect(page.getByRole("list", { name: "Worth a look" })).toContainText("2 players from the old roster weren't in the new one, so they were removed.");
+    await expect(page.getByRole("list", { name: "Worth a look" })).toContainText("Not in the new roster, so taken off:");
     await expect(playerRow(page, "Owen Harrow")).toHaveCount(0);
     await expect(playerRow(page, "Marcus Okafor")).toContainText("oh-KAH-for");
     await expect(playerRow(page, "Marcus Okafor")).toContainText("Three-year starter");

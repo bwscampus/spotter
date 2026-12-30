@@ -49,6 +49,8 @@ export interface Player {
   highSchool: string | null;
   /** The model couldn't read the name clearly. */
   unsure: boolean;
+  /** Which of the file's teams they're on, when it lists more than one: 1 is the first of `otherTeams`. Absent for the file's own team. */
+  team?: number;
 }
 
 export interface StatRow {
@@ -71,6 +73,8 @@ export interface StatTable {
   scope: StatScope;
   columns: string[];
   rows: StatRow[];
+  /** As a player's `team`. */
+  team?: number;
 }
 
 /** What a file says about a player beyond the roster and stats (Jed, Dec 28): matched to the team's players like a stats row. */
@@ -113,6 +117,9 @@ export interface TeamInfo {
   storylines: string[];
 }
 
+/** Another team a file lists players for: the visitors on a game program, the JV under the varsity. */
+export type OtherTeam = Pick<TeamInfo, "school" | "mascot" | "level" | "color">;
+
 /** Every failure has a code (LEGACY_NOTES: "every guard in the upload routes has a code"). */
 export type FileCode =
   | "unsupported_type"
@@ -136,6 +143,8 @@ export type FileResult =
       looksLike: string | null;
       /** The team the file is about (onboarding screen 3 makes the team from it). */
       team: TeamInfo;
+      /** The other teams it lists players for (lib/readTeams.ts takes them apart). */
+      otherTeams: OtherTeam[];
       players: Player[];
       stats: StatTable[];
       schedule: ScheduleGame[];

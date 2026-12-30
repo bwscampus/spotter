@@ -51,8 +51,8 @@ export interface ScheduleInput extends GameChoice {
 export interface CreateGameActions {
   /** The team's players for the names list, or null when they didn't load (asked again after RETRY_MS). */
   playersFor: (teamId: string) => Promise<TeamPlayer[] | null>;
-  /** The drop box that adds a team here: reads the file, makes the team, and hands it back for its line. */
-  addTeam: Pick<RosterActions, "read" | "build"> & { team: () => GameTeam | null };
+  /** The drop box that adds a team here: reads the file, makes the team, and hands it back for its line (two, when the file had both). */
+  addTeam: Pick<RosterActions, "read" | "build"> & { teams: () => GameTeam[] };
   /** Saves the scheduled game. On success the caller moves on. */
   schedule: (input: ScheduleInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   /** Starts the game with the choices made here. On success the caller moves on; an error shows under the buttons. */
@@ -421,11 +421,14 @@ export function CreateGame({
               },
               build: actions.addTeam.build,
               finish: async () => {
-                const team = actions.addTeam.team();
+                const [team, second] = actions.addTeam.teams();
                 if (!team) return { ok: false };
-                setAdded((known) => [team, ...known]);
+                setAdded((known) => [team, ...(second ? [second] : []), ...known]);
                 reading.current = false;
                 if (!filled.current) put(missing, team);
+                // Both teams were in the upload: the other one goes on the other line, if that's still empty.
+                const across = missing === "home" ? "away" : "home";
+                if (second && !(across === "home" ? home : away)) put(across, second);
                 setAdding(null);
                 return { ok: true };
               },

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Albert_Sans } from "next/font/google";
+import { DropGuard } from "@/components/shell/DropGuard";
 import { TouchHint } from "@/components/shell/TouchHint";
 import { APP_NAME } from "@/lib/brand";
 import { NO_FLASH_SCRIPT } from "@/lib/displayMode";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {children}
         <TouchHint />
+        <DropGuard />
       </body>
     </html>
   );

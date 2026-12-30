@@ -5,11 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // another account's team or player as 404, and codes only in the log.
 
 const gate = vi.hoisted(() => ({ result: { ok: true, user: { id: "u1" } } as unknown }));
-const store = vi.hoisted(() => ({ update: vi.fn(), add: vi.fn(), remove: vi.fn(), upload: vi.fn() }));
+const store = vi.hoisted(() => ({ update: vi.fn(), add: vi.fn(), remove: vi.fn(), upload: vi.fn(), look: vi.fn() }));
 
 vi.mock("@/lib/server/auth", () => ({ requireApprovedUser: async () => gate.result }));
 vi.mock("@/lib/server/repo/players", () => ({ updatePlayer: store.update, addPlayer: store.add, deletePlayer: store.remove }));
-vi.mock("@/lib/server/teamUpdate", () => ({ updateTeamFromFiles: store.upload }));
+vi.mock("@/lib/server/teamUpdate", () => ({ updateTeamFromFiles: store.upload, lookAtRoster: store.look }));
 
 const players = await import("@/app/api/teams/[id]/players/route");
 const one = await import("@/app/api/teams/[id]/players/[playerId]/route");
@@ -77,15 +77,27 @@ describe("the team page's routes", () => {
   });
 
   it("an upload goes on this team as a new roster unless it says add", async () => {
-    const response = await upload.POST(req("POST", { files: [], unread: 1, mode: "add" }), ctx);
+    const response = await upload.POST(req("POST", { files: [], mode: "add" }), ctx);
     expect(await response.json()).toEqual({ ok: true, players: [], notes: ["Two players wear #7."] });
-    expect(store.upload).toHaveBeenCalledWith("u1", TEAM, [], "add", 1);
+    expect(store.upload).toHaveBeenCalledWith("u1", TEAM, [], "add");
     await upload.POST(req("POST", { files: [], mode: "anything" }), ctx);
-    expect(store.upload).toHaveBeenLastCalledWith("u1", TEAM, [], "replace", 0);
+    expect(store.upload).toHaveBeenLastCalledWith("u1", TEAM, [], "replace");
     store.upload.mockResolvedValue({ ok: false, code: "other_team", message: null });
     const other = await upload.POST(req("POST", { files: [] }), ctx);
     expect(other.status).toBe(422);
     expect(await other.json()).toMatchObject({ code: "other_team" });
+  });
+
+  it("what a new roster would change is told, with nothing saved", async () => {
+    store.upload.mockClear();
+    const changes = { removed: ["#99 Ann Bell"], changed: [], season: null };
+    store.look.mockResolvedValue({ ok: true, changes });
+    const response = await upload.POST(req("POST", { files: [], mode: "look" }), ctx);
+    expect(await response.json()).toEqual({ ok: true, changes });
+    expect(store.look).toHaveBeenCalledWith("u1", TEAM, []);
+    expect(store.upload).not.toHaveBeenCalled();
+    store.look.mockResolvedValue({ ok: false, code: "not_found", message: null });
+    expect((await upload.POST(req("POST", { files: [], mode: "look" }), ctx)).status).toBe(404);
   });
 
   it("a database failure says so, and logs only its code", async () => {

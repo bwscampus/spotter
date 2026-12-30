@@ -32,12 +32,12 @@ export async function POST(request: Request) {
   const body = await readJsonBody(request, MAX_BODY_BYTES);
   if (body.kind === "too_large") return fail(413, "too_large", SAVE_FAILED);
   if (body.kind !== "ok" || typeof body.value !== "object" || body.value === null) return fail(400, "unreadable", SAVE_FAILED);
-  const { team, files, unread, seconds } = body.value as { team?: unknown; files?: unknown; unread?: unknown; seconds?: unknown };
+  const { team, files, seconds } = body.value as { team?: unknown; files?: unknown; seconds?: unknown };
 
   const choice = cleanTeamChoice(team);
   if (!choice) return fail(400, "team_incomplete", "Add the team's name, mascot and sport first.");
-  const planned = planFirstTeam(choice, cleanReadFiles(files), typeof unread === "number" && unread >= 0 ? Math.min(10, Math.floor(unread)) : 0);
-  if (!planned.ok) return fail(422, "no_roster", "We couldn't find a roster in those files. A PDF, a photo, a spreadsheet or a Word file of the roster works best.");
+  const planned = planFirstTeam(choice, cleanReadFiles(files));
+  if (!planned.ok) return fail(422, "no_roster", "We couldn't find any players in those files. Drop the team's roster or its stats sheet.");
 
   const saved = await saveFirstTeam(gate.user.id, planned.plan);
   if (!saved.ok) return fail(saved.message ? 409 : 500, "not_saved", saved.message ?? SAVE_FAILED);

@@ -15,6 +15,7 @@ const roster = (extra: Record<string, unknown> = {}) => ({
   source: "pdf",
   kinds: ["roster", "stats"],
   team: { school: "Lakeview", mascot: "Lakers", level: "varsity", sport: "Football", sportCode: "football", season: "2026-27", color: "#1d4e89", ...extra },
+  otherTeams: [] as unknown[],
   players: [
     { number: "0", first: "Marcus", last: "Okafor", position: "QB, DB", grade: "Sr.", height: "6'1\"", weight: "185", pronunciation: null, unsure: false },
     { number: "7", first: "Owen", last: "Harrow", position: "TE", grade: "Sr.", height: "6'3\"", weight: "220", pronunciation: null, unsure: false },
@@ -128,9 +129,7 @@ test.describe("onboarding screen 3", () => {
     const email = await toScreen3(page, "roster-fail");
     await fakeRead(page, [{ index: 0, ok: false, source: null, code: "unsupported_type" }]);
     await drop(page);
-    await expect(page.locator("main").getByRole("alert")).toHaveText(
-      "We can't read that kind of file. Try a PDF, a photo, a spreadsheet or a Word file.",
-    );
+    await expect(page.locator("main").getByRole("alert")).toHaveText("We can't read that kind of file. Try a PDF, a photo, a spreadsheet or a Word file.");
     await expect(page.getByText("Try another file")).toBeVisible();
     expect(await teamsOf(email)).toMatchObject([{ school: null, first_roster_at: null }]);
   });
@@ -144,9 +143,72 @@ test.describe("onboarding screen 3", () => {
     });
     await fakeRead(page, [{ ...roster(), kinds: ["stats"], players: [], stats: [{ name: null, scope: "season", columns: ["PTS"], rows }] }]);
     await drop(page);
+    // Nothing is saved until they say so (Jed, Dec 30).
+    await expect(page.getByText("This looks like a stats sheet, not a roster")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Players in the stats" }).getByRole("listitem")).toHaveText([
+      "#1 Marcus Okafor",
+      "#2 Owen Harrow",
+      "#3 Leo Marchetti",
+      "#4 Vang Thao",
+      "#5 Jaylen Pruitt",
+    ]);
+    expect(await teamsOf(email)).toMatchObject([{ school: null }]);
+    await page.getByRole("button", { name: "Drop a different file" }).click();
+    await drop(page);
+    await page.getByRole("button", { name: "Use these players" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Lakeview Lakers" })).toBeVisible();
     await expect(page.getByText("The players came from the stats.")).toBeVisible();
     expect(await teamsOf(email)).toMatchObject([{ school: "Lakeview", players: 5 }]);
+  });
+
+  test("two teams in one file: asks which first, then adds the other without reading it again", async ({ page }) => {
+    const email = await toScreen3(page, "roster-both");
+    const both = roster();
+    const away = { ...both.players[0], number: "3", first: "Renata", last: "Voss", team: 1 };
+    await fakeRead(page, [{ ...both, otherTeams: [{ school: "Seaview", mascot: "Gulls", level: null, color: "#0b6e4f" }], players: [...both.players, away] }]);
+    await drop(page);
+    await expect(page.getByText("There are two teams in there")).toBeVisible();
+    await page.getByRole("button", { name: "Seaview Gulls 1 player" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Seaview Gulls" })).toBeVisible();
+    await expect(page.getByText("Lakeview Lakers is in there too.")).toBeVisible();
+    await page.getByRole("button", { name: "Add that team too" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Lakeview Lakers" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add that team too" })).toHaveCount(0);
+    expect((await teamsOf(email)).map((team) => [team.school, team.players]).sort()).toEqual([
+      ["Lakeview", 3],
+      ["Seaview", 1],
+    ]);
+  });
+
+  test("Cancel stops a read, a file let go outside the box counts, and a link says what to do", async ({ page }) => {
+    const email = await toScreen3(page, "roster-cancel");
+    await fakeRead(page, [roster()], 1500);
+    await drop(page);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
+    // The answer that was on its way isn't used.
+    await page.waitForTimeout(2000);
+    await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
+    expect(await teamsOf(email)).toMatchObject([{ school: null }]);
+
+    await page.evaluate(() => {
+      const data = new DataTransfer();
+      data.setData("text/plain", "https://www.example.com/roster");
+      document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    });
+    await expect(page.locator("main").getByRole("alert")).toContainText("That's a link");
+
+    const kept = await page.evaluate(() => {
+      const data = new DataTransfer();
+      data.items.add(new File(["1 Ann Bell"], "roster.txt", { type: "text/plain" }));
+      return ["dragover", "drop"].map((name) => {
+        const event = new DragEvent(name, { dataTransfer: data, bubbles: true, cancelable: true });
+        document.querySelector("h1")!.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+    });
+    expect(kept).toEqual([true, true]);
+    await expect(page.getByRole("heading", { level: 1, name: "Lakeview Lakers" })).toBeVisible();
   });
 
   test("reads a real (made-up) roster PDF end to end", async ({ page }) => {

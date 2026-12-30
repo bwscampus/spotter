@@ -63,13 +63,14 @@ const GULLS = team("gulls", "Seaview", "Gulls", "basketball", "#0b6e4f");
 export const SAMPLE_UPLOAD: CreateGameActions["addTeam"] = {
   read: async () => {
     await wait(1200);
-    return { ok: true, draft: { name: GULLS.school, mascot: GULLS.mascot, sport: "basketball", season: "2026-27", color: GULLS.color } };
+    const draft = { name: GULLS.school, mascot: GULLS.mascot, sport: "basketball" as const, season: "2026-27", color: GULLS.color };
+    return { ok: true, teams: [{ label: "Seaview Gulls", from: "roster", players: ["#4 Owen Harrow"], draft }] };
   },
   build: async () => {
     await wait(600);
     return { ok: true, board: { name: GULLS.school, mascot: GULLS.mascot ?? "", sport: "basketball", season: "2026-27", players: [], notes: [] } };
   },
-  team: () => GULLS,
+  teams: () => [GULLS],
 };
 
 /** Tomorrow at 7:00 PM, where the browser is. */
