@@ -425,3 +425,43 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** It only saved on Enter or on leaving both boxes.
 - **Fix:** It also saves itself a second after both are typed, and says "Saved."
 - **Commit:** 54a1fc5
+
+## 54. A mistyped email said "The link didn't send. Try again in a moment."
+
+- **Did:** Typed an address with a slip in it, like dana@gmail.c or one with an accent, and pressed Send me a sign-in link. Tried again, and again.
+- **Got:** The same line every time. It could never work, and nothing said the address was the problem.
+- **Cause:** The page had a looser check than the server.
+- **Fix:** One check for every email typed (sign-in, invites, Contact), the same one the server makes. A period or comma after the address, "mailto:" and "Todd <todd@...>" are taken off by themselves.
+- **Commit:** 348d065
+
+## 55. Invite buttons spun forever with no wifi
+
+- **Did:** Pressed Send the email, Make a new link or Remove on the Invite page as the wifi dropped, or after signing out in another tab.
+- **Got:** The button spun and never stopped. Only a refresh got the page back.
+- **Cause:** The page waited for an answer that never came and didn't plan for that.
+- **Fix:** It stops, and says what happened.
+- **Commit:** a7b5c47
+
+## 56. Signed out, and told to check the connection
+
+- **Did:** Left StatCast open until the sign-in ran out, or signed out in another tab, then pressed Start game, changed a name in the profile, a reminder switch, a score or a board.
+- **Got:** "The game didn't start. Check your connection and try again." or "Try again in a moment." Neither would ever work, an hour before a game.
+- **Cause:** Those saves only came back as yes or no, and the page guessed at the reason.
+- **Fix:** A failed save now finds out why: "You've been signed out. Sign in again in a new tab, then come back here and try again." or "You're not connected to the internet. Check your wifi, then try again." What was typed stays.
+- **Commit:** a7b5c47
+
+## 57. A card code typed a little wrong wasn't recognized
+
+- **Did:** On the card page, typed #2095, SC:2095, SC-2O95 with a letter O, or pasted a code with quotes around it.
+- **Got:** "We don't recognize that code", though the card was good.
+- **Cause:** Only spaces, dashes and dots were ignored.
+- **Fix:** All punctuation is ignored, and a letter O, I or L in the four digits counts as 0 or 1.
+- **Commit:** 5aa2bdf
+
+## 58. Typing your own card code again said someone had used it
+
+- **Did:** Redeemed a card, then typed the same code again to be sure.
+- **Got:** "That code has already been used", as if someone else had taken it.
+- **Cause:** The page didn't check whether the used card was yours.
+- **Fix:** Your own card says "You're in. StatCast is free for you, for life." again.
+- **Commit:** 5aa2bdf

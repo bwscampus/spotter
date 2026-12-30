@@ -26,14 +26,14 @@ Bugs are in [bugs.md](bugs.md).
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| ACC-1 | `/sign-in`: email link, bad email, Send it again, Use a different email | untested | |
-| ACC-2 | Sign-in link: works once, used twice, expired, wrong | untested | |
+| ACC-1 | `/sign-in`: email link, bad email, Send it again, Use a different email | passed | Bad and odd emails refused with a reason; caps and spaces fine |
+| ACC-2 | Sign-in link: works once, used twice, expired, wrong | passed | Used and expired links, Send it again, double click |
 | ACC-3 | Continue with Google | untested | |
 | ACC-4 | Password and reset (there are none: links explain) | untested | |
 | ACC-5 | `next=` after sign-in, only to this site | untested | |
-| ACC-6 | Session expired, on every kind of page and mid-edit | untested | |
+| ACC-6 | Session expired, on every kind of page and mid-edit | passed | Every save tried signed out: bugs 55, 56 |
 | ACC-7 | Sign out, and sign out in another tab mid-edit | untested | |
-| ACC-8 | `/join` card codes: valid, invalid, used, not dropped yet, odd typing, too many tries | untested | |
+| ACC-8 | `/join` card codes: valid, invalid, used, not dropped yet, odd typing, too many tries | passed | By hand: 10 wrong codes, a card not dropped yet, 13 odd typings, own code again, second card, someone else's, 12 tries. Bugs 57, 58 |
 | ACC-9 | Founding notice on Home | untested | |
 | ACC-10 | `/continue-on-laptop` (phone): email to laptop, Copy link, look around | untested | |
 | ACC-11 | `/use-chrome` (Firefox and others) | untested | |
