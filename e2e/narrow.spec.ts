@@ -58,6 +58,36 @@ for (const [name, viewport, phone] of [
     await page.goto("/my-board");
     await expect(page.getByRole("button", { name: /^Use this design/ }).first()).toBeVisible();
     expect(await sideScroll(page), "/my-board").toBeLessThanOrEqual(0);
+    // The profile window: every section readable, and Sign out and Close where a person can scroll to them.
+    await page.getByRole("banner").getByRole("button", { name: "Your account" }).click();
+    const profile = page.getByRole("dialog");
+    await expect(profile.getByLabel("Name", { exact: true })).toBeVisible();
+    for (const section of ["Profile", "Analytics", "Personalization", "Notifications", "Subscription", "Account"]) {
+      await profile.getByRole("button", { name: section, exact: true }).click();
+      const panel = profile.getByRole("region").first();
+      await expect(panel, section).toBeVisible();
+      expect((await panel.boundingBox())!.width, section).toBeGreaterThan(240);
+      const cut = await profile.evaluate((dialog) => {
+        const edge = dialog.getBoundingClientRect().right;
+        return [...dialog.querySelectorAll("h2,h3,p,button,label")]
+          .filter((el) => el.getBoundingClientRect().left + el.scrollWidth > edge)
+          .map((el) => el.textContent);
+      });
+      expect(cut, section).toEqual([]);
+    }
+    for (const name of ["Sign out", "Close"]) {
+      const reachable = await profile.getByRole("button", { name, exact: true }).evaluate((button) => {
+        for (let box = button.parentElement; box; box = box.parentElement) {
+          const style = getComputedStyle(box).overflowY;
+          if (style === "auto" || style === "scroll") return true;
+          if (style === "hidden" && button.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom) return false;
+        }
+        return true;
+      });
+      expect(reachable, name).toBe(true);
+    }
+    await profile.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(profile).toHaveCount(0);
     await page.context().close();
   });
 }

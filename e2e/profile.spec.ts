@@ -51,6 +51,11 @@ test.describe("the profile window", () => {
     await expect.poll(async () => (await settings(email)).name).toBe("Casey Moreno");
     // The page refreshes for the new initials (the header is behind the window, so found by its label, not its role).
     await expect(page.locator('header [aria-label="Your account"]')).toHaveText("CM");
+    // An empty name goes back to the last one, and doesn't look saved.
+    await dialog.getByLabel("Name").fill("");
+    await dialog.getByLabel("Name").press("Enter");
+    await expect(dialog.getByLabel("Name")).toHaveValue("Casey Moreno");
+    await expect(dialog.getByText("Saved.")).toHaveCount(0);
     await dialog.getByRole("button", { name: "Volleyball" }).click();
     await expect.poll(async () => (await settings(email)).sports).toContain("volleyball");
     await page.keyboard.press("Escape");
