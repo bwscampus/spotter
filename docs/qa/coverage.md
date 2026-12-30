@@ -71,51 +71,51 @@ Bugs are in [bugs.md](bugs.md).
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| TYP-1 | PDF | untested | |
-| TYP-2 | Scanned PDF | untested | |
-| TYP-3 | Word .docx: table, tabs, bullets, text boxes | untested | |
-| TYP-4 | Word .doc | untested | |
-| TYP-5 | Excel .xlsx | untested | |
-| TYP-6 | Excel .xls | untested | |
-| TYP-7 | CSV and TSV | untested | |
-| TYP-8 | Plain text | untested | |
-| TYP-9 | RTF | untested | |
-| TYP-10 | OpenDocument .odt and .ods | untested | |
-| TYP-11 | PowerPoint | untested | |
-| TYP-12 | JPG, PNG, WebP screenshot | untested | |
-| TYP-13 | GIF, BMP, TIFF, AVIF | untested | |
-| TYP-14 | HEIC | untested | |
-| TYP-15 | Sideways photo, with and without its rotation tag | untested | |
-| TYP-16 | Pasted text | untested | |
-| TYP-17 | Pasted picture | untested | |
-| TYP-18 | Picker, drag and drop, help text and server agree | untested | |
+| TYP-1 | PDF | passed | All 14 players with 0 and 00 apart, saved |
+| TYP-2 | Scanned PDF | passed | Real AI, saved |
+| TYP-3 | Word .docx: table, tabs, bullets, text boxes | passed | Table, tabs and bullets (Last, First) saved right; text boxes by unit test |
+| TYP-4 | Word .doc | passed | Reads with the real AI (table, 0 and 00 apart) |
+| TYP-5 | Excel .xlsx | passed | Roster and stats sheets both read |
+| TYP-6 | Excel .xls | passed | Turned away by name, with how to save as .xlsx (Jed's Dec 1 call: no .xls) |
+| TYP-7 | CSV and TSV | passed | Asks for the team, since a CSV doesn't say |
+| TYP-8 | Plain text | passed | Real AI |
+| TYP-9 | RTF | passed | Real AI |
+| TYP-10 | OpenDocument .odt and .ods | passed | Turned away by name, with what to do |
+| TYP-11 | PowerPoint | passed | Turned away by name, with what to do |
+| TYP-12 | JPG, PNG, WebP screenshot | passed | PNG, JPG and WebP |
+| TYP-13 | GIF, BMP, TIFF, AVIF | passed | GIF, TIFF, AVIF read with the real AI; BMP says to save as JPG or PNG |
+| TYP-14 | HEIC | passed | Real AI |
+| TYP-15 | Sideways photo, with and without its rotation tag | passed | Both |
+| TYP-16 | Pasted text | passed | Pasted onto the page |
+| TYP-17 | Pasted picture | passed | Pasted PNG |
+| TYP-18 | Picker, drag and drop, help text and server agree | passed | One list, and a test that reads a file of each kind |
 
 ## Upload: trouble
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| TRB-1 | Wrong extension | untested | |
-| TRB-2 | Empty file | untested | |
-| TRB-3 | Corrupt or cut-off file | untested | |
-| TRB-4 | Password-protected PDF, Word, Excel | untested | |
-| TRB-5 | Over 20 MB; over 90 MB together; more than 10 files | untested | |
-| TRB-6 | 30 pages | untested | |
-| TRB-7 | The same file twice | untested | |
-| TRB-8 | Several files at once | untested | |
-| TRB-9 | Roster, stats and schedule in one file | untested | |
-| TRB-10 | Both teams in one file | untested | |
-| TRB-11 | Stats with no roster (Todd's PDF) | untested | |
-| TRB-12 | Schedule with no roster | untested | |
-| TRB-13 | Something that isn't any of them | untested | |
-| TRB-14 | Wrong team | untested | |
+| TRB-1 | Wrong extension | passed | Word named .pdf, .doc named .docx, PNG named .jpg, CSV named .xlsx all read |
+| TRB-2 | Empty file | passed | Says there's nothing in it |
+| TRB-3 | Corrupt or cut-off file | passed | Says it's damaged and what to do |
+| TRB-4 | Password-protected PDF, Word, Excel | passed | Says it has a password; print-locked PDFs read |
+| TRB-5 | Over 20 MB; over 90 MB together; more than 10 files | passed | Said before sending; good files still go |
+| TRB-6 | 30 pages | passed | 30, 101 and 250 pages |
+| TRB-7 | The same file twice | passed | One team, each player once |
+| TRB-8 | Several files at once | passed | Roster, stats, schedule and a photo of the sky: all used, the sky named |
+| TRB-9 | Roster, stats and schedule in one file | passed | 14 players, 14 with stats, 10 games |
+| TRB-10 | Both teams in one file | passed | Asks which first; both saved; both lines filled on Create Game |
+| TRB-11 | Stats with no roster (Todd's PDF) | passed | Asks to build the roster from it |
+| TRB-12 | Schedule with no roster | passed | Says it's a schedule |
+| TRB-13 | Something that isn't any of them | passed | Says what it looks like |
+| TRB-14 | Wrong team | passed | Nothing changed; says it's another team's |
 | TRB-15 | Wrong sport | untested | |
-| TRB-16 | Last season's file | untested | |
-| TRB-17 | Cancel halfway | untested | |
-| TRB-18 | Refresh or leave mid-upload | untested | |
-| TRB-19 | Retry after a failure | untested | |
-| TRB-20 | Double-click and double drop | untested | |
-| TRB-21 | File dropped outside the box | untested | |
-| TRB-22 | Offline, server error, AI down, over the limit | untested | |
+| TRB-16 | Last season's file | passed | Says the season, on a new team and an old one |
+| TRB-17 | Cancel halfway | passed | Cancel |
+| TRB-18 | Refresh or leave mid-upload | passed | Nothing half-saved |
+| TRB-19 | Retry after a failure | passed | Try again |
+| TRB-20 | Double-click and double drop | passed | One team |
+| TRB-21 | File dropped outside the box | passed | Counts near a box; ignored elsewhere |
+| TRB-22 | Offline, server error, AI down, over the limit | passed | Offline, 500, 502, cut, 429 |
 
 ## Upload: every place that takes one
 
