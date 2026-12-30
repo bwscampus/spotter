@@ -1045,6 +1045,17 @@
   font: 700 clamp(13px, calc((100cqw - 6px) / (var(--all) * var(--nw))), 19px) / 1.2 var(--font-sans, sans-serif);
   text-transform: none;
 }
+/* As above, in a narrow place: the first name over the last, each in the condensed letters. */
+@container (max-width: 100px) {
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-name :is(.yb-given, .yb-last) {
+    font: 800 clamp(13px, calc((100cqw - 2px) / (var(--len) * 0.53)), 15px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: 0;
+  }
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-name .yb-last {
+    letter-spacing: clamp(-0.7px, calc((100cqw - 2px) / var(--len) - 6.9px), 0px);
+  }
+}
 .yb[data-first="with"][data-tinted] .yb-name :is(.yb-given, .yb-last) {
   color: var(--team-text);
 }
@@ -1073,6 +1084,8 @@
 }
 .yb[data-first="with"] .yb-face[data-below] .yb-name :is(.yb-given, .yb-last) {
   font-size: clamp(13px, calc((100cqw - 24px) / (var(--all) * var(--nw))), 24px);
+  /* One too long for the line goes on two, and both fit in its height. */
+  line-height: 1;
 }
 /* Four or more boxes to a team: the number, first and last names stacked beside a list of stats */
 .yb-face[data-stacked] .yb-top {

@@ -489,8 +489,11 @@ for (const search of [
   "sport=baseball&yours=0&size=40&look=plain,condensed,none",
   "sport=baseball&yours=1&size=40&look=plain,condensed,with",
   "sport=basketball&yours=0&look=cell,plain,before",
+  "sport=basketball&yours=0&look=box,plain,with",
   "sport=basketball&yours=3&look=cell,plain,with",
+  "sport=basketball&yours=3&look=circle,wide,with",
   "sport=football&yours=1&look=circle,condensed,with",
+  "sport=football&yours=1&look=circle,wide,with",
   "sport=ice_hockey&yours=1&look=block,wide,before",
 ])
   test(`an uploaded board shows every resting player's number, name and stats whole: ${search}`, async ({ page }) => {
