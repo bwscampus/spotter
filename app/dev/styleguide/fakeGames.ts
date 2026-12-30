@@ -709,7 +709,17 @@ const rosterOnly = (team: LiveTeam): LiveTeam => ({
   coach: null,
   storylines: [],
   results: [],
-  players: team.players.map((player) => ({ ...player, lead: [], more: [], season: [], games: [], facts: [] })),
+  // A roster has their sizes: with no numbers, it's what their box says.
+  players: team.players.map((player, i) => ({
+    ...player,
+    height: `${5 + (i % 2)}'${(i * 5) % 12}"`,
+    weight: String(150 + ((i * 17) % 80)),
+    lead: [],
+    more: [],
+    season: [],
+    games: [],
+    facts: [],
+  })),
 });
 const someOf = (team: LiveTeam): LiveTeam => {
   const past = team.results.filter((g) => g.when === "past").slice(-3);

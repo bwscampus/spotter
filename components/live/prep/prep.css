@@ -681,7 +681,7 @@
   overflow: hidden;
   color: var(--soft);
   font-size: max(13px, var(--u) * 13);
-  line-height: 14px;
+  line-height: max(14px, 1.12em);
 }
 .pb-box .pb-bio span {
   flex: none;

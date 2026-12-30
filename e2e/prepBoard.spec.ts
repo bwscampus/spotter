@@ -550,3 +550,33 @@ test("backups say something: who they are at rest, a number or a position when s
   }
   expect(shrunk).toBeGreaterThan(0);
 });
+
+// A team with only a roster: each box says what they play, their grade and size, in type that grows with the box.
+test("a box with no numbers keeps its lines apart on every screen, and loses none to a bigger one", async ({ page }) => {
+  await openDemo(page, "sport=basketball&data=none");
+  const lines = () =>
+    page.locator("[data-tile] .pb-box .pb-bio:visible").evaluateAll((bios) =>
+      bios.map((bio) => {
+        const edge = bio.getBoundingClientRect();
+        const rows = [...bio.children]
+          .map((row) => ({ at: row.getBoundingClientRect(), size: parseFloat(getComputedStyle(row).fontSize) }))
+          .filter(({ at }) => at.left < edge.right);
+        return { shown: rows.length, tight: rows.slice(1).some(({ at, size }, i) => at.top - rows[i].at.top < size) };
+      }),
+    );
+  let before = 0;
+  for (const [width, height] of [
+    [1280, 720],
+    [1366, 768],
+    [1440, 900],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const shown = async () => (await lines()).reduce((sum, bio) => sum + bio.shown, 0);
+    await expect.poll(async () => (await lines()).filter((bio) => bio.tight).length, { message: `${width}x${height}` }).toBe(0);
+    await expect.poll(shown).toBeGreaterThanOrEqual(Math.max(before, 6));
+    before = await shown();
+  }
+  // Both lines of every one, with the room there is on a big screen.
+  expect(before).toBe((await lines()).length * 2);
+});
