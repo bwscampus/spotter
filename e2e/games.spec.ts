@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import pg from "pg";
-import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } from "./helpers";
+import { NO_DATABASE, hasDatabase, placedOnRows, sideScroll, signIn, smallText, testEmail } from "./helpers";
 
 // The Games tab (SPEC, Home Screen "Games" and "Scheduled Games"; Jed, Dec 2)
 // against the test database: the Create game button, scheduled games above
@@ -114,7 +114,12 @@ test.describe("the Games tab", () => {
     const email = await signIn(page, testEmail("games-edit"));
     const ids = await seed(email);
     await page.goto("/games");
-    await page.getByRole("link", { name: "Linden Grove Lions at Harbor Point Mariners", exact: true }).click();
+    const link = page.getByRole("link", { name: "Linden Grove Lions at Harbor Point Mariners", exact: true });
+    await expect(link).toBeVisible();
+    expect(await placedOnRows(page), "Safari would stretch these over the whole page").toEqual([]);
+    // The far side of the row, away from the link's own words.
+    const partner = (await page.getByRole("row").filter({ has: link }).getByRole("cell").nth(2).boundingBox())!;
+    await page.mouse.click(partner.x + partner.width - 3, partner.y + partner.height - 4);
     await expect(page.getByRole("heading", { level: 1, name: "Edit game" })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Home", exact: true })).toHaveValue("Harbor Point Mariners");
     await expect(page.getByRole("combobox", { name: "Away", exact: true })).toHaveValue("Linden Grove Lions");
@@ -156,6 +161,50 @@ test.describe("the Games tab", () => {
     await scheduled.getByRole("button", { name: "Start it now" }).click();
     await expect(page).toHaveURL(new RegExp(`/games/${ids.scheduled}/live$`), { timeout: 20_000 });
     expect(await status()).toBe("live");
+  });
+
+  test("a game whose team was deleted says so, and offers another team instead of buttons that can't work", async ({ page }) => {
+    const email = await signIn(page, testEmail("games-team-gone"));
+    const ids = await seed(email);
+    await page.goto("/teams");
+    await page.getByRole("button", { name: /^Delete Linden Grove Lions/ }).click();
+    await expect(page.getByText("Linden Grove Lions deleted. Its scheduled game will need another team.").first()).toBeVisible();
+    // Leaving the page deletes what's waiting at once.
+    await page.getByRole("link", { name: "Games", exact: true }).click();
+    await expect.poll(async () => await withDb(async (db) => (await db.query("select 1 from rosters where id = $1", [ids.away])).rowCount)).toBe(0);
+    await page.goto("/games");
+    const scheduled = page.getByRole("table", { name: /scheduled games/ });
+    await expect(scheduled).toContainText("Linden Grove at Harbor Point Mariners");
+    await expect(scheduled).toContainText("One of its teams was deleted.");
+    for (const name of ["Test board", "Print", "Start game"]) await expect(scheduled.getByRole("link", { name, exact: true })).toHaveCount(0);
+    await scheduled.getByRole("link", { name: "Pick another team" }).click();
+    await expect(page.getByText("This game's away team was deleted. Pick another above, or add it here.")).toBeVisible();
+  });
+
+  test("a team in a live game can't be deleted from under its board", async ({ page }) => {
+    const email = await signIn(page, testEmail("games-team-live"));
+    const ids = await seed(email);
+    await withDb((db) =>
+      db.query("update called_games set status = 'live', started_at = now(), home_school = 'Harbor Point', away_school = 'Linden Grove' where id = $1", [
+        ids.scheduled,
+      ]),
+    );
+    await page.goto("/teams");
+    await page.getByRole("button", { name: /^Delete Linden Grove Lions/ }).click();
+    await expect(page.getByText("Linden Grove Lions is in a live game. End the game first, then delete the team.")).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+  });
+
+  test("the scheduled note reads in the announcer's own time zone from the first draw", async ({ browser }) => {
+    const context = await browser.newContext({ timezoneId: "Pacific/Auckland" });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    await signIn(page, testEmail("games-note"));
+    await page.goto("/games?scheduled=2027-02-03T03:00:00.000Z");
+    await expect(page.getByRole("status").getByText("Scheduled for Wed, Feb 3, 4:00 PM")).toBeVisible();
+    expect(errors).toEqual([]);
+    await context.close();
   });
 
   test("Delete shows an undo line; Undo puts the game back, and otherwise it's deleted", async ({ page }) => {

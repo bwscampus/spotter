@@ -230,3 +230,24 @@ test("a link asked for on a phone but opened on the laptop goes straight to the 
   await expect(linkFor(email, "continue")).rejects.toThrow();
   await laptopContext.context.close();
 });
+
+test("a browser that won't copy shows the link itself, on the phone's page and on Use Chrome or Edge", async ({ browser, baseURL }) => {
+  test.skip(!hasDatabase(), NO_DATABASE);
+  const noCopy = () => Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+  const phone = await open(browser, { ...PHONE, userAgent: UA.iPhone }, "/sign-in");
+  await phone.context.addInitScript(noCopy);
+  // The email fails too, so Copy link is all there is.
+  await phone.page.route("**/laptop-handoff/send", (route) => route.fulfill({ status: 500, body: "{}" }));
+  await phone.page.goto(await requestLink(phone.page, testEmail("nocopy")));
+  await expect(phone.page.getByText(/didn.t send\. Copy the link instead/)).toBeVisible();
+  await phone.page.getByRole("button", { name: "Copy link" }).click();
+  await expect(phone.page.getByText(`${baseURL}/home`, { exact: true })).toBeVisible();
+  await expect(phone.page.getByText(/link in the email/)).toHaveCount(0);
+  await phone.context.close();
+
+  const firefox = await open(browser, laptop(UA.firefox), "/sign-in");
+  await firefox.page.evaluate(noCopy);
+  await firefox.page.getByRole("button", { name: "Copy this page's link" }).click();
+  await expect(firefox.page.getByText(`${baseURL}/sign-in`, { exact: true })).toBeVisible();
+  await firefox.context.close();
+});

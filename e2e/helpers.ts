@@ -23,7 +23,37 @@ export async function smallText(page: Page): Promise<string[]> {
 
 /** How far the page scrolls sideways (0 or less: not at all). */
 export async function sideScroll(page: Page): Promise<number> {
-  return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  // clientWidth, not innerWidth: a phone zooms out to fit what's too wide, and innerWidth grows with it.
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}
+
+/** Words drawn over other words inside `selector`: "Badgers | Yes" for each pair. */
+export async function textOnText(page: Page, selector: string): Promise<string[]> {
+  return page.locator(selector).evaluateAll((roots) =>
+    roots.flatMap((root) => {
+      const words: { text: string; box: DOMRect }[] = [];
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const node = walk.currentNode;
+        const text = node.textContent?.trim();
+        if (!text || node.parentElement?.closest(".sr-only")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const box of range.getClientRects()) if (box.width > 1) words.push({ text, box });
+      }
+      return words.flatMap((a, i) =>
+        words
+          .slice(i + 1)
+          .filter(
+            (b) =>
+              a.text !== b.text &&
+              Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 2 &&
+              Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 6,
+          )
+          .map((b) => `${a.text} | ${b.text}`),
+      );
+    }),
+  );
 }
 
 /** Sign-in tests need the app's database (CLAUDE.md, Local database). */
@@ -160,13 +190,23 @@ export async function openTile(page: Page, name: string): Promise<void> {
 export async function fakeDeepgram(page: Page) {
   let socket: WebSocketRoute | null = null;
   let at = 0;
-  await page.route("**/api/deepgram/token", (route) => route.fulfill({ json: { accessToken: "e2e" } }));
+  let refusal: { status: number; json: unknown } | null = null;
+  await page.route("**/api/deepgram/token", (route) => route.fulfill(refusal ?? { json: { accessToken: "e2e" } }));
   await page.routeWebSocket(/^wss:\/\/api\.deepgram\.com\//, (ws) => {
     socket = ws;
     at = 0;
   });
   return {
     open: () => socket !== null,
+    /** Every token asked for from now on is refused this way; null answers them again. */
+    refuse: (how: { status: number; json: unknown } | null) => {
+      refusal = how;
+    },
+    /** Deepgram hangs up. */
+    drop: async () => {
+      await socket?.close({ code: 1011 });
+      socket = null;
+    },
     say: (transcript: string) => {
       if (!socket) throw new Error("The page hasn't opened its Deepgram socket.");
       const start = at;
@@ -225,3 +265,20 @@ export const cutWords = (page: Page, selector: string): Promise<string[]> =>
     }
     return out;
   }, selector);
+
+/**
+ * Boxes placed against a table row, by their own text. Safari ignores
+ * `position: relative` on a row, so there they stretch over the whole window
+ * and take every click on it. Place them against a cell instead.
+ */
+export const placedOnRows = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll("tr *")) {
+      if (![null, "::before", "::after"].some((part) => getComputedStyle(el, part).position === "absolute")) continue;
+      let box: Element | null = getComputedStyle(el).position === "absolute" ? el.parentElement : el;
+      while (box && getComputedStyle(box).position === "static") box = box.parentElement;
+      if (box && getComputedStyle(box).display.startsWith("table-row")) out.push((el.textContent ?? "").trim().slice(0, 60));
+    }
+    return out;
+  });

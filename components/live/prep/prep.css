@@ -44,6 +44,28 @@
 .pb-rail {
   text-rendering: geometricPrecision;
 }
+/* The board is made for a window as wide as a small laptop's. In a narrower one, as when Chrome is zoomed in, the whole
+   board is drawn smaller, so no name or number is cut. The landing page's picture of a board is always 1280 wide. */
+@media screen and (max-width: 1279.9px) {
+  [data-live-board]:not([inert]) > .pb-fit {
+    zoom: 0.92;
+  }
+}
+@media screen and (max-width: 1177.9px) {
+  [data-live-board]:not([inert]) > .pb-fit {
+    zoom: 0.85;
+  }
+}
+@media screen and (max-width: 1087.9px) {
+  [data-live-board]:not([inert]) > .pb-fit {
+    zoom: 0.78;
+  }
+}
+@media screen and (max-width: 997.9px) {
+  [data-live-board]:not([inert]) > .pb-fit {
+    zoom: 0.72;
+  }
+}
 /* Every box and row is a button, and browsers set a button's text-rendering back to auto. */
 .pb button {
   text-rendering: inherit;
@@ -659,7 +681,7 @@
   overflow: hidden;
   color: var(--soft);
   font-size: max(13px, var(--u) * 13);
-  line-height: 14px;
+  line-height: max(14px, 1.12em);
 }
 .pb-box .pb-bio span {
   flex: none;
@@ -740,6 +762,13 @@
     color: var(--team-text);
     font-size: 17px;
     line-height: 15px;
+  }
+  /* With no badge around it, the number stands clear of the batting spot: 4 beside 7 reads as 47. */
+  .pb-tile[data-long-name]:not([data-small]) .pb-box:has(.pb-ord) .pb-top {
+    column-gap: 4px;
+  }
+  .pb-tile[data-long-name]:not([data-small]) .pb-box:has(.pb-ord) .pb-no {
+    margin-left: 11px;
   }
 }
 /* Shorter still, or with a long pronunciation too: the surname beside its number, on two lines if it needs them, without the first name. */

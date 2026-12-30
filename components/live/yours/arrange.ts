@@ -1,5 +1,5 @@
 import { asks, fit, type Fit, type Tall, type Zone } from "@/lib/yourBoard/fit";
-import { dress, sayLines, storyColumns, type Size } from "@/lib/yourBoard/plan";
+import { NOTE_H, dress, sayLines, storyColumns, type Size } from "@/lib/yourBoard/plan";
 
 // =============================================================================
 // Puts an uploaded board's pieces in their places, whoever is open, with no
@@ -82,7 +82,36 @@ function arrangeOne(stage: HTMLElement) {
     for (const el of up) if (!el.hasAttribute("data-older")) el.setAttribute("data-squeeze", squeeze);
     made = work();
   }
-  write(stage, items, made, board.sizes, cache);
+  for (let round = 0; ; round++) {
+    // A box in a spare spot among the players takes the height it's given, so nothing has asked where its rows end.
+    measure(
+      items,
+      [...made.boxes].flatMap(([id, { w }]): [string, number][] => (items.has(id) && isInfo(items.get(id)!) ? [[id, w]] : [])),
+      cache,
+    );
+    write(stage, items, made, board.sizes, cache);
+    if (made.zoom === 1 || round > 1 || !outgrown(items, made, cache)) return;
+    made = work();
+  }
+}
+
+/**
+ * Letters don't always shrink as evenly as boxes do (Safari), so a heading measured at full size can take another line once
+ * the board is drawn smaller. Its real height is kept for the next arranging. True when one did.
+ */
+function outgrown(items: ReadonlyMap<string, HTMLElement>, { boxes }: Fit, cache: Map<string, Sized>): boolean {
+  const taller = [...items].flatMap(([id, el]): [string, number][] => {
+    const box = boxes.get(id);
+    if (!box || el.dataset.is !== "team" || el.scrollHeight <= el.offsetHeight + 1) return [];
+    // Its lines are centered, so some of what doesn't fit is above it, where scrollHeight doesn't count.
+    const { height } = el.style;
+    el.style.height = "auto";
+    const full = el.offsetHeight + 1;
+    el.style.height = height;
+    return [[keyOf(el, id, box.w), full]];
+  });
+  for (const [key, full] of taller) cache.set(key, { full, least: full });
+  return taller.length > 0;
 }
 
 const keyOf = (el: HTMLElement | undefined, id: string, width: number) =>
@@ -182,12 +211,16 @@ function write(
       el.toggleAttribute("data-behind", mode === "behind");
       const size = sizes.get(id);
       if (mode === "rest" && size) {
-        const { lines, lean, sub, say } = dress(size, box.h, sayLines(size, box.w, Number(el.dataset.says) || 0));
+        const { room, lines, lean, sub, say } = dress(size, box.h, sayLines(size, box.w, el.dataset.says ?? ""));
         el.style.setProperty("--say", String(say));
+        el.toggleAttribute("data-unsaid", say === 0);
         el.style.setProperty("--lines", String(lines));
         el.style.setProperty("--sub", String(sub));
         el.toggleAttribute("data-bare", lines === 0);
-        choose(el, lines, box.w * size.notes.share - size.notes.less);
+        const used = choose(el, lines, box.w * size.notes.share - size.notes.less);
+        // What the notes leave blank goes to the stats that didn't fit on the first line (yours.css, `--deep`). A few px of a
+        // box's own padding may go too.
+        if (size.wraps) el.style.setProperty("--deep", String(size.wraps.rows + Math.max(0, Math.floor((room - used * NOTE_H + 4) / size.wraps.tall))));
         el.toggleAttribute("data-lean", lean);
       }
     }
@@ -206,10 +239,11 @@ function write(
 /**
  * Whole notes only, in their order, as many as there are lines for: one that would be cut in the middle gives its place to
  * a shorter one after it, and waits for the open player. By each note's own width, so nothing has to be measured.
+ * Returns how many lines they take.
  */
-function choose(el: HTMLElement, lines: number, width: number) {
+function choose(el: HTMLElement, lines: number, width: number): number {
   const key = `${lines}/${Math.round(width)}`;
-  if (el.dataset.chosen === key) return;
+  if (el.dataset.chosen === key) return Number(el.dataset.noted);
   el.dataset.chosen = key;
   const notes = [...el.querySelectorAll<HTMLElement>(".yb-notes > [data-w]")];
   // A wide table keeps them on one line under the numbers, one after another.
@@ -229,6 +263,8 @@ function choose(el: HTMLElement, lines: number, width: number) {
     return true;
   });
   notes.forEach((note, i) => note.toggleAttribute("data-skip", !shown[i]));
+  el.dataset.noted = String(lines - left);
+  return lines - left;
 }
 
 /** The last storylines give up their support lines first, until the rest fit. Each is still on its player. */

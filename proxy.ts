@@ -3,6 +3,7 @@ import { devPagesAllowed } from "@/lib/devPages";
 import { visitorFromHeaders } from "@/lib/device";
 import {
   ADMIN_CODES_PATH,
+  CANT_CHECK_PATH,
   CONTINUE_ON_LAPTOP_PATH,
   SIGN_IN_PATH,
   USE_CHROME_PATH,
@@ -26,7 +27,8 @@ import type { SessionUser } from "@/lib/server/session";
 // - /dev (the styleguide): a building tool, so on production it doesn't exist.
 // - Signed-in pages: a visitor with no valid session goes to sign-in, then
 //   back to the page they asked for. The session is checked against the
-//   database, not just the cookie's presence.
+//   database, not just the cookie's presence. When the database can't be
+//   asked, nobody gets in, and the page says so (/cant-check).
 // - /sign-in, when already signed in: straight on to where they were going.
 // - Onboarding: a laptop that hasn't answered or skipped the onboarding
 //   screens sees the one that's due first (/welcome, then
@@ -42,13 +44,20 @@ const welcomePathFor = (step: WelcomeStep) => WELCOME_PATHS[step];
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-async function sessionOf(request: NextRequest): Promise<SessionUser | null> {
+/** "unknown" when the database can't be asked. That never lets anyone in. */
+async function sessionOf(request: NextRequest): Promise<SessionUser | null | "unknown"> {
   try {
     return await readSession(request.headers);
   } catch {
-    // The database can't be asked: fail closed.
-    return null;
+    return "unknown";
   }
+}
+
+/** The page at one of our own addresses, shown at the address that was asked for. */
+function inPlace(request: NextRequest, path: string): NextResponse {
+  const response = NextResponse.rewrite(new URL(path, request.url));
+  response.headers.set("Cache-Control", "no-store");
+  return response;
 }
 
 /**
@@ -75,8 +84,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // Firefox and other laptop browsers see "Use Chrome or Edge" in place of the
   // page, at the same address, signed in or not (Jed, Dec 2). Phones never do.
   if (needsSupportedBrowser(pathname) && visitorFromHeaders(request.headers).verdict === "blocked") {
-    const response = NextResponse.rewrite(new URL(USE_CHROME_PATH, request.url));
-    response.headers.set("Cache-Control", "no-store");
+    const response = inPlace(request, USE_CHROME_PATH);
     response.headers.set("Vary", "User-Agent, Cookie");
     return response;
   }
@@ -91,10 +99,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // /admin/codes: a real 404 for everyone but the admins in ADMIN_EMAILS, signed in or not (Jed, Dec 7).
   // Gated here, not in the page: under Cache Components a page can't make a 404 status after its shell is sent.
   if (pathname === ADMIN_CODES_PATH) {
-    if (isCodesAdmin(await sessionOf(request))) return NextResponse.next({ headers: NO_STORE });
-    const response = NextResponse.rewrite(new URL("/not-found-admin-codes", request.url));
-    response.headers.set("Cache-Control", "no-store");
-    return response;
+    const user = await sessionOf(request);
+    if (user !== "unknown" && isCodesAdmin(user)) return NextResponse.next({ headers: NO_STORE });
+    return inPlace(request, "/not-found-admin-codes");
   }
 
   if (needsSignIn(pathname)) {
@@ -103,6 +110,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     // redirect here would leave the page unable to read the answer.
     if (isWelcomePath(pathname) && request.method === "POST" && request.headers.has("next-action")) return NextResponse.next();
     const user = await sessionOf(request);
+    // Not "sign in": they may well be signed in, and signing in couldn't work either.
+    if (user === "unknown") return inPlace(request, CANT_CHECK_PATH);
     if (!user) return redirect(request, signInHref(isWelcomePath(pathname) ? (request.nextUrl.searchParams.get("next") ?? "") : `${pathname}${search}`));
     // onboarded is false only when the account row says so (session.ts).
     const onboarded = user.onboarded !== false;
@@ -119,8 +128,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
-  if (pathname === SIGN_IN_PATH && (await sessionOf(request))) {
-    return redirect(request, safeNext(request.nextUrl.searchParams.get("next")));
+  if (pathname === SIGN_IN_PATH) {
+    const user = await sessionOf(request);
+    if (user && user !== "unknown") return redirect(request, safeNext(request.nextUrl.searchParams.get("next")));
   }
 
   return NextResponse.next();

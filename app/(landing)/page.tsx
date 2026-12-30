@@ -50,13 +50,13 @@ function Actions({ up = false }: { up?: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-3">
       <DemoButton up={up} />
-      <ButtonLink href="/sign-in" variant="glass" className="max-[760px]:hidden" data-track="signup_started">
+      <ButtonLink href="/sign-in" variant="glass" className="phone:hidden" data-track="signup_started">
         Sign in / Create an account
       </ButtonLink>
-      <ButtonLink href="/sign-in" variant="glass" className="min-[761px]:hidden" data-track="send_to_laptop_clicked">
+      <ButtonLink href="/sign-in" variant="glass" className="laptop:hidden" data-track="send_to_laptop_clicked">
         Send to my laptop
       </ButtonLink>
-      <CopyLink className="min-[761px]:hidden" />
+      <CopyLink className="laptop:hidden" />
     </div>
   );
 }

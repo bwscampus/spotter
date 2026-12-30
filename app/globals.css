@@ -7,6 +7,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* What a phone can't do is left out on a phone. A narrow window isn't one: a laptop zoomed to 200%, or Chrome on half
+   the screen, is where the game is called. So it takes a touch screen too. For what's offered, never for layout. */
+@custom-variant phone {
+  @media (width < 48rem) and (pointer: coarse) {
+    @slot;
+  }
+}
+@custom-variant laptop {
+  @media (width >= 48rem), (pointer: fine), (pointer: none) {
+    @slot;
+  }
+}
+
 /* =============================================================================
    StatCast design system: "Clear booth" (Jed, Dec 1).
    Booth · Azure colours (docs/reference/palette/booth-azure.png), Albert Sans

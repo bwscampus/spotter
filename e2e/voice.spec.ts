@@ -120,11 +120,13 @@ test.describe("Voice", () => {
     });
 
     // The recording starts when the mic opens.
+    const answered = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/deepgram/token", { timeout: 30_000 });
     await page.getByRole("button", { name: "Turn on mic" }).click();
-    const listening = page.locator("[data-listening]");
-    const refused = page.getByRole("alert").filter({ hasText: /Deepgram API key/ });
-    await expect(listening.or(refused)).toBeVisible({ timeout: 30_000 });
-    test.skip(await refused.isVisible(), "The dev server has no DEEPGRAM_API_KEY: the call can't be heard.");
+    // The server says when it has no key. The words on the board are the announcer's, and say something else.
+    const token = await answered;
+    const refusal = token.ok() ? null : ((await token.json()) as { code?: string }).code;
+    test.skip(refusal === "missing_key", "The dev server has no DEEPGRAM_API_KEY: the call can't be heard.");
+    await expect(page.locator("[data-listening]")).toBeVisible({ timeout: 30_000 });
     const startedAt = await page.evaluate(() => performance.now());
 
     // The whole call, and a moment for its last result.

@@ -34,7 +34,7 @@ export interface GameLinks {
 
 const small = "min-h-11 px-5";
 /** A laptop's job: not offered on a phone (Jed, Dec 30). */
-const laptop = "max-md:hidden";
+const laptop = "phone:hidden";
 
 export function GameButtons({
   game,
@@ -55,6 +55,9 @@ export function GameButtons({
   const [question, setQuestion] = useState<string | null>(null);
   const today = timeZone !== undefined && isGameDay(game, now, timeZone);
 
+  // A team deleted since: nothing to open, print or start until another is picked.
+  const gone = !game.home.id || !game.away.id;
+
   // A page left open overnight has an old `now`, so the press looks at the clock.
   const onStart = (event: MouseEvent) => {
     const ask = startQuestion(game, Date.now(), timeZone);
@@ -63,6 +66,20 @@ export function GameButtons({
     setQuestion(ask);
   };
 
+  if (gone)
+    return (
+      <div className={cn("relative z-10", className)}>
+        <p className="text-warning">One of its teams was deleted.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Link href={links.edit(game)} className={buttonClass("primary", cn(small, laptop))}>
+            Pick another team
+          </Link>
+          <Link href={links.invite(game)} className={buttonClass("glass", small)}>
+            Invite
+          </Link>
+        </div>
+      </div>
+    );
   return (
     <div className={cn("relative z-10", className)}>
       <div className="flex flex-wrap gap-2">

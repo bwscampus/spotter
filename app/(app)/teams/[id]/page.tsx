@@ -22,6 +22,7 @@ async function TeamForViewer({ params }: { params: PageProps<"/teams/[id]">["par
   return (
     <Team
       teamId={team.id}
+      team={{ school: team.school, sport: team.sport }}
       title={[teamName(team), team.season].filter(Boolean).join(" ")}
       players={players}
       notes={{ color: team.color, coach: team.coach, storylines: team.storylines, cards: team.cards }}

@@ -1,3 +1,4 @@
+import { inSentence } from "./names";
 import { readBoothMessage, type BoothMessage } from "./wire";
 
 // =============================================================================
@@ -156,7 +157,7 @@ export type BoothLine = { line: string; on: boolean };
 export function boothLines(here: Here, host?: string): BoothLine[] {
   const people = [...here].map(([name, { on }]) => ({ name, on: on > 0 }));
   people.sort((a, b) => Number(b.name === host) - Number(a.name === host));
-  return people.map(({ name, on }) => ({ line: `${name === host ? `With ${name}` : `${name} joined`}, mic ${on ? "on" : "off"}`, on }));
+  return people.map(({ name, on }) => ({ line: `${name === host ? `With ${inSentence(name)}` : `${name} joined`}, mic ${on ? "on" : "off"}`, on }));
 }
 
 /** How a tile's mark names who opened it: "Sam", or "your partner" when they gave no name. */

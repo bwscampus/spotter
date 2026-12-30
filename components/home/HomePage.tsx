@@ -104,7 +104,7 @@ export function HomePage({
       {founding ? <FoundingNotice /> : null}
 
       {/* A phone can't build or call a game, so its one blue button sends it to a laptop. A plain link: every press loads the page and asks for its email. */}
-      <div className="mb-block md:hidden">
+      <div className="mb-block laptop:hidden">
         <p className="mb-3">Games are called on a laptop, in Chrome or Edge.</p>
         <a href={links.sendToLaptop} className={buttonClass("primary", "w-full")}>
           Send to my laptop
@@ -154,11 +154,11 @@ export function HomePage({
           ) : null}
         </div>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <ButtonLink variant="glass" href={links.addTeam} className="max-md:hidden">
+          <ButtonLink variant="glass" href={links.addTeam} className="phone:hidden">
             Add a team
           </ButtonLink>
           {games.length + live.length === 0 ? (
-            <ButtonLink variant="glass" href={links.createGame} className="max-md:hidden">
+            <ButtonLink variant="glass" href={links.createGame} className="phone:hidden">
               Create a game
             </ButtonLink>
           ) : null}
@@ -169,7 +169,7 @@ export function HomePage({
       </section>
 
       {checklist ? (
-        <section aria-labelledby="first-game" className="mx-auto mt-section max-w-[34rem] max-md:hidden">
+        <section aria-labelledby="first-game" className="mx-auto mt-section max-w-[34rem] phone:hidden">
           <h2 id="first-game" className="text-title font-light">
             Your first game
           </h2>

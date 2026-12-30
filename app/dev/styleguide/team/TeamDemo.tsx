@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ds/Button";
 import { BottomBar, TopBar } from "@/components/ds/Chrome";
 import { ProfileButton } from "@/components/ds/ProfileButton";
 import { NavTabs } from "@/components/ds/Tabs";
-import { TeamPage, type UploadView } from "@/components/team/TeamPage";
+import { TeamPage, type UploadQuestion, type UploadView } from "@/components/team/TeamPage";
 import type { PlayerRow } from "@/lib/players";
 import { sampleTabs, sampleUser } from "../sample";
 import { TeamInfo } from "@/components/team/TeamInfo";
@@ -51,6 +51,11 @@ const PLAYERS: PlayerRow[] = [
   p("44", "Theo", "Marchand", "LB", "Jr.", "5'11\"", "200", ["Defense: TKL 47"]),
 ];
 
+const ASK: UploadQuestion = {
+  kind: "roster",
+  changes: { removed: ["#7 Wesley Harrow"], changed: ["Marcus Okafor: number 0 to 10", "Rafael Quintanilla: class Jr. to Sr."], season: null },
+};
+
 const ok = async () => {
   await wait(250);
   return { ok: true as const };
@@ -58,9 +63,10 @@ const ok = async () => {
 
 export function TeamDemo() {
   const state = useSearchParams().get("state");
-  const view: UploadView = state === "reading" ? { kind: "reading", step: "read", given: "pdf" } : state === "ask" ? { kind: "ask" } : { kind: "idle" };
+  const view: UploadView =
+    state === "reading" ? { kind: "reading", step: "read", given: "pdf" } : state === "ask" ? { kind: "ask", about: ASK } : { kind: "idle" };
   const notes =
-    state === "notes" ? ["#40 Jordyn Achebe is in the stats but not on the roster.", "One file looks like it's for another team, so it wasn't used."] : [];
+    state === "notes" ? ["#40 Jordyn Achebe is in the stats but not on the roster.", "Nothing about Seaview Gulls was used here: that's another team."] : [];
   return (
     <div className="bg-booth flex min-h-screen flex-col">
       <TopBar
@@ -140,11 +146,11 @@ export function TeamDemo() {
           upload={{
             read: async () => {
               await wait(1500);
-              return { ok: true, roster: true };
+              return { ok: true, ask: ASK };
             },
             apply: async () => {
               await wait(800);
-              return { ok: true, players: PLAYERS, notes: ["2 players from the old roster weren't in the new one, so they were removed."] };
+              return { ok: true, players: PLAYERS, notes: ["Not in the new roster, so taken off: #7 Wesley Harrow."] };
             },
           }}
         />

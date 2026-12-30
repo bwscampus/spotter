@@ -1,4 +1,5 @@
 import { place, resize, type Item, type Placing, type Room, type View } from "@/lib/live/prep/place";
+import { zoomOf } from "../zoom";
 
 // =============================================================================
 // Fits a team's players into their panel, whoever is open, with no scrolling
@@ -52,7 +53,14 @@ export function resized(grid: HTMLElement, band: HTMLElement, by: number): Map<H
   measure(panel);
   const zoom = parseFloat(grid.style.zoom) || 1;
   const { children, items } = panel;
-  const made = resize(items, Number(grid.dataset.cols), (i) => children[i].hasAttribute("data-open"), roomIn(panel, zoom), children.indexOf(band), by / zoom);
+  const made = resize(
+    items,
+    Number(grid.dataset.cols),
+    (i) => children[i].hasAttribute("data-open"),
+    roomIn(panel, zoom),
+    children.indexOf(band),
+    by / zoomOf(grid),
+  );
   return made && new Map([...made].map(([i, weight]) => [children[i], weight]));
 }
 
@@ -103,7 +111,8 @@ function measure(panel: Panel) {
   panel.width = panel.grid.parentElement?.clientWidth ?? 0;
   panel.height = panel.grid.parentElement?.clientHeight ?? 0;
   // Rounded up: three open ones a third of a pixel taller each would push the last row past the edge.
-  for (const el of panel.open) panel.heights.set(el, Math.ceil(el.getBoundingClientRect().height));
+  // Its style's height, in the panel's own px: getBoundingClientRect's is whatever it's drawn at, by a zoom or the landing page's scale.
+  for (const el of panel.open) panel.heights.set(el, Math.ceil(parseFloat(getComputedStyle(el).height) - 0.01));
 }
 
 /** The newest open player's notes go above their numbers, not beside them, where that's shorter or the numbers don't fit beside them. */

@@ -7,9 +7,11 @@ import type { TeamRow } from "@/lib/teams";
 import { TeamsList } from "./TeamsList";
 
 /** Deletes a team for real. keepalive: it still goes when the page is being left. */
-async function deleteTeam(id: string): Promise<boolean> {
+async function deleteTeam(id: string): Promise<boolean | "live"> {
   try {
     const response = await fetch(`/api/teams/${encodeURIComponent(id)}`, { method: "DELETE", keepalive: true });
+    // Its game was started since this page opened.
+    if (response.status === 409) return "live";
     // Already gone counts as deleted.
     return response.ok || response.status === 404;
   } catch {

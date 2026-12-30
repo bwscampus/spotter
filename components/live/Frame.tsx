@@ -1,13 +1,16 @@
 "use client";
 
 import { ArrowLeftRight, Maximize, Minimize } from "lucide-react";
-import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ds/Button";
+import { SearchLine } from "@/components/ds/LineInput";
 import type { InputDevice, MicGraph, MicStatus } from "@/lib/audio/useMicrophone";
 import type { BoothLine } from "@/lib/booth/client";
 import { fullName, teamNames, type LiveTeam } from "@/lib/live/board";
+import { findPlayers, type FoundPlayer } from "@/lib/live/findPlayer";
 import type { LayoutKey, LayoutOption } from "@/lib/live/layouts";
 import type { View } from "@/lib/live/prep/place";
+import type { Trouble } from "@/lib/live/trouble";
 import { cn } from "@/lib/utils";
 
 // =============================================================================
@@ -173,7 +176,7 @@ export function TopBar({
         ref={menuButton}
         type="button"
         onClick={onMenu}
-        aria-label="More: audio, refresh info, board layout"
+        aria-label="More: find a player, audio, refresh info, board layout"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         className={buttonClass("quiet", cn(bordered, "text-title leading-none", menuOpen && "bg-page"))}
@@ -293,19 +296,25 @@ function LevelMeter({ graph }: { graph: MicGraph | null }) {
  */
 export function TranscriptBar({
   error,
+  trouble = null,
   micOn = false,
   maySleep = false,
   partner = [],
   note = null,
+  micNote = null,
   warning = null,
 }: {
   error: string | null;
+  /** The mic is on and its words aren't getting through (./useTrouble.ts): said in place of the words heard. */
+  trouble?: Trouble | null;
   micOn?: boolean;
   maySleep?: boolean;
   /** Each person in the booth with what their mic is doing, "Sam Ortiz joined, mic on", or "Sam Ortiz left" (Jed, Dec 6 and 30): still, at the right end. */
   partner?: readonly BoothLine[];
   /** A still line at the right end: the test board's "Test board: nothing is counted" (Jed, Dec 6). */
   note?: string | null;
+  /** Which mic is on, when it isn't the one that was picked. */
+  micNote?: string | null;
   /** Something that didn't save, beside the heard words so they stay readable. */
   warning?: string | null;
 }) {
@@ -317,6 +326,10 @@ export function TranscriptBar({
       {error ? (
         <p role="alert" className="text-danger">
           {error}
+        </p>
+      ) : trouble ? (
+        <p role={trouble.alert ? "alert" : "status"} className={cn("min-w-[16rem] flex-1", trouble.alert ? "text-danger" : "text-ink")}>
+          {trouble.text}
         </p>
       ) : micOn ? (
         <>
@@ -337,6 +350,11 @@ export function TranscriptBar({
           {warning}
         </p>
       ) : null}
+      {micNote ? (
+        <p role="status" className="ml-auto text-ink">
+          {micNote}
+        </p>
+      ) : null}
       {maySleep ? <p className="ml-auto text-ink">{SCREEN_MAY_SLEEP}</p> : null}
       {partner.map(({ line, on }, i) => (
         <p key={line} role="status" className={cn("flex items-center gap-2 border-l border-rule pl-3 font-medium", i === 0 && "ml-auto")}>
@@ -350,8 +368,67 @@ export function TranscriptBar({
   );
 }
 
-/** The "…" menu: audio (which mic), refresh info, and the board for this game. A plain panel, no glass. */
+const menuItem = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-body hover:bg-page focus-visible:bg-page focus-visible:outline-none";
+
+/**
+ * Find a player (SPEC: "saying or searching one opens"): a number or a name,
+ * and a press or Enter opens them, with or without the mic. The way by hand to
+ * an offensive lineman, who isn't on football's board.
+ */
+function FindPlayer({ teams, onOpen }: { teams: readonly LiveTeam[]; onOpen: (id: string) => boolean }) {
+  const [typed, setTyped] = useState("");
+  const [missing, setMissing] = useState<string | null>(null);
+  const found = findPlayers(teams, typed);
+  const open = (player: FoundPlayer) => {
+    if (!onOpen(player.id)) setMissing(`${player.name} isn't on this board.`);
+  };
+  return (
+    <form
+      role="search"
+      className="px-4 pb-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (found[0]) open(found[0]);
+      }}
+    >
+      <SearchLine
+        label="Find a player"
+        placeholder="Find a player by name or number"
+        autoFocus
+        autoComplete="off"
+        value={typed}
+        onChange={(event) => {
+          setTyped(event.target.value);
+          setMissing(null);
+        }}
+      />
+      {typed.trim() ? (
+        <ul aria-label="Players found" className="-mx-4 pt-1">
+          {found.map((player) => (
+            <li key={player.id}>
+              <button type="button" className={menuItem} onClick={() => open(player)}>
+                <span className="w-9 shrink-0 text-right font-medium tabular-nums">{player.jersey}</span>
+                <span className="min-w-0 py-1 leading-snug wrap-break-word">
+                  {player.name} <span className="text-slate">{player.team}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {missing || (typed.trim() && found.length === 0) ? (
+        <p role="status" className="pt-2 text-body text-slate">
+          {missing ?? "Nobody on either team has that name or number."}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+/** The "…" menu: find a player, audio (which mic), refresh info, and the board for this game. A plain panel, no glass. */
 export function MoreMenu({
+  teams,
+  onFind,
   devices,
   labelsHidden,
   deviceId,
@@ -366,6 +443,10 @@ export function MoreMenu({
   onClose,
   anchor,
 }: {
+  /** Both teams as the board has them, for Find a player. */
+  teams: readonly LiveTeam[];
+  /** Opens a player by hand. False when this board doesn't draw them. */
+  onFind: (id: string) => boolean;
   devices: InputDevice[];
   labelsHidden: boolean;
   deviceId: string;
@@ -384,7 +465,6 @@ export function MoreMenu({
 }) {
   const panel = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    panel.current?.querySelector<HTMLElement>("[role^=menuitem]")?.focus();
     const away = (event: PointerEvent) => {
       const target = event.target as Node;
       if (!panel.current?.contains(target) && !anchor.current?.contains(target)) onClose();
@@ -403,90 +483,93 @@ export function MoreMenu({
     };
   }, [onClose, anchor]);
 
-  const item = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-body hover:bg-page focus-visible:bg-page focus-visible:outline-none";
+  const item = menuItem;
   // The browser's own default when nothing was picked.
   const current = deviceId || "default";
   return (
-    <div ref={panel} role="menu" aria-label="More" className="absolute top-14 right-[8.5rem] z-10 w-[22rem] border border-edge bg-surface py-2">
-      <p className="px-4 pb-1 text-body text-slate">Audio</p>
-      {devices.length === 0 || labelsHidden ? (
-        <p className="px-4 pb-1 text-body">Turn on the mic to see your microphones.</p>
-      ) : (
-        devices.map((d) => (
-          <button
-            key={d.deviceId}
-            type="button"
-            role="menuitemradio"
-            aria-checked={d.deviceId === current}
-            className={item}
-            onClick={() => {
-              onDevice(d.deviceId);
-              onClose();
-            }}
-          >
-            <span className="w-5 shrink-0 font-medium">{d.deviceId === current ? "✓" : ""}</span>
-            <span className="min-w-0 py-1 leading-snug wrap-break-word">{d.label}</span>
-          </button>
-        ))
-      )}
-      <div className="my-2 border-t border-rule" />
-      <button
-        type="button"
-        role="menuitem"
-        className={item}
-        onClick={() => {
-          onRefresh();
-          onClose();
-        }}
-      >
-        <span className="w-5" />
-        Refresh info
-      </button>
-      {removed && onPutBack ? (
+    <div ref={panel} className="absolute top-14 right-[8.5rem] z-10 max-h-[calc(100dvh-4rem)] w-[22rem] overflow-y-auto border border-edge bg-surface py-2">
+      <FindPlayer teams={teams} onOpen={onFind} />
+      <div role="menu" aria-label="More">
+        <p className="px-4 pb-1 text-body text-slate">Audio</p>
+        {devices.length === 0 || labelsHidden ? (
+          <p className="px-4 pb-1 text-body">Turn on the mic to see your microphones.</p>
+        ) : (
+          devices.map((d) => (
+            <button
+              key={d.deviceId}
+              type="button"
+              role="menuitemradio"
+              aria-checked={d.deviceId === current}
+              className={item}
+              onClick={() => {
+                onDevice(d.deviceId);
+                onClose();
+              }}
+            >
+              <span className="w-5 shrink-0 font-medium">{d.deviceId === current ? "✓" : ""}</span>
+              <span className="min-w-0 py-1 leading-snug wrap-break-word">{d.label}</span>
+            </button>
+          ))
+        )}
+        <div className="my-2 border-t border-rule" />
         <button
           type="button"
           role="menuitem"
           className={item}
           onClick={() => {
-            onPutBack();
+            onRefresh();
             onClose();
           }}
         >
           <span className="w-5" />
-          Put back {removed} removed
+          Refresh info
         </button>
-      ) : null}
-      {layouts.length > 1 ? (
-        <>
-          <div className="my-2 border-t border-rule" />
-          <p className="px-4 pb-1 text-body text-slate">Board for this game</p>
-          {layouts.map((l) => (
-            <button
-              key={l.key}
-              type="button"
-              role="menuitemradio"
-              aria-checked={l.key === layout}
-              className={item}
-              onClick={() => {
-                onLayout(l.key);
-                onClose();
-              }}
-            >
-              <span className="w-5 font-medium">{l.key === layout ? "✓" : ""}</span>
-              {l.name}
-            </button>
-          ))}
-        </>
-      ) : null}
-      {myBoard ? (
-        <>
-          <div className="my-2 border-t border-rule" />
-          <a role="menuitem" href={myBoard} className={cn(item, "text-ink hover:no-underline")}>
+        {removed && onPutBack ? (
+          <button
+            type="button"
+            role="menuitem"
+            className={item}
+            onClick={() => {
+              onPutBack();
+              onClose();
+            }}
+          >
             <span className="w-5" />
-            Upload your own board
-          </a>
-        </>
-      ) : null}
+            Put back {removed} removed
+          </button>
+        ) : null}
+        {layouts.length > 1 ? (
+          <>
+            <div className="my-2 border-t border-rule" />
+            <p className="px-4 pb-1 text-body text-slate">Board for this game</p>
+            {layouts.map((l) => (
+              <button
+                key={l.key}
+                type="button"
+                role="menuitemradio"
+                aria-checked={l.key === layout}
+                className={item}
+                onClick={() => {
+                  onLayout(l.key);
+                  onClose();
+                }}
+              >
+                <span className="w-5 font-medium">{l.key === layout ? "✓" : ""}</span>
+                {l.name}
+              </button>
+            ))}
+          </>
+        ) : null}
+        {myBoard ? (
+          <>
+            <div className="my-2 border-t border-rule" />
+            <a role="menuitem" href={myBoard} className={cn(item, "text-ink hover:no-underline")}>
+              <span className="w-5" />
+              Upload your own board
+            </a>
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }

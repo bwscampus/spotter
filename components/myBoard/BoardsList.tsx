@@ -80,7 +80,7 @@ export function BoardsList({
           {error}
         </p>
       ) : null}
-      <ul className="mt-block grid grid-cols-2 gap-x-6 gap-y-10">
+      <ul className="mt-block grid grid-cols-2 gap-x-6 gap-y-10 max-md:grid-cols-1">
         {boards.map((board) => (
           <Item key={board.id} board={board} busy={busy} onEdit={onEdit} onUse={onUse} onRename={onRename} onDelete={onDelete} />
         ))}

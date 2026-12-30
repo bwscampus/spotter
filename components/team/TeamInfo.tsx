@@ -8,6 +8,7 @@ import { IconButton } from "@/components/ds/Rows";
 import { cn } from "@/lib/utils";
 import { noteWords, type TeamCard } from "@/lib/yourBoard/contents";
 import type { StoryText } from "@/lib/storylines/types";
+import { useAtLimit } from "@/components/ds/useAtLimit";
 import { MAX_COACH, MAX_STORYLINE_CHARS, MAX_TEAM_STORYLINES, type TeamNotes, type TeamNotesPatch } from "@/lib/teamNotes";
 
 // =============================================================================
@@ -71,19 +72,38 @@ function CardWords({ card }: { card: TeamCard }) {
   );
 }
 
+type Part = "color" | "coach" | "storylines" | "info";
+
+function NotSaved({ error, part }: { error: { part: Part; message: string } | null; part: Part }) {
+  if (error?.part !== part) return null;
+  return (
+    <p role="alert" className="mt-1 text-danger">
+      {error.message}
+    </p>
+  );
+}
+
 export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; stories?: readonly (StoryText & { key: string })[]; save: SaveTeamNotes }) {
   const [coach, setCoach] = useState(initial.coach ?? "");
   // Each line keeps a key of its own, so deleting one never moves another's text or focus.
   const nextKey = useRef(initial.storylines.length);
   const [lines, setLines] = useState(() => initial.storylines.map((text, key) => ({ key, text })));
   const [saved, setSaved] = useState<TeamNotes>(initial);
-  const [error, setError] = useState<string | null>(null);
+  /** Why the last change didn't save, said under the part it was made in. */
+  const [error, setError] = useState<{ part: Part; message: string } | null>(null);
   const [focusKey, setFocusKey] = useState<number | null>(null);
+  const limit = useAtLimit(MAX_STORYLINE_CHARS);
 
-  async function send(patch: TeamNotesPatch) {
+  // One after another: a removed storyline can't come back because the save before it landed last.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  function send(part: Part, patch: TeamNotesPatch): Promise<void> {
+    queue.current = queue.current.then(() => sendNow(part, patch));
+    return queue.current;
+  }
+  async function sendNow(part: Part, patch: TeamNotesPatch) {
     const result = await save(patch);
     if (!result.ok) {
-      setError(result.message);
+      setError({ part, message: result.message });
       return;
     }
     setError(null);
@@ -96,7 +116,7 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
     if (removing.current) return;
     removing.current = true;
     try {
-      await send({ removeCard: { at, title } });
+      await send("info", { removeCard: { at, title } });
     } finally {
       removing.current = false;
     }
@@ -104,14 +124,14 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
 
   function saveCoach() {
     const value = coach.replace(/\s+/g, " ").trim();
-    if (value !== (saved.coach ?? "")) void send({ coach: value || null });
+    if (value !== (saved.coach ?? "")) void send("coach", { coach: value || null });
   }
 
   function saveLines(next: { key: number; text: string }[]) {
     const kept = next.map((l) => ({ ...l, text: l.text.replace(/\s+/g, " ").trim() })).filter((l) => l.text);
     setLines(kept);
     const texts = kept.map((l) => l.text);
-    if (texts.join("\n") !== saved.storylines.join("\n")) void send({ storylines: texts });
+    if (texts.join("\n") !== saved.storylines.join("\n")) void send("storylines", { storylines: texts });
   }
 
   function add() {
@@ -128,7 +148,10 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
 
   return (
     <section aria-label="About the team" className="grid max-w-[44rem] min-w-0 content-start gap-6">
-      <ColorLine label="Team color" value={saved.color} empty="No color yet, so the board shows gray" onChange={(color) => void send({ color })} />
+      <div className="grid gap-1">
+        <ColorLine label="Team color" value={saved.color} empty="No color yet, so the board shows gray" onChange={(color) => void send("color", { color })} />
+        <NotSaved error={error} part="color" />
+      </div>
       <div className="grid gap-1">
         <label className="grid gap-1">
           <span className="text-slate">Coach</span>
@@ -136,7 +159,7 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
             className={line}
             value={coach}
             maxLength={MAX_COACH}
-            placeholder="Dana Whitlow, 9th year, 171-98"
+            placeholder='Like "Dana Whitlow, 9th year, 171-98"'
             aria-describedby="coach-hint"
             onChange={(e) => setCoach(e.target.value)}
             onBlur={saveCoach}
@@ -146,6 +169,7 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
         <p id="coach-hint" className="text-slate">
           Name, years at the school and record, with commas between. It goes under the team&apos;s name on the board.
         </p>
+        <NotSaved error={error} part="coach" />
       </div>
       <div>
         <h2 className="text-title font-light">Storylines</h2>
@@ -163,6 +187,7 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
                   maxLength={MAX_STORYLINE_CHARS}
                   autoFocus={l.key === focusKey}
                   onChange={(e) => setLines((current) => current.map((c) => (c.key === l.key ? { ...c, text: e.target.value } : c)))}
+                  onInput={limit.onInput}
                   onBlur={() => saveLines(lines)}
                   onKeyDown={leaveOnEnter}
                 />
@@ -177,6 +202,12 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
             Add a storyline
           </Button>
         ) : null}
+        {limit.note ? (
+          <p role="status" className="mt-1 text-slate">
+            {limit.note}
+          </p>
+        ) : null}
+        <NotSaved error={error} part="storylines" />
         <h3 className="mt-6 text-lead font-medium">From this team&apos;s stats and schedule</h3>
         {stories.length > 0 ? (
           <>
@@ -191,7 +222,7 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
             </ul>
           </>
         ) : (
-          <p className="mt-1 text-slate">None yet. Drop in a schedule with scores or season stats below, and streaks, leaders and milestones show up here.</p>
+          <p className="mt-1 text-slate">None yet. Drop in a schedule with scores or season stats, and streaks, leaders and milestones show up here.</p>
         )}
       </div>
       <section aria-label="Team info">
@@ -201,6 +232,7 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
             ? "From your files. Press Compare on the board for the two teams side by side and the rest of this. A printed board has all of it."
             : "Team stats or score by quarter in a file you add show up here and on the board, with the two teams compared."}
         </p>
+        <NotSaved error={error} part="info" />
         {saved.cards.map((card, at) => (
           <section key={`${at}-${card.title}`} aria-label={card.title} className="mt-4">
             <div className="flex items-center justify-between gap-2 border-b border-edge">
@@ -211,11 +243,6 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
           </section>
         ))}
       </section>
-      {error ? (
-        <p role="alert" className="text-danger">
-          {error}
-        </p>
-      ) : null}
     </section>
   );
 }

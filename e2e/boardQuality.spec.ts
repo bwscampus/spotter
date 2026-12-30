@@ -230,6 +230,81 @@ test("a full bench with three players open isn't drawn smaller, and the coach's 
   }
 });
 
+for (const [size, names] of [
+  [0, ""],
+  [24, "&names=long"],
+  [36, ""],
+] as const)
+  test(`a sport on number rows: three open players each show their whole name and their numbers, ${size ? `${size} players` : "a normal roster"}${names ? ", long names" : ""}`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await openDemo(page, `rows=1${size ? `&size=${size}` : ""}${names}`);
+    const side = page
+      .getByRole("region")
+      .filter({ has: page.locator("[data-tile]") })
+      .first();
+    for (const at of [6, 3, 0]) await side.locator('[data-face="rest"]:visible').nth(at).click();
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const out: string[] = [];
+              const open = [...document.querySelectorAll<HTMLElement>("[data-tile][data-open]")];
+              if (open.length !== 3) out.push(`${open.length} open`);
+              for (const tile of open) {
+                const face = tile.querySelector<HTMLElement>('[data-face="open"]')!;
+                const edge = face.getBoundingClientRect();
+                const whole = (el: Element) => {
+                  const range = document.createRange();
+                  range.selectNodeContents(el);
+                  // The letters, not the line's spare room above and below them.
+                  return [...range.getClientRects()].every(
+                    (r) => r.top >= edge.top - 1 && r.bottom - r.height * 0.15 <= edge.bottom && r.right <= edge.right + 1,
+                  );
+                };
+                const last = face.querySelector(".uppercase");
+                if (!last || !whole(last)) out.push(`${last?.textContent ?? "a name"} is cut`);
+                // Who they are, on the line above: each piece whole, or not there at all.
+                const line = face.querySelector("[data-first-line]")!;
+                const below = line.getBoundingClientRect().bottom - 2;
+                for (const piece of line.children)
+                  if (piece.getBoundingClientRect().top < below && (!whole(piece) || piece.scrollWidth > piece.clientWidth + 1))
+                    out.push(`${piece.textContent} is cut`);
+                if (line.firstElementChild!.getBoundingClientRect().top > below) out.push("no first name");
+                const stats = [...face.querySelectorAll("dl > *")].slice(0, 3);
+                if (stats.length < 3 || !stats.every(whole)) out.push(`${last?.textContent}'s numbers are cut`);
+              }
+              return out;
+            }),
+          { message: `${width}x${height}` },
+        )
+        .toEqual([]);
+    }
+  });
+
+test("number rows: a team with no stats saved has room for its first names, not empty columns", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // "some": the team on the left has none.
+  await openDemo(page, "rows=1&data=some&size=20");
+  const names = await page
+    .getByRole("region")
+    .filter({ has: page.locator("[data-tile]") })
+    .first()
+    .locator("[data-tile] [data-face=rest]")
+    .evaluateAll((rows) =>
+      rows.map((row) => {
+        const first = row.querySelector(".text-slate")!;
+        const [a, b] = [first.getBoundingClientRect(), first.parentElement!.getBoundingClientRect()];
+        return a.top < b.bottom - 2 ? "" : row.textContent;
+      }),
+    );
+  expect(names).toHaveLength(20);
+  expect(names.filter(Boolean)).toEqual([]);
+});
+
 test("Flip teams moves everything of both teams to the other side, keeps who is open, and flips back", async ({ page }) => {
   await openDemo(page, "sport=basketball&open=w-3");
   await expect(page.locator("[data-player=w-3][data-open]")).toHaveCount(1);
@@ -462,6 +537,178 @@ test("a click on the next two games opens that team's whole schedule, and a call
   }
 });
 
+test("an opened player's numbers are all there in a narrow box of an uploaded board, down to the last column", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openDemo(page, "sport=basketball&yours=0");
+  const rests = page.locator("[data-tile] [data-face=rest]");
+  for (let i = 0; i < (await rests.count()); i += 3) {
+    await rests.evaluateAll((all, at) => all.slice(at, at + 3).forEach((el) => (el as HTMLElement).click()), i);
+    // Each table ends inside its player's box.
+    const past = await page.locator("[data-tile][data-open] .yb-tables table").evaluateAll((tables) =>
+      tables.flatMap((table) => {
+        const edge = table.closest("[data-face=open]")!.getBoundingClientRect().right;
+        return [...table.querySelectorAll("th, td")]
+          .filter((cell) => cell.getClientRects().length > 0 && cell.getBoundingClientRect().right > edge)
+          .map((cell) => `${table.closest<HTMLElement>("[data-tile]")!.dataset.tile}: ${cell.textContent}`);
+      }),
+    );
+    expect(past).toEqual([]);
+    for (let n = 0; n < 3; n++) await page.keyboard.press("Escape");
+  }
+});
+
+// The ways boards write a number and a name (Jed's first pass: "nothing cut"), on the layouts they broke: a number in a cell of its
+// own over a table's rows, beside a narrow box's name, and a pronunciation beside a last name.
+for (const search of [
+  "sport=baseball&yours=1&size=40&look=cell,plain,none",
+  "sport=baseball&yours=0&size=40&look=plain,condensed,none",
+  "sport=baseball&yours=1&size=40&look=plain,condensed,with",
+  "sport=basketball&yours=0&look=cell,plain,before",
+  "sport=basketball&yours=0&look=box,plain,with",
+  "sport=basketball&yours=3&look=cell,plain,with",
+  "sport=basketball&yours=3&look=circle,wide,with",
+  "sport=football&yours=1&look=circle,condensed,with",
+  "sport=football&yours=1&look=circle,wide,with",
+  "sport=ice_hockey&yours=1&look=block,wide,before",
+])
+  test(`an uploaded board shows every resting player's number, name and stats whole: ${search}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openDemo(page, search);
+    expect(await sliced(page)).toEqual([]);
+  });
+
+// A box's stats go on to another line before the room under them is left blank.
+for (const search of ["sport=football&yours=0", "sport=football&yours=1", "sport=basketball&yours=1", "sport=volleyball&yours=0", "sport=ice_hockey&yours=1"])
+  test(`an uploaded board's boxes never leave out a stat there's room for: ${search}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openDemo(page, search);
+    const left = await page.locator("[data-tile][data-mode=rest]").evaluateAll((tiles) =>
+      tiles.flatMap((tile) => {
+        const stats = tile.querySelector<HTMLElement>('.yb-face[data-shape="box"] :is(.yb-line, .yb-stats[data-form="strip"]:not([data-set]))');
+        if (!stats) return [];
+        const over = stats.getBoundingClientRect().bottom;
+        const out = [...stats.querySelectorAll<HTMLElement>(".yb-run > span, :scope > span")].filter(
+          (el) => !el.matches(".yb-run") && el.getBoundingClientRect().top >= over - 1,
+        );
+        const drawn = [...tile.querySelectorAll(".yb-rest *")].filter(
+          (el) => el.getClientRects().length > 0 && !stats.contains(el) && el.children.length === 0,
+        );
+        const foot = Math.max(over, ...drawn.map((el) => el.getBoundingClientRect().bottom));
+        const room = tile.getBoundingClientRect().bottom - foot;
+        return out.length && room > 45 ? [`${tile.getAttribute("data-tile")}: ${out.map((el) => el.textContent).join(" ")} (${Math.round(room)}px blank)`] : [];
+      }),
+    );
+    expect(left).toEqual([]);
+  });
+
+test("a spot in the batting order or rotation never reads as part of the jersey number", async ({ page }) => {
+  test.setTimeout(90_000);
+  // Beside a number with no badge around it, spot 4 and number 7 read as 47.
+  for (const [width, height] of [
+    [1280, 720],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const search of [
+      "sport=baseball&size=23&names=long",
+      "sport=baseball&size=23&names=long&data=none",
+      "sport=volleyball&names=long",
+      "sport=volleyball",
+    ]) {
+      await openDemo(page, search);
+      const { seen, close } = await page.locator(".pb-box .pb-ord").evaluateAll((spots) => {
+        const ink = (el: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect();
+        };
+        const shown = spots.filter((spot) => spot.getClientRects().length);
+        return {
+          seen: shown.length,
+          close: shown.flatMap((spot) => {
+            const number = spot.parentElement!.querySelector(".pb-no")!;
+            const [a, b] = [ink(spot), ink(number)];
+            const badge = getComputedStyle(number).backgroundColor !== "rgba(0, 0, 0, 0)" || getComputedStyle(number).borderTopWidth !== "0px";
+            return !badge && a.bottom > b.top && b.left - a.right < 5 ? [`${spot.textContent}|${number.textContent}`] : [];
+          }),
+        };
+      });
+      expect(seen, search).toBeGreaterThan(5);
+      expect(close, `${search} at ${width}`).toEqual([]);
+    }
+  }
+});
+
+test("a backup in a formation's bar has their name beside the number, however long it is", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openDemo(page, "sport=football&yours=1&size=60&names=longest");
+  const bars = page.locator("[data-tile][data-behind] .yb-chip");
+  expect(await bars.count()).toBeGreaterThan(3);
+  const alone = await bars.evaluateAll((chips) =>
+    chips.flatMap((chip) => {
+      // As narrow as a nine-across formation's.
+      chip.closest<HTMLElement>("[data-tile]")!.style.width = "100px";
+      const [bar, name] = [chip.getBoundingClientRect(), chip.querySelector(":scope > span")!];
+      const at = name.getBoundingClientRect();
+      return at.top >= bar.bottom - 2 || at.width < 30 ? [name.textContent] : [];
+    }),
+  );
+  expect(alone).toEqual([]);
+});
+
+/** Every number, name, pronunciation, stat and row of team info that's cut through, broken in two, or drawn over another. */
+const sliced = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const seen = (el: Element) => el.getClientRects().length > 0;
+    const words = (el: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range;
+    };
+    // The letters themselves, without the space over and under them.
+    const ink = (el: Element) => {
+      const { left, right, top, bottom, height } = words(el).getBoundingClientRect();
+      return { left, right, top: top + height * 0.2, bottom: bottom - height * 0.2 };
+    };
+    const edge = (el: Element) => {
+      const clip = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
+      for (let up: Element | null = el; up; up = up.parentElement) {
+        if (getComputedStyle(up).overflow === "visible") continue;
+        const r = up.getBoundingClientRect();
+        clip.left = Math.max(clip.left, r.left);
+        clip.right = Math.min(clip.right, r.right);
+        clip.top = Math.max(clip.top, r.top);
+        clip.bottom = Math.min(clip.bottom, r.bottom);
+      }
+      return clip;
+    };
+    for (const tile of document.querySelectorAll("[data-tile][data-mode=rest]")) {
+      const parts = [...tile.querySelectorAll(".yb-rest :is(.yb-no > b, .yb-no > i, .yb-last, .yb-say, .yb-cell b, .yb-stats b, .yb-stats small)")]
+        .filter((el) => seen(el) && el.textContent?.trim())
+        .map((el) => ({ el, at: ink(el), clip: edge(el), says: `${tile.getAttribute("data-tile")} ${el.textContent}` }));
+      const drawn = parts.filter(({ el, at, clip, says }) => {
+        const gone = at.top >= clip.bottom - 1 || at.left >= clip.right - 1;
+        if (gone && el.matches(".yb-no > b, .yb-last")) out.push(`${says}: not there`);
+        if (gone) return false;
+        if (at.bottom > clip.bottom + 1 || at.top < clip.top - 1 || at.right > clip.right + 2) out.push(`${says}: cut`);
+        if (el.matches(".yb-last") && !/[- ]/.test(el.textContent!) && words(el).getClientRects().length > 1) out.push(`${says}: broken in two`);
+        return true;
+      });
+      drawn.forEach((a, i) => {
+        for (const b of drawn.slice(i + 1))
+          if (Math.min(a.at.right, b.at.right) - Math.max(a.at.left, b.at.left) > 2 && Math.min(a.at.bottom, b.at.bottom) - Math.max(a.at.top, b.at.top) > 2)
+            out.push(`${a.says} over ${b.says}`);
+      });
+    }
+    for (const row of document.querySelectorAll('[data-yb][data-is="info"] :is(tr, dl > div, p)')) {
+      if (!seen(row) || !row.textContent?.trim()) continue;
+      const [at, clip] = [ink(row), edge(row)];
+      if (at.top < clip.bottom - 1 && at.bottom > clip.bottom + 1) out.push(`${row.textContent}: half a row`);
+    }
+    return out;
+  });
+
 // A board copied from one the announcer uploaded has its own layout, so it isn't held to ours. The controls still work on it.
 for (const [sport, design] of [
   ["basketball", 0],
@@ -506,4 +753,34 @@ for (const [sport, design] of [
     expect(await panels.first().locator("li").count()).toBeGreaterThan(7);
     await page.keyboard.press("Escape");
     await expect(panels).toHaveCount(0);
+  });
+
+// Chrome's own zoom makes the window smaller to the page: 125% on a 1366x768 laptop is 1093 wide, and on 1280x800, 1024.
+for (const sport of SPORTS)
+  test(`${sport}: zoomed in to 125% on a small laptop, no name or number is cut`, async ({ page }) => {
+    for (const view of sport === "soccer" ? ["rows"] : ["boxes", "rows"])
+      for (const [width, height] of [
+        [1093, 530],
+        [1024, 560],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await openDemo(page, query(sport, `&view=${view}&names=long`));
+        const cut = () =>
+          page.evaluate(() => {
+            const over = (el: Element) => {
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              return range.getBoundingClientRect().right > el.closest("[data-tile]")!.getBoundingClientRect().right + 1;
+            };
+            const parts = [...document.querySelectorAll<HTMLElement>("[data-tile] :is(.pb-last, .pb-stats > *, td, .truncate)")];
+            return parts
+              .filter((el) => el.getClientRects().length && (over(el) || (el.matches(".pb-last") && el.scrollWidth > el.clientWidth + 1)))
+              .map((el) => el.textContent);
+          });
+        await expect.poll(cut, { message: `${sport} ${view} at ${width}` }).toEqual([]);
+        // The same with someone up.
+        await page.locator("[data-tile]:not([data-off]) [data-face=rest]:visible").nth(2).click();
+        await expect(page.locator("[data-tile][data-open]")).toHaveCount(1);
+        await expect.poll(cut, { message: `${sport} ${view} at ${width}, one open` }).toEqual([]);
+      }
   });

@@ -2,7 +2,7 @@ import { cleanReadFiles } from "@/lib/firstTeam";
 import { requireApprovedUser } from "@/lib/server/auth";
 import { recordLater } from "@/lib/server/events";
 import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
-import { updateTeamFromFiles } from "@/lib/server/teamUpdate";
+import { lookAtRoster, updateTeamFromFiles, type TeamUpdateFailure } from "@/lib/server/teamUpdate";
 import { readJsonBody } from "@/lib/usage/body";
 
 // =============================================================================
@@ -21,7 +21,7 @@ const fail = (status: number, code: string, error: string) => Response.json({ ok
 const MESSAGES = {
   not_found: "That team is gone.",
   nothing_usable: "Nothing in that file could be used for this team. A roster, stats or a schedule works best.",
-  other_team: "That file looks like it's for another team, so nothing was changed.",
+  other_team: "That file looks like it's for another team, so nothing was changed. You can add that team on the Teams page.",
   no_roster: "This team has no players yet. Drop its roster or season stats first.",
 } as const;
 
@@ -37,19 +37,20 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teams/[id]/
   const body = await readJsonBody(request, MAX_BODY_BYTES);
   if (body.kind === "too_large") return fail(413, "too_large", NOT_SAVED);
   if (body.kind !== "ok" || typeof body.value !== "object" || body.value === null) return fail(400, "unreadable", NOT_SAVED);
-  const { files, unread, mode, seconds } = body.value as { files?: unknown; unread?: unknown; mode?: unknown; seconds?: unknown };
+  const { files, mode, seconds } = body.value as { files?: unknown; mode?: unknown; seconds?: unknown };
 
-  const result = await updateTeamFromFiles(
-    gate.user.id,
-    teamId,
-    cleanReadFiles(files),
-    mode === "add" ? "add" : "replace",
-    typeof unread === "number" && unread >= 0 ? Math.min(10, Math.floor(unread)) : 0,
-  );
-  if (!result.ok) {
+  const refused = (result: TeamUpdateFailure) => {
     if (result.code === "not_saved") return fail(result.message ? 409 : 500, "not_saved", result.message ?? NOT_SAVED);
     return fail(result.code === "not_found" ? 404 : 422, result.code, MESSAGES[result.code]);
+  };
+  // Before anything is saved: what a new roster would take off and change.
+  if (mode === "look") {
+    const look = await lookAtRoster(gate.user.id, teamId, cleanReadFiles(files));
+    return look.ok ? Response.json(look, { headers: NO_STORE }) : refused(look);
   }
+
+  const result = await updateTeamFromFiles(gate.user.id, teamId, cleanReadFiles(files), mode === "add" ? "add" : "replace");
+  if (!result.ok) return refused(result);
   recordLater(gate.user.id, "board_built", { players: result.players.length, first: false, seconds: boardSeconds(seconds) });
   console.info(`[StatCast] Team updated: ${result.players.length} players, ${result.notes.length} notes.`);
   return Response.json({ ok: true, players: result.players, notes: result.notes, team: result.team }, { headers: NO_STORE });

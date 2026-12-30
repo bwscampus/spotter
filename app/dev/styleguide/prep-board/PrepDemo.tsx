@@ -6,6 +6,7 @@ import { LiveScreen } from "@/components/live/LiveScreen";
 import { mineKey } from "@/lib/live/layouts";
 import type { BoardTemplate } from "@/lib/live/template";
 import { compose } from "@/lib/yourBoard/compose";
+import type { Look } from "@/lib/yourBoard/layout";
 import { PRESETS } from "@/lib/yourBoard/presets";
 import { crowded, FAKE_DATA, FAKE_SPORTS, fakeGame, longNames, OPENED } from "../fakeGames";
 
@@ -26,6 +27,7 @@ const stay = async () => ({ ok: false as const, message: "This is a sample game.
  *   &names=1 (it listens, and two of the away team share a last name, the first one picked; the line about their coach is pinned)
  *   &own=1 (someone with a board of their own who never chose: the picker)
  *   &yours=0 (an uploaded board, one of the sport's sample ones by its place in the list)
+ *   &look=cell,plain,none (with &yours: its numbers, last names and first names the way another board writes them)
  */
 export function PrepDemo() {
   const query = useSearchParams();
@@ -62,7 +64,9 @@ export function PrepDemo() {
     game.rail = game.rail.map((story) => (story === about ? { ...story, headline: game.away.storylines[0], support: "" } : story));
   }
   const design = PRESETS[sport][Number(query.get("yours") ?? NaN)];
-  const uploaded = design ? compose(design.facts) : null;
+  const drawn = design ? compose(design.facts) : null;
+  const [number, name, first] = (query.get("look")?.split(",") ?? []) as [Look["number"]?, Look["name"]?, Look["first"]?];
+  const uploaded = drawn && number && name && first ? { ...drawn, look: { ...drawn.look, number, name, first } } : drawn;
   const own =
     query.get("own") === "1"
       ? { layout: null, boards: [{ id: MINE, name: "My old board", template: ownTemplate(sport) }] }

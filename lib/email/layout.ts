@@ -76,7 +76,7 @@ function rowsHtml(rows: EmailRow[], font: string): string {
 <td style="${font}font-size:18px;line-height:1.5;color:${INK};padding:10px 0;border-bottom:1px solid ${RULE};">${escapeHtml(row.main)}${
         row.note ? ` <span style="color:${SLATE};">${escapeHtml(row.note)}</span>` : ""
       }</td>
-<td align="right" style="${font}font-size:18px;line-height:1.5;color:${SLATE};padding:10px 0 10px 16px;border-bottom:1px solid ${RULE};white-space:nowrap;">${escapeHtml(row.end ?? "")}</td>
+<td align="right" style="${font}font-size:18px;line-height:1.5;color:${SLATE};padding:10px 0 10px 16px;border-bottom:1px solid ${RULE};">${escapeHtml(row.end ?? "")}</td>
 </tr>`,
     )
     .join("\n");

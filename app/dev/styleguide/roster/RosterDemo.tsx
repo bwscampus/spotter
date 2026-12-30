@@ -3,12 +3,13 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ds/Button";
-import { RosterForm, type RosterView } from "@/components/onboarding/RosterForm";
+import { RosterForm, type FoundTeam, type RosterView } from "@/components/onboarding/RosterForm";
 import type { BoardPlayer, FirstBoard, TeamDraft } from "@/lib/firstBoard";
 
 // Fake reading and saving: nothing is sent or stored. Every name is made up.
 // A file whose name has "fail" in it can't be read; "noname" leaves the team
-// unnamed so the screen asks. ?state= opens straight on a view.
+// unnamed so the screen asks; "stats" is a stats sheet; "both" has two teams.
+// ?state= opens straight on a view.
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const p = (
@@ -61,14 +62,28 @@ const BOARD: FirstBoard = {
 const FULL: TeamDraft = { name: "Lakeview", mascot: "Lakers", sport: "football", season: "2026-27", color: "#1d4e89" };
 const UNNAMED: TeamDraft = { name: null, mascot: null, sport: null, season: "2026-27", color: null };
 
+const FAILED = "This looks like a schedule, so it doesn't have the players. Drop the team's roster or its stats sheet.";
+
+const found = (draft: TeamDraft, more: Partial<FoundTeam> = {}): FoundTeam => ({
+  label: "Lakeview Lakers",
+  from: "roster",
+  players: PLAYERS.map(({ number, first, last }) => `#${number} ${first} ${last}`),
+  draft,
+  ...more,
+});
+const STATS = [found({ ...FULL, mascot: null }, { from: "stats" })];
+const BOTH = [found(FULL), found({ ...FULL, name: "Seaview", mascot: "Gulls", color: "#0b6e4f" }, { label: "Seaview Gulls" })];
+
 function initialView(state: string | null): RosterView {
+  if (state === "stats") return { kind: "stats", which: 0 };
+  if (state === "both") return { kind: "pick" };
+  if (state === "added") return { kind: "added", board: BOARD };
   if (state === "reading") return { kind: "reading", step: "read", given: "photo" };
   if (state === "ask") return { kind: "ask", draft: UNNAMED };
   if (state === "ask-mascot") return { kind: "ask", draft: { ...FULL, mascot: null } };
   if (state === "ask-color") return { kind: "ask", draft: { ...FULL, color: null } };
   if (state === "board") return { kind: "board", board: BOARD };
-  if (state === "failed")
-    return { kind: "failed", message: "We couldn't find a roster in that file. A PDF, a photo, a spreadsheet or a Word file of the roster works best." };
+  if (state === "failed") return { kind: "failed", message: FAILED };
   return { kind: "drop" };
 }
 
@@ -92,13 +107,14 @@ export function RosterDemo() {
     <RosterForm
       key={`${state}-${round}`}
       initial={initialView(state)}
+      initialTeams={state === "both" ? BOTH : state === "stats" ? STATS : []}
+      inTeams={state === "added"}
       actions={{
         read: async ({ files, text }) => {
           await wait(2200);
           const names = files.map((file) => file.name.toLowerCase()).join(" ") + (text ?? "");
-          if (names.includes("fail"))
-            return { ok: false, message: "We couldn't find a roster in that file. A PDF, a photo, a spreadsheet or a Word file of the roster works best." };
-          return { ok: true, draft: names.includes("noname") ? UNNAMED : FULL };
+          if (names.includes("fail")) return { ok: false, message: FAILED };
+          return { ok: true, teams: names.includes("stats") ? STATS : names.includes("both") ? BOTH : [found(names.includes("noname") ? UNNAMED : FULL)] };
         },
         build: async (team) => {
           await wait(1200);

@@ -34,8 +34,8 @@ export type CloseHow = "x" | "key" | "board";
 /** How a tile was opened: a tap or click on it, a call from the screen (the voice step), or a booth partner's laptop. */
 export type OpenHow = "tap" | "call" | "partner";
 
-/** `from`: the booth partner whose laptop opened it, as the mark names them ("Sam"). */
-export type OpenOptions = { scoring?: boolean; from?: string };
+/** `from`: the booth partner whose laptop opened it, as the mark names them ("Sam"). `byHand`: picked in the … menu, so counted as a tap. */
+export type OpenOptions = { scoring?: boolean; from?: string; byHand?: boolean };
 
 export interface BoardWriter {
   /** Opens one tile by its data-tile key. */
@@ -211,7 +211,7 @@ export function createBoardWriter(
     openPlayer(id, opts) {
       const tile = tileOf(id);
       if (!tile) return false;
-      openTile(tile, opts, opts?.from ? "partner" : "call");
+      openTile(tile, opts, opts?.from ? "partner" : opts?.byHand ? "tap" : "call");
       return true;
     },
     closePlayer(id, how = "board") {

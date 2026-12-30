@@ -143,6 +143,14 @@ describe("the game's link", () => {
     expect((await findInvite(null, other.token, db)).game?.host).toBe("Your booth partner");
   });
 
+  it("a game missing a team (its host deleted one) isn't ready to join, and isn't over", async () => {
+    const host = await newUser("Dana Reyes");
+    const { game, token } = await invited(host);
+    await db.query("update called_games set away_roster_id = null where id = $1", [game]);
+    expect((await findInvite(await newUser("Sam Ortiz"), token, db)).state).toBe("unready");
+    expect((await findInvite(host, token, db)).state).toBe("own");
+  });
+
   it("takes two partners, and a third finds it full", async () => {
     const host = await newUser("Dana Reyes");
     const { game, token } = await invited(host);

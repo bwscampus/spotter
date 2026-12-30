@@ -218,12 +218,12 @@ export async function countInviteEmail(ownerId: string, gameId: string, client?:
 // -----------------------------------------------------------------------------
 
 /** What the Join page says about a link. "bad" when it matches no game. */
-export type Found = { state: "open" | "full" | "ended" | "removed" | "own" | "joined"; game: BoothGame } | { state: "bad"; game: null };
+export type Found = { state: "open" | "full" | "ended" | "removed" | "unready" | "own" | "joined"; game: BoothGame } | { state: "bad"; game: null };
 
 /** The game a link opens, as `viewer` (null when signed out) would see it. */
 export async function findInvite(viewer: string | null, token: string, client?: Queryable): Promise<Found> {
-  const row = await queryOne<GameRow & { owner_id: string; taken: number; mine: string | null }>(
-    `select ${GAME_COLUMNS}, g.owner_id,
+  const row = await queryOne<GameRow & { owner_id: string; teams: boolean; taken: number; mine: string | null }>(
+    `select ${GAME_COLUMNS}, g.owner_id, (g.home_roster_id is not null and g.away_roster_id is not null) as teams,
             (select count(*)::int from booth_members m where m.host_game_id = g.id and m.state = 'active') as taken,
             (select m.state from booth_members m where m.host_game_id = g.id and m.guest_id = $2) as mine
        from booth_invites i join called_games g on g.id = i.game_id and g.owner_id = i.owner_id
@@ -236,6 +236,8 @@ export async function findInvite(viewer: string | null, token: string, client?: 
   if (game.status === "ended") return { state: "ended", game };
   if (viewer && row.owner_id === viewer) return { state: "own", game };
   if (row.mine === "removed") return { state: "removed", game };
+  // Its host deleted one of the teams, so there's no board to open yet.
+  if (!row.teams) return { state: "unready", game };
   if (row.mine === "active") return { state: "joined", game };
   if (row.taken >= SEATS) return { state: "full", game };
   return { state: "open", game };

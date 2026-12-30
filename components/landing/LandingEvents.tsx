@@ -16,7 +16,7 @@ export function LandingEvents() {
     if (!viewed) {
       viewed = true;
       track("home_viewed", {
-        device: window.matchMedia("(max-width: 760px)").matches ? "phone" : "laptop",
+        device: window.matchMedia("(width < 48rem) and (pointer: coarse)").matches ? "phone" : "laptop",
         source: visitSource(document.referrer, window.location.search, window.location.hostname),
       });
     }

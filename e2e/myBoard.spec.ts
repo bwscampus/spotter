@@ -69,11 +69,16 @@ test.describe("Upload your own board", () => {
     await page.route("**/api/my-board/read", (route) =>
       route.fulfill({
         status: 422,
-        json: { code: "not_a_board", error: "That file didn't look like a board. Try a clearer photo of the whole page, or a PDF." },
+        json: {
+          code: "not_a_board",
+          error: "That file didn't look like a board. Try a clearer photo of the whole page. If it's a roster or stats, add it to a team in Teams instead.",
+        },
       }),
     );
     await page.locator("input[type=file]").setInputFiles({ name: "board.png", mimeType: "image/png", buffer: PNG });
-    await expect(page.getByRole("main").getByRole("alert")).toHaveText("That file didn't look like a board. Try a clearer photo of the whole page, or a PDF.");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+      "That file didn't look like a board. Try a clearer photo of the whole page. If it's a roster or stats, add it to a team in Teams instead.",
+    );
 
     // A board: drawn blank, with no made-up team on it (Jed, Dec 29).
     await page.unroute("**/api/my-board/read");
@@ -221,8 +226,19 @@ test.describe("Upload your own board", () => {
     await page.getByLabel("Name", { exact: true }).fill("Girls hoops");
     await page.getByRole("button", { name: "Save name" }).click();
     await expect(page.getByRole("heading", { name: "Girls hoops" })).toBeVisible();
-    await page.getByRole("button", { name: "Delete Second" }).click();
-    await page.getByRole("button", { name: "Delete board" }).click();
+    // Deleted in another tab, then renamed here: it says the board is gone, never that the name is wrong.
+    const other = await page.context().newPage();
+    await other.goto("/my-board");
+    await other.getByRole("button", { name: "Delete Second" }).click();
+    await other.getByRole("button", { name: "Delete board" }).click();
+    await expect(other.getByRole("heading", { name: "Second" })).toHaveCount(0);
+    await other.close();
+    await page.getByRole("button", { name: "Rename Second" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("Third");
+    await page.getByRole("button", { name: "Save name" }).click();
+    await expect(page.getByText("That board isn't in your account anymore. Reload the page.")).toBeVisible();
+    await page.goto("/my-board");
+    await expect(page.getByRole("heading", { name: "Girls hoops" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Second" })).toHaveCount(0);
     expect((await saved()).map((board) => board.name)).toEqual(["Girls hoops"]);
     expect(await sideScroll(page)).toBe(0);
@@ -239,6 +255,9 @@ test.describe("Upload your own board", () => {
     await page.goto(`/games/${gameId}/print`);
     await expect(page.getByRole("button", { name: /Girls hoops/ })).toHaveAttribute("aria-pressed", "true");
     const sheets = page.locator("[data-print-pages] [data-sheet]");
+    // Paper has no buttons to press.
+    await expect(sheets.first()).toBeVisible();
+    await expect(sheets.getByRole("button", { name: "Schedule" })).toHaveCount(0);
     await expect(sheets.first().locator("[data-yb]").first()).toBeVisible();
     await expect(sheets.first()).toContainText(/pruitt/i);
   });
@@ -318,6 +337,65 @@ test.describe("Upload your own board", () => {
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
     expect(await spec("Boxes")).toEqual(REDONE);
+  });
+
+  test("a changed board is never dropped without asking, and Undo keeps the notes on other boxes", async ({ page }) => {
+    test.setTimeout(120_000);
+    await signIn(page, testEmail("my-leave"));
+    const asked: string[] = [];
+    let leave = false;
+    page.on("dialog", (dialog) => {
+      asked.push(dialog.message());
+      return leave ? dialog.accept() : dialog.dismiss();
+    });
+    await page.goto("/my-board?upload=1");
+    const use = page.getByRole("button", { name: /^Use this design: / }).first();
+    await use.click();
+    const heading = page.getByRole("heading", { level: 1, name: "Here's your board" });
+    // Nothing changed yet, so there's nothing to lose.
+    await page.getByRole("button", { name: "Start over" }).click();
+    await expect(use).toBeVisible();
+    expect(asked).toEqual([]);
+
+    // A note on a box, then another box taken off and put back: the note is still on its box.
+    await use.click();
+    await page
+      .getByRole("button", { name: /^Comment on Player/ })
+      .first()
+      .click();
+    await page.keyboard.type("Bigger number");
+    await page.getByRole("button", { name: "Add note" }).click();
+    await page.getByRole("button", { name: "Comment on Matchup" }).click();
+    await page.getByRole("group", { name: "Change Matchup" }).getByRole("button", { name: "Remove" }).click();
+    await page.getByLabel("Anything else?").fill("Three across");
+    await page.getByRole("button", { name: "Add note" }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    const notes = page.getByRole("list", { name: "Your notes" }).getByRole("listitem");
+    await expect(notes).toHaveText([/Player:.*Bigger number/, /The whole board.*Three across/]);
+
+    await page.getByRole("button", { name: "Start over" }).click();
+    await expect(heading).toBeVisible();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Teams" }).click();
+    await expect(heading).toBeVisible();
+    await expect.poll(() => asked).toEqual(Array(2).fill("This board isn't saved. Leave without saving?"));
+
+    // Notes that were never used are asked about too. Saved, there's nothing left to ask.
+    await page.getByRole("button", { name: "Save board" }).click();
+    await expect.poll(() => asked.splice(2)).toEqual([expect.stringContaining("Your notes haven't changed the board yet")]);
+    await expect(heading).toBeVisible();
+    await page.getByRole("button", { name: "Remove note 2" }).click();
+    await page.getByRole("button", { name: "Remove note 1" }).click();
+    await page.getByRole("button", { name: "Save board" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
+    await page.getByRole("button", { name: /^Edit / }).click();
+    await page.getByLabel("Name this board").fill("Another name");
+    leave = true;
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
+    expect(asked).toHaveLength(3);
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Teams" }).click();
+    await expect(page).toHaveURL(/\/teams$/);
+    expect(asked).toHaveLength(3);
   });
 
   test("with no old board, one of our designs starts it", async ({ page }) => {

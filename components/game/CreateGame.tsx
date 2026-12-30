@@ -12,10 +12,12 @@ import { startQuestion } from "@/lib/games";
 import { presets } from "@/lib/motion/presets";
 import { findSameNames, type TeamPlayer } from "@/lib/sameNames";
 import type { Storyline, StorylineSetup } from "@/lib/storylines/types";
+import { useLeaveWarning } from "@/lib/useLeaveWarning";
 import { cn } from "@/lib/utils";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import { SameNames } from "./SameNames";
 import { StartQuestion } from "./StartQuestion";
-import { StorylinesSetup, type StoryAbout } from "./StorylinesSetup";
+import { StorylinesSetup, withDrafts, type StoryAbout, type StoryDrafts } from "./StorylinesSetup";
 import { TeamLine } from "./TeamLine";
 
 // =============================================================================
@@ -51,8 +53,8 @@ export interface ScheduleInput extends GameChoice {
 export interface CreateGameActions {
   /** The team's players for the names list, or null when they didn't load (asked again after RETRY_MS). */
   playersFor: (teamId: string) => Promise<TeamPlayer[] | null>;
-  /** The drop box that adds a team here: reads the file, makes the team, and hands it back for its line. */
-  addTeam: Pick<RosterActions, "read" | "build"> & { team: () => GameTeam | null };
+  /** The drop box that adds a team here: reads the file, makes the team, and hands it back for its line (two, when the file had both). */
+  addTeam: Pick<RosterActions, "read" | "build"> & { teams: () => GameTeam[]; forget: () => void };
   /** Saves the scheduled game. On success the caller moves on. */
   schedule: (input: ScheduleInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   /** Starts the game with the choices made here. On success the caller moves on; an error shows under the buttons. */
@@ -68,6 +70,10 @@ export const RETRY_MS = 3000;
 
 /** What a browser asks when a page with unsaved changes is about to go. */
 const LEAVE = "Your changes to this game aren't saved. Leave without saving?";
+/** The same for a game that isn't made yet, once its storylines have been worked on. */
+const LEAVE_NEW = "This game isn't saved, and neither are your storylines. Leave anyway?";
+/** A storyline was left half typed. */
+const FINISH_STORY = "One of your storylines isn't finished. Fix it or cancel it first.";
 
 const two = (n: number) => String(n).padStart(2, "0");
 /** An instant as this browser's date and time inputs take it. */
@@ -89,11 +95,11 @@ function useTimeZone(): string {
 /** Colors picked here for teams that had none (Jed, Dec 29), each saved to its team at once. */
 function useTeamColors(save: CreateGameActions["colorFor"]) {
   const [picked, setPicked] = useState<Record<string, string | null>>({});
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ id: string; why: string } | null>(null);
   const saving = useRef<Promise<boolean>>(Promise.resolve(true));
   return {
     of: (id: string) => picked[id] ?? null,
-    /** The team whose color didn't save. */
+    /** The team whose color didn't save, and why. */
     failed,
     pick: async (id: string, color: string | null) => {
       const before = picked[id] ?? null;
@@ -103,7 +109,7 @@ function useTeamColors(save: CreateGameActions["colorFor"]) {
       saving.current = Promise.all([saving.current, answer]).then(([a, b]) => a && b);
       const ok = await answer;
       if (!ok) setPicked((known) => ({ ...known, [id]: before }));
-      setFailed(ok ? null : id);
+      setFailed(ok ? null : { id, why: await whyNotSaved("Try again in a moment.") });
     },
     /** The game waits for a color still being saved, or its board would open gray. False when it didn't save, which its line says; the next press goes on without it. */
     saved: async () => {
@@ -112,38 +118,6 @@ function useTeamColors(save: CreateGameActions["colorFor"]) {
       return ok;
     },
   };
-}
-
-/** Asks before a page with unsaved changes is left: closing the tab, any link on the page, and the browser's Back (Jed, Dec 30). `leaving`: we're the ones going. */
-function useLeaveWarning(unsaved: boolean, leaving: { readonly current: boolean }) {
-  useEffect(() => {
-    if (!unsaved) return;
-    const onUnload = (event: BeforeUnloadEvent) => {
-      if (!leaving.current) event.preventDefault();
-    };
-    const onClick = (event: MouseEvent) => {
-      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
-      const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0 || link?.getAttribute("target") === "_blank";
-      if (!link || newTab || leaving.current || window.confirm(LEAVE)) return;
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    // Back and Forward inside the app load no page, so only the browser's navigation event hears them (Chrome and Edge have it).
-    const onNavigate = (event: Event) => {
-      if ((event as Event & { navigationType?: string }).navigationType !== "traverse" || !event.cancelable || leaving.current || window.confirm(LEAVE)) return;
-      event.preventDefault();
-    };
-    const { navigation } = window as Window & { navigation?: EventTarget };
-    navigation?.addEventListener("navigate", onNavigate);
-    window.addEventListener("beforeunload", onUnload);
-    // Before the link's own handler hears it.
-    document.addEventListener("click", onClick, true);
-    return () => {
-      navigation?.removeEventListener("navigate", onNavigate);
-      window.removeEventListener("beforeunload", onUnload);
-      document.removeEventListener("click", onClick, true);
-    };
-  }, [unsaved, leaving]);
 }
 
 export function CreateGame({
@@ -202,6 +176,9 @@ export function CreateGame({
     pair,
     setup: editing?.storylines ?? initial?.storylines?.setup ?? null,
   }));
+  // What's typed in a storyline form that's still open: it counts as saved when the game is (never dropped without a word).
+  const [drafts, setDrafts] = useState<StoryDrafts>({});
+  const [unfinished, setUnfinished] = useState(false);
   const firstPair = useRef(pair);
   const { storylinesFor, playersFor } = actions;
   useEffect(() => {
@@ -210,7 +187,10 @@ export function CreateGame({
     void storylinesFor(home.id, away.id).then((got) => {
       if (!current || !got) return;
       setStories({ pair, ...got });
-      if (pair !== firstPair.current) setStorySetupFor({ pair, setup: null });
+      if (pair !== firstPair.current) {
+        setStorySetupFor({ pair, setup: null });
+        setDrafts({});
+      }
       firstPair.current = pair;
     });
     return () => {
@@ -259,6 +239,8 @@ export function CreateGame({
   }, [groups, chosen, savedPicks]);
 
   const shortName = (team: GameTeam) => team.mascot ?? team.school;
+  const typedStories = stories?.pair === pair ? Object.values(drafts) : [];
+  const setupNow = storySetup.pair === pair ? storySetup.setup : null;
   const choice = (): GameChoice | null =>
     both
       ? {
@@ -266,9 +248,16 @@ export function CreateGame({
           neutral,
           picks: groups.map((group) => picks[group.key]).filter((id): id is string => Boolean(id)),
           // Only choices made for these two teams: another pair's keys and notes aren't theirs.
-          storylines: storySetup.pair === pair ? storySetup.setup : null,
+          storylines: stories?.pair === pair ? withDrafts(stories.rows, setupNow, typedStories) : setupNow,
         }
       : null;
+  /** A storyline that can't be saved as it's typed: say so instead of leaving it out. */
+  const storyLeft = () => {
+    const left = typedStories.includes("fix");
+    setUnfinished(left);
+    if (left) setError(FINISH_STORY);
+    return left;
+  };
 
   // Untouched, a game keeps its exact start.
   const moved = (typed.date ?? own.date) !== own.date || (typed.time ?? own.time) !== own.time;
@@ -281,12 +270,14 @@ export function CreateGame({
       away?.id !== initial?.away?.id ||
       neutral !== (initial?.neutral ?? false) ||
       Object.values(chosen).some((id) => !savedPicks.has(id)) ||
-      storySetup.setup !== (editing.storylines ?? null));
-  useLeaveWarning(unsaved, leaving);
+      storySetup.setup !== (editing.storylines ?? null) ||
+      typedStories.length > 0);
+  const storiesOnly = editing === null && both !== null && (typedStories.length > 0 || (setupNow !== null && setupNow !== initial?.storylines?.setup));
+  useLeaveWarning(unsaved || storiesOnly, storiesOnly ? LEAVE_NEW : LEAVE, leaving);
 
   const schedule = async () => {
     const game = choice();
-    if (!game || saving || !startsAt || Number.isNaN(startsAt.getTime())) return;
+    if (!game || saving || !startsAt || Number.isNaN(startsAt.getTime()) || storyLeft()) return;
     if (startsAt.getTime() < Date.now() && (!editing || moved)) {
       setError("Pick a start time that hasn't passed.");
       return;
@@ -308,7 +299,7 @@ export function CreateGame({
 
   const start = async () => {
     const game = choice();
-    if (!game || starting) return;
+    if (!game || starting || storyLeft()) return;
     setError(null);
     setStarting(true);
     if (!(await color.saved())) {
@@ -356,6 +347,7 @@ export function CreateGame({
         teams={teams}
         team={team}
         other={other}
+        otherLabel={slotLabel(otherSlot, neutral)}
         warning={slot === lastPicked ? sportWarning(team, other, otherSlot, neutral) : null}
         onAdd={() => setAdding(slot)}
         onPick={(next) => put(slot, next)}
@@ -374,9 +366,9 @@ export function CreateGame({
               className="mt-4"
               onChange={(next) => void color.pick(team.id, next)}
             />
-            {color.failed === team.id ? (
+            {color.failed?.id === team.id ? (
               <p role="alert" className="mt-2 text-danger">
-                That color didn&apos;t save. Try again in a moment.
+                That color didn&apos;t save. {color.failed.why}
               </p>
             ) : null}
           </>
@@ -400,7 +392,7 @@ export function CreateGame({
           <RosterForm
             key={missing}
             inTeams
-            intro={addTeamLine({ slot: missing, home, away, teams, neutral })}
+            intro={addTeamLine({ slot: missing, home, away, teams, neutral, gone: editing !== null && !adding && !initial?.[missing] })}
             onCancel={
               adding && slotToAdd({ home, away, adding: null, teams: teams.length }) !== missing
                 ? () => {
@@ -416,16 +408,22 @@ export function CreateGame({
                 reading.current = true;
                 filled.current = false;
                 const read = await actions.addTeam.read(upload);
-                if (!read.ok) reading.current = false;
+                // A team already saved keeps the form up until it's in the list.
+                if (!read.ok && actions.addTeam.teams().length === 0) reading.current = false;
                 return read;
               },
               build: actions.addTeam.build,
               finish: async () => {
-                const team = actions.addTeam.team();
+                const made = actions.addTeam.teams();
+                const [team, second] = made;
                 if (!team) return { ok: false };
-                setAdded((known) => [team, ...known]);
+                actions.addTeam.forget();
+                setAdded((known) => [...made, ...known]);
                 reading.current = false;
                 if (!filled.current) put(missing, team);
+                // Both teams were in the upload: the other one goes on the other line, if that's still empty.
+                const across = missing === "home" ? "away" : "home";
+                if (second && !(across === "home" ? home : away)) put(across, second);
                 setAdding(null);
                 return { ok: true };
               },
@@ -474,15 +472,20 @@ export function CreateGame({
         />
       ) : null}
 
-      {both && stories?.pair === pair ? (
-        <StorylinesSetup
-          rows={stories.rows}
-          abouts={stories.abouts}
-          setup={storySetup.pair === pair ? storySetup.setup : null}
-          onChange={(setup) => setStorySetupFor({ pair, setup })}
-          startEditing={initial?.storylines?.editing ?? null}
-          startAdding={initial?.storylines?.adding ?? false}
-        />
+      {/* Out of sight while a team's line is empty, not gone: what's half typed is there when the same team is picked again. */}
+      {stories ? (
+        <div key={stories.pair} hidden={!both || stories.pair !== pair}>
+          <StorylinesSetup
+            rows={stories.rows}
+            abouts={stories.abouts}
+            setup={storySetup.pair === stories.pair ? storySetup.setup : null}
+            onChange={(setup) => setStorySetupFor({ pair: stories.pair, setup })}
+            onDrafts={setDrafts}
+            unfinished={unfinished}
+            startEditing={initial?.storylines?.editing ?? null}
+            startAdding={initial?.storylines?.adding ?? false}
+          />
+        </div>
       ) : null}
 
       <AnimatePresence initial={false}>

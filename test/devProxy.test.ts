@@ -55,9 +55,17 @@ describe("the sign-in gate", () => {
     expect((await proxy(request("/home"))).headers.get("location")).toBe("http://localhost:3000/sign-in");
   });
 
-  it("fails closed when the session can't be read", async () => {
+  it("fails closed when the session can't be read, and says so instead of asking them to sign in", async () => {
     readSession.mockRejectedValue(new Error("database down"));
-    expect((await proxy(request("/games"))).status).toBe(307);
+    for (const path of ["/games", "/teams/abc", "/welcome", "/games/abc/live"]) {
+      const response = await proxy(request(path));
+      expect(response.headers.get("x-middleware-next"), path).toBeNull();
+      expect(response.headers.get("location"), path).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite"), path).toBe("http://localhost:3000/cant-check");
+      expect(response.headers.get("cache-control"), path).toBe("no-store");
+    }
+    // Sign-in itself opens: it's where a visitor belongs, and its form says what went wrong.
+    expect((await proxy(request("/sign-in"))).headers.get("x-middleware-next")).toBe("1");
   });
 
   it("lets a signed-in visitor through", async () => {

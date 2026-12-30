@@ -50,7 +50,8 @@ export function SheetStories({ team, stories, sheet }: { team: LiveTeam; stories
       <ul
         data-stories
         {...(small
-          ? { "data-whole": true, className: "columns-2 gap-x-3" }
+          ? // A grid, not CSS columns: Safari prints those as one.
+            { "data-whole": true, className: "grid grid-cols-2 items-start gap-x-3" }
           : {
               className: "flex flex-col flex-wrap content-start overflow-hidden before:h-0 before:w-full before:shrink-0",
               style: { height: `${storyLines(stories.map((s) => s.headline)) * LINE_PX}px` },

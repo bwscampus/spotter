@@ -20,7 +20,8 @@ const FALLBACK_ZONE = "America/Chicago";
 const zoneOf = (game: Pick<InviteGame, "timeZone">) => game.timeZone ?? FALLBACK_ZONE;
 
 /** "Kettle Creek Comets at Ashford Glen Falcons". */
-export const matchupOf = (game: Pick<InviteGame, "home" | "away" | "neutral">) => (game.neutral ? `${game.home} vs. ${game.away}` : `${game.away} at ${game.home}`);
+export const matchupOf = (game: Pick<InviteGame, "home" | "away" | "neutral">) =>
+  game.neutral ? `${game.home} vs. ${game.away}` : `${game.away} at ${game.home}`;
 
 /** "Friday, December 11, 7:00 PM", or "Today" for a game started on the spot. */
 export function whenOf(game: Pick<InviteGame, "startsAt" | "timeZone">): string {

@@ -4,6 +4,8 @@ import { useState, type ReactNode } from "react";
 import type { SignInIntro, SignInVariant } from "@/components/auth/SignInForm";
 import { Button, ButtonLink } from "@/components/ds/Button";
 import { MotionRoot } from "@/components/ds/MotionRoot";
+import { inSentence, whose } from "@/lib/booth/names";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // =============================================================================
 // The page a booth partner's link opens (SPEC, Booth Partner Invite; Jed,
@@ -24,7 +26,7 @@ export interface JoinInvite {
 }
 
 /** Why the link can't be used, or null when it can. */
-export type JoinClosed = "full" | "ended" | "removed" | "bad";
+export type JoinClosed = "full" | "ended" | "removed" | "unready" | "bad";
 
 export type JoinAs =
   /** The sign-in beside the invite (SignIn, or the styleguide's SignInForm), with joinIntro's heading. */
@@ -33,9 +35,10 @@ export type JoinAs =
   | { signedIn: true; name: string; phone?: boolean; join: () => Promise<{ ok: boolean }>; signOut: () => void };
 
 const closedWords = (host: string): Record<JoinClosed, { heading: string; lead: string }> => ({
-  full: { heading: "This game is full", lead: `Two partners have already joined. If you should be one of them, ask ${host} to make room.` },
+  full: { heading: "This game is full", lead: `Two partners have already joined. If you should be one of them, ask ${inSentence(host)} to make room.` },
   ended: { heading: "This game is over", lead: `${host} ended the game, so the link no longer works.` },
   removed: { heading: "You were removed from this game", lead: `${host} removed you, so the link no longer lets you in.` },
+  unready: { heading: "This game isn't ready yet", lead: `It needs its second team. Ask ${inSentence(host)} to pick one, then open this link again.` },
   bad: { heading: "This link doesn't work", lead: "It may have been replaced by a new one. Ask whoever sent it for the new link." },
 });
 
@@ -66,7 +69,7 @@ export function JoinPanel({ invite, closed, as, home }: { invite: JoinInvite | n
           </h1>
           <p className="mt-3 text-lead">{invite.when}</p>
           <p className="mt-8 max-w-[34rem] text-lead text-slate">
-            With your own board and your own mic. Say a player&rsquo;s name and their tile opens, on your board and on {firstName(invite.host)}&rsquo;s. Free.
+            With your own board and your own mic. Say a player&rsquo;s name and their tile opens, on your board and on {whose(invite.host)}. Free.
           </p>
           <p className="mt-4 max-w-[34rem] text-slate">Open this link on your laptop, in Chrome or Edge.</p>
         </section>
@@ -75,8 +78,6 @@ export function JoinPanel({ invite, closed, as, home }: { invite: JoinInvite | n
     </MotionRoot>
   );
 }
-
-const firstName = (host: string) => (host === "Your booth partner" ? "theirs" : host.split(" ")[0]);
 
 /** The sign-in's heading on the Join page: a laptop joins here; a phone is sent on to the laptop. */
 export function joinIntro(variant: SignInVariant | undefined): SignInIntro {
@@ -105,10 +106,10 @@ function JoinButton({ as }: { as: Extract<JoinAs, { signedIn: true }> }) {
             onClick={async () => {
               setBusy(true);
               setProblem(null);
-              const result = await as.join();
+              const result = await as.join().catch(() => ({ ok: false }));
               if (!result.ok) {
+                setProblem(await whyNotSaved("That didn't work. Try again in a moment."));
                 setBusy(false);
-                setProblem("That didn't work. Try again in a moment.");
               }
             }}
           >

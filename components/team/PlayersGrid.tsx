@@ -1,18 +1,20 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Trash2, TriangleAlert } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ds/Button";
 import { EditableCell, UndoRedo } from "@/components/ds/Cells";
 import { LineInput } from "@/components/ds/LineInput";
 import { IconButton } from "@/components/ds/Rows";
+import { WorthALook } from "@/components/ds/WorthALook";
 import {
   EMPTY_HISTORY,
   PRONUNCIATION_EXAMPLE,
   PRONUNCIATION_HINT,
   applyStep,
   before,
+  cleanPlayerEdit,
   heightWeight,
   inverse,
   playerName,
@@ -31,8 +33,9 @@ import {
 // #, name (position beside it, pronunciation under it), year, ht/wt, stats,
 // storylines and Delete. Nothing in it is cut off: a long line wraps and its
 // row grows (Jed, Dec 30). A click edits a cell in place; undo and redo above
-// it cover edits and deletes. Each change is saved as it's made, and put back
-// with a line saying so if it doesn't save. Notes about the players (shared
+// it cover edits and deletes. Each change is saved as it's made. One that
+// doesn't save says why where it was made: an edit keeps what was typed, and a
+// delete puts the player back. Notes about the players (shared
 // numbers, and what the last upload found) sit quietly above the grid.
 // =============================================================================
 
@@ -45,6 +48,7 @@ export type PlayerActions = {
   remove: (id: string) => Promise<Result>;
 };
 
+const NOT_SAVED = "That didn't save. Try again in a moment.";
 const lines = (text: string) => text.split("\n");
 
 /** "Two players wear #7." */
@@ -68,7 +72,8 @@ export function PlayersGrid({
   const [players, setPlayers] = useState(initial);
   const [history, setHistoryState] = useState<History>(EMPTY_HISTORY);
   const [pending, setPending] = useState(0);
-  const [problem, setProblem] = useState<string | null>(null);
+  /** Why the last change didn't save: in the player's row for a delete, by the arrows for an undo or redo. */
+  const [problem, setProblem] = useState<{ id: string | null; message: string } | null>(null);
   const [adding, setAdding] = useState(false);
   // The latest players and history, for changes that run after earlier ones finish.
   const playersRef = useRef(initial);
@@ -94,14 +99,15 @@ export function PlayersGrid({
     setPending((n) => n + 1);
     const run = queue.current
       .then(fn)
-      .catch(() => setProblem("That didn't save. Try again in a moment."))
+      .catch(() => setProblem({ id: null, message: NOT_SAVED }))
       .finally(() => setPending((n) => n - 1));
     queue.current = run;
     return run;
   }
 
-  /** Saves one step: shown at once, put back if the save fails. */
-  async function commit(step: Step): Promise<boolean> {
+  /** Saves one step: shown at once, put back if the save fails, with why. */
+  async function commit(step: Step): Promise<string | null> {
+    setProblem(null);
     show(step);
     const result =
       step.kind === "edit"
@@ -111,39 +117,51 @@ export function PlayersGrid({
           : await actions.add(step.player, step.player.id);
     if (!result.ok) {
       show(inverse(step));
-      setProblem(result.message);
-      return false;
+      return result.message;
     }
-    setProblem(null);
-    return true;
+    return null;
   }
 
-  const edit = (id: string, patch: PlayerPatch) =>
-    enqueue(async () => {
+  /** Why it can't be saved: at once for what was typed, or once the save fails. */
+  function edit(id: string, typed: PlayerPatch): string | Promise<string | null> {
+    const clean = cleanPlayerEdit(typed);
+    if (!clean.ok) return clean.message;
+    let why: string | null = NOT_SAVED;
+    return enqueue(async () => {
       const player = playersRef.current.find((p) => p.id === id);
       if (!player) return;
-      const step: Step = { kind: "edit", id, before: before(player, patch), after: patch };
-      if (await commit(step)) setHistory(record(historyRef.current, step));
-    });
+      const step: Step = { kind: "edit", id, before: before(player, clean.patch), after: clean.patch };
+      why = await commit(step);
+      if (why === null) setHistory(record(historyRef.current, step));
+    }).then(() => why);
+  }
 
   const remove = (id: string) =>
     enqueue(async () => {
       const index = playersRef.current.findIndex((p) => p.id === id);
       if (index < 0) return;
       const step: Step = { kind: "delete", player: playersRef.current[index], index };
-      if (await commit(step)) setHistory(record(historyRef.current, step));
+      const why = await commit(step);
+      if (why === null) setHistory(record(historyRef.current, step));
+      else setProblem({ id, message: why });
     });
 
   const undo = () =>
     enqueue(async () => {
       const undone = undoStep(historyRef.current);
-      if (undone && (await commit(inverse(undone.step)))) setHistory(undone.history);
+      if (!undone) return;
+      const why = await commit(inverse(undone.step));
+      if (why === null) setHistory(undone.history);
+      else setProblem({ id: null, message: why });
     });
 
   const redo = () =>
     enqueue(async () => {
       const redone = redoStep(historyRef.current);
-      if (redone && (await commit(redone.step))) setHistory(redone.history);
+      if (!redone) return;
+      const why = await commit(redone.step);
+      if (why === null) setHistory(redone.history);
+      else setProblem({ id: null, message: why });
     });
 
   const undoRef = useRef(undo);
@@ -153,13 +171,16 @@ export function PlayersGrid({
     redoRef.current = redo;
   });
 
-  async function addPlayer(fields: { jersey: string; first: string; last: string }): Promise<boolean> {
-    let added = false;
+  /** Why the player wasn't added, or null once they are. */
+  async function addPlayer(fields: { jersey: string; first: string; last: string }): Promise<string | null> {
+    const clean = cleanPlayerEdit(fields);
+    if (!clean.ok) return clean.message;
+    let why: string | null = NOT_SAVED;
     await enqueue(async () => {
       const result = await actions.add({
-        jersey: fields.jersey || null,
-        first: fields.first || null,
-        last: fields.last,
+        jersey: clean.patch.jersey ?? null,
+        first: clean.patch.first ?? null,
+        last: clean.patch.last!,
         position: null,
         grade: null,
         height: null,
@@ -169,16 +190,15 @@ export function PlayersGrid({
         storylines: [],
       });
       if (!result.ok) {
-        setProblem(result.message);
+        why = result.message;
         return;
       }
       const step: Step = { kind: "add", player: result.player, index: playersRef.current.length };
       show(step);
       setHistory(record(historyRef.current, step));
-      setProblem(null);
-      added = true;
+      why = null;
     });
-    return added;
+    return why;
   }
 
   // Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z, unless a field is being typed in (it has its own undo).
@@ -201,25 +221,14 @@ export function PlayersGrid({
     // aria-busy while changes are still saving.
     <section aria-label="Players" aria-busy={pending > 0 || undefined}>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        {allNotes.length > 0 ? (
-          <ul aria-label="Worth a look" className="flex flex-col gap-1">
-            {allNotes.map((note) => (
-              <li key={note} className="flex items-start gap-2 text-slate">
-                <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0 text-warning" />
-                {note}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <span />
-        )}
+        {allNotes.length > 0 ? <WorthALook notes={allNotes} className="gap-1" /> : <span />}
         <div className="ml-auto">
           <UndoRedo onUndo={() => void undo()} onRedo={() => void redo()} canUndo={history.done.length > 0} canRedo={history.undone.length > 0} />
         </div>
       </div>
-      {problem ? (
+      {problem && problem.id === null ? (
         <p role="alert" className="mt-3 text-danger">
-          {problem}
+          {problem.message}
         </p>
       ) : null}
 
@@ -253,7 +262,13 @@ export function PlayersGrid({
         </thead>
         <tbody className="max-md:block">
           {players.map((player) => (
-            <PlayerLine key={player.id} player={player} onEdit={(patch) => void edit(player.id, patch)} onDelete={() => void remove(player.id)} />
+            <PlayerLine
+              key={player.id}
+              player={player}
+              problem={problem?.id === player.id ? problem.message : null}
+              onEdit={(patch) => edit(player.id, patch)}
+              onDelete={() => void remove(player.id)}
+            />
           ))}
         </tbody>
       </table>
@@ -269,10 +284,12 @@ export function PlayersGrid({
   );
 }
 
+type OnEdit = (patch: PlayerPatch) => string | Promise<string | null>;
+
 const empty = <span className="text-slate">–</span>;
 
 /** One player: each stat and storyline on a line of its own, all of it readable without a click (Jed, Dec 30). A click edits. */
-function PlayerLine({ player, onEdit, onDelete }: { player: PlayerRow; onEdit: (patch: PlayerPatch) => void; onDelete: () => void }) {
+function PlayerLine({ player, problem, onEdit, onDelete }: { player: PlayerRow; problem: string | null; onEdit: OnEdit; onDelete: () => void }) {
   const name = playerName(player);
   const cell = "min-w-0 py-0.5 pr-3 align-top";
   const under = "max-md:col-span-3 max-md:col-start-2";
@@ -301,6 +318,11 @@ function PlayerLine({ player, onEdit, onDelete }: { player: PlayerRow; onEdit: (
           {player.position ? <span className="ml-2 text-slate">{player.position}</span> : null}
         </EditableCell>
         <Pronunciation player={player} onSave={(pronunciation) => onEdit({ pronunciation })} />
+        {problem ? (
+          <p role="alert" className="pb-2 text-danger">
+            {problem}
+          </p>
+        ) : null}
       </td>
       <td className={cn(cell, "max-md:col-start-2")}>
         <EditableCell label={`${name}'s year`} fields={[{ key: "grade", label: "Year", value: player.grade ?? "" }]} onSave={(v) => onEdit({ grade: v.grade })}>
@@ -355,7 +377,7 @@ function ListText({ lines: entries, none }: { lines: string[]; none: string }) {
 }
 
 /** "Add pronunciation" in one tap for a player without one (Jed, Dec 1); the saved one reads under the name. */
-function Pronunciation({ player, onSave }: { player: PlayerRow; onSave: (value: string) => void }) {
+function Pronunciation({ player, onSave }: { player: PlayerRow; onSave: (value: string) => string | Promise<string | null> }) {
   const [open, setOpen] = useState(false);
   if (!player.pronunciation && !open) {
     return (
@@ -387,28 +409,40 @@ function Pronunciation({ player, onSave }: { player: PlayerRow; onSave: (value: 
 }
 
 /** The Add player line: a number and a name, then the row is like any other. */
-function AddPlayer({ onAdd, onDone }: { onAdd: (fields: { jersey: string; first: string; last: string }) => Promise<boolean>; onDone: () => void }) {
+function AddPlayer({ onAdd, onDone }: { onAdd: (fields: { jersey: string; first: string; last: string }) => Promise<string | null>; onDone: () => void }) {
   const [fields, setFields] = useState({ jersey: "", first: "", last: "" });
   const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const named = fields.first.trim() !== "" || fields.last.trim() !== "";
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!fields.last.trim()) return;
+    if (!named || saving) return;
     setSaving(true);
-    const ok = await onAdd({ jersey: fields.jersey.trim(), first: fields.first.trim(), last: fields.last.trim() });
+    const why = await onAdd(fields);
     setSaving(false);
-    if (ok) setFields({ jersey: "", first: "", last: "" });
+    setProblem(why);
+    if (why !== null) return;
+    setFields({ jersey: "", first: "", last: "" });
+    // Ready for the next one.
+    form.current?.querySelector("input")?.focus();
   }
   return (
-    <form onSubmit={submit} className="mt-4 flex flex-wrap items-end gap-6" aria-label="Add a player">
+    <form ref={form} onSubmit={submit} className="mt-4 flex flex-wrap items-end gap-6" aria-label="Add a player">
       <LineInput label="#" value={fields.jersey} onChange={(e) => setFields({ ...fields, jersey: e.target.value })} className="w-20" autoFocus />
       <LineInput label="First name" value={fields.first} onChange={(e) => setFields({ ...fields, first: e.target.value })} className="w-48" />
       <LineInput label="Last name" value={fields.last} onChange={(e) => setFields({ ...fields, last: e.target.value })} className="w-48" />
-      <Button type="submit" variant="glass" working={saving} disabled={!fields.last.trim()}>
+      <Button type="submit" variant="glass" working={saving} disabled={!named}>
         Add
       </Button>
       <Button variant="quiet" onClick={onDone}>
         Done
       </Button>
+      {problem ? (
+        <p role="alert" className="w-full text-danger">
+          {problem}
+        </p>
+      ) : null}
     </form>
   );
 }

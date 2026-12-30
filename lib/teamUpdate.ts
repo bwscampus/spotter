@@ -1,4 +1,5 @@
-import { fromStatsNotes, withRoster } from "./rosterFromStats";
+import { aboutAnotherTeam, joinRosters, notUsedNotes, splitTeams } from "./readTeams";
+import { fromStatsNotes, hasRoster, withRoster } from "./rosterFromStats";
 import { currentSeason } from "./firstBoard";
 import {
   addStatLine,
@@ -16,7 +17,7 @@ import {
 } from "./firstTeam";
 import { cleanCards, cleanExtra, type PlayerExtra, type TeamCard } from "./yourBoard/contents";
 import { highSchoolFact } from "./upload/normalize";
-import { plain, sameSchool, type ReadFile } from "./upload/problems";
+import { plain, type ReadFile } from "./upload/problems";
 import type { Player, StatRow } from "./upload/types";
 
 // =============================================================================
@@ -68,6 +69,16 @@ export interface SavedPlayer {
 
 export type UpdateMode = "replace" | "add";
 
+/** What a roster would do to the players that are there, for the person to see before it's saved: the new roster might be missing someone they added by hand. */
+export interface RosterChanges {
+  /** Players who aren't in it: "#99 Ann Bell". */
+  removed: string[];
+  /** Details it says differently: "Jonas Harrow: number 12 to 14, class Jr. to Sr." */
+  changed: string[];
+  /** Its season, when it isn't the team's. */
+  season: string | null;
+}
+
 export interface TeamUpdatePlan {
   /** Every player the team should have, in order, for save_roster; null when the players don't change. */
   players: SavedPlayer[] | null;
@@ -84,17 +95,12 @@ export interface TeamUpdatePlan {
   /** The team's boxes from the files, or null to leave the team's own. */
   cards: TeamCard[] | null;
   notes: string[];
+  changes: RosterChanges;
 }
 
 export type TeamUpdateResult = { ok: true; plan: TeamUpdatePlan } | { ok: false; code: "nothing_usable" | "other_team" | "no_roster" };
 
 const MAX_NOTES_PER_KIND = 4;
-
-/** Is this file about another team: another school, or another sport. */
-function aboutAnotherTeam(file: ReadFile, team: { school: string; sport: string }): boolean {
-  const { school, sportCode } = file.answer.team;
-  return (school !== null && !sameSchool(school, team.school)) || (sportCode !== null && sportCode !== team.sport);
-}
 
 /** The player as the upload engine's matching sees them. */
 const asPlayer = (player: SavedPlayer): Player => ({
@@ -110,7 +116,11 @@ const asPlayer = (player: SavedPlayer): Player => ({
   unsure: false,
 });
 
-/** The same person: the same number and last name, or the same whole name. */
+/** Names that could be one person's: the same, or one of them missing or only an initial. */
+function firstNamesAgree(a: string, b: string): boolean {
+  return a === b || a === "" || b === "" || ((a.length === 1 || b.length === 1) && a[0] === b[0]);
+}
+
 /**
  * The same person: the same whole name, or the same number and last name when
  * the first names don't say otherwise (one is missing, or they start alike).
@@ -124,11 +134,31 @@ function samePerson(saved: SavedPlayer, read: Player): boolean {
   return a === "" || b === "" || a[0] === b[0];
 }
 
-/** The saved player this read one is: a whole-name match first, so a brother never takes the other's place. */
-function matchFor(saved: readonly SavedPlayer[], read: Player, used: ReadonlySet<number> = new Set()): number {
-  const free = (k: number) => !used.has(k);
-  const whole = saved.findIndex((old, k) => free(k) && plain(`${old.first_name ?? ""} ${old.last_name}`) === plain(`${read.first} ${read.last}`));
-  return whole >= 0 ? whole : saved.findIndex((old, k) => free(k) && samePerson(old, read));
+/**
+ * Which saved player each read one is, or -1. The surest first for the whole roster, never player by player: a whole
+ * name, then a number and a last name, so neither a brother nor a "J. Harrow" higher on the page takes another's place.
+ */
+function matchAll(saved: readonly SavedPlayer[], read: readonly Player[]): number[] {
+  const found = read.map(() => -1);
+  const free = (k: number) => !found.includes(k);
+  const surest = [
+    (old: SavedPlayer, player: Player) => plain(`${old.first_name ?? ""} ${old.last_name}`) === plain(`${player.first} ${player.last}`),
+    samePerson,
+  ];
+  for (const same of surest)
+    read.forEach((player, i) => {
+      if (found[i] < 0) found[i] = saved.findIndex((old, k) => free(k) && same(old, player));
+    });
+  // "J. Harrow" with a new number is the team's Jonas Harrow, when each is the only one the other could be.
+  const could = (old: SavedPlayer, player: Player) =>
+    plain(old.last_name) === plain(player.last) && firstNamesAgree(plain(old.first_name ?? ""), plain(player.first));
+  const left = read.flatMap((player, i) => (found[i] < 0 ? [i] : []));
+  const open = saved.flatMap((_, k) => (free(k) ? [k] : []));
+  for (const i of left) {
+    const mine = open.filter((k) => could(saved[k], read[i]));
+    if (mine.length === 1 && left.filter((other) => could(saved[mine[0]], read[other])).length === 1) found[i] = mine[0];
+  }
+  return found;
 }
 
 function fresh(read: Player): SavedPlayer {
@@ -162,7 +192,8 @@ function updated(saved: SavedPlayer, read: Player): SavedPlayer {
   return {
     ...saved,
     jersey: read.number ?? saved.jersey,
-    first_name: name.first_name ?? saved.first_name,
+    // An initial never takes the place of the name that's there.
+    first_name: name.first_name && plain(name.first_name).length > 1 ? name.first_name : (saved.first_name ?? name.first_name),
     last_name: name.last_name || saved.last_name,
     position: read.position ?? saved.position,
     grade: read.grade ?? saved.grade,
@@ -179,6 +210,32 @@ function updated(saved: SavedPlayer, read: Player): SavedPlayer {
   };
 }
 
+const nameOf = (player: SavedPlayer) => [player.first_name, player.last_name].filter(Boolean).join(" ");
+const labelOf = (player: SavedPlayer) => [player.jersey === null ? null : `#${player.jersey}`, nameOf(player)].filter(Boolean).join(" ");
+
+/** A value without how it's written: "Sr." and "SR" are the same, and so are 6'1", 6-1 and 6-01. */
+const spelled = (value: string) =>
+  value
+    .toLowerCase()
+    .match(/\d+|\p{L}+/gu)
+    ?.map((part) => part.replace(/^0+(?=\d)/, ""))
+    .join(" ") ?? value;
+
+/** What changed about a player who was there, or null. Something added where there was nothing isn't a change. */
+function changesTo(was: SavedPlayer, now: SavedPlayer): string | null {
+  const parts = (
+    [
+      ["name", nameOf(was), nameOf(now)],
+      ["number", was.jersey, now.jersey],
+      ["position", was.position, now.position],
+      ["class", was.grade, now.grade],
+      ["height", was.height, now.height],
+      ["weight", was.weight, now.weight],
+    ] as const
+  ).flatMap(([what, before, after]) => (before && after && spelled(before) !== spelled(after) ? [`${what} ${before} to ${after}`] : []));
+  return parts.length > 0 ? `${nameOf(now)}: ${parts.join(", ")}` : null;
+}
+
 /** What a new file says about a player over what an earlier one did: a stats sheet's career line never wipes a board's notes. */
 const keepParts = (saved: PlayerExtra | null, read: PlayerExtra | null): PlayerExtra | null =>
   saved && read
@@ -193,47 +250,49 @@ const keepParts = (saved: PlayerExtra | null, read: PlayerExtra | null): PlayerE
 export function planTeamUpdate(
   team: { school: string; sport: string; color: string | null; season?: string | null; cards?: TeamCard[]; schedule?: readonly ScheduleRow[] },
   saved: readonly SavedPlayer[],
-  files: readonly ReadFile[],
+  read: readonly ReadFile[],
   mode: UpdateMode,
-  unread = 0,
 ): TeamUpdateResult {
+  // A game program has both teams: this one takes its own half.
+  const files = splitTeams(read);
   const otherTeam = files.filter((file) => aboutAnotherTeam(file, team));
+  const mine = joinRosters(files.filter((file) => !otherTeam.includes(file)));
   // A team with no players yet can start from its stats.
-  const { files: usable, made } = saved.length
-    ? { files: files.filter((file) => !otherTeam.includes(file)), made: false }
-    : withRoster(files.filter((file) => !otherTeam.includes(file)));
+  const { files: usable, made } = saved.length ? { files: mine, made: false } : withRoster(mine);
   if (usable.length === 0) return { ok: false, code: otherTeam.length > 0 ? "other_team" : "nothing_usable" };
 
   const notes: string[] = made ? fromStatsNotes(usable.flatMap((file) => file.answer.players)) : [];
-  const rosters = usable.filter((file) => file.answer.kinds.includes("roster") && file.answer.players.length > 0);
+  const rosters = usable.filter(hasRoster);
   const rosterFile = rosters[0];
 
   // The players: from the roster file (new roster, or added to), else as they are.
   let players: SavedPlayer[] = saved.map((player) => ({ ...player }));
   let rosterChanged = false;
+  const changes: RosterChanges = { removed: [], changed: [], season: null };
   if (rosterFile) {
     rosterChanged = true;
+    const says = rosterFile.answer.team.season;
+    if (says && team.season && says !== team.season) changes.season = says;
+    const change = (was: SavedPlayer, now: SavedPlayer) => {
+      const line = changesTo(was, now);
+      if (line) changes.changed.push(line);
+      return now;
+    };
     const read = rosterFile.answer.players;
+    const matches = matchAll(saved, read);
     if (mode === "replace") {
-      const used = new Set<number>();
-      players = read.map((player) => {
-        const i = matchFor(saved, player, used);
-        if (i < 0) return fresh(player);
-        used.add(i);
-        return updated(saved[i], player);
+      players = read.map((player, n) => {
+        const i = matches[n];
+        return i < 0 ? fresh(player) : change(saved[i], updated(saved[i], player));
       });
-      const removed = saved.length - used.size;
-      if (removed > 0)
-        notes.push(
-          removed === 1
-            ? "One player from the old roster wasn't in the new one, so they were removed."
-            : `${removed} players from the old roster weren't in the new one, so they were removed.`,
-        );
+      changes.removed = saved.filter((_, i) => !matches.includes(i)).map(labelOf);
+      if (changes.removed.length > 0) notes.push(`Not in the new roster, so taken off: ${changes.removed.join(", ")}.`);
     } else {
       let added = 0;
-      for (const player of read) {
-        const i = matchFor(players, player);
-        if (i >= 0) players[i] = updated(players[i], player);
+      for (const [n, player] of read.entries()) {
+        // Someone the file lists twice is still one player.
+        const i = matches[n] >= 0 ? matches[n] : players.findIndex((old) => samePerson(old, player));
+        if (i >= 0) players[i] = change(players[i], updated(players[i], player));
         else {
           players.push(fresh(player));
           added++;
@@ -241,8 +300,7 @@ export function planTeamUpdate(
       }
       if (added === 0) notes.push("Everyone in that roster was already on the team. Their details were updated.");
     }
-    if (rosters.length > 1)
-      notes.push(`Only the first roster was used. ${rosters.length - 1 === 1 ? "The other one wasn't" : `The other ${rosters.length - 1} weren't`}.`);
+    notes.push(...notUsedNotes(rosterFile.answer.team, rosters.slice(1)));
     const unsure = read.filter((player) => player.unsure).length;
     if (unsure > 0) notes.push(unsure === 1 ? "One name was hard to read: check its spelling." : `${unsure} names were hard to read: check their spelling.`);
   }
@@ -293,14 +351,8 @@ export function planTeamUpdate(
   if (gamesLeftOut > 0)
     notes.push(`${gamesLeftOut === 1 ? "One game wasn't" : `${gamesLeftOut} games weren't`} saved to the schedule: the file didn't give a date.`);
 
-  if (otherTeam.length > 0)
-    notes.push(
-      otherTeam.length === 1
-        ? "One file looks like it's for another team, so it wasn't used."
-        : `${otherTeam.length} files look like they're for another team, so they weren't used.`,
-    );
+  notes.push(...notUsedNotes(null, otherTeam));
   notes.push(...missedNotes(usable));
-  if (unread > 0) notes.push(unread === 1 ? "One file couldn't be read." : `${unread} files couldn't be read.`);
 
   const statsChanged = newLines.size > 0;
   const { storylines, coach, cards: readCards } = teamNotes(usable);
@@ -323,6 +375,7 @@ export function planTeamUpdate(
       coach,
       cards,
       notes,
+      changes,
     },
   };
 }

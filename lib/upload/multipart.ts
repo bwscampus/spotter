@@ -2,7 +2,7 @@ import Busboy from "busboy";
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import type { UploadItem } from "./read";
-import { MAX_BODY_BYTES, MAX_FILE_BYTES, MAX_FILES, MAX_TEXT_CHARS, MAX_TOTAL_BYTES } from "./types";
+import { MAX_BODY_BYTES, MAX_FILE_BYTES, MAX_FILES, MAX_TEXT_CHARS, MAX_TOTAL_BYTES } from "@/lib/uploadLimits";
 
 // =============================================================================
 // Reads an upload's form as it arrives (busboy, the standard streaming

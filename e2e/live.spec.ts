@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, upcomingPractice, openTile } from "./helpers";
+import { NO_DATABASE, fakeDeepgram, hasDatabase, sideScroll, signIn, smallText, testEmail, upcomingPractice, openTile } from "./helpers";
 
 // The live screen (Phase 5, Jed, Dec 3), on the made-up practice teams:
 // Start game makes the game live, the first basketball game asks which board,
@@ -76,10 +76,15 @@ test.describe("Live screen", () => {
     await expect(page.getByText(/^This game is .+\. Start it now\?$/)).toBeVisible();
     await page.getByRole("button", { name: "Start it now" }).click();
     await expect(page).toHaveURL(new RegExp(`/games/${gameId}/live$`));
-    // Scheduled again, so it's the next game after this one's recap.
+    // Scheduled again, for its own day (starting it early moved it to today), so it's the next game after this one's recap.
     const undo = new pg.Client({ connectionString: process.env.DATABASE_URL });
     await undo.connect();
-    await undo.query("update called_games set status = 'draft', started_at = null where id = $1", [gameId]).finally(() => undo.end());
+    await undo
+      .query(
+        "update called_games set status = 'draft', started_at = null, starts_at = now() + interval '14 days', game_date = current_date + 14 where id = $1",
+        [gameId],
+      )
+      .finally(() => undo.end());
 
     // The same two teams started from Create Game: a new live game, straight on the board in Boxes, with no board of their own to pick (Jed, Dec 22).
     await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
@@ -212,7 +217,7 @@ test.describe("Live screen", () => {
     const score = page.getByRole("region", { name: "Final score" });
     await score.getByLabel("Kettle Creek Comets").fill("51");
     await score.getByLabel("Ashford Glen Falcons").fill("58");
-    await score.getByLabel("Ashford Glen Falcons").press("Enter");
+    // Still in the last box, no Enter: a refresh or a closed tab would lose it otherwise.
     await expect(score.getByText("Saved.")).toBeVisible();
 
     // The live screen of an ended game shows its post-game page; Games lists it as completed, with the score, away first.
@@ -229,6 +234,8 @@ test.describe("Live screen", () => {
     await expect(page).toHaveURL(recapUrl);
     await expect(page.getByRole("region", { name: "Final score" }).getByLabel("Kettle Creek Comets")).toHaveValue("51");
     await expect(page.getByRole("region", { name: "Final score" }).getByLabel("Ashford Glen Falcons")).toHaveValue("58");
+    // A score that's already there isn't asked for again.
+    await expect(page.getByRole("region", { name: "Final score" }).getByRole("status")).toHaveText("Saved.");
     await expect(page.getByText("2 tiles shown")).toBeVisible();
 
     // Print board opens the game's print page, in Rows as left above, one page a team (Jed, Dec 22).
@@ -279,6 +286,56 @@ test.describe("Live screen", () => {
     await expect(page.getByRole("button", { name: "End game" })).toBeVisible();
   });
 
+  test("Find a player opens anyone by number or name with the mic off, a lineman who isn't on the board too", async ({ page }) => {
+    const email = await signIn(page, testEmail("live-find"));
+    const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await db.connect();
+    const [home, away] = await (async () => {
+      const ids: string[] = [];
+      for (const school of ["Pinecrest", "Fernhill"]) {
+        const { rows } = await db.query(
+          "insert into rosters (owner_id, school, mascot, sport, season, roster_key) select id, $2, 'Owls', 'football', '2026-27', $2 || '|football' from users where email = $1 returning id, owner_id",
+          [email, school],
+        );
+        for (const [i, [jersey, last, position]] of [
+          ["12", "Bell", "QB"],
+          ["64", `${school}man`, "OL"],
+          ["6", "Reyes", "WR"],
+        ].entries())
+          await db.query(
+            "insert into roster_players (roster_id, owner_id, sort_order, jersey, first_name, last_name, position) values ($1, $2, $3, $4, 'Ann', $5, $6)",
+            [rows[0].id, rows[0].owner_id, i, jersey, last, position],
+          );
+        ids.push(rows[0].id);
+      }
+      return ids;
+    })().finally(() => db.end());
+    await page.goto(`/games/start?home=${home}&away=${away}`);
+    const lineman = page.locator("[data-tile]", { hasText: "Fernhillman" }).first();
+    await expect(page.getByRole("button", { name: "Turn on mic" })).toBeVisible();
+    await expect(lineman).toBeHidden();
+
+    await page.getByRole("button", { name: /^More:/ }).click();
+    const find = page.getByRole("searchbox", { name: "Find a player" });
+    await expect(find).toBeFocused();
+    await page.keyboard.type("6");
+    // The number itself first, then the ones that start with it.
+    await expect(page.getByRole("list", { name: "Players found" }).getByRole("button")).toHaveText([/^6Ann Reyes/, /^6Ann Reyes/, /^64/, /^64/]);
+    await find.fill("fernhillm");
+    await page.keyboard.press("Enter");
+    await expect(find).toHaveCount(0);
+    await expect(lineman).toBeVisible();
+    await expect(lineman).toHaveAttribute("data-open", "");
+    await page.keyboard.press("Escape");
+    await expect(lineman).toBeHidden();
+
+    await page.getByRole("button", { name: /^More:/ }).click();
+    await find.fill("zzz");
+    await expect(page.getByText("Nobody on either team has that name or number.")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(find).toHaveCount(0);
+  });
+
   test("shows our own mic screen first, and picture help when the browser blocks the mic", async ({ page }) => {
     test.setTimeout(90_000);
     // The browser says the mic is blocked for this site (Playwright's own allows it).
@@ -302,6 +359,84 @@ test.describe("Live screen", () => {
     // Turn on mic while blocked opens the help again.
     await page.getByRole("button", { name: "Turn on mic" }).click();
     await expect(help).toBeVisible();
+  });
+
+  test("when listening stops, the bottom bar says why, that players still open by hand, and when it's back", async ({ page }) => {
+    test.setTimeout(90_000);
+    const deepgram = await fakeDeepgram(page);
+    const email = await signIn(page, testEmail("live-dropped"));
+    const { teams } = await seed(email);
+    await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
+    const bar = page.getByRole("contentinfo", { name: "What the mic hears" });
+    const light = page.locator("[data-listening]");
+    await page
+      .getByRole("button", { name: /Turn on (my )?mic/ })
+      .first()
+      .click();
+    await expect(light).toBeVisible();
+    deepgram.say("Pruitt brings it up");
+    await expect(bar).toContainText("Pruitt brings it up");
+
+    // The connection goes: no old words left up as if they were new, and what to do meanwhile.
+    deepgram.refuse({ status: 502, json: { code: "unavailable", error: "Deepgram token request failed (HTTP 500)." } });
+    await deepgram.drop();
+    await expect(bar).toContainText("The connection dropped. Trying again on its own. You can still open players by clicking them.");
+    await expect(bar).not.toContainText("Pruitt brings it up");
+    expect(await smallText(page)).toEqual([]);
+
+    // Signed out in another tab.
+    deepgram.refuse({
+      status: 401,
+      json: { code: "signed_out", error: "You've been signed out. Sign in again in a new tab, then come back here and try again." },
+    });
+    await expect(bar).toContainText("You've been signed out, so the mic isn't listening. Sign in again in a new tab and it picks up on its own.", {
+      timeout: 15_000,
+    });
+
+    // Back, by itself.
+    deepgram.refuse(null);
+    await expect(light).toBeVisible({ timeout: 15_000 });
+    await expect(bar).not.toContainText("signed out");
+    deepgram.say("Pruitt again");
+    await expect(bar).toContainText("Pruitt again");
+
+    // Something only we can fix: never our own setup notes.
+    deepgram.refuse({
+      status: 401,
+      json: { code: "invalid_key", error: "Deepgram rejected the API key (401). Check DEEPGRAM_API_KEY in .env.local and restart." },
+    });
+    await deepgram.drop();
+    await expect(bar.getByRole("alert")).toContainText(
+      "The mic can't listen right now. It's a problem on our side: turn the mic off and on to try again. You can still open players by clicking them.",
+    );
+    await expect(bar).not.toContainText("API");
+  });
+
+  test("yesterday's headset isn't here today: another mic comes on, and the bar says which", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => localStorage.setItem("spotter.inputDeviceId", "a-headset-left-at-home"));
+    const deepgram = await fakeDeepgram(page);
+    const email = await signIn(page, testEmail("live-headset"));
+    const { teams } = await seed(email);
+    await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
+    await page.getByRole("button", { name: "Turn on mic" }).click();
+    await expect(page.locator("[data-listening]")).toBeVisible();
+    const bar = page.getByRole("contentinfo", { name: "What the mic hears" });
+    await expect(bar).toContainText(/The mic you picked isn't plugged in\. Using .+\./);
+    deepgram.say("Pruitt brings it up");
+    await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toBeVisible();
+    // Said twice, Esc still closes him on the first press; and he's back when said again.
+    deepgram.say("Pruitt for three");
+    await expect(bar).toContainText("Pruitt for three");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible();
+    await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toHaveCount(0);
+    deepgram.say("Pruitt again");
+    await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toBeVisible();
+    // Picking one ends it, and it's the one next time.
+    await page.getByRole("button", { name: /^More/ }).click();
+    await page.getByRole("menuitemradio").first().click();
+    await expect(bar).not.toContainText("isn't plugged in");
   });
 
   test("says so when the browser won't keep the screen awake", async ({ page }) => {

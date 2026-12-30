@@ -16,8 +16,17 @@ const WORDS: Record<EmailKind, { name: string; gone: string }> = {
   tips: { name: "Tips", gone: "You won't get tips or season news anymore." },
 };
 
-export function EmailOff({ kind, onTurnBackOn }: { kind: EmailKind | null; onTurnBackOn: () => Promise<boolean> }) {
-  const [state, setState] = useState<"off" | "working" | "on" | "failed">("off");
+export function EmailOff({
+  kind,
+  startOn = false,
+  onTurnBackOn,
+}: {
+  kind: EmailKind | null;
+  /** Already turned back on, and the page opened again. */
+  startOn?: boolean;
+  onTurnBackOn: () => Promise<boolean>;
+}) {
+  const [state, setState] = useState<"off" | "working" | "on" | "failed">(startOn ? "on" : "off");
 
   if (!kind) {
     return (

@@ -15,6 +15,7 @@ import { MY_BOARD_PATH, UPLOAD_BOARD_PATH } from "@/lib/nav";
 import { NAME_MAX, ROLES, SPORTS, type RoleCode, type SportCode } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 import { OPENING_PROFILE } from "@/lib/waiting";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // =============================================================================
 // The profile window (SPEC, Top-Right Corner Profile; Jed, Dec 2): the profile
@@ -104,10 +105,14 @@ export function ProfileWindow({
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-ink/20 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <Dialog.Popup
           initialFocus={current}
-          className="frosted-strong fixed top-1/2 left-1/2 z-50 flex h-[min(640px,calc(100vh-4rem))] w-[min(920px,calc(100vw-4rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-glass bg-surface/90 text-ink transition-[opacity,scale] duration-200 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
+          className="frosted-strong fixed top-1/2 left-1/2 z-50 flex h-[min(640px,calc(100vh-4rem))] w-[min(920px,calc(100vw-4rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden max-md:w-[calc(100vw-2rem)] max-md:flex-col max-md:overflow-y-auto rounded-glass bg-surface/90 text-ink transition-[opacity,scale] duration-200 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
         >
-          <nav aria-label="Profile sections" className="flex w-56 shrink-0 flex-col gap-1 border-r border-rule p-5">
-            <Dialog.Title className="mb-4 px-3 text-title font-light">Your profile</Dialog.Title>
+          {/* On a phone the sections sit above their own page, and the whole window scrolls; in a short window the sections scroll. */}
+          <nav
+            aria-label="Profile sections"
+            className="flex w-56 shrink-0 flex-col gap-1 overflow-y-auto border-r border-rule p-5 max-md:w-full max-md:flex-row max-md:flex-wrap max-md:overflow-visible max-md:border-r-0 max-md:border-b max-md:p-4"
+          >
+            <Dialog.Title className="mb-4 px-3 text-title font-light max-md:mb-1 max-md:w-full">Your profile</Dialog.Title>
             {SECTIONS.map((name) => (
               <button
                 key={name}
@@ -116,14 +121,14 @@ export function ProfileWindow({
                 aria-current={name === section ? "page" : undefined}
                 onClick={() => setSection(name)}
                 className={cn(
-                  "min-h-12 rounded-pill px-4 text-left transition-[background-color,color] duration-150",
+                  "min-h-12 shrink-0 rounded-pill px-4 text-left transition-[background-color,color] duration-150",
                   name === section ? "bg-azure/[0.1] text-azure" : "text-ink hover:bg-ink/[0.05]",
                 )}
               >
                 {name}
               </button>
             ))}
-            <div className="mt-auto flex flex-col items-start gap-2">
+            <div className="mt-auto flex shrink-0 flex-col items-start gap-2 pt-2 max-md:w-full max-md:flex-row max-md:flex-wrap max-md:items-center">
               {signOutProblem ? (
                 <p role="alert" className="px-3 text-danger">
                   {signOutProblem}
@@ -135,7 +140,7 @@ export function ProfileWindow({
               <Dialog.Close render={<Button variant="quiet" />}>Close</Dialog.Close>
             </div>
           </nav>
-          <div className="min-w-0 flex-1 overflow-y-auto p-10">
+          <div className="min-w-0 flex-1 overflow-y-auto p-10 max-md:flex-none max-md:overflow-visible max-md:p-6">
             {failed ? (
               <p role="alert" className="text-danger">
                 Your profile didn&rsquo;t load. Close this and try again in a moment.
@@ -184,14 +189,17 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 /** "Saved." or the problem, said quietly once a change has gone through. */
 function useSaveNote() {
-  const [note, setNote] = useState<{ ok: boolean } | null>(null);
-  const track = async (save: Promise<boolean>) => setNote({ ok: await save });
+  const [note, setNote] = useState<{ ok: boolean; says: string } | null>(null);
+  const track = async (save: Promise<boolean>) => {
+    const ok = await save;
+    setNote({ ok, says: ok ? "Saved." : await whyNotSaved(NOT_SAVED) });
+  };
   const line = (
     <p aria-live="polite" className={cn("mt-6 min-h-[1.5em]", note?.ok === false ? "text-danger" : "text-slate")}>
-      {note ? (note.ok ? "Saved." : NOT_SAVED) : null}
+      {note?.says}
     </p>
   );
-  return { track, line };
+  return { track, line, clear: () => setNote(null) };
 }
 
 /** "Wrestling, track" → ["Wrestling", "track"]; the server cleans it again (lib/onboarding.ts). */
@@ -209,11 +217,13 @@ function ProfileSection({ data, actions }: { data: ProfileData; actions: Profile
   const [sports, setSports] = useState(data.sports);
   const [other, setOther] = useState(data.otherSports.join(", "));
   const [roles, setRoles] = useState(data.roles);
-  const { track, line } = useSaveNote();
+  const { track, line, clear } = useSaveNote();
 
   const saveName = () => {
     const next = name.trim();
     if (!next || next === savedName) {
+      // An empty name goes back to the last one: nothing was saved, so nothing says so.
+      if (!next) clear();
       setName(savedName);
       return;
     }
@@ -401,12 +411,14 @@ const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-
 function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () => Promise<boolean> }) {
   const [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState("");
-  const [state, setState] = useState<"idle" | "deleting" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "deleting">("idle");
+  const [failed, setFailed] = useState<string>();
   const confirmed = typed.trim() === "DELETE";
+  const small = !confirmed && typed.trim().toUpperCase() === "DELETE";
   return (
     <Panel title="Account">
       <p className="text-slate">Signed in as</p>
-      <p className="text-lead">{data.email}</p>
+      <p className="text-lead [overflow-wrap:anywhere]">{data.email}</p>
       <div className="mt-10 max-w-[34rem] border-t border-rule pt-6">
         <h3 className="text-lead">Delete my account</h3>
         {!asking ? (
@@ -423,8 +435,10 @@ function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () =>
               event.preventDefault();
               if (!confirmed || state === "deleting") return;
               setState("deleting");
-              const ok = await onDelete().catch(() => false);
-              if (!ok) setState("failed");
+              setFailed(undefined);
+              if (await onDelete().catch(() => false)) return;
+              setFailed(`Your account wasn\u2019t deleted. ${await whyNotSaved("Try again in a moment.")}`);
+              setState("idle");
             }}
           >
             <p>
@@ -439,7 +453,7 @@ function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () =>
               autoCapitalize="characters"
               spellCheck={false}
               onChange={(event) => setTyped(event.target.value)}
-              error={state === "failed" ? "Your account wasn\u2019t deleted. Try again in a moment." : undefined}
+              error={failed ?? (small ? "In capital letters: DELETE." : undefined)}
             />
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Button type="submit" disabled={!confirmed || state === "deleting"} working={state === "deleting"} className="bg-danger hover:bg-danger/90">
@@ -450,6 +464,7 @@ function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () =>
                 onClick={() => {
                   setAsking(false);
                   setTyped("");
+                  setFailed(undefined);
                   setState("idle");
                 }}
               >

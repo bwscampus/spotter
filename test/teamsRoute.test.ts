@@ -45,6 +45,13 @@ describe("DELETE /api/teams/[id]", () => {
     expect(await response.json()).toMatchObject({ code: "not_found" });
   });
 
+  it("a team in a live game stays, and it says why", async () => {
+    store.remove.mockResolvedValue("live");
+    const response = await del();
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "live" });
+  });
+
   it("a database failure says so, and logs only its code", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     store.remove.mockRejectedValue(Object.assign(new Error("Lakeview Lakers"), { code: "57P01" }));

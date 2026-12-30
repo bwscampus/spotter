@@ -4,6 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cleanReadFiles, planFirstTeam } from "@/lib/firstTeam";
 import { saveFirstTeam } from "@/lib/server/firstTeam";
+import { listGames, scheduleGame } from "@/lib/server/repo/games";
 import { deleteTeam, getTeam, listTeams, updateTeamNotes } from "@/lib/server/repo/teams";
 
 // The Teams tab against a real Postgres: migration 0045's dates for teams that
@@ -136,6 +137,29 @@ describe("the Teams list", () => {
     expect(teams[0].gamesCalled).toBe(1);
   });
 
+  it("a deleted team's scheduled games keep its name, and the list says beforehand how many there are", async () => {
+    const me = await newUser("scheduled");
+    const [lakeview, harbor] = [await newTeam(me, "Lakeview"), await newTeam(me, "Harbor Point")];
+    const game = await scheduleGame(
+      me,
+      {
+        homeId: lakeview,
+        awayId: harbor,
+        neutral: false,
+        picks: [],
+        storylines: null,
+        startsAt: new Date(Date.now() + 86_400_000),
+        timeZone: "America/Chicago",
+      },
+      db,
+    );
+    const counts = async () => Object.fromEntries((await listTeams(me, db)).map((t) => [t.school, t.gamesScheduled]));
+    expect(await counts()).toEqual({ Lakeview: 1, "Harbor Point": 1 });
+    expect(await deleteTeam(me, harbor, db)).toBe(true);
+    const [row] = await listGames(me, db);
+    expect(row).toMatchObject({ id: game!.id, home: { id: lakeview, name: "Lakeview" }, away: { id: null, name: "Harbor Point" } });
+  });
+
   it("a saved team has its color and each part dated now", async () => {
     const me = await newUser("saved");
     const files = cleanReadFiles([
@@ -183,6 +207,20 @@ describe("Delete", () => {
       home_school: "Harbor Point",
     });
     expect(await deleteTeam(me, team, db)).toBe(false);
+  });
+
+  it("waits while one of the team's games is live, so its board never loses a side", async () => {
+    const me = await newUser("mid-game");
+    const team = await newTeam(me, "Harbor Point");
+    await db.query(
+      "insert into called_games (owner_id, home_roster_id, home_school, away_school, sport, status, started_at) values ($1, $2, 'Harbor Point', 'Lakeview', 'football', 'live', now())",
+      [me, team],
+    );
+    expect((await listTeams(me, db))[0].live).toBe(true);
+    expect(await deleteTeam(me, team, db)).toBe("live");
+    await db.query("update called_games set status = 'ended', ended_at = now() where owner_id = $1", [me]);
+    expect((await listTeams(me, db))[0].live).toBe(false);
+    expect(await deleteTeam(me, team, db)).toBe(true);
   });
 
   it("never reaches another account's team, which reads as not found", async () => {

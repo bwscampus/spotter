@@ -135,17 +135,35 @@ test.describe("Home", () => {
     await expect(upcoming.getByRole("link", { name: "Test board" }).first()).toHaveAttribute("href", `/games/${ids[0]}/test-board`);
   });
 
-  test("on a phone: what works on one, and Send to my laptop (Jed, Dec 30)", async ({ page }) => {
+  test("on a phone: what works on one, and Send to my laptop (Jed, Dec 30)", async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
     const email = await signIn(page, testEmail("home-phone"));
     await seedBusy(email);
-    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/home");
     const row = page.getByRole("region", { name: "Your next games" }).getByRole("listitem").first();
     await expect(row.getByRole("link", { name: "Test board" })).toBeVisible();
     await expect(row.getByRole("link", { name: "Invite" })).toBeVisible();
     for (const name of ["Print", "Start game"]) await expect(row.getByRole("link", { name })).toBeHidden();
     await expect(page.getByRole("link", { name: "Send to my laptop" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create game" })).toBeHidden();
     expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    await page.context().close();
+  });
+
+  // Zoomed to 200%, or half of a small screen: as narrow as a phone, but it's still the laptop the game is called on.
+  test("a narrow window on a laptop keeps everything a laptop can do", async ({ page }) => {
+    const email = await signIn(page, testEmail("home-narrow"));
+    const ids = await seedBusy(email);
+    await withDb((db) => db.query("update called_games set status = 'live', started_at = now(), home_school = 'A', away_school = 'B' where id = $1", [ids[1]]));
+    await page.setViewportSize({ width: 640, height: 400 });
+    for (const path of ["/home", "/games"]) {
+      await page.goto(path);
+      await expect(page.getByRole("link", { name: /^Resume / })).toBeVisible();
+      for (const name of [/^Edit /, "Print", "Start game"]) await expect(page.getByRole("link", { name }).first()).toBeVisible();
+      await expect(page.getByRole("banner").getByRole("link", { name: "Create game" })).toBeVisible();
+      await expect(page.getByText("Send to my laptop")).toBeHidden();
+      expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    }
   });
 
   for (const [width, height] of [

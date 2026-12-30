@@ -131,7 +131,8 @@ export function MyBoardDemo() {
                   />
                   {view === "failed" ? (
                     <p role="alert" className="mt-4 text-danger">
-                      That file didn&apos;t look like a board. Try a clearer photo of the whole page, or a PDF.
+                      That file didn&apos;t look like a board. Try a clearer photo of the whole page. If it&apos;s a roster or stats, add it to a team in Teams
+                      instead.
                     </p>
                   ) : null}
                   <p className="mt-4 text-slate">Your file is read to learn the layout, then deleted.</p>

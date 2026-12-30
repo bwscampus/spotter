@@ -27,8 +27,10 @@ export async function submitCode(input: string, next: string): Promise<CodeAnswe
     const state = code ? await checkCode(code) : "unknown";
     // Only whether it was valid: never what was typed.
     recordLater(user?.id ?? null, "code_entered", { valid: state === "ok" });
-    if (!code || state !== "ok") return { ok: false, problem: state === "used" ? "used" : "unknown" };
     const back = safeNext(next);
+    // Their own card, typed again: "already been used" would sound like someone took it.
+    if (state === "used" && user && (await foundingOf(user.id)).founding) return { ok: true, used: true, goTo: back };
+    if (!code || state !== "ok") return { ok: false, problem: state === "used" ? "used" : "unknown" };
     if (user) {
       const result = await redeemCode(user.id, code);
       if (result === "ok") {

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { Button, ButtonLink } from "@/components/ds/Button";
 import { SearchLine } from "@/components/ds/LineInput";
 import { IconButton, SortHeading } from "@/components/ds/Rows";
+import { RowLinkFill, stacked, StackedLabel } from "@/components/ds/stackedTable";
 import { Switch } from "@/components/ds/Switch";
 import {
   COMPLETED_SORT,
@@ -21,6 +22,7 @@ import {
   type GameSortKey,
 } from "@/lib/games";
 import { cn } from "@/lib/utils";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import { GameButtons, LiveNow, type GameLinks } from "./GameButtons";
 
 // =============================================================================
@@ -97,7 +99,7 @@ export function GamesList({
       if (ok !== false) return;
       setRemoved((ids) => ids.filter((x) => x !== id));
       const game = gamesRef.current.find((g) => g.id === id);
-      setProblem(`${game ? matchup(game) : "That game"} wasn't deleted. Try again in a moment.`);
+      void whyNotSaved("Try again in a moment.").then((why) => setProblem(`${game ? matchup(game) : "That game"} wasn't deleted. ${why}`));
     });
   }, []);
 
@@ -149,7 +151,7 @@ export function GamesList({
     setReminders((known) => ({ ...known, [game.id]: on }));
     if (!(await onReminders(game.id, on))) {
       setReminders((known) => ({ ...known, [game.id]: !on }));
-      setProblem("That didn't save. Try again in a moment.");
+      setProblem(await whyNotSaved("That didn't save. Try again in a moment."));
     }
   };
 
@@ -171,7 +173,7 @@ export function GamesList({
         <h1 className="text-hero font-light">Games</h1>
         {left.length === 0 ? (
           // A game is set up on a laptop, where the board is.
-          <ButtonLink href={createHref} data-own-create className="min-h-14 px-8 text-lead max-md:hidden">
+          <ButtonLink href={createHref} data-own-create className="min-h-14 px-8 text-lead phone:hidden">
             <Plus aria-hidden="true" />
             Create game
           </ButtonLink>
@@ -209,26 +211,27 @@ export function GamesList({
           sort={scheduledSort}
           onSort={(key) => setScheduledSort((s) => nextGameSort(s, key))}
           columns={[
-            { key: "when", label: "Date", className: "w-[11rem]" },
+            { key: "when", label: "Date", className: "lg:w-[11rem]" },
             { key: "teams", label: "Teams", className: "" },
-            { key: "partner", label: "Partner", className: "w-[6rem]" },
-            { key: null, label: "Reminder emails", className: "w-[9rem]" },
+            { key: "partner", label: "Partner", className: "lg:w-[6rem]" },
+            { key: null, label: "Reminder emails", className: cn("lg:w-[9rem]", stacked.headGone) },
           ]}
           empty={query.trim() ? `No scheduled game matches “${query.trim()}”.` : "No games scheduled."}
           renderRow={(game) =>
             pending.includes(game.id) ? (
               <UndoRow key={game.id} game={game} span={5} onUndo={() => undo(game)} />
             ) : (
-              <tr key={game.id} className={cn("group relative border-b border-rule", hasPassed(game, now) && "[&_[data-dim]]:text-slate")}>
-                <td className="py-3 pr-6 align-top">
+              <tr key={game.id} className={cn("group border-b border-rule", stacked.row, hasPassed(game, now) && "[&_[data-dim]]:text-slate")}>
+                <td className={cn("py-3 pr-6 align-top", stacked.first, stacked.cell)}>
                   <span data-dim>
                     <When label={timeZone ? whenLabel(game, timeZone) : null} />
                   </span>
                   {/* Slate alone is close to ink, so a passed game also says so (Jed, Dec 3). */}
                   {hasPassed(game, now) ? <span className="block font-medium text-slate">Passed</span> : null}
+                  <RowLinkFill href={links.edit(game)} />
                 </td>
-                <td className="py-3 pr-6 align-top">
-                  {/* The link covers the row, so a click anywhere opens the game to change it; the buttons sit above it. */}
+                <td className={cn("py-3 pr-6 align-top", stacked.line, stacked.cell)}>
+                  {/* A click anywhere on the row opens the game to change it: this link covers its cell and RowLinkFill the others; the buttons sit above them. */}
                   <Link
                     data-dim
                     href={links.edit(game)}
@@ -238,10 +241,15 @@ export function GamesList({
                   </Link>
                   <GameButtons game={game} links={links} now={now} timeZone={timeZone} className="mt-2" />
                 </td>
-                <td className="py-3 align-top">
-                  <span className="block min-h-12 content-center">{game.partner ? "Y" : "N"}</span>
+                <td className={cn("py-3 align-top", stacked.rest, stacked.cell)}>
+                  <span className="block min-h-12 content-center">
+                    <StackedLabel>Partner</StackedLabel>
+                    {game.partner ? "Y" : "N"}
+                  </span>
+                  <RowLinkFill href={links.edit(game)} />
                 </td>
-                <td className="py-3 align-top">
+                <td className={cn("py-3 align-top max-lg:flex max-lg:items-center", stacked.rest, stacked.cell)}>
+                  <StackedLabel>Reminder emails</StackedLabel>
                   <Switch
                     hideLabel
                     label={`Reminder emails for ${matchup(game)}`}
@@ -250,9 +258,11 @@ export function GamesList({
                     onChange={(on) => void toggleReminders(game, on)}
                     className="relative z-10"
                   />
+                  <RowLinkFill href={links.edit(game)} />
                 </td>
-                <td className="py-3 text-right align-top">
+                <td className={cn("py-3 text-right align-top", stacked.remove, stacked.cell)}>
                   <IconButton icon={Trash2} label={`Delete ${matchup(game)}`} tone="danger" onClick={() => startDelete(game)} className="relative z-10" />
+                  <RowLinkFill href={links.edit(game)} />
                 </td>
               </tr>
             )
@@ -270,21 +280,22 @@ export function GamesList({
           sort={completedSort}
           onSort={(key) => setCompletedSort((s) => nextGameSort(s, key))}
           columns={[
-            { key: "when", label: "Date", className: "w-[11rem]" },
+            { key: "when", label: "Date", className: "lg:w-[11rem]" },
             { key: "teams", label: "Teams", className: "" },
-            { key: "partner", label: "Partner", className: "w-[6rem]" },
-            { key: "score", label: "Final score", className: "w-[9rem]" },
+            { key: "partner", label: "Partner", className: "lg:w-[6rem]" },
+            { key: "score", label: "Final score", className: "lg:w-[9rem]" },
           ]}
           empty={query.trim() ? `No completed game matches “${query.trim()}”.` : "No games called yet."}
           renderRow={(game) =>
             pending.includes(game.id) ? (
               <UndoRow key={game.id} game={game} span={5} onUndo={() => undo(game)} />
             ) : (
-              <tr key={game.id} className="group relative border-b border-rule">
-                <td className="py-2 pr-6 align-middle">
+              <tr key={game.id} className={cn("group border-b border-rule", stacked.row)}>
+                <td className={cn("py-2 pr-6 align-middle", stacked.first, stacked.cell)}>
                   <When label={timeZone ? whenLabel(game, timeZone) : null} />
+                  {game.guest ? null : <RowLinkFill href={links.recap(game)} />}
                 </td>
-                <td className="py-2 pr-6 align-middle">
+                <td className={cn("py-2 pr-6 align-middle", stacked.line, stacked.cell)}>
                   {game.guest ? (
                     // Called as someone else's booth partner: the game has no recap of its own (Jed, Dec 6).
                     <span className="block min-h-12 content-center text-lead">
@@ -292,7 +303,7 @@ export function GamesList({
                       <span className="block text-body text-slate">As booth partner</span>
                     </span>
                   ) : (
-                    // The link covers the row, so a click anywhere opens the game's recap (Jed, Dec 5); Delete sits above it.
+                    // A click anywhere on the row opens the game's recap (Jed, Dec 5): this link covers its cell and RowLinkFill the others; Delete sits above them.
                     <Link
                       href={links.recap(game)}
                       className="block min-h-12 content-center text-lead after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-has-[:focus-visible]:underline"
@@ -301,10 +312,19 @@ export function GamesList({
                     </Link>
                   )}
                 </td>
-                <td className="py-2 align-middle">{game.partner ? "Y" : "N"}</td>
-                <td className="py-2 align-middle tabular-nums">{game.finalScore ?? "—"}</td>
-                <td className="py-2 text-right align-middle">
+                <td className={cn("py-2 align-middle", stacked.rest, stacked.cell)}>
+                  <StackedLabel>Partner</StackedLabel>
+                  {game.partner ? "Y" : "N"}
+                  {game.guest ? null : <RowLinkFill href={links.recap(game)} />}
+                </td>
+                <td className={cn("py-2 align-middle tabular-nums", stacked.rest, stacked.cell)}>
+                  <StackedLabel>Final score</StackedLabel>
+                  {game.finalScore ?? "—"}
+                  {game.guest ? null : <RowLinkFill href={links.recap(game)} />}
+                </td>
+                <td className={cn("py-2 text-right align-middle", stacked.remove, stacked.cell)}>
                   <IconButton icon={Trash2} label={`Delete ${matchup(game)}`} tone="danger" onClick={() => startDelete(game)} className="relative z-10" />
+                  {game.guest ? null : <RowLinkFill href={links.recap(game)} />}
                 </td>
               </tr>
             )
@@ -348,10 +368,10 @@ function GameTable({
 }) {
   if (rows.length === 0) return <p className="mt-4 text-slate">{empty}</p>;
   return (
-    <table className="mt-4 w-full table-fixed border-collapse text-left">
+    <table className={cn("mt-4 w-full table-fixed border-collapse text-left", stacked.table)}>
       <caption className="sr-only">{caption}</caption>
-      <thead>
-        <tr className="border-b border-edge">
+      <thead className={stacked.head}>
+        <tr className={cn("border-b border-edge", stacked.headRow)}>
           {columns.map((column) => (
             <th
               key={column.label}
@@ -366,12 +386,12 @@ function GameTable({
               )}
             </th>
           ))}
-          <th scope="col" className="w-14 p-0">
+          <th scope="col" className={cn("w-14 p-0", stacked.headGone)}>
             <span className="sr-only">Delete</span>
           </th>
         </tr>
       </thead>
-      <tbody>{rows.map(renderRow)}</tbody>
+      <tbody className={stacked.body}>{rows.map(renderRow)}</tbody>
     </table>
   );
 }

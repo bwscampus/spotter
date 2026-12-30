@@ -145,7 +145,7 @@ export function RowsDemo() {
       <IconButton icon={Trash2} label="Delete Lakeview Lakers" tone="danger" />
       <UndoRedo onUndo={() => setYear("Sr.")} onRedo={() => setYear("Jr.")} canUndo={year !== "Sr."} canRedo={year === "Sr."} />
       <div className="w-40">
-        <EditableCell label="Marcus Okafor's year" fields={[{ key: "year", label: "Year", value: year }]} onSave={(v) => setYear(v.year)}>
+        <EditableCell label="Marcus Okafor's year" fields={[{ key: "year", label: "Year", value: year }]} onSave={(v) => (setYear(v.year), null)}>
           {year}
         </EditableCell>
       </div>

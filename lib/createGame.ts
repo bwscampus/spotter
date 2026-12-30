@@ -28,6 +28,13 @@ export function suggestTeams<T extends GameTeam>(teams: readonly T[], query: str
   return other ? choices.filter((team) => team.sport === other.sport) : choices;
 }
 
+/** What a line says when nothing it can offer matches: a team that's on the other line isn't missing, it's taken. `next`: what to do about a missing one. */
+export function noMatch(query: string, other: GameTeam | null, otherLabel: string, next = ""): string {
+  return other && searchTeams([other], query).length > 0
+    ? `${teamName(other)} is already in ${otherLabel}. Pick another team.`
+    : `No team matches “${query.trim()}”. ${next}`.trim();
+}
+
 /** "Different sport from Home (Basketball)." when the two teams play different sports, else null. */
 export function sportWarning(team: GameTeam | null, other: GameTeam | null, otherSlot: Slot, neutral: boolean): string | null {
   if (!team || !other || team.sport === other.sport) return null;
@@ -53,14 +60,18 @@ export function addTeamLine({
   away,
   teams,
   neutral,
+  gone = false,
 }: {
   slot: Slot;
   home: GameTeam | null;
   away: GameTeam | null;
   teams: readonly GameTeam[];
   neutral: boolean;
+  /** A scheduled game's team that was deleted, not one that was never picked. */
+  gone?: boolean;
 }): string {
   const other = slot === "home" ? away : home;
+  if (gone) return `This game's ${neutral ? slotLabel(slot, neutral) : slot + " team"} was deleted. Pick another above, or add it here.`;
   if (!other) return teams.length === 0 ? "A game needs two teams. Add the first one." : `Add the ${slotLabel(slot, neutral).toLowerCase()} team.`;
   const more = teams.some((team) => team.id !== other.id && team.sport === other.sport);
   return more ? "Pick the other team above to start, or add it here." : "Add the other team to start.";

@@ -60,10 +60,10 @@ describe("POST /api/onboarding/first-team", () => {
   });
 
   it("saves the team for the signed-in account and answers its board", async () => {
-    const response = await post({ team: { ...team, name: "Lakeview High School" }, files: [roster], unread: 1 });
+    const response = await post({ team: { ...team, name: "Lakeview High School" }, files: [roster] });
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.board).toMatchObject({ name: "Lakeview", mascot: "Lakers", players: [{ number: "7", last: "Harrow" }], notes: ["One file couldn't be read."] });
+    expect(body.board).toMatchObject({ name: "Lakeview", mascot: "Lakers", players: [{ number: "7", last: "Harrow" }], notes: [] });
     expect(store.save).toHaveBeenCalledWith("u1", expect.objectContaining({ roster: expect.objectContaining({ school: "Lakeview", sport: "football" }) }));
   });
 

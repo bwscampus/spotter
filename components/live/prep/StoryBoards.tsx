@@ -79,7 +79,7 @@ export function BesideStories({ away, home, rail, bare = false, sport, flip = fa
   return (
     <div
       ref={root}
-      className="relative grid min-h-0 gap-2 p-2"
+      className="pb-fit relative grid min-h-0 gap-2 p-2"
       style={{ gridTemplateColumns: columns, gridTemplateRows: games ? "minmax(0,1fr) auto" : "minmax(0,1fr)" }}
       data-flipped={flip || undefined}
     >
@@ -337,7 +337,7 @@ function fitBoards(root: HTMLElement) {
     for (let tries = 0; tries < 6; tries++) {
       const past = lists.map((list) => {
         const board = list.closest<HTMLElement>(".pb-told")!;
-        return 1 - (board.scrollHeight - board.clientHeight) / list.getBoundingClientRect().height;
+        return 1 - (board.scrollHeight - board.clientHeight) / (parseFloat(getComputedStyle(list).height) * (parseFloat(list.style.zoom) || 1));
       });
       const by = Math.min(1, ...past);
       if (by === 1) break;

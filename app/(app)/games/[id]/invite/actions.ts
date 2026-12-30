@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { emailFor } from "@/lib/booth/invite";
+import { cleanEmail, looksLikeEmail } from "@/lib/email/address";
 import { publish } from "@/lib/server/booth/bus";
 import { joinUrl, siteOrigin } from "@/lib/server/booth/link";
 import { readSession } from "@/lib/server/auth";
@@ -15,7 +16,6 @@ import { countInviteEmail, getInvite, markShared, newLink, removePartner } from 
 // make a new link. Bound to the game's id by the page.
 // =============================================================================
 
-const looksLikeEmail = (value: string) => value.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const replies = () => Boolean(process.env.EMAIL_REPLY_TO?.trim());
 
 /** "Email it": the email the page showed, to the address typed. The address is used once and kept nowhere. */
@@ -23,7 +23,7 @@ export async function sendInvite(gameId: string, address: string): Promise<{ ok:
   try {
     const requestHeaders = await headers();
     const user = await readSession(requestHeaders);
-    const to = String(address ?? "").trim();
+    const to = cleanEmail(String(address ?? ""));
     if (!user?.approved || !looksLikeEmail(to)) return { ok: false };
     const counted = await countInviteEmail(user.id, String(gameId));
     if (counted === "limit") return { ok: false, tooMany: true };

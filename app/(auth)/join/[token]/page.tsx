@@ -26,7 +26,7 @@ async function Join({ params }: { params: PageProps<"/join/[token]">["params"] }
   const found = isLinkToken(token) ? await findInvite(user?.id ?? null, token) : ({ state: "bad", game: null } as const);
   // The host's own link opens their Invite page.
   if (found.state === "own") redirect(GAME_LINKS.invite({ id: found.game.id }));
-  const closed: JoinClosed | null = found.state === "full" || found.state === "ended" || found.state === "removed" || found.state === "bad" ? found.state : null;
+  const closed: JoinClosed | null = found.state === "open" || found.state === "joined" ? null : found.state;
   return (
     <JoinScreen
       invite={found.game ? { host: found.game.host, matchup: matchupOf(found.game), when: whenOf(found.game) } : null}

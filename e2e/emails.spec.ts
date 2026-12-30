@@ -98,6 +98,19 @@ test.describe("game-day emails", () => {
     await page.getByRole("button", { name: "Turn back on" }).click();
     await expect(page.getByRole("heading", { name: "Reminder emails are on again" })).toBeVisible();
     expect((await switches(email)).reminder_emails).toBe(true);
+    // A refresh, or the browser bringing its tabs back tomorrow, doesn't turn them off again.
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Reminder emails are on again" })).toBeVisible();
+    expect((await switches(email)).reminder_emails).toBe(true);
+
+    // The internet drops: the link is fine, and the page says what's wrong and has a way to finish.
+    await page.route("**/api/unsubscribe", (route) => route.abort());
+    await page.goto(link);
+    await expect(page.getByRole("heading", { name: "Those emails are still on" })).toBeVisible();
+    await page.unroute("**/api/unsubscribe");
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("heading", { name: "Reminder emails are off" })).toBeVisible();
+    await expect.poll(async () => (await switches(email)).reminder_emails).toBe(false);
 
     // A mail app's own Unsubscribe button (RFC 8058) posts with the token in the address.
     const token = new URL(link).searchParams.get("t")!;

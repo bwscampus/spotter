@@ -289,7 +289,7 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
         const { player } = item.placed;
         const stories = rail.filter((story) => story.playerId === player.id);
         const box = guess.boxes.get(item.id);
-        const says = player.respelling && (item.stacked || item.dress.say === "under") ? player.respelling.length : 0;
+        const says = player.respelling && (item.stacked || item.dress.say === "under") ? player.respelling : "";
         const { lines, lean, sub, say } = dress(item.size, box?.h ?? 0, sayLines(item.size, box?.w ?? 0, says));
         const mode = guess.modes.get(item.id);
         return (
@@ -307,6 +307,7 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
             data-behind={mode === "behind" ? "" : undefined}
             data-lean={lean ? "" : undefined}
             data-says={says || undefined}
+            data-unsaid={say === 0 ? "" : undefined}
             data-bare={lines === 0 ? "" : undefined}
             className="yb-tile"
             style={{
@@ -369,7 +370,7 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
 function ScheduleButton({ parts }: { parts: Extract<Item, { is: "info" }>["parts"] }) {
   const sides = parts.filter(({ team, infos }) => team.results.length > 0 && infos.some((info) => GAMES.has(info.kind))).map(({ team }) => team.side);
   return sides.length ? (
-    <button type="button" data-schedule={sides.join(" ")} aria-expanded="false" className="yb-schedule">
+    <button type="button" data-schedule={sides.join(" ")} aria-expanded="false" className="yb-schedule" data-paper-hide>
       Schedule
     </button>
   ) : null;

@@ -9,10 +9,13 @@ import type { SourceType } from "./types";
 export const UPLOAD_SYSTEM_PROMPT = `You read one file a sports announcer uploaded to prepare for a game: a team roster, season statistics, a schedule, or a mix of them. It is usually a high school or college team in any sport. Return what the file says, in the JSON schema.
 
 KINDS
-- "roster": a list of the team's players (names, usually numbers, often positions, grades, heights, weights).
+- "roster": a list of the team's players (names, usually numbers, often positions, grades, heights, weights). A message that names several players with their numbers in plain sentences ("starters are Reyes 3, Tanaka 12") is one too.
 - "stats": players' statistics (season totals or averages, career totals, or game-by-game lines).
 - "schedule": the team's games (dates, opponents, results).
 - List every kind the file holds. A stats sheet that lists every player is "stats", not "roster", unless it also gives roster details such as positions, grades or heights for the players.
+
+LOOKS_LIKE
+- What the file is, in two to eight plain words that finish the sentence "This looks like ...": "a basketball roster", "a stats sheet", "a parking notice", "a photo of a sunset", "a blank roster form". Always give it, most of all for a file that is none of the kinds. No names of people.
 
 NEVER GUESS
 - Copy what the file says. Never estimate, calculate, fill in or tidy a value. When the file doesn't give something, use an empty string "" (null where the schema allows it, or an empty list). The one exception is a well-known college or professional team's mascot (TEAM below).
@@ -33,6 +36,11 @@ TEAM
   - "" when the file doesn't show it, or when you aren't sure. Never from what you know about the team, however well known it is: the announcer picks it.
 - coach: the head coach's name as printed, without the word "Coach" (for example "Renata Vasquez"); "" when the file doesn't name one. Never an assistant coach.
 - storylines: the team's own storylines or notes, when the file has any, in the file's order: short headlines about the team or its players that an announcer would mention (for example "Won 9 straight at home", "Okafor has thrown a TD in every game"). Keep each one short, under 120 characters, as worded in the file. At most 8. A file of mostly roster or stats with one storyline in it still gives that storyline. Leave out a player's own bio or notes that belong to one player row, and never write a storyline the file doesn't have: an empty list when there are none.
+
+OTHER_TEAMS
+- Most files are about one team: an empty list. Only when the file lists the players, or the players' statistics, of two or more teams (both teams in one game program or box score, the varsity and then the JV) is there an entry for each team after the first, in the file's order, with school, mascot, level and color as in TEAM. TEAM is then the first one listed.
+- team, on every player and stats table: which team it belongs to. 0 is the file's own team (TEAM), 1 is the first of other_teams, 2 the second. Always 0 when other_teams is empty.
+- Never for the opponents on a schedule, a line of opponents' totals, or a player's old school.
 
 PLAYERS (only when the file is a roster)
 - One entry per player, in the file's order. Never merge two entries: two players can share a number, and brothers can share a surname. Leave out coaches and staff.
@@ -72,14 +80,21 @@ SCHEDULE (only when the file has a schedule)
 
 A file that is none of these (or empty) gets an empty kinds list and empty lists. A file that only has storylines or the coach also gets an empty kinds list, with the team filled in.`;
 
+const WORD =
+  'Here is the file, a Word document, as its text. A table\'s rows are one line each, with the cells separated by " | "; a tab in a line is also " | ".';
+
 const INTRO: Record<SourceType, string> = {
   pdf: "Here is the file, a PDF.",
   jpeg: "Here is the file, a photo or screenshot.",
   png: "Here is the file, a photo or screenshot.",
   webp: "Here is the file, a photo or screenshot.",
   heic: "Here is the file, a photo.",
+  gif: "Here is the file, a photo or screenshot.",
+  tiff: "Here is the file, a photo or scan.",
+  avif: "Here is the file, a photo or screenshot.",
   xlsx: 'Here is the file, a spreadsheet. Each sheet starts with a line "=== sheet: name ===" and each row is its cells separated by " | ".',
-  docx: 'Here is the file, a Word document, as its text. A table\'s rows are one line each, with the cells separated by " | "; a tab in a line is also " | ".',
+  docx: `${WORD} Pictures from its pages come after the text, when it has any that matter.`,
+  doc: WORD,
   csv: "Here is the file, a CSV spreadsheet.",
   text: "Here is the file, as text the announcer pasted or uploaded.",
 };

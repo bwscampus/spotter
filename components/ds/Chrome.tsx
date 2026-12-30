@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 export function TopBar({ tabs, actions, className }: { tabs: ReactNode; actions: ReactNode; className?: string }) {
   return (
     <header className={cn("relative z-20 px-gutter pt-5", className)}>
-      <div className="frosted mx-auto flex min-h-[72px] max-w-[1120px] items-center gap-10 rounded-pill pr-3 pl-8 max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-0 max-md:rounded-glass max-md:py-2 max-md:pl-6">
+      <div className="frosted mx-auto flex min-h-[72px] max-w-[1120px] items-center gap-10 max-lg:gap-6 rounded-pill pr-3 pl-8 max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-0 max-md:rounded-glass max-md:py-2 max-md:pl-6">
         <Link href={HOME_PATH} className="text-title font-medium tracking-[-0.01em] text-ink">
           {APP_NAME}
         </Link>

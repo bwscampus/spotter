@@ -22,17 +22,18 @@ export type CodeProblem = keyof typeof CODE_WORDS;
 const MAX_INPUT = 40;
 
 /**
- * However the code was typed ("sc-2774", "SC 2774", "sc2774", "2774", fullwidth digits) to SC-####,
- * or null when it can't be a code.
+ * However the code was typed ("sc-2774", "SC 2774", "#2774", "Code: SC-2774", fullwidth digits, a letter O for a
+ * zero) to SC-####, or null when it can't be a code. A code's four places are always digits, so O, I and L can only
+ * be a 0 or a 1 misread.
  */
 export function normalizeCode(input: string): string | null {
   if (typeof input !== "string" || input.length > MAX_INPUT) return null;
   const compact = input
     .normalize("NFKC")
     .toUpperCase()
-    .replace(/[\s\-‐-―−_.]/g, "");
-  const match = /^(?:SC)?([0-9]{4})$/.exec(compact);
-  return match ? `SC-${match[1]}` : null;
+    .replace(/[^\p{L}\p{N}]/gu, "");
+  const match = /^(?:CODE)?(?:SC)?([0-9OIL]{4})$/.exec(compact);
+  return match ? `SC-${match[1].replace(/O/g, "0").replace(/[IL]/g, "1")}` : null;
 }
 
 /** The signed cookie that holds a valid code through sign-in. */

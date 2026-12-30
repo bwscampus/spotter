@@ -44,7 +44,12 @@ export async function DELETE(request: Request, ctx: RouteContext<"/api/teams/[id
   if (!gate.ok) return gate.response;
   const { id } = await ctx.params;
   try {
-    if (!(await deleteTeam(gate.user.id, id))) {
+    const deleted = await deleteTeam(gate.user.id, id);
+    if (deleted === "live") {
+      const error = "That team is in a live game. End the game first, then delete the team.";
+      return Response.json({ ok: false, code: "live", error }, { status: 409, headers: NO_STORE });
+    }
+    if (!deleted) {
       return Response.json({ ok: false, code: "not_found", error: "That team is already gone." }, { status: 404, headers: NO_STORE });
     }
   } catch (error) {
