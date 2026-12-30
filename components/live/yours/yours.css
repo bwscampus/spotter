@@ -255,6 +255,14 @@
   justify-content: flex-end;
   gap: 0 14px;
 }
+/* The next two games: the second goes on the next line whole. */
+.yb-nexts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 4px;
+  min-width: 0;
+  text-align: left;
+}
 /* On a line of their own they start at the left, under the school. */
 .yb-team p:empty {
   display: none;
@@ -349,6 +357,7 @@
 .yb-rows {
   max-height: var(--show, none);
   overflow: hidden;
+  padding: 0 4px;
 }
 .yb-matchup {
   table-layout: fixed;
@@ -393,6 +402,9 @@
   line-height: 20px;
   text-align: right;
   white-space: nowrap;
+}
+.yb-matchup tbody td {
+  padding-left: 6px;
 }
 .yb-matchup tbody th {
   font-weight: 500;
@@ -456,7 +468,9 @@
 .yb-info[data-all-open] {
   z-index: 4;
   height: auto !important;
-  border: 2px solid var(--ink);
+  /* An outline: a border would take its width from what's inside. */
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
   box-shadow: 0 6px 18px rgb(14 17 22 / 0.25);
   transform: translateY(var(--up, 0));
 }
@@ -552,6 +566,64 @@
 .yb-info thead th {
   color: var(--soft);
   font-weight: 600;
+}
+/*
+ * A table wider than its box is never cut off at the side (Jed, Dec 30: "look how things get cut off with leaders. That
+ * can't happen"). arrange.ts goes one step at a time until it fits: 1, the narrow face, with each column as wide as what's
+ * in it; 2, more lines; 3, what a row is on a line of its own, with its numbers or names under it.
+ */
+.yb-info[data-tight] table {
+  table-layout: auto;
+}
+.yb-info[data-tight] .yb-matchup thead :is(td, th) {
+  width: auto;
+}
+.yb-info[data-tight] .yb-matchup :is(thead th, tbody td) {
+  padding-left: 8px;
+}
+/* What each row is stays in the plain face, so the names and numbers stand out from it. */
+.yb-info[data-tight] :is(tbody, .yb-parts thead) :is(th, td):not(:first-child) {
+  font-family: var(--barlow);
+  font-size: 14px;
+}
+.yb-info[data-tight] .yb-matchup tbody th {
+  font-size: 13px;
+}
+.yb-info:is([data-tight="2"], [data-tight="3"]) :is(th, td) {
+  white-space: normal;
+  vertical-align: top;
+}
+.yb-info:is([data-tight="2"], [data-tight="3"]) tbody :is(th, td) {
+  line-height: 17px;
+}
+.yb-info[data-tight="2"] .yb-parts :is(th, td):not(:first-child) {
+  padding-left: 4px;
+}
+.yb-info[data-tight="2"] .yb-parts :is(th, td):first-child {
+  font: 600 14px / 17px var(--barlow);
+}
+.yb-info[data-tight="3"] :is(table, thead, tbody) {
+  display: block;
+}
+.yb-info[data-tight="3"] tr {
+  display: flex;
+  flex-wrap: wrap;
+  height: auto;
+}
+.yb-info[data-tight="3"] tr > * {
+  flex: 1 1 0;
+  height: auto;
+}
+.yb-info[data-tight="3"] tr > :first-child {
+  flex: 0 0 100%;
+  border-bottom: 0;
+}
+.yb-info[data-tight="3"] thead tr > :first-child {
+  display: none;
+}
+.yb-info[data-tight="3"] .yb-matchup tr > :not(:first-child) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .yb-oneline {
   display: flex;
@@ -1026,6 +1098,23 @@
 /* Wide letters won't fit a narrow place at a size anyone can read: the condensed ones do. */
 @container (max-width: 100px) {
   .yb:is([data-name="wide"], [data-name="plain"]) .yb-face .yb-last {
+    --nw: 0.53;
+    font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: clamp(-0.7px, calc((100cqw - var(--by, 0px)) / var(--len) - var(--nw) * 13px), 0px);
+  }
+}
+/* A long name needs more room than that before its wide letters fit whole: "WOJCIECHOWSKI" never ends in an "I" on its own line. */
+@container (max-width: 122px) {
+  .yb:is([data-name="wide"], [data-name="plain"]) .yb-face .yb-who:is([data-long="more"], [data-long="very"]) .yb-last {
+    --nw: 0.53;
+    font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: clamp(-0.7px, calc((100cqw - var(--by, 0px)) / var(--len) - var(--nw) * 13px), 0px);
+  }
+}
+@container (max-width: 170px) {
+  .yb:is([data-name="wide"], [data-name="plain"]) .yb-face .yb-who[data-long="very"] .yb-last {
     --nw: 0.53;
     font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
     font-stretch: normal;

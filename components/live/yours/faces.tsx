@@ -180,6 +180,7 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
   const above = look.first === "above" && !oneLine;
   const inline = dress.say === "name" && !stacked;
   const row = face.shape === "row";
+  const room = nameRoom(player.last);
   // Over a last name there's room for where they play, and which way they bat; the rest goes under it.
   const spot = above && row && bio.length && bio[0] === shortSpot(item.placed.position) ? bio[0] : null;
   const both = spot && bio.length === 2 && face.bio.at(-1) === "hands" ? bio[1] : null;
@@ -190,7 +191,7 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
   const says = inline && !above && !alone;
   const others = oneLine || wide ? rest : [];
   return (
-    <span className="yb-who" data-long={nameRoom(player.last) > 8.5 ? "" : undefined}>
+    <span className="yb-who" data-long={room > 12 ? "very" : room > 10 ? "more" : room > 8.5 ? "" : undefined}>
       {above && !alone ? (
         <span className="yb-first">
           {player.first ? <span>{player.first}</span> : null}
