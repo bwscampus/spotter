@@ -118,6 +118,8 @@ const editText = ({ layout, changes }: BoardEdit) =>
     )
     .join("\n")}`;
 
+const isUpcoming = (op: Op) => op.do === "add" && op.what === "upcoming";
+
 /** The board with the changes made, and what couldn't be. */
 export function applyAnswer({ layout, changes }: BoardEdit, raw: unknown): { layout: BoardLayout; notDone: string[] } {
   const answer = rec(raw);
@@ -140,7 +142,9 @@ export function applyAnswer({ layout, changes }: BoardEdit, raw: unknown): { lay
   const notDone = changes.flatMap((change, i) => {
     const why = said.filter((s) => s.change === i + 1).map((s) => s.why);
     const mine = steps.flatMap((step, n) => (step.change === i + 1 ? [n] : []));
-    const missed = same || !mine.length || mine.some((n) => made.refused.includes(n));
+    // The next two games are usually in the name bars already: asked for again, that's done.
+    const there = mine.length > 0 && mine.every((n) => !made.refused.includes(n) && isUpcoming(steps[n].op));
+    const missed = (same && !there) || !mine.length || mine.some((n) => made.refused.includes(n));
     return why.length
       ? why
       : missed

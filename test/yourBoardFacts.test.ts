@@ -123,6 +123,15 @@ describe("the next two games", () => {
     expect(nextGames({ ...bare, cards: [] })).toEqual([]);
   });
 
+  it("never make two games out of one game's details", () => {
+    const card = next(["at Weston", "Friday, 7 p.m.", "Senior Night"]);
+    expect(nextGames({ ...team, results: [], cards: [card] })).toEqual(["at Weston, Friday, 7 p.m., Senior Night"]);
+    // With a schedule, its date is better than a line that doesn't say when.
+    expect(nextGames({ ...team, cards: [next(["vs Osprey Bay", "Senior Night"])] })).toEqual(["Osprey Bay 12/30", "Tarn Hollow 1/2"]);
+    // Two lines, two games: each keeps the board's own words.
+    expect(nextGames({ ...team, cards: [next(["Wed. vs Osprey Bay", "Sat. vs Tarn Hollow"])] })).toEqual(["Wed. vs Osprey Bay", "Sat. vs Tarn Hollow"]);
+  });
+
   // Jed, Dec 30: "Next two games shouldn't be a box, it should be where Next: is up on the name bar."
   it.each(ALL_PRESETS.map((p) => p.id))("%s: are in both name bars and never a box", (id) => {
     const { plan } = draw(id);

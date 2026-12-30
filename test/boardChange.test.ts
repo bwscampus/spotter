@@ -150,6 +150,24 @@ describe("changing a board", () => {
       expect(blocks(again.layout)).toHaveLength(blocks(layout).length);
     });
 
+    it("come off together with something else that was asked for", () => {
+      const box = numberOf(STACKED, (b) => b.is === "facts");
+      const { layout, refused } = edit(STACKED, [{ do: "remove", box, only: ["upcoming", "last"] }]);
+      expect(refused).toEqual([]);
+      expect(bars(layout)).toEqual([false, false]);
+      const rest = blocks(layout).find((b) => b.is === "facts");
+      expect(rest?.is === "facts" && rest.shows).not.toContain("last");
+      expect(rest?.is === "facts" && rest.shows).toContain("stats");
+    });
+
+    it("aren't said to have failed when they were there already", () => {
+      const changes = [{ box: null, about: null, text: "Show the next two games" }];
+      const add = { change: 1, do: "add", what: "upcoming", whose: "both", to: 0, where: "above" };
+      expect(applyAnswer({ layout: STACKED, changes }, { steps: [add] })).toEqual({ layout: STACKED, notDone: [] });
+      // Anything else that changes nothing still says so.
+      expect(applyAnswer({ layout: STACKED, changes }, { steps: [] }).notDone).toHaveLength(1);
+    });
+
     it("aren't offered when they're there already", () => {
       expect(addable(STACKED)).not.toContain("upcoming");
       expect(edit(STACKED, adding(STACKED, "upcoming"))).toMatchObject({ refused: [], layout: opened(STACKED) });

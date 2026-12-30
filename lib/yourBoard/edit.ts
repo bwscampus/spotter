@@ -323,11 +323,12 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
         const leaf = find(op.box);
         if (!leaf) return false;
         // Asked to take the next games off, whichever box they pointed at: they're in the name bar.
-        if (op.only.length && op.only.every(inNameBar)) {
+        if (op.only.some(inNameBar)) {
           const of = "of" in leaf.block && sport === "football" ? leaf.block.of : "both";
           const had = leaves(tree).some(({ block }) => block.is === "team" && (of === "both" || block.of === of) && block.shows.includes("next"));
           if (had) nextIn(of, false);
-          return had;
+          const only = op.only.filter((fact) => !inNameBar(fact));
+          return only.length ? run({ ...op, only }) : had;
         }
         // Nobody on the roster goes missing, and every board says whose it is.
         const kept = (l: Leaf) =>

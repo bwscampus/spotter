@@ -41,9 +41,13 @@ const saved = (team: LiveTeam, unit: Unit | null, kinds: readonly CardKind[]) =>
       return info(`c${i}`, card.title, { lines: card.lines, pairs, table: pairs.length ? null : card.table });
     });
 
+/** A line that says when its game is: "Friday", "1/9", "Jan. 9". */
+const WHEN =
+  /\d\s*[/-]\s*\d|\b(today|tonight|tomorrow|(mon|tues?|wed|thur?s?|fri|sat|sun)(day|nesday|urday)?|(jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d)/i;
+
 /**
- * The next two games, for the name bar: "at Weston 1/12". The board's own words for the first when they're about the same
- * game ("Friday, 7 p.m. at Weston"), and for both when there's no schedule to go by.
+ * The next two games, for the name bar: "at Weston 1/12". The board's own words for a game when they name the same one and
+ * say when it is ("Friday, 7 p.m. at Weston"). With no schedule to go by, all of it is the board's own.
  */
 export function nextGames(team: LiveTeam): string[] {
   const said = saved(team, null, ["next"])
@@ -51,9 +55,9 @@ export function nextGames(team: LiveTeam): string[] {
     .map((line) => noteWords(line).trim())
     .filter(Boolean);
   const games = nextTwo(team);
-  if (!games.length) return said.slice(0, NEXT);
-  const words = games.map((game) => `${site(game.site)}${game.opponent} ${game.date}`);
-  return said.length === 1 && mentions(said[0], games[0].opponent) ? [said[0], ...words.slice(1)] : words;
+  // Lines that don't each say when are one game's details: "at Weston", "Friday, 7 p.m."
+  if (!games.length) return said.slice(0, NEXT).every((line) => WHEN.test(line)) ? said.slice(0, NEXT) : [said.join(", ")];
+  return games.map((game) => said.find((line) => WHEN.test(line) && mentions(line, game.opponent)) ?? `${site(game.site)}${game.opponent} ${game.date}`);
 }
 
 /**
