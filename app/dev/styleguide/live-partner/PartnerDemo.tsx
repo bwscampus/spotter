@@ -70,7 +70,7 @@ export function PartnerDemo({ state: asked }: { state: string | null }) {
         endLabel={guest ? "Leave game" : "End game"}
         menuButton={null}
       />
-      <BesideStories sport={game.sport} away={game.away} home={game.home} rail={game.rail}>
+      <BesideStories away={game.away} home={game.home} rail={game.rail} sport={game.sport}>
         <main
           ref={(el) => {
             root.current = el;

@@ -26,6 +26,8 @@ export type BoardProps = {
   orders?: TeamOrders;
   /** Football's tab: whose offense is up. */
   ball?: "home" | "away";
+  /** The teams have changed places (Jed, Dec 30): the home team is on the left, or on top. */
+  flip?: boolean;
   onOrder?: (side: "home" | "away", order: BoardOrder) => void;
 };
 

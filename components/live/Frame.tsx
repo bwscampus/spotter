@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize, Minimize } from "lucide-react";
+import { ArrowLeftRight, Maximize, Minimize } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { buttonClass } from "@/components/ds/Button";
 import type { InputDevice, MicGraph, MicStatus } from "@/lib/audio/useMicrophone";
@@ -47,6 +47,8 @@ export function TopBar({
   onView,
   ball = null,
   onBall,
+  flipped = false,
+  onFlip,
 }: {
   away: LiveTeam;
   home: LiveTeam;
@@ -71,6 +73,9 @@ export function TopBar({
   /** Football's tabs (Jed, Dec 23), in the matchup's place: whose offense is up, against the other's defense. Null: a board without them. */
   ball?: "away" | "home" | null;
   onBall?: (side: "away" | "home") => void;
+  /** The teams have changed places (Jed, Dec 30), and the button that does it. Without it there's no button. */
+  flipped?: boolean;
+  onFlip?: () => void;
 }) {
   const on = mic.status === "on" || mic.status === "starting";
   return (
@@ -95,7 +100,7 @@ export function TopBar({
           className="flex items-stretch justify-center self-stretch text-body leading-[1.15]"
         >
           <span className="mr-1 self-center text-slate">Ball:</span>
-          {[away, home].map((team, i) => (
+          {(flipped ? [home, away] : [away, home]).map((team, i) => (
             <Fragment key={team.side}>
               {i ? <span className="self-center">{neutral ? "vs." : "at"}</span> : null}
               <button
@@ -147,9 +152,22 @@ export function TopBar({
           ))}
         </div>
       ) : null}
-      <button type="button" onClick={onFullScreen} className={buttonClass("quiet", cn(bordered, "gap-2 whitespace-nowrap"))}>
+      {onFlip ? (
+        <button type="button" onClick={onFlip} aria-pressed={flipped} className={buttonClass("quiet", cn(bordered, "gap-2 whitespace-nowrap"))}>
+          <ArrowLeftRight className="size-5" aria-hidden />
+          Flip teams
+        </button>
+      ) : null}
+      <button
+        type="button"
+        onClick={onFullScreen}
+        aria-label={fullScreen ? "Exit full screen" : "Full screen"}
+        title={fullScreen ? "Exit full screen" : "Full screen"}
+        className={buttonClass("quiet", cn(bordered, "gap-2 whitespace-nowrap", onFlip && "max-[1439px]:px-2.5"))}
+      >
         {fullScreen ? <Minimize className="size-5" aria-hidden /> : <Maximize className="size-5" aria-hidden />}
-        {fullScreen ? "Exit full screen" : "Full screen"}
+        {/* A small laptop's bar has room for the picture and not the words, so the teams' names stay whole. */}
+        <span className={cn(onFlip && "max-[1439px]:hidden")}>{fullScreen ? "Exit full screen" : "Full screen"}</span>
       </button>
       <button
         ref={menuButton}
@@ -339,6 +357,8 @@ export function MoreMenu({
   deviceId,
   onDevice,
   onRefresh,
+  removed = 0,
+  onPutBack,
   layouts,
   layout,
   onLayout,
@@ -351,6 +371,9 @@ export function MoreMenu({
   deviceId: string;
   onDevice: (id: string) => void;
   onRefresh: () => void;
+  /** How many players and storylines are off this game's board, and what puts them all back. */
+  removed?: number;
+  onPutBack?: () => void;
   layouts: LayoutOption[];
   layout: LayoutKey;
   onLayout: (key: LayoutKey) => void;
@@ -419,6 +442,20 @@ export function MoreMenu({
         <span className="w-5" />
         Refresh info
       </button>
+      {removed && onPutBack ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={item}
+          onClick={() => {
+            onPutBack();
+            onClose();
+          }}
+        >
+          <span className="w-5" />
+          Put back {removed} removed
+        </button>
+      ) : null}
       {layouts.length > 1 ? (
         <>
           <div className="my-2 border-t border-rule" />

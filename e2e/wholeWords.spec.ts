@@ -35,7 +35,7 @@ for (const sport of ["basketball", "baseball", "football", "volleyball", "ice_ho
   });
 
 test("a sport with no board of its own cuts no word off", async ({ page }) => {
-  await expectWhole(page, "/dev/styleguide/prep-board?sport=basketball&as=soccer&view=rows&names=long");
+  await expectWhole(page, "/dev/styleguide/prep-board?sport=basketball&rows=1&names=long");
 });
 
 test("a board uploaded in the older format cuts no word off", async ({ page }) => {

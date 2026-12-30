@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { ScheduleSource } from "@/lib/live/board";
-import { cellsOf, computeStorylines, milestoneFor, namesTeam, type StoryInput, type StoryPlayer, type StoryTeam } from "@/lib/storylines/compute";
+import {
+  cellsOf,
+  computeStorylines,
+  milestoneFor,
+  namesTeam,
+  teamStorylines,
+  type StoryInput,
+  type StoryPlayer,
+  type StoryTeam,
+} from "@/lib/storylines/compute";
 import { splitStoryline } from "@/lib/storylines/split";
 import { MAX_HEADLINE_WORDS, wordsIn } from "@/lib/storylines/types";
 
@@ -470,5 +479,35 @@ describe("the practice game (lib/practice/basketball.json)", () => {
         "away: Comets' season high: 82 at Seaview",
       ]
     `);
+  });
+});
+
+describe("a team's own page, with no game scheduled (Jed, Dec 30)", () => {
+  const starters = [
+    player("home", "3", "Jaylen", "Pruitt", { season: ["GP 10, PTS 190, PPG 19.0"], career: ["GP 60, PTS 988"] }),
+    player("home", "12", "Cole", "Vance", { season: ["GP 10, PTS 110, PPG 11.0"] }),
+  ];
+  const won = ["2026-11-20", "2026-11-24", "2026-11-28", "2026-12-04", "2026-12-08"].map((date, i) => game(date, `Opponent ${i + 1}`, "H", 60 + i, 50));
+
+  it("has milestones, streaks, leaders and highs from the stats and schedule alone", () => {
+    const rows = teamStorylines(team("home", "Ashford Glen", "Falcons", { players: starters, schedule: won }), "basketball");
+    expect(rows.map((row) => row.headline)).toEqual([
+      "Pruitt is 12 points from 1,000",
+      "Falcons have won five straight",
+      "Pruitt leads the Falcons at 19.0 points",
+      "Falcons' season high: 64 vs. Opponent 5",
+    ]);
+  });
+
+  it("is what Create Game offers for the team, less the lines typed on the page itself", () => {
+    const falcons = { players: starters, schedule: won, storylines: ["Won 9 straight at home"] };
+    const offered = computeStorylines(input(falcons, {})).filter((row) => row.side === "home" && row.kind !== "uploaded");
+    expect(teamStorylines(team("home", "Ashford Glen", "Falcons", falcons), "basketball").map((row) => row.key)).toEqual(offered.map((row) => row.key));
+  });
+
+  it("counts every game with a score, and says nothing for a team with neither", () => {
+    const later = [...won, game("2027-02-01", "Granite", "A", 90, 40), game("2027-02-05", "Mesa", "A", null, null)];
+    expect(teamStorylines(team("home", "Ashford Glen", "Falcons", { schedule: later }), "basketball")[0].headline).toBe("Falcons have won six straight");
+    expect(teamStorylines(team("home", "Ashford Glen", "Falcons"), "basketball")).toEqual([]);
   });
 });

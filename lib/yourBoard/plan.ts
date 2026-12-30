@@ -1,7 +1,7 @@
 import { byNumber, nameRoom, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import type { MatchupRow } from "@/lib/live/prep/info";
-import type { BoardOrder } from "@/lib/live/prep/order";
-import { inOrder, startingSections, type Placed, type Unit } from "@/lib/live/prep/sections";
+import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
+import { inOrder, startingSections, stillOn, type Placed, type Unit } from "@/lib/live/prep/sections";
 import { boardOf, type RailStory } from "@/lib/storylines/types";
 import { noteParts, noteWords } from "./contents";
 import { BAND_H, type PlayersZone, type Tall, type Zone } from "./fit";
@@ -389,7 +389,7 @@ const FIELD = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH"];
 export function planBoard(
   saved: BoardLayout,
   teams: Teams,
-  { groups, rail, width = 1424 }: { groups: Record<Team, Group[]>; rail: readonly RailStory[]; width?: number },
+  { groups, rail, orders, width = 1424 }: { groups: Record<Team, Group[]>; rail: readonly RailStory[]; orders?: TeamOrders; width?: number },
 ): Plan {
   const layout = fillBlank(saved);
   const { sport, look } = layout;
@@ -750,7 +750,7 @@ export function planBoard(
     const { team, unit } = who[key];
     if (!unit) continue;
     const drawn = new Set(groups[key].flatMap((g) => g.players.map((p) => p.player.id)));
-    for (const placed of startingSections(team.players, sport).flatMap((s) => s.players)) {
+    for (const placed of startingSections(stillOn(team.players, orders?.[team.side]), sport).flatMap((s) => s.players)) {
       const { player } = placed;
       if (drawn.has(player.id)) continue;
       drawn.add(player.id);

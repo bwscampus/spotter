@@ -7,6 +7,7 @@ import { ColorLine } from "@/components/ds/ColorLine";
 import { IconButton } from "@/components/ds/Rows";
 import { cn } from "@/lib/utils";
 import { noteWords, type TeamCard } from "@/lib/yourBoard/contents";
+import type { StoryText } from "@/lib/storylines/types";
 import { MAX_COACH, MAX_STORYLINE_CHARS, MAX_TEAM_STORYLINES, type TeamNotes, type TeamNotesPatch } from "@/lib/teamNotes";
 
 // =============================================================================
@@ -15,8 +16,9 @@ import { MAX_COACH, MAX_STORYLINE_CHARS, MAX_TEAM_STORYLINES, type TeamNotes, ty
 // narrow window, under them). StatCast fills them
 // from any upload that has them; here they're changed, added or removed,
 // and each change saves when the line is left. Up to 8 storylines, each a
-// short headline (answer 11). Lines, not boxes (SPEC). The live screen shows
-// them only when they exist.
+// short headline (answer 11). Under them, the storylines the team's stats and
+// schedule give, there without a game scheduled (Jed, Dec 30). Lines, not
+// boxes (SPEC). The live screen shows them only when they exist.
 // =============================================================================
 
 export type SaveTeamNotes = (patch: TeamNotesPatch) => Promise<{ ok: true; notes: TeamNotes } | { ok: false; message: string }>;
@@ -69,7 +71,7 @@ function CardWords({ card }: { card: TeamCard }) {
   );
 }
 
-export function TeamInfo({ initial, save }: { initial: TeamNotes; save: SaveTeamNotes }) {
+export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; stories?: readonly (StoryText & { key: string })[]; save: SaveTeamNotes }) {
   const [coach, setCoach] = useState(initial.coach ?? "");
   // Each line keeps a key of its own, so deleting one never moves another's text or focus.
   const nextKey = useRef(initial.storylines.length);
@@ -127,18 +129,24 @@ export function TeamInfo({ initial, save }: { initial: TeamNotes; save: SaveTeam
   return (
     <section aria-label="About the team" className="grid max-w-[44rem] min-w-0 content-start gap-6">
       <ColorLine label="Team color" value={saved.color} empty="No color yet, so the board shows gray" onChange={(color) => void send({ color })} />
-      <label className="grid gap-1">
-        <span className="text-slate">Coach</span>
-        <input
-          className={line}
-          value={coach}
-          maxLength={MAX_COACH}
-          placeholder="The head coach's name"
-          onChange={(e) => setCoach(e.target.value)}
-          onBlur={saveCoach}
-          onKeyDown={leaveOnEnter}
-        />
-      </label>
+      <div className="grid gap-1">
+        <label className="grid gap-1">
+          <span className="text-slate">Coach</span>
+          <input
+            className={line}
+            value={coach}
+            maxLength={MAX_COACH}
+            placeholder="Dana Whitlow, 9th year, 171-98"
+            aria-describedby="coach-hint"
+            onChange={(e) => setCoach(e.target.value)}
+            onBlur={saveCoach}
+            onKeyDown={leaveOnEnter}
+          />
+        </label>
+        <p id="coach-hint" className="text-slate">
+          Name, years at the school and record, with commas between. It goes under the team&apos;s name on the board.
+        </p>
+      </div>
       <div>
         <h2 className="text-title font-light">Storylines</h2>
         <p className="mt-1 text-slate">Shown on the live board. Up to 8 short headlines. StatCast also picks them up from your files.</p>
@@ -169,12 +177,28 @@ export function TeamInfo({ initial, save }: { initial: TeamNotes; save: SaveTeam
             Add a storyline
           </Button>
         ) : null}
+        <h3 className="mt-6 text-lead font-medium">From this team&apos;s stats and schedule</h3>
+        {stories.length > 0 ? (
+          <>
+            <p className="mt-1 text-slate">You pick which ones go on the board when you create a game.</p>
+            <ul aria-label="Storylines from stats and schedule" className="mt-2">
+              {stories.map((story) => (
+                <li key={story.key} className="border-b border-rule py-2">
+                  <span className="font-medium">{story.headline}</span>
+                  {story.support ? <span className="block text-slate">{story.support}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="mt-1 text-slate">None yet. Drop in a schedule with scores or season stats below, and streaks, leaders and milestones show up here.</p>
+        )}
       </div>
       <section aria-label="Team info">
         <h2 className="text-title font-light">Team info</h2>
         <p className="mt-1 text-slate">
           {saved.cards.length
-            ? "From your files. The board compares the two teams and shows the rest beside the players where it fits. A printed board has all of it."
+            ? "From your files. Press Compare on the board for the two teams side by side and the rest of this. A printed board has all of it."
             : "Team stats or score by quarter in a file you add show up here and on the board, with the two teams compared."}
         </p>
         {saved.cards.map((card, at) => (

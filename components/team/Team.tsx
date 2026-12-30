@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { READ_FAILED, readWithEngine, secondsSince, whyNoRoster, type ReadFileResult } from "@/components/onboarding/uploadTeam";
 import type { PlayerPatch, PlayerRow } from "@/lib/players";
+import type { Storyline } from "@/lib/storylines/types";
 import type { TeamNotes } from "@/lib/teamNotes";
 import type { PlayerActions } from "./PlayersGrid";
 import { TeamInfo, type SaveTeamNotes } from "./TeamInfo";
@@ -35,7 +37,20 @@ async function send(url: string, method: string, body?: unknown, keepalive = tru
  * engine, then put on this team through /api/teams/[id]/upload. The color,
  * coach, storylines and team info save through /api/teams/[id].
  */
-export function Team({ teamId, title, players, notes: initialNotes }: { teamId: string; title: string; players: PlayerRow[]; notes: TeamNotes }) {
+export function Team({
+  teamId,
+  title,
+  players,
+  notes: initialNotes,
+  stories,
+}: {
+  teamId: string;
+  title: string;
+  players: PlayerRow[];
+  notes: TeamNotes;
+  stories: readonly Storyline[];
+}) {
+  const router = useRouter();
   const base = `/api/teams/${encodeURIComponent(teamId)}`;
   const read = useRef<{ files: ReadFileResult[]; unread: number; startedAt: number } | null>(null);
   // An upload can bring new storylines or a coach: the editor starts again from what was saved.
@@ -51,15 +66,19 @@ export function Team({ teamId, title, players, notes: initialNotes }: { teamId: 
   const actions: PlayerActions = {
     update: async (id: string, patch: PlayerPatch) => {
       const result = await send(`${base}/players/${encodeURIComponent(id)}`, "PATCH", { patch });
+      // The storylines from the stats name players and their numbers.
+      if (result.ok && (patch.stats || patch.last !== undefined)) router.refresh();
       return result.ok ? { ok: true } : result;
     },
     add: async (player, id) => {
       const result = await send(`${base}/players`, "POST", { player, id });
       if (!result.ok) return result;
+      router.refresh();
       return { ok: true, player: (result.value as { player: PlayerRow }).player };
     },
     remove: async (id: string) => {
       const result = await send(`${base}/players/${encodeURIComponent(id)}`, "DELETE");
+      if (result.ok) router.refresh();
       return result.ok ? { ok: true } : result;
     },
   };
@@ -88,6 +107,8 @@ export function Team({ teamId, title, players, notes: initialNotes }: { teamId: 
       read.current = null;
       const { players: saved, notes: said, team } = result.value as { players: PlayerRow[]; notes: string[]; team?: TeamNotes };
       if (team) setNotes((current) => ({ value: team, version: current.version + 1 }));
+      // New stats or a new schedule give the team new storylines, worked out on the server.
+      router.refresh();
       return { ok: true, players: saved, notes: said };
     },
   };
@@ -98,7 +119,7 @@ export function Team({ teamId, title, players, notes: initialNotes }: { teamId: 
       players={players}
       actions={actions}
       upload={upload}
-      teamInfo={<TeamInfo key={notes.version} initial={notes.value} save={saveNotes} />}
+      teamInfo={<TeamInfo key={notes.version} initial={notes.value} stories={stories} save={saveNotes} />}
     />
   );
 }

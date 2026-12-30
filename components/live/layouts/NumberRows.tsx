@@ -1,27 +1,40 @@
-import { byNumber, fullName, leadColumns, type LivePlayer, type LiveTeam } from "@/lib/live/board";
+import { useMemo } from "react";
+import { cn } from "@/lib/utils";
+import { byNumber, fullName, leadColumns, nameRoom, nameSize, type LivePlayer, type LiveTeam } from "@/lib/live/board";
+import type { Coach } from "@/lib/live/prep/info";
+import { stillOn } from "@/lib/live/prep/sections";
 import { Bio, CloseTile, Facts, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace, SayIt, StatCells, Tile, recordLine, type BoardProps } from "../parts";
+import { CoachLine, coachesOf } from "../prep/Coach";
+import { barlow } from "../prep/font";
 
 // "Number rows", the board of every sport without the prep board: both teams side by
 // side, a team bar, then one row per player in strict number order (00 before
 // 0), starters with a filled number block. An open player grows in place (Jed,
 // Dec 3): their row becomes the big tile (flex-grow 6, by CSS on data-open)
-// and the other rows get shorter, instantly.
+// and the other rows get shorter, instantly. The coach is under the team's name
+// and its numbers are beside the players, as on every board of ours (Jed, Dec 30).
 
 const COLUMNS = 3;
+/** TUNING, in letters: a longer surname is in the narrow type, whole on its one line. */
+const LONG_NAME = 13;
 const row = "grid grid-cols-[3rem_minmax(0,1fr)_repeat(3,3.25rem)] gap-x-2 px-2";
 
-export function NumberRows({ away, home }: BoardProps) {
-  // Basketball's home team sits on the right (answer 16).
+const NOTHING: NonNullable<BoardProps["rail"]> = [];
+
+export function NumberRows({ away, home, rail = NOTHING, orders, flip = false }: BoardProps) {
+  const coaches = useMemo(() => coachesOf(away, home, rail), [away, home, rail]);
+  // The home team sits on the right (answer 16) until the teams are flipped.
   return (
     <div className="grid h-full grid-cols-2 gap-2">
-      <TeamRows team={away} />
-      <TeamRows team={home} />
+      {(flip ? [home, away] : [away, home]).map((team) => (
+        <TeamRows key={team.side} team={team} on={stillOn(team.players, orders?.[team.side])} coach={coaches[team.side]} coachLines={coaches.lines} />
+      ))}
     </div>
   );
 }
 
-function TeamRows({ team }: { team: LiveTeam }) {
-  const players = [...team.players].sort(byNumber);
+function TeamRows({ team, on, coach, coachLines }: { team: LiveTeam; on: readonly LivePlayer[]; coach: Coach | null; coachLines: number }) {
+  const players = [...on].sort(byNumber);
   const columns = leadColumns(players, COLUMNS);
   const league = team.numbers.find((n) => n.label === "League")?.value;
   return (
@@ -31,6 +44,11 @@ function TeamRows({ team }: { team: LiveTeam }) {
         <span className="text-title font-medium">{team.mascot || team.school}</span>
         <span className="ml-auto text-body tabular-nums">{[recordLine(team), league && `${league} league`].filter(Boolean).join(", ")}</span>
       </h2>
+      {coachLines ? (
+        <div className="pb-vars">
+          <CoachLine coach={coach} lines={coachLines} />
+        </div>
+      ) : null}
       <div className={`${row} items-end border-b border-rule text-body text-slate`}>
         <span className="text-center">#</span>
         <span>Player</span>
@@ -65,20 +83,38 @@ function TeamRows({ team }: { team: LiveTeam }) {
 
 function Row({ team, player, columns }: { team: LiveTeam; player: LivePlayer; columns: string[] }) {
   return (
-    <RestFace player={player} className={`${row} w-full items-center border-b border-rule/70 text-left hover:bg-page`}>
+    <RestFace player={player} className={`${row} h-full w-full [container-type:size] items-center border-b border-rule/70 text-left hover:bg-page`}>
       <span
-        className="grid h-[90%] max-h-10 place-items-center text-title leading-none font-medium tabular-nums"
-        style={player.starter ? { background: team.color, color: team.onColor } : { color: team.textColor, boxShadow: `inset 0 0 0 2px ${team.color}` }}
+        className="grid h-[90%] max-h-10 place-items-center leading-none font-medium tabular-nums"
+        style={{
+          fontSize: "min(var(--text-title), 76cqh)",
+          ...(player.starter ? { background: team.color, color: team.onColor } : { color: team.textColor, boxShadow: `inset 0 0 0 2px ${team.color}` }),
+        }}
       >
         {player.jersey}
       </span>
-      {/* The surname has the first claim on the line; a first name with no room beside it is left out whole, and is on the open tile. */}
-      <span className="flex h-[1.7em] min-w-0 flex-row-reverse flex-wrap content-start items-center justify-end gap-x-2 overflow-hidden">
-        <LastName player={player} max={26} className="grid min-h-full min-w-[60%] flex-1 content-center" />
-        <span className="shrink-0 text-body text-slate">{player.first}</span>
+      {/* The surname has the whole width, so it's never cut. The first name is over it, or before it in a row too short for two lines: there it wraps out of sight when both don't fit. */}
+      <span className="grid h-full min-w-0 content-center overflow-hidden [container-type:size]">
+        <span
+          className="flex min-w-0 flex-col-reverse overflow-hidden leading-[1.05] [@container_(max-height:41px)]:h-[1.05em] [@container_(max-height:41px)]:flex-row-reverse [@container_(max-height:41px)]:flex-wrap [@container_(max-height:41px)]:items-baseline [@container_(max-height:41px)]:justify-end [@container_(max-height:41px)]:gap-x-2"
+          style={
+            player.last.length > LONG_NAME
+              ? {
+                  fontFamily: barlow.style.fontFamily,
+                  fontWeight: 800,
+                  fontSize: `min(84cqh, clamp(13px, ${(100 / (nameRoom(player.last) * 0.505)).toFixed(2)}cqw, 22px))`,
+                }
+              : { fontSize: `min(84cqh, ${nameSize(player.last, 22, 13)})` }
+          }
+        >
+          <span className={cn("max-w-full truncate uppercase", player.last.length <= LONG_NAME && "font-medium tracking-[-0.01em]")}>{player.last}</span>
+          <span className="max-w-full truncate text-slate" style={{ fontSize: "min(var(--text-body), 84cqh)" }}>
+            {player.first}
+          </span>
+        </span>
       </span>
       {Array.from({ length: COLUMNS }, (_, i) => (
-        <span key={i} className="text-right text-body tabular-nums">
+        <span key={i} className="text-right leading-none tabular-nums" style={{ fontSize: "min(var(--text-body), 80cqh)" }}>
           {player.lead.find((s) => s.label === columns[i])?.value ?? ""}
         </span>
       ))}

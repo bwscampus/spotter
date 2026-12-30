@@ -85,7 +85,7 @@ describe("the saved order", () => {
   });
 
   it("refuses anything that isn't an order", () => {
-    for (const bad of [null, [], {}, "x", { start: "bell" }, { "bad key!": [] }, { start: [1] }, { start: ["x".repeat(121)] }, { start: Array(261).fill("a") }])
+    for (const bad of [null, [], {}, "x", { start: "bell" }, { "bad key!": [] }, { start: [1] }, { start: ["x".repeat(121)] }, { start: Array(421).fill("a") }])
       expect(cleanOrder(bad)).toBeNull();
   });
 
@@ -163,7 +163,7 @@ describe("fitting with no scrolling", () => {
   /** A team's panel worked out for a height, with these many of its first players open at 180px each. */
   const fit = (sport: FakeSport, view: "boxes" | "rows", height: number, { open = 0, size = 0, side = "away" as "away" | "home", from = 0 } = {}) => {
     const team = crowded(fakeGame(sport), size)[side];
-    const { cols, children } = layOut(onTab(startingSections(team.players, sport), hasUnits(sport) ? "offense" : null), view, []);
+    const { cols, children } = layOut(onTab(startingSections(team.players, sport), hasUnits(sport) ? "offense" : null), view);
     const items = children.map((c) => ({ ...c, len: c.kind === "tile" ? nameRoom(c.placed.player.last) : 0 }));
     const tiles = items.flatMap((c, i) => (c.kind === "tile" && !c.hidden ? [i] : []));
     const opened = new Set(tiles.slice(from, from + open));
@@ -335,7 +335,7 @@ describe("storylines", () => {
       expect(text(tile(story.playerId!).querySelector("[data-face=open] .pb-notes > :first-child"))).toContain(own[0].headline);
     }
     const { away, home, rail } = game;
-    const beside = (stories = rail) => act(() => root.render(createElement(BesideStories, { away, home, sport, rail: stories }, createElement("main"))));
+    const beside = (stories = rail) => act(() => root.render(createElement(BesideStories, { away, home, rail: stories }, createElement("main"))));
     beside();
     const rows = (box: Element) => [...box.querySelectorAll("[data-stories] > [data-story]")].map(text);
     // One down each side, the players between them; each player's storyline starts with their number.

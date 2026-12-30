@@ -1,5 +1,5 @@
 import type { LiveTeam } from "@/lib/live/board";
-import { matchup, type MatchupRow } from "@/lib/live/prep/info";
+import { comingUp, lastFive, matchup, nextTwo, played, type MatchupRow } from "@/lib/live/prep/info";
 import { leaders, SOME_GAMES } from "@/lib/live/prep/stats";
 import type { Unit } from "@/lib/live/prep/sections";
 import { noteWords, TITLES, type CardKind, type TeamCard } from "./contents";
@@ -29,16 +29,9 @@ const site = (at: string) => (at === "at" ? "at " : "");
 
 const LONG: Record<string, string> = { PPG: "Points a game", GF: "Goals a game", GA: "Goals allowed", Allowed: "Allowed", Runs: "Runs a game" };
 
-const played = (team: LiveTeam) => team.results.filter((g) => g.result && !g.today);
-/** The games after today's, or after the last one played. */
-function nextGames(team: LiveTeam) {
-  const today = team.results.findIndex((g) => g.today);
-  const from = today >= 0 ? today + 1 : team.results.findLastIndex((g) => g.result) + 1;
-  return team.results.slice(from).filter((g) => !g.result);
-}
 const gameWords = (game: LiveTeam["results"][number]) => `${site(game.site)}${game.opponent}, ${game.date}`;
 export const nextLine = (team: LiveTeam): string | null => {
-  const [game] = nextGames(team);
+  const [game] = comingUp(team);
   return game ? gameWords(game) : null;
 };
 
@@ -115,9 +108,14 @@ export function factCards(team: LiveTeam, fact: Exclude<Fact, "rest">, sport: st
       // The whole season's before conference games only.
       return own("quarters").sort((a, b) => Number(SOME_GAMES.test(a.title)) - Number(SOME_GAMES.test(b.title)));
     case "results": {
-      const games = played(team).slice(-9);
-      return games.length
-        ? [info("results", "Results", { pairs: games.map((g): [string, string] => [`${site(g.site)}${g.opponent}${g.league ? "*" : ""}`, g.result!]) })]
+      // Five for every team, newest first, as on our own boards (Jed, Dec 30); a click opens the rest.
+      const games = lastFive(team);
+      return played(team).length
+        ? [
+            info("results", "Results", {
+              pairs: games.map((g): [string, string] => [`${site(g.site)}${g.opponent}${g.league ? "*" : ""}`, g.result ?? "No score"]),
+            }),
+          ]
         : [];
     }
     case "schedule":
@@ -134,7 +132,7 @@ export function factCards(team: LiveTeam, fact: Exclude<Fact, "rest">, sport: st
       return cards.length ? cards : line ? [info("next", TITLES.next, { lines: [line] })] : [];
     }
     case "upcoming": {
-      const games = nextGames(team).slice(0, 2);
+      const games = nextTwo(team);
       return games.length ? [info("upcoming", games.length > 1 ? "Next two games" : TITLES.next, { lines: games.map(gameWords) })] : [];
     }
     case "leaders": {
@@ -154,6 +152,9 @@ export function factCards(team: LiveTeam, fact: Exclude<Fact, "rest">, sport: st
       return own("other");
   }
 }
+
+/** The kinds a team's whole schedule opens from (Jed, Dec 30). */
+export const GAMES: ReadonlySet<string> = new Set<Exclude<Fact, "rest">>(["results", "last", "next", "upcoming", "schedule"]);
 
 /** Every kind, in the order the rest of them fill what room there is. */
 export const EVERY: readonly Exclude<Fact, "rest">[] = [

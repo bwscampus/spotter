@@ -116,6 +116,12 @@ export function TeamDemo() {
                   ],
                   storylines: ["Won 9 straight at home dating to last season", "Okafor has thrown a TD in every game", "First playoff berth since 2019"],
                 }}
+                stories={[
+                  { key: "milestone", headline: "Okafor is 88 passing yards from 2,000", support: "1,912 career passing yards, averaging 201.5 this season" },
+                  { key: "streak", headline: "Lakers have won four straight", support: "Last loss: Oct 2 at Ridgeline, 14-20" },
+                  { key: "leader", headline: "Okafor leads the Lakers with 1,410 passing yards", support: "Next best: Bell, 96" },
+                  { key: "high", headline: "Lakers' season high: 45 vs. Cedar Falls", support: "Sep 18 vs. Cedar Falls, 45-10. They average 29.3" },
+                ]}
                 save={async (patch) => ({
                   ok: true,
                   notes: { cards: [], color: patch.color ?? null, coach: patch.coach ?? null, storylines: patch.storylines ?? [] },

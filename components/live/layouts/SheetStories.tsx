@@ -60,6 +60,7 @@ export function SheetStories({ team, stories, sheet }: { team: LiveTeam; stories
           <li
             key={story.key}
             data-story
+            data-story-key={story.key}
             data-check="story"
             data-story-player={story.playerId ?? undefined}
             style={{ order: i * 2 }}

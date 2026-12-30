@@ -111,7 +111,7 @@ export function VoiceDemo() {
         onEnd={() => undefined}
         menuButton={null}
       />
-      <BesideStories sport={game.sport} away={game.away} home={game.home} rail={game.rail}>
+      <BesideStories away={game.away} home={game.home} rail={game.rail} sport={game.sport}>
         <main
           ref={(el) => {
             root.current = el;

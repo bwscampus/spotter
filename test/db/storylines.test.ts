@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import data from "@/lib/practice/basketball.json";
 import { getScheduledGame, saveStartChoices, scheduleGame, startNewGame, updateScheduledGame } from "@/lib/server/repo/games";
 import { getLiveGame } from "@/lib/server/repo/live";
-import { storylinesFor } from "@/lib/server/repo/storylines";
+import { storylinesFor, storylinesOfTeam } from "@/lib/server/repo/storylines";
 import { boardOf, type Storyline, type StorylineSetup } from "@/lib/storylines/types";
 import { seedPractice } from "../../scripts/seedPractice.mjs";
 
@@ -63,6 +63,18 @@ async function practice(label: string) {
 }
 
 const DATE = { date: "2026-12-11", timeZone: "America/Chicago" };
+
+describe("storylinesOfTeam", () => {
+  it("gives a team's own page its storylines with no game scheduled, and only to its owner (Jed, Dec 30)", async () => {
+    const { owner, home } = await practice("story-team");
+    const rows = await storylinesOfTeam(owner, home, db);
+    expect(rows.map((row) => row.headline)).toEqual(expect.arrayContaining(["Pruitt is 12 points from 1,000", "Falcons' season high: 83 vs. Stonegate"]));
+    // The lines typed on the page aren't said twice, and nothing is about another team.
+    expect(rows.some((row) => row.kind === "uploaded" || row.side !== "home")).toBe(false);
+    expect(await storylinesOfTeam(await newUser("story-stranger"), home, db)).toEqual([]);
+    expect(await storylinesOfTeam(owner, "not-a-team", db)).toEqual([]);
+  });
+});
 
 describe("storylinesFor", () => {
   it("works them out from the saved uploads, career and game lines included", async () => {
