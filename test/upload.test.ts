@@ -348,6 +348,22 @@ describe("the team", () => {
 describe("problems", () => {
   const codes = (problems: ReturnType<typeof findProblems>) => problems.map((problem) => problem.code);
 
+  it("a number has a digit in it: TBD and a dash are no number, and a # or a star around one goes", () => {
+    const player = (number: string) => ({
+      number,
+      first: "Ann",
+      last: "Bell",
+      position: "",
+      grade: "",
+      height: "",
+      weight: "",
+      pronunciation: "",
+      highSchool: "",
+    });
+    const read = answer({ kinds: ["roster"], players: ["TBD", "-", "N/A", "#12", "7*", "00", "4/14"].map(player) });
+    expect(read.players.map(({ number }) => number)).toEqual([null, null, null, "12", "7", "00", "4/14"]);
+  });
+
   it("flags a number used twice, but 0 and 00 are different numbers", () => {
     const problems = findProblems([
       { index: 0, answer: answer(roster([person("0", "A", "One"), person("00", "B", "Two"), person("7", "Owen", "Harrow"), person("7", "Wesley", "Harrow")])) },

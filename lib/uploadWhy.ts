@@ -80,6 +80,8 @@ export function whyNone(files: readonly FileResult[], names: readonly string[], 
   return reasons.map((reason, i) => `${names[i] ?? "What you pasted"}: ${reason}`).join("\n");
 }
 
-/** One line for each file that was left out of an upload that worked. */
+/** One line for each file that was left out of an upload that worked. What it isn't is enough: the rest is in already. */
 export const unreadNotes = (files: readonly FileResult[], names: readonly string[]): string[] =>
-  files.flatMap((file, i) => (file.ok ? [] : [`${names[i] ?? "What you pasted"} wasn't used. ${whyNot(file, "team")}`]));
+  files.flatMap((file, i) =>
+    file.ok ? [] : [`${names[i] ?? "What you pasted"} wasn't used. ${file.looksLike ? `This looks like ${file.looksLike}.` : whyNot(file, "team")}`],
+  );

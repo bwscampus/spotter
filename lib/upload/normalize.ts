@@ -52,6 +52,12 @@ export interface FileAnswer {
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
+/** A jersey number has a digit in it: "TBD" and "-" are none. A "#" before it or a star after it isn't part of it. */
+function jerseyOf(value: unknown): string | null {
+  const printed = field(value)?.replace(/^#\s*|\s*\*+$/g, "") ?? null;
+  return printed !== null && /\d/.test(printed) ? printed : null;
+}
+
 const list = (value: unknown, max: number): unknown[] => (Array.isArray(value) ? value.slice(0, max) : []);
 
 /** A trimmed string, or null when blank or not a string. Inner whitespace is collapsed. */
@@ -120,7 +126,12 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
   const otherTeams = list(raw.other_teams ?? raw.otherTeams, MAX_OTHER_TEAMS).map((item): OtherTeam => {
     const other = isObject(item) ? item : {};
     const nickname = field(other.mascot)?.slice(0, MASCOT_MAX) ?? null;
-    return { school: withoutMascot(schoolName(other.school), nickname), mascot: nickname, level: oneOf<Level>(other.level, LEVELS), color: colorOf(other.color) };
+    return {
+      school: withoutMascot(schoolName(other.school), nickname),
+      mascot: nickname,
+      level: oneOf<Level>(other.level, LEVELS),
+      color: colorOf(other.color),
+    };
   });
   /** { team } when a player or table belongs to one of the other teams; one that isn't listed is the file's own. */
   const teamOf = (item: Json): { team?: number } =>
@@ -133,7 +144,7 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
     const last = field(item.last) ?? "";
     if (first === "" && last === "") continue;
     players.push({
-      number: field(item.number),
+      number: jerseyOf(item.number),
       first,
       last,
       position: field(item.position),
@@ -156,7 +167,7 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
     const columns = list(item.columns, MAX_COLUMNS).map((column) => field(column) ?? "");
     const rows = list(item.rows, MAX_ROWS).flatMap((row) => {
       if (!isObject(row)) return [];
-      const number = field(row.number);
+      const number = jerseyOf(row.number);
       const first = field(row.first);
       const last = field(row.last);
       if (number === null && first === null && last === null) return [];

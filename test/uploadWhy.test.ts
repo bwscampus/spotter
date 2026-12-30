@@ -139,5 +139,8 @@ describe("the words a person sees", () => {
     expect(unreadNotes([read({ kinds: ["roster"] }), failed("locked_file")], ["roster.pdf", "stats.pdf"])).toEqual([
       expect.stringMatching(/^stats\.pdf wasn't used\. That file has a password/),
     ]);
+    // The roster is in already, so it doesn't ask for one.
+    const photo = { ...failed("nothing_found"), looksLike: "a photo of a sunset" } as FileResult;
+    expect(unreadNotes([read({ kinds: ["roster"] }), photo], ["roster.pdf", "sky.jpg"])).toEqual(["sky.jpg wasn't used. This looks like a photo of a sunset."]);
   });
 });
