@@ -201,7 +201,8 @@ test.describe("Upload your own board", () => {
     await page.getByRole("combobox", { name: "Add a box" }).selectOption({ label: "Leaders" });
     await expect(boxes.filter({ hasText: "Leaders" }).first()).toBeVisible();
     // The next two games are in the name bars, so they aren't offered as a box (Jed, Dec 30).
-    for (const bar of await page.locator("main [data-is=team]").all()) await expect(bar).toContainText(/Next: Opponent \d+\/\d+, then Opponent \d+\/\d+/);
+    for (const bar of await page.locator("main [data-is=team]").all())
+      await expect(bar).toContainText(/Next: (at )?Opponent \d+\/\d+, then (at )?Opponent \d+\/\d+/);
     await expect(page.getByRole("combobox", { name: "Add a box" }).locator("option", { hasText: "Next two games" })).toHaveCount(0);
     expect(await smallText(page)).toEqual([]);
     expect(await sideScroll(page)).toBe(0);
