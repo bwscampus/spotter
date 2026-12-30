@@ -28,6 +28,13 @@ export function suggestTeams<T extends GameTeam>(teams: readonly T[], query: str
   return other ? choices.filter((team) => team.sport === other.sport) : choices;
 }
 
+/** What a line says when nothing it can offer matches: a team that's on the other line isn't missing, it's taken. */
+export function noMatch(query: string, other: GameTeam | null, otherLabel: string): string {
+  return other && searchTeams([other], query).length > 0
+    ? `${teamName(other)} is already in ${otherLabel}. Pick another team.`
+    : `No team matches “${query.trim()}”.`;
+}
+
 /** "Different sport from Home (Basketball)." when the two teams play different sports, else null. */
 export function sportWarning(team: GameTeam | null, other: GameTeam | null, otherSlot: Slot, neutral: boolean): string | null {
   if (!team || !other || team.sport === other.sport) return null;

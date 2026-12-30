@@ -4,7 +4,7 @@ import { Plus, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useId, useState, type KeyboardEvent } from "react";
 import { presets } from "@/lib/motion/presets";
-import { suggestTeams, teamName, type GameTeam } from "@/lib/createGame";
+import { noMatch, suggestTeams, teamName, type GameTeam } from "@/lib/createGame";
 import { teamDetail } from "@/lib/teams";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,7 @@ export function TeamLine({
   teams,
   team,
   other,
+  otherLabel,
   warning,
   onAdd,
   onPick,
@@ -32,6 +33,8 @@ export function TeamLine({
   team: GameTeam | null;
   /** The team in the other line, which decides the sport offered first. */
   other: GameTeam | null;
+  /** What the other line is called: Home, Away, Team 1 or Team 2. */
+  otherLabel: string;
   /** A different sport from the other line's, or null. */
   warning: string | null;
   /** "Add a team": the drop box for this line. */
@@ -147,7 +150,7 @@ export function TeamLine({
                 <span className="block text-slate">{teamDetail(choice)}</span>
               </li>
             ))}
-            {shown.length === 0 && query.trim() ? <li className="px-5 py-3 text-slate">No team matches “{query.trim()}”.</li> : null}
+            {shown.length === 0 && query.trim() ? <li className="px-5 py-3 text-slate">{noMatch(query, other, otherLabel)}</li> : null}
             {/* Pinned to the bottom, so it shows however many teams there are. */}
             <li
               id={optionId(shown.length)}

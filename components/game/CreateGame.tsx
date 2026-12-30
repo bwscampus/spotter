@@ -356,6 +356,7 @@ export function CreateGame({
         teams={teams}
         team={team}
         other={other}
+        otherLabel={slotLabel(otherSlot, neutral)}
         warning={slot === lastPicked ? sportWarning(team, other, otherSlot, neutral) : null}
         onAdd={() => setAdding(slot)}
         onPick={(next) => put(slot, next)}
