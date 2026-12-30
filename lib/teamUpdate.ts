@@ -140,18 +140,31 @@ function samePerson(saved: SavedPlayer, read: Player): boolean {
   return a === "" || b === "" || a[0] === b[0];
 }
 
-/** The saved player this read one is: a whole-name match first, so a brother never takes the other's place. */
-function matchFor(saved: readonly SavedPlayer[], read: Player, used: ReadonlySet<number> = new Set()): number {
-  const free = (k: number) => !used.has(k);
-  const whole = saved.findIndex((old, k) => free(k) && plain(`${old.first_name ?? ""} ${old.last_name}`) === plain(`${read.first} ${read.last}`));
-  if (whole >= 0) return whole;
-  const same = saved.findIndex((old, k) => free(k) && samePerson(old, read));
-  if (same >= 0) return same;
-  // "J. Harrow" with a new number is the team's Jonas Harrow, when nobody else could be.
-  const could = saved.flatMap((old, k) =>
-    free(k) && plain(old.last_name) === plain(read.last) && firstNamesAgree(plain(old.first_name ?? ""), plain(read.first)) ? [k] : [],
-  );
-  return could.length === 1 ? could[0] : -1;
+/**
+ * Which saved player each read one is, or -1. The surest first for the whole roster, never player by player: a whole
+ * name, then a number and a last name, so neither a brother nor a "J. Harrow" higher on the page takes another's place.
+ */
+function matchAll(saved: readonly SavedPlayer[], read: readonly Player[]): number[] {
+  const found = read.map(() => -1);
+  const free = (k: number) => !found.includes(k);
+  const surest = [
+    (old: SavedPlayer, player: Player) => plain(`${old.first_name ?? ""} ${old.last_name}`) === plain(`${player.first} ${player.last}`),
+    samePerson,
+  ];
+  for (const same of surest)
+    read.forEach((player, i) => {
+      if (found[i] < 0) found[i] = saved.findIndex((old, k) => free(k) && same(old, player));
+    });
+  // "J. Harrow" with a new number is the team's Jonas Harrow, when each is the only one the other could be.
+  const could = (old: SavedPlayer, player: Player) =>
+    plain(old.last_name) === plain(player.last) && firstNamesAgree(plain(old.first_name ?? ""), plain(player.first));
+  const left = read.flatMap((player, i) => (found[i] < 0 ? [i] : []));
+  const open = saved.flatMap((_, k) => (free(k) ? [k] : []));
+  for (const i of left) {
+    const mine = open.filter((k) => could(saved[k], read[i]));
+    if (mine.length === 1 && left.filter((other) => could(saved[mine[0]], read[other])).length === 1) found[i] = mine[0];
+  }
+  return found;
 }
 
 function fresh(read: Player): SavedPlayer {
@@ -272,20 +285,19 @@ export function planTeamUpdate(
       return now;
     };
     const read = rosterFile.answer.players;
+    const matches = matchAll(saved, read);
     if (mode === "replace") {
-      const used = new Set<number>();
-      players = read.map((player) => {
-        const i = matchFor(saved, player, used);
-        if (i < 0) return fresh(player);
-        used.add(i);
-        return change(saved[i], updated(saved[i], player));
+      players = read.map((player, n) => {
+        const i = matches[n];
+        return i < 0 ? fresh(player) : change(saved[i], updated(saved[i], player));
       });
-      changes.removed = saved.filter((_, i) => !used.has(i)).map(labelOf);
+      changes.removed = saved.filter((_, i) => !matches.includes(i)).map(labelOf);
       if (changes.removed.length > 0) notes.push(`Not in the new roster, so taken off: ${changes.removed.join(", ")}.`);
     } else {
       let added = 0;
-      for (const player of read) {
-        const i = matchFor(players, player);
+      for (const [n, player] of read.entries()) {
+        // Someone the file lists twice is still one player.
+        const i = matches[n] >= 0 ? matches[n] : players.findIndex((old) => samePerson(old, player));
         if (i >= 0) players[i] = change(players[i], updated(players[i], player));
         else {
           players.push(fresh(player));

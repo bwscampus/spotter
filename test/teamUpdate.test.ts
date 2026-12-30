@@ -429,7 +429,9 @@ describe("what a new roster would change, said before it's saved", () => {
       read("99", "Ann", "Bell"),
     ]);
     expect(changes.changed.filter((line) => line.startsWith("Jonas"))).toEqual([]);
-    expect(plan([read("12", "Jonas", "Harrow", { position: "QB", grade: "Jr", height: "6-11" })]).changes.changed).toEqual([`Jonas Harrow: height 6'1" to 6-11`]);
+    expect(plan([read("12", "Jonas", "Harrow", { position: "QB", grade: "Jr", height: "6-11" })]).changes.changed).toEqual([
+      `Jonas Harrow: height 6'1" to 6-11`,
+    ]);
   });
 
   it("an initial never takes the place of the first name that's there, even with a new number", () => {
@@ -446,6 +448,30 @@ describe("what a new roster would change, said before it's saved", () => {
     const twins = [saved("3", "Jonas", "Harrow"), saved("4", "Jude", "Harrow")];
     const planned = planTeamUpdate(team, twins, cleanReadFiles([file(0, ["roster"], { players: [read("20", "J.", "Harrow")] })]), "replace");
     expect(planned.ok && planned.plan.changes.removed).toEqual(["#3 Jonas Harrow", "#4 Jude Harrow"]);
+  });
+
+  it("an initial higher on the page never takes the place of the player who's named in full below it", () => {
+    const jonas = saved("12", "Jonas", "Harrow", { pronunciations: ["HAIR-oh"], position: null, grade: null });
+    for (const mode of ["replace", "add"] as const) {
+      const roster = [read("3", "J.", "Harrow"), read("12", "Jonas", "Harrow")];
+      const planned = planTeamUpdate(team, [jonas], cleanReadFiles([file(0, ["roster"], { players: roster })]), mode);
+      const said = planned.ok ? planned.plan.players!.map((player) => [player.jersey, player.pronunciations[0] ?? null]) : [];
+      expect(said.sort()).toEqual([
+        ["12", "HAIR-oh"],
+        ["3", null],
+      ]);
+      expect(planned.ok && planned.plan.changes.changed.filter((line) => line.includes("number"))).toEqual([]);
+    }
+  });
+
+  it("two of one initial and last name, and one saved player they could be: neither is guessed to be them", () => {
+    const planned = planTeamUpdate(
+      team,
+      [saved("12", "Jonas", "Harrow")],
+      cleanReadFiles([file(0, ["roster"], { players: [read("3", "J.", "Harrow"), read("4", "J.", "Harrow")] })]),
+      "replace",
+    );
+    expect(planned.ok && planned.plan.changes.removed).toEqual(["#12 Jonas Harrow"]);
   });
 
   it("says when the file is from another season", () => {
