@@ -31,9 +31,13 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // The mic check is gone (Jed, Dec 6): an old Mic check link or bookmark opens the game's test board.
   async redirects() {
-    return [{ source: "/games/:id/mic-check", destination: "/games/:id/test-board", permanent: false }];
+    return [
+      // The mic check is gone (Jed, Dec 6): an old Mic check link or bookmark opens the game's test board.
+      { source: "/games/:id/mic-check", destination: "/games/:id/test-board", permanent: false },
+      // What people type by hand to sign in or make an account: one page does both.
+      { source: "/:guess(login|log-in|signin|signup|sign-up|register)", destination: "/sign-in", permanent: false },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV === "production") }];

@@ -221,8 +221,19 @@ test.describe("Upload your own board", () => {
     await page.getByLabel("Name", { exact: true }).fill("Girls hoops");
     await page.getByRole("button", { name: "Save name" }).click();
     await expect(page.getByRole("heading", { name: "Girls hoops" })).toBeVisible();
-    await page.getByRole("button", { name: "Delete Second" }).click();
-    await page.getByRole("button", { name: "Delete board" }).click();
+    // Deleted in another tab, then renamed here: it says the board is gone, never that the name is wrong.
+    const other = await page.context().newPage();
+    await other.goto("/my-board");
+    await other.getByRole("button", { name: "Delete Second" }).click();
+    await other.getByRole("button", { name: "Delete board" }).click();
+    await expect(other.getByRole("heading", { name: "Second" })).toHaveCount(0);
+    await other.close();
+    await page.getByRole("button", { name: "Rename Second" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("Third");
+    await page.getByRole("button", { name: "Save name" }).click();
+    await expect(page.getByText("That board isn't in your account anymore. Reload the page.")).toBeVisible();
+    await page.goto("/my-board");
+    await expect(page.getByRole("heading", { name: "Girls hoops" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Second" })).toHaveCount(0);
     expect((await saved()).map((board) => board.name)).toEqual(["Girls hoops"]);
     expect(await sideScroll(page)).toBe(0);

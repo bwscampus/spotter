@@ -61,6 +61,14 @@ test.describe("signed out", () => {
     }
   });
 
+  test("an address someone would guess for signing in goes to sign-in", async ({ page }) => {
+    for (const path of ["/login", "/log-in", "/signin", "/signup", "/sign-up", "/register"]) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(/\/sign-in$/);
+      await expect(page.getByRole("heading", { name: "Welcome to StatCast" })).toBeVisible();
+    }
+  });
+
   for (const [width, height] of [
     [1280, 800],
     [1440, 900],

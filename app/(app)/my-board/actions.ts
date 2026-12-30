@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { MAX_BOARDS } from "@/lib/live/template";
+import { cleanBoardName, MAX_BOARDS } from "@/lib/live/template";
 import { readSession } from "@/lib/server/auth";
 import { deleteBoard, listBoards, renameBoard, saveBoard, openWithBoard, updateBoard, type MyBoardRow } from "@/lib/server/repo/templates";
 import { previewTeams, type BoardTeams } from "@/lib/server/repo/live";
@@ -63,7 +63,10 @@ export async function openWith(id: string): Promise<BoardsResult> {
 }
 
 export async function rename(id: string, name: unknown): Promise<BoardsResult> {
-  return change(async (owner) => ((await renameBoard(owner, String(id), name)) ? null : "That name didn't save. Give the board a name of up to 60 letters."));
+  return change(async (owner) => {
+    if (!cleanBoardName(name)) return "That name didn't save. Give the board a name of up to 60 letters.";
+    return (await renameBoard(owner, String(id), name)) ? null : GONE;
+  });
 }
 
 export async function remove(id: string): Promise<BoardsResult> {
