@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Button } from "@/components/ds/Button";
 import { SearchLine } from "@/components/ds/LineInput";
 import { IconButton, SortHeading } from "@/components/ds/Rows";
+import { stacked, StackedLabel } from "@/components/ds/stackedTable";
 import { StaleWarning } from "@/components/ds/StaleWarning";
 import {
   DEFAULT_SORT,
@@ -39,11 +40,11 @@ export const UNDO_MS = 8000;
 
 const COLUMNS: { key: SortKey; label: string; className: string }[] = [
   { key: "name", label: "Team", className: "" },
-  { key: "roster", label: "Roster", className: "w-[7rem]" },
-  { key: "stats", label: "Stats", className: "w-[7rem]" },
-  { key: "schedule", label: "Schedule", className: "w-[7rem]" },
-  { key: "games", label: "Games called", className: "w-[9rem]" },
-  { key: "updated", label: "Last updated", className: "w-[9.5rem]" },
+  { key: "roster", label: "Roster", className: "lg:w-[7rem]" },
+  { key: "stats", label: "Stats", className: "lg:w-[7rem]" },
+  { key: "schedule", label: "Schedule", className: "lg:w-[7rem]" },
+  { key: "games", label: "Games called", className: "lg:w-[9rem]" },
+  { key: "updated", label: "Last updated", className: "lg:w-[9.5rem]" },
 ];
 
 export function TeamsList({
@@ -166,7 +167,7 @@ export function TeamsList({
         <div className="mt-block">{empty}</div>
       ) : (
         <>
-          <div className="mt-block flex items-end justify-between gap-8">
+          <div className="mt-block flex items-end justify-between gap-8 max-md:gap-4">
             <SearchLine
               label="Search teams"
               placeholder="Search teams"
@@ -175,17 +176,17 @@ export function TeamsList({
               className="w-full max-w-[28rem]"
             />
             {create ? (
-              <Button variant={open ? "glass" : "primary"} aria-expanded={open} onClick={() => setOpen((was) => !was)}>
+              <Button variant={open ? "glass" : "primary"} className="shrink-0" aria-expanded={open} onClick={() => setOpen((was) => !was)}>
                 <Plus aria-hidden="true" />
                 Add a team
               </Button>
             ) : null}
           </div>
           {create && open ? <div className="mt-10 max-w-[44rem]">{create(() => setOpen(false))}</div> : null}
-          <table className="mt-10 w-full table-fixed border-collapse text-left">
+          <table className={cn("mt-10 w-full table-fixed border-collapse text-left", stacked.table)}>
             <caption className="sr-only">Your teams. Choose a column heading to sort.</caption>
-            <thead>
-              <tr className="border-b border-edge">
+            <thead className={stacked.head}>
+              <tr className={cn("border-b border-edge", stacked.headRow)}>
                 {COLUMNS.map((column) => (
                   <th
                     key={column.key}
@@ -200,12 +201,12 @@ export function TeamsList({
                     />
                   </th>
                 ))}
-                <th scope="col" className="w-14 p-0">
+                <th scope="col" className={cn("w-14 p-0", stacked.headGone)}>
                   <span className="sr-only">Delete</span>
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className={stacked.body}>
               {rows.map((team) =>
                 pending.includes(team.id) ? (
                   <UndoRow key={team.id} team={team} focus={focusUndo === team.id} onFocused={focused} onUndo={() => undo(team)} />
@@ -232,8 +233,8 @@ function Row({ team, now, onDelete }: { team: TeamRow; now: number; onDelete: ()
   const name = teamName(team);
   const color = readableColor(team.color);
   return (
-    <tr className="group relative border-b border-rule">
-      <td className="py-2 pr-6 align-middle">
+    <tr className={cn("group relative border-b border-rule", stacked.row)}>
+      <td className={cn("py-2 pr-6 align-middle", stacked.first)}>
         {/* The link covers the whole row, so a click anywhere opens the team; the warnings and Delete sit above it. */}
         <Link
           href={`/teams/${team.id}`}
@@ -248,22 +249,29 @@ function Row({ team, now, onDelete }: { team: TeamRow; now: number; onDelete: ()
         </Link>
         <span className="block text-slate">{teamDetail(team)}</span>
       </td>
-      <PartCell part={team.roster} now={now} />
-      <PartCell part={team.stats} now={now} />
-      <PartCell part={team.schedule} now={now} />
-      <td className="py-2 align-middle tabular-nums">{team.gamesCalled}</td>
-      <td className="py-2 align-middle">{updatedLabel(team.updatedAt, now)}</td>
-      <td className="py-2 text-right align-middle">
+      <PartCell label="Roster" part={team.roster} now={now} />
+      <PartCell label="Stats" part={team.stats} now={now} />
+      <PartCell label="Schedule" part={team.schedule} now={now} />
+      <td className={cn("py-2 align-middle tabular-nums", stacked.rest)}>
+        <StackedLabel>Games called</StackedLabel>
+        {team.gamesCalled}
+      </td>
+      <td className={cn("py-2 align-middle", stacked.rest)}>
+        <StackedLabel>Last updated</StackedLabel>
+        {updatedLabel(team.updatedAt, now)}
+      </td>
+      <td className={cn("py-2 text-right align-middle", stacked.remove)}>
         <IconButton icon={Trash2} label={`Delete ${name}`} tone="danger" onClick={onDelete} className="relative z-10" />
       </td>
     </tr>
   );
 }
 
-function PartCell({ part, now }: { part: Part; now: number }) {
+function PartCell({ label, part, now }: { label: string; part: Part; now: number }) {
   const days = staleDays(part, now);
   return (
-    <td className="py-2 align-middle">
+    <td className={cn("py-2 align-middle", stacked.rest)}>
+      <StackedLabel>{label}</StackedLabel>
       <span className={cn("inline-flex min-h-12 items-center", part.has ? "text-ink" : "text-slate")}>
         {part.has ? "Yes" : "No"}
         {days !== null ? (

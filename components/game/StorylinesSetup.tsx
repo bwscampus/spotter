@@ -335,7 +335,7 @@ export function StorylinesSetup({
   return (
     <section aria-label="Storylines" className="mt-section max-w-[64rem]">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
-        <div className="min-w-0 max-w-[44rem] flex-1">
+        <div className="min-w-0 max-w-[44rem] flex-1 basis-72">
           <h2 className="text-title font-light">
             {pinned.length === 0 ? "No storylines on the board" : `${pinned.length} ${pinned.length === 1 ? "storyline" : "storylines"} on the board`}
           </h2>
