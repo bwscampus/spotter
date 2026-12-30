@@ -110,6 +110,21 @@ test.describe("a team's page", () => {
     await page.keyboard.press("Escape");
   });
 
+  test("a storyline pasted too long says it was cut, instead of losing its end quietly", async ({ page }) => {
+    await openTeam(page, "team-long");
+    await page.getByRole("button", { name: "Add a storyline" }).click();
+    const line = page.getByRole("textbox", { name: /^Storyline \d+$/ }).last();
+    await line.pressSequentially("Short one");
+    await expect(page.getByText(/^That's all that fits/)).toHaveCount(0);
+    await line.fill("");
+    await line.evaluate((el: HTMLTextAreaElement) => {
+      el.focus();
+      document.execCommand("insertText", false, "Won the district in 2019 and hasn't lost a home game since the new gym opened. ".repeat(3));
+    });
+    await expect(page.getByText("That's all that fits: 120 characters. Check how it ends.")).toBeVisible();
+    expect((await line.inputValue()).length).toBe(120);
+  });
+
   test("the boxes its files had show beside the players, and Remove takes one off (Jed, Dec 30)", async ({ page }) => {
     const team = await openTeam(page, "team-info");
     await expect(page.getByRole("region", { name: "Team info", exact: true })).toContainText("show up here");

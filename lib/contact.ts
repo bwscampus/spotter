@@ -30,11 +30,15 @@ export interface ContactMessage {
   message: string;
 }
 
-/** What to say under a field that isn't right. Each says what to do. */
-export const CONTACT_ERRORS: Record<ContactField, string> = {
-  email: "Add your email, like name@example.com, so we can write back.",
-  message: "Write a message first.",
-};
+/** What to say under an address that isn't one. */
+export const EMAIL_ERROR = "Add your email, like name@example.com, so we can write back.";
+
+/** What to say under a message that can't go, and undefined for one that can. A long one is never cut: the sender picks what goes. */
+export function messageError(message: string): string | undefined {
+  const over = message.trim().length - CONTACT_LIMITS.message;
+  if (over > 0) return `That's ${over} ${over === 1 ? "character" : "characters"} too long to send here. Shorten it, or email it to us.`;
+  return message.trim() ? undefined : "Write a message first.";
+}
 
 const isTopic = (value: unknown): value is ContactTopic => CONTACT_TOPICS.some((topic) => topic.id === value);
 

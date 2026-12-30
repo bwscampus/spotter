@@ -4,7 +4,7 @@ import { createElement, Fragment, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PRIVACY_SHORT, privacySections } from "@/components/site/legal/privacyText";
-import { contactEmail, readContact } from "@/lib/contact";
+import { contactEmail, messageError, readContact } from "@/lib/contact";
 import { EVENTS_KEEP_DAYS, SESSION_DAYS, STALE_DRAFT_DAYS } from "@/lib/legal/keep";
 import { contactAddress, inboxAddress } from "@/lib/site";
 import { LIMITS, resetRateLimits, takeToken } from "@/lib/server/rateLimit";
@@ -79,6 +79,14 @@ describe("readContact and contactEmail", () => {
     expect(readContact({ email: "nope", message: "" })).toEqual({ ok: false, fields: ["email", "message"] });
     const read = readContact({ topic: "privacy", name: " Dana Reyes ", email: "DANA@Example.com", message: " Please remove #4. " });
     expect(read).toEqual({ ok: true, message: { topic: "privacy", name: "Dana Reyes", email: "dana@example.com", message: "Please remove #4." } });
+  });
+
+  it("never cuts a long message: it says how much is too much", () => {
+    const long = "x".repeat(4050);
+    expect(readContact({ email: "dana@example.com", message: long })).toEqual({ ok: false, fields: ["message"] });
+    expect(messageError(long)).toBe("That's 50 characters too long to send here. Shorten it, or email it to us.");
+    expect(messageError("")).toBe("Write a message first.");
+    expect(messageError("x".repeat(4000))).toBeUndefined();
   });
 
   it("escapes what was typed, keeps headers to one line, and replies to the sender", () => {

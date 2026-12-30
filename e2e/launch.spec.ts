@@ -55,6 +55,13 @@ test.describe("Contact", () => {
     await expect(page.getByRole("status")).toHaveCount(0);
 
     await page.getByLabel("Your email").fill(from);
+    // Too long: said, and every word of it kept.
+    const long = "The roster didn't read right. ".repeat(140);
+    await page.getByLabel("Message").fill(long);
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByText(/^That's \d+ characters too long to send here/)).toBeVisible();
+    await expect(page.getByLabel("Message")).toHaveValue(long);
+
     await page.getByLabel("Message").fill("The roster for the Kettle Creek Comets read one number wrong.");
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.getByText("Sent. Thanks for writing.")).toBeVisible();

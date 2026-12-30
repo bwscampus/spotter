@@ -8,6 +8,7 @@ import { IconButton } from "@/components/ds/Rows";
 import { cn } from "@/lib/utils";
 import { noteWords, type TeamCard } from "@/lib/yourBoard/contents";
 import type { StoryText } from "@/lib/storylines/types";
+import { useAtLimit } from "@/components/ds/useAtLimit";
 import { MAX_COACH, MAX_STORYLINE_CHARS, MAX_TEAM_STORYLINES, type TeamNotes, type TeamNotesPatch } from "@/lib/teamNotes";
 
 // =============================================================================
@@ -91,6 +92,7 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
   /** Why the last change didn't save, said under the part it was made in. */
   const [error, setError] = useState<{ part: Part; message: string } | null>(null);
   const [focusKey, setFocusKey] = useState<number | null>(null);
+  const limit = useAtLimit(MAX_STORYLINE_CHARS);
 
   // One after another: a removed storyline can't come back because the save before it landed last.
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -185,6 +187,7 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
                   maxLength={MAX_STORYLINE_CHARS}
                   autoFocus={l.key === focusKey}
                   onChange={(e) => setLines((current) => current.map((c) => (c.key === l.key ? { ...c, text: e.target.value } : c)))}
+                  onInput={limit.onInput}
                   onBlur={() => saveLines(lines)}
                   onKeyDown={leaveOnEnter}
                 />
@@ -198,6 +201,11 @@ export function TeamInfo({ initial, stories = [], save }: { initial: TeamNotes; 
             <Plus aria-hidden className="size-5" />
             Add a storyline
           </Button>
+        ) : null}
+        {limit.note ? (
+          <p role="status" className="mt-1 text-slate">
+            {limit.note}
+          </p>
         ) : null}
         <NotSaved error={error} part="storylines" />
         <h3 className="mt-6 text-lead font-medium">From this team&apos;s stats and schedule</h3>
