@@ -176,7 +176,7 @@ Bugs are in [bugs.md](bugs.md).
 | BRD-7 | Every design in "start from one of our designs" | passed | All 22 designs, 4 sizes |
 | BRD-8 | `/my-board`: upload, preview, name, save, use, edit, rename, delete | passed | Real AI. Bug 43 |
 | BRD-9 | Edit a board: move, wider, narrower, remove, notes, Redo, Undo | passed | Real AI. Bug 44 |
-| BRD-10 | An odd uploaded board, with more columns than expected | passed | Bugs 27, 28, 39, 40 |
+| BRD-10 | An odd uploaded board, with more columns than expected | passed | Bugs 27, 28, 39, 40, 93, 94 |
 | BRD-11 | Open 1, 2, 3 and 4 players on each | passed | The 4th closes the oldest |
 | BRD-12 | Compare, schedules, Flip teams, drag, resize, remove, Undo, Put back | passed | 6 sports, real games, kept after a reload |
 | BRD-13 | Check things off | passed | Kept after a reload |

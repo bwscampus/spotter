@@ -1,7 +1,7 @@
 import { chat, textPart, UPLOAD_MODEL, type ContentPart, type OpenRouterClient } from "@/lib/ai/openrouter";
 import { ROLES } from "@/lib/yourBoard/compose";
 import { ADDS, cleanOps, edit, FACE, outline, SETTINGS, WHERES, type Op } from "@/lib/yourBoard/edit";
-import { BIO, blocksOf, cleanLayout, FACTS, FIRSTS, type BoardLayout } from "@/lib/yourBoard/layout";
+import { BIO, blocksOf, cleanLayout, FACTS, FIRSTS, inNameBar, type BoardLayout } from "@/lib/yourBoard/layout";
 import { MAX_CHANGE, MAX_CHANGES, boardFile, type BoardCode } from "./boardRead";
 import { READ_TIMEOUT_MS, type ReadTotals } from "./read";
 
@@ -88,14 +88,14 @@ STEPS (change: the number of the change it is for; fill what a step doesn't use 
   To put something at the bottom right of the board, move it below the lowest box of the rightmost column. "Under the storylines on the right" is below that storylines box.
 - remove: takes box "box" off. For a team info box holding several kinds, "values" names the kinds to take out of it (empty: the whole box). When they ask for something to go, take it out of every box that shows it, unless they point at one.
 - add: a new box of "what" for "whose", next to box "to" ("where" as in move; to 0 for a side of the whole board).
-  what: storylines, matchup (the teams compared), coach, staff (assistants), stats (team stats), quarters (score by period), results, last (last game), next (the next game), upcoming (the next two games), schedule, leaders, starters, notes (other team notes).
+  what: storylines, matchup (the teams compared), coach, staff (assistants), stats (team stats), quarters (score by period), results, last (last game), upcoming (the next two games), schedule, leaders, starters, notes (other team notes).
   Next to a box in a team's half, say that team in "whose" and the other team gets its own. Don't add what the board already shows: move it.
-  To show the next two games where the board shows the next game: use set, "shows", on that box, with "upcoming" in place of "next".
+  The next two games are always in the name bars, never a box of their own: "upcoming" puts them there, whatever "to" and "where" say. If a name bar already shows "next", it has both games: give that step anyway, and it stays as it is.
 - size: makes box "box" "times" as wide (how "wider") or as tall (how "taller") next to its neighbors: 1.3 is a bit bigger, 0.7 is smaller. A box in a column takes the whole column with it when it gets wider.
 - teams: "swap" puts the other team on top (or on the left); everything of theirs goes along. "beside" sets the teams side by side, "stacked" one over the other. When they say which team goes on top, look at which is on top now and swap only if it isn't that one.
 - set: one setting of box "box" to "values" (box 0: every player's box, or the look of the whole board).
   - Any titled box: title (its heading).
-  - A name bar: shows, any of record, league, coach, next, streak, unit. A team info box: shows, any of ${FACTS.filter((f) => f !== "rest").join(", ")}.
+  - A name bar: shows, any of record, league, coach, next (the next two games), streak, unit. A team info box: shows, any of ${FACTS.filter((f) => f !== "rest" && !inNameBar(f)).join(", ")}.
   - Players: across (1 to 6 side by side), shown (how many get a full box, 1 to 40), order (start or number), who (which players, codes below), shape (box, row, line, name), stats (every label in order, like PPG, RPG, FG%), form (strip, columns, grid, list, line), at (where stats are from the name: under, beside, before), second (totals, last, year, career, none), bio (${BIO.join(", ")}), notes (lines of notes, 0 to 9), bar (yes or no: a bar of bio across the top).
     "values" replaces what is there: to add a stat, give all the old ones and the new one.
   - The whole board's look, with box 0: number (plain, block, box, circle, cell), name (condensed, wide, plain), caps (yes, no), tinted (yes, no: names in the team's color), first (${FIRSTS.join(", ")}), lines (thin, heavy, team), corners (square, round), shade (yes, no), joined (yes, no).

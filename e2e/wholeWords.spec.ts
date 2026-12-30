@@ -8,6 +8,9 @@ import { cutWords } from "./helpers";
 
 const closeMicScreen = (page: Page) => page.evaluate(() => document.querySelector<HTMLElement>('[role=dialog] [aria-label="Close"]')?.click());
 
+/** The page is up and its code has arranged the board: its own buttons are off until then. */
+const drawn = (page: Page) => expect(page.getByRole("button", { name: "Flip teams" })).toBeEnabled({ timeout: 20_000 });
+
 /** Opens two players who rest on the board, one near each end. */
 const openTwo = (page: Page) =>
   page.evaluate(() => {
@@ -52,6 +55,91 @@ for (const [sport, types] of Object.entries({
     test.setTimeout(120_000);
     for (const type of types) await expectWhole(page, `/dev/styleguide/upload-board?type=${type}&names=long`);
   });
+
+// Jed, Dec 30: "look how things get cut off with leaders. This happens with other things. That can't happen." A table in a
+// thin column was wider than its box, so the second team's names went off its side.
+for (const [type, add] of [
+  ["bb0", "leaders"],
+  ["bb2", "leaders,quarters"],
+  ["fb1", "leaders,quarters"],
+  ["bs2", "leaders,quarters"],
+  ["vb3", "leaders,results"],
+])
+  test(`tables in a thin column of the ${type} board are whole, with a gap between the teams`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.goto(`/dev/styleguide/upload-board?type=${type}&names=longest&add=${add}&wide=0.4`);
+    await drawn(page);
+    await page.evaluate(() => document.fonts.ready);
+    await closeMicScreen(page);
+    const boxes = page.locator("[data-yours] :is([data-is=info], [data-is=matchup]):visible");
+    await expect(boxes.filter({ hasText: "Leaders" })).toHaveCount(1);
+    for (let i = 0; i < (await boxes.count()); i++) {
+      const box = boxes.nth(i);
+      const all = box.getByRole("button", { name: /^All of/ });
+      // Down to its heading, or cut short: All shows the rest of it. The board puts it back whenever it's arranged again.
+      const show = async (open: boolean) => {
+        if ((await all.isVisible()) && (await box.getAttribute("data-all-open")) !== (open ? "" : null)) await all.click();
+      };
+      await expect(async () => {
+        await show(true);
+        const found = [await cutWords(page, "[data-live-board]"), await box.evaluate(crowdedCells)];
+        expect(!(await all.isVisible()) || (await box.getAttribute("data-all-open")) === "", `box ${i + 1} is open`).toBe(true);
+        expect(found, `box ${i + 1}`).toEqual([[], []]);
+      }).toPass({ timeout: 8_000 });
+      await show(false);
+    }
+  });
+
+/** Cells whose words run into the next cell's, or whose number is broken over two lines. */
+function crowdedCells(box: Element): string[] {
+  const words = (cell: Element) => {
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    return [...range.getClientRects()].filter((r) => r.width > 1);
+  };
+  return [...box.querySelectorAll("tr")].flatMap((row) => {
+    const cells = [...row.children].filter((cell) => cell.textContent?.trim()).map((cell) => ({ cell, rects: words(cell) }));
+    return cells.flatMap(({ cell, rects }, i) => {
+      const next = cells[i + 1]?.rects ?? [];
+      const meets = rects.some((a) => next.some((b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 6 && b.left - a.right < 3));
+      const split = /^[\d.,%-]+$/.test(cell.textContent!.trim()) && new Set(rects.map((r) => Math.round(r.top))).size > 1;
+      return meets || split ? [cell.textContent!.trim()] : [];
+    });
+  });
+}
+
+test("a long last name in wide letters goes narrow before it breaks", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dev/styleguide/upload-board?type=fb1&names=long");
+  await drawn(page);
+  const lines = page.locator(".yb-tile[data-mode=rest] .yb-last:visible", { hasText: "Wojciechowski" }).first();
+  await expect
+    .poll(() =>
+      lines.evaluate((name) => {
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      }),
+    )
+    .toBe(1);
+});
+
+// Jed, Dec 30: "The Next: in the name bar should show next two games", and "shouldn't be a box".
+test("each name bar has the next two games, whole, and opens the schedule", async ({ page }) => {
+  for (const type of ["bb0", "bb1", "bb3"]) {
+    await page.goto(`/dev/styleguide/upload-board?type=${type}&names=longest`);
+    await drawn(page);
+    await closeMicScreen(page);
+    const bars = page.locator("[data-yours] [data-is=team]:visible");
+    await expect(bars).toHaveCount(2);
+    for (const bar of await bars.all()) await expect(bar.getByRole("button")).toHaveText(/^Next: .+ \d+\/\d+, then .+ \d+\/\d+$/);
+    await expect(page.locator("[data-yours]").getByText(/Next (two )?games?|After that/)).toHaveCount(0);
+    await expect.poll(() => cutWords(page, "[data-live-board]"), { message: type }).toEqual([]);
+    await bars.first().getByRole("button").click();
+    await expect(page.locator(".pb-schedule:visible, [data-full-schedule]:visible").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+});
 
 test("a heading that wraps once the uploaded board is drawn smaller still shows every line", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });

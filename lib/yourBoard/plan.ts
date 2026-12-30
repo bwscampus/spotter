@@ -5,7 +5,7 @@ import { inOrder, startingSections, stillOn, type Placed, type Unit } from "@/li
 import { boardOf, type RailStory } from "@/lib/storylines/types";
 import { noteParts, noteWords } from "./contents";
 import { BAND_H, type PlayersZone, type Tall, type Zone } from "./fit";
-import { infoFor, matchupRows, nextGameOf, type Info } from "./info";
+import { infoFor, matchupRows, type Info } from "./info";
 import { blocksOf, fillBlank, type Area, type Block, type BoardLayout, type Face, type Fact, type Look, type Team } from "./layout";
 import { SAYS_ITSELF, labelsOf, playingTime, restStats, statParts, telling, type Stat } from "./stats";
 import { groupsFor, says, spotFits, type Group } from "./who";
@@ -461,7 +461,6 @@ export function planBoard(
   for (const block of blocks) {
     if (block.is !== "team") continue;
     if (block.shows.includes("coach")) used[block.of].add("coach");
-    if (block.shows.includes("next")) used[block.of].add(nextGameOf(who[block.of].team)?.key ?? "next");
   }
   const compared = blocks.some((b) => b.is === "matchup") ? matchupRows(teams.away, teams.home, { away: unitOf("away"), home: unitOf("home") }) : null;
   if (compared) for (const key of ["a", "b"] as const) for (const card of ["stats", ...compared.spent[who[key].team.side]]) used[key].add(card);
@@ -865,13 +864,9 @@ const letters = (info: Info) =>
   info.lines.reduce((n, line) => n + noteWords(line).length + 10, 0) +
   info.pairs.reduce((n, [a, b]) => n + a.length + b.length + 8, 0) +
   (info.table?.rows.length ?? 0) * 36;
-const SMALL: Partial<Record<Info["kind"], string>> = { coach: "coach", last: "last game", next: "next game", upcoming: "next two games", starters: "starters" };
+const SMALL: Partial<Record<Info["kind"], string>> = { coach: "coach", last: "last game", starters: "starters" };
 const isFew = (info: Info) =>
-  Boolean(SMALL[info.kind]) &&
-  !info.table &&
-  !info.pairs.length &&
-  (info.lines.length === 1 || info.kind === "upcoming") &&
-  noteWords(info.lines.join(" ")).length <= 90;
+  Boolean(SMALL[info.kind]) && !info.table && !info.pairs.length && info.lines.length === 1 && noteWords(info.lines.join(" ")).length <= 90;
 /**
  * Team info as the boxes it's drawn in. Both teams' coaches are one box, and so
  * are the lines that are only a few words each: "Coach, last game, next game".
