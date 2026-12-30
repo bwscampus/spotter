@@ -230,6 +230,74 @@ test("a full bench with three players open isn't drawn smaller, and the coach's 
   }
 });
 
+for (const [size, names] of [
+  [0, ""],
+  [24, "&names=long"],
+  [36, ""],
+] as const)
+  test(`a sport on number rows: three open players each show their whole name and their numbers, ${size ? `${size} players` : "a normal roster"}${names ? ", long names" : ""}`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await openDemo(page, `rows=1${size ? `&size=${size}` : ""}${names}`);
+    const side = page
+      .getByRole("region")
+      .filter({ has: page.locator("[data-tile]") })
+      .first();
+    for (const at of [6, 3, 0]) await side.locator('[data-face="rest"]:visible').nth(at).click();
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const out: string[] = [];
+              const open = [...document.querySelectorAll<HTMLElement>("[data-tile][data-open]")];
+              if (open.length !== 3) out.push(`${open.length} open`);
+              for (const tile of open) {
+                const face = tile.querySelector<HTMLElement>('[data-face="open"]')!;
+                const edge = face.getBoundingClientRect();
+                const whole = (el: Element) => {
+                  const range = document.createRange();
+                  range.selectNodeContents(el);
+                  // The letters, not the line's spare room above and below them.
+                  return [...range.getClientRects()].every(
+                    (r) => r.top >= edge.top - 1 && r.bottom - r.height * 0.15 <= edge.bottom && r.right <= edge.right + 1,
+                  );
+                };
+                const last = face.querySelector(".uppercase");
+                if (!last || !whole(last)) out.push(`${last?.textContent ?? "a name"} is cut`);
+                const stats = [...face.querySelectorAll("dl > *")].slice(0, 3);
+                if (stats.length < 3 || !stats.every(whole)) out.push(`${last?.textContent}'s numbers are cut`);
+              }
+              return out;
+            }),
+          { message: `${width}x${height}` },
+        )
+        .toEqual([]);
+    }
+  });
+
+test("number rows: a team with no stats saved has room for its first names, not empty columns", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // "some": the team on the left has none.
+  await openDemo(page, "rows=1&data=some&size=20");
+  const names = await page
+    .getByRole("region")
+    .filter({ has: page.locator("[data-tile]") })
+    .first()
+    .locator("[data-tile] [data-face=rest]")
+    .evaluateAll((rows) =>
+      rows.map((row) => {
+        const first = row.querySelector(".text-slate")!;
+        const [a, b] = [first.getBoundingClientRect(), first.parentElement!.getBoundingClientRect()];
+        return a.top < b.bottom - 2 ? "" : row.textContent;
+      }),
+    );
+  expect(names).toHaveLength(20);
+  expect(names.filter(Boolean)).toEqual([]);
+});
+
 test("Flip teams moves everything of both teams to the other side, keeps who is open, and flips back", async ({ page }) => {
   await openDemo(page, "sport=basketball&open=w-3");
   await expect(page.locator("[data-player=w-3][data-open]")).toHaveCount(1);

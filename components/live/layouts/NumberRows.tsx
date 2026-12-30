@@ -17,7 +17,9 @@ import { barlow } from "../prep/font";
 const COLUMNS = 3;
 /** TUNING, in letters: a longer surname is in the narrow type, and wraps when even that is too wide. */
 const LONG_NAME = 13;
-const row = "grid grid-cols-[3rem_minmax(0,1fr)_repeat(3,3.25rem)] gap-x-2 px-2";
+const row = "grid gap-x-2 px-2";
+/** Only the columns this team has stats for: with none saved, the names have the room. */
+const rowColumns = (stats: number) => `3rem minmax(0,1fr)${" 3.25rem".repeat(stats)}`;
 
 const NOTHING: NonNullable<BoardProps["rail"]> = [];
 
@@ -49,12 +51,12 @@ function TeamRows({ team, on, coach, coachLines }: { team: LiveTeam; on: readonl
           <CoachLine coach={coach} lines={coachLines} />
         </div>
       ) : null}
-      <div className={`${row} items-end border-b border-rule text-body text-slate`}>
+      <div className={`${row} items-end border-b border-rule text-body text-slate`} style={{ gridTemplateColumns: rowColumns(columns.length) }}>
         <span className="text-center">#</span>
         <span>Player</span>
-        {Array.from({ length: COLUMNS }, (_, i) => (
-          <span key={i} className="text-right text-[14px] leading-tight [overflow-wrap:anywhere]">
-            {columns[i] ?? ""}
+        {columns.map((label) => (
+          <span key={label} className="text-right text-[14px] leading-tight [overflow-wrap:anywhere]">
+            {label}
           </span>
         ))}
       </div>
@@ -66,7 +68,8 @@ function TeamRows({ team, on, coach, coachLines }: { team: LiveTeam; on: readonl
               as="li"
               team={team}
               player={p}
-              className="flex min-h-0 grow-1 basis-0 data-[open]:grow-6 data-[open]:border-y-2"
+              // An open row is never shorter than its name and its numbers, however many players share the board.
+              className="flex min-h-0 grow-1 basis-0 data-[open]:min-h-24 data-[open]:grow-6 data-[open]:border-y-2"
               style={{ borderColor: team.color }}
             >
               <Row team={team} player={p} columns={columns} />
@@ -83,7 +86,11 @@ function TeamRows({ team, on, coach, coachLines }: { team: LiveTeam; on: readonl
 
 function Row({ team, player, columns }: { team: LiveTeam; player: LivePlayer; columns: string[] }) {
   return (
-    <RestFace player={player} className={`${row} h-full w-full [container-type:size] items-center border-b border-rule/70 text-left hover:bg-page`}>
+    <RestFace
+      player={player}
+      className={`${row} h-full w-full [container-type:size] items-center border-b border-rule/70 text-left hover:bg-page`}
+      style={{ gridTemplateColumns: rowColumns(columns.length) }}
+    >
       <span
         className="grid h-[90%] max-h-10 place-items-center leading-none font-medium tabular-nums"
         style={{
@@ -116,9 +123,9 @@ function Row({ team, player, columns }: { team: LiveTeam; player: LivePlayer; co
           </span>
         </span>
       </span>
-      {Array.from({ length: COLUMNS }, (_, i) => (
-        <span key={i} className="text-right leading-none tabular-nums" style={{ fontSize: "min(var(--text-body), 80cqh)" }}>
-          {player.lead.find((s) => s.label === columns[i])?.value ?? ""}
+      {columns.map((label) => (
+        <span key={label} className="text-right leading-none tabular-nums" style={{ fontSize: "min(var(--text-body), 80cqh)" }}>
+          {player.lead.find((s) => s.label === label)?.value ?? ""}
         </span>
       ))}
     </RestFace>
@@ -126,6 +133,7 @@ function Row({ team, player, columns }: { team: LiveTeam; player: LivePlayer; co
 }
 
 function OpenSpace({ team, player }: { team: LiveTeam; player: LivePlayer }) {
+  const stats = [...player.lead, ...player.more.slice(0, 2)];
   return (
     <OpenFaceShell player={player} className="flex h-full w-full flex-col overflow-hidden" style={{ background: team.tint }}>
       <div className="flex shrink-0 items-center gap-2 pt-1 pr-1 pl-2">
@@ -136,17 +144,23 @@ function OpenSpace({ team, player }: { team: LiveTeam; player: LivePlayer }) {
           {player.jersey}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-baseline gap-x-2 text-body leading-tight">
-            {player.first} <Bio player={player} className="text-ink" />
-          </p>
+          {/* One line: the tag wraps out of sight when it doesn't fit beside the words. The outline still says which is newest, and the last name keeps the whole width. */}
+          <div className="flex h-[1.25em] flex-wrap justify-between gap-x-2 overflow-hidden text-body leading-tight">
+            <p className="max-w-full truncate">
+              {player.first} <Bio player={player} className="ml-1 text-ink" />
+            </p>
+            <NewestTag team={team} />
+          </div>
           <LastName player={player} max={40} />
         </div>
-        <NewestTag team={team} />
         <CloseTile player={player} />
       </div>
-      <SayIt team={team} player={player} className="px-2" />
-      <StatCells stats={[...player.lead, ...player.more.slice(0, 2)]} className="h-[1.25em] shrink-0 overflow-hidden px-2" />
-      <Facts player={player} className="[&>li]:px-2" />
+      <div className="flex min-h-0 flex-1 flex-col [container-type:size]">
+        {/* With room for one line, it's the numbers: whoever opened the row just said the name. */}
+        <SayIt team={team} player={player} className={cn("px-2", stats.length > 0 && "[@container_(max-height:47px)]:hidden")} />
+        <StatCells stats={stats} className="h-[1.25em] shrink-0 overflow-hidden px-2" />
+        <Facts player={player} className="[&>li]:px-2" />
+      </div>
     </OpenFaceShell>
   );
 }
