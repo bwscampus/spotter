@@ -177,11 +177,17 @@ function measure(items: ReadonlyMap<string, HTMLElement>, wanted: readonly [stri
 
 const isInfo = (el: HTMLElement) => el.dataset.is === "info" || el.dataset.is === "matchup";
 
+/** How wide what's in a box can be: its padding isn't room. */
+function roomIn(box: HTMLElement): number {
+  const { paddingLeft, paddingRight } = getComputedStyle(box);
+  return box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+}
+
 /** Whether a table goes past the side of its box, or a cell's words into the next one (Jed, Dec 30: nothing gets cut off). */
 const tooWide = (box: HTMLElement) =>
   [...box.querySelectorAll<HTMLElement>("table")].some(
     (table) =>
-      table.offsetWidth > (table.parentElement?.clientWidth ?? Infinity) ||
+      table.offsetWidth > roomIn(table.parentElement!) + 1 ||
       [...table.querySelectorAll<HTMLElement>("th, td")].some((cell) => cell.scrollWidth > cell.clientWidth),
   );
 

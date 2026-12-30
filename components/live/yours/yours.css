@@ -1106,7 +1106,7 @@
 }
 /* A long name needs more room than that before its wide letters fit whole: "WOJCIECHOWSKI" never ends in an "I" on its own line. */
 @container (max-width: 122px) {
-  .yb:is([data-name="wide"], [data-name="plain"]) .yb-face .yb-who:is([data-long="more"], [data-long="very"]) .yb-last {
+  .yb:is([data-name="wide"], [data-name="plain"]):not([data-first="with"]) .yb-face .yb-who:is([data-long="more"], [data-long="very"]) .yb-last {
     --nw: 0.53;
     font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
     font-stretch: normal;
@@ -1114,7 +1114,7 @@
   }
 }
 @container (max-width: 170px) {
-  .yb:is([data-name="wide"], [data-name="plain"]) .yb-face .yb-who[data-long="very"] .yb-last {
+  .yb:is([data-name="wide"], [data-name="plain"]):not([data-first="with"]) .yb-face .yb-who[data-long="very"] .yb-last {
     --nw: 0.53;
     font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
     font-stretch: normal;
@@ -1149,6 +1149,26 @@
     letter-spacing: 0;
   }
   .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-name .yb-last {
+    letter-spacing: clamp(-0.7px, calc((100cqw - 2px) / var(--len) - 6.9px), 0px);
+  }
+}
+@container (max-width: 122px) {
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-who:is([data-long="more"], [data-long="very"]) .yb-name :is(.yb-given, .yb-last) {
+    font: 800 clamp(13px, calc((100cqw - 2px) / (var(--len) * 0.53)), 15px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: 0;
+  }
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-who:is([data-long="more"], [data-long="very"]) .yb-name .yb-last {
+    letter-spacing: clamp(-0.7px, calc((100cqw - 2px) / var(--len) - 6.9px), 0px);
+  }
+}
+@container (max-width: 170px) {
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-who[data-long="very"] .yb-name :is(.yb-given, .yb-last) {
+    font: 800 clamp(13px, calc((100cqw - 2px) / (var(--len) * 0.53)), 15px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: 0;
+  }
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-who[data-long="very"] .yb-name .yb-last {
     letter-spacing: clamp(-0.7px, calc((100cqw - 2px) / var(--len) - 6.9px), 0px);
   }
 }

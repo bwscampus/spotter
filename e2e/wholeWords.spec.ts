@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { compose } from "@/lib/yourBoard/compose";
+import { ALL_PRESETS } from "@/lib/yourBoard/presets";
 import { cutWords } from "./helpers";
 
 // Jed, Dec 30: "nothing cuts words off. We have a big problem with this. Just
@@ -58,16 +60,18 @@ for (const [sport, types] of Object.entries({
 
 // Jed, Dec 30: "look how things get cut off with leaders. This happens with other things. That can't happen." A table in a
 // thin column was wider than its box, so the second team's names went off its side.
-for (const [type, add] of [
+for (const [type, add, names = "longest"] of [
   ["bb0", "leaders"],
+  // With everyday names the table was only 1px too wide.
+  ["bb0", "leaders,quarters", "usual"],
   ["bb2", "leaders,quarters"],
   ["fb1", "leaders,quarters"],
   ["bs2", "leaders,quarters"],
   ["vb3", "leaders,results"],
 ])
-  test(`tables in a thin column of the ${type} board are whole, with a gap between the teams`, async ({ page }) => {
+  test(`tables in a thin column of the ${type} board are whole, with a gap between the teams (${names} names)`, async ({ page }) => {
     test.setTimeout(60_000);
-    await page.goto(`/dev/styleguide/upload-board?type=${type}&names=longest&add=${add}&wide=0.4`);
+    await page.goto(`/dev/styleguide/upload-board?type=${type}&names=${names}&add=${add}&wide=0.4`);
     await drawn(page);
     await page.evaluate(() => document.fonts.ready);
     await closeMicScreen(page);
@@ -82,12 +86,19 @@ for (const [type, add] of [
       };
       await expect(async () => {
         await show(true);
-        const found = [await cutWords(page, "[data-live-board]"), await box.evaluate(crowdedCells)];
+        const found = [await cutWords(page, "[data-live-board]"), await box.evaluate(crowdedCells), await box.evaluate(pastEdge)];
         expect(!(await all.isVisible()) || (await box.getAttribute("data-all-open")) === "", `box ${i + 1} is open`).toBe(true);
-        expect(found, `box ${i + 1}`).toEqual([[], []]);
+        expect(found, `box ${i + 1}`).toEqual([[], [], []]);
       }).toPass({ timeout: 8_000 });
       await show(false);
     }
+  });
+
+/** Tables wider than the room in their box, by even a pixel or two: the edge of the last number goes first. */
+const pastEdge = (box: Element): string[] =>
+  [...box.querySelectorAll("table")].flatMap((table) => {
+    const by = table.getBoundingClientRect().right - table.parentElement!.getBoundingClientRect().right;
+    return by > 0.5 ? [`${table.className || "table"} by ${by.toFixed(1)}px`] : [];
   });
 
 /** Cells whose words run into the next cell's, or whose number is broken over two lines. */
@@ -122,6 +133,31 @@ test("a long last name in wide letters goes narrow before it breaks", async ({ p
       }),
     )
     .toBe(1);
+});
+
+test("a board that sets the whole name in one style keeps it in one, however long the last name", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const type of ["fb2", "bb0", "bs2", "hk2"]) {
+    const layout = compose(ALL_PRESETS.find((design) => design.id === type)!.facts)!;
+    const spec = { ...layout, look: { ...layout.look, first: "with", name: "wide" } };
+    await page.goto(`/dev/styleguide/upload-board?names=long&spec=${encodeURIComponent(JSON.stringify(spec))}`);
+    await drawn(page);
+    const names = await page.locator(".yb-tile[data-mode=rest] .yb-name:has(.yb-given):visible").evaluateAll((all) =>
+      all.map((name) => {
+        const style = [".yb-given", ".yb-last"].map((part) => getComputedStyle(name.querySelector(part)!));
+        return {
+          name: name.textContent,
+          long: name.closest("[data-long]")?.getAttribute("data-long"),
+          same: style[0].fontFamily === style[1].fontFamily && style[0].fontSize === style[1].fontSize,
+        };
+      }),
+    );
+    expect(names.filter(({ long }) => long === "very" || long === "more").length).toBeGreaterThan(0);
+    expect(
+      names.filter(({ same }) => !same),
+      type,
+    ).toEqual([]);
+  }
 });
 
 // Jed, Dec 30: "The Next: in the name bar should show next two games", and "shouldn't be a box".
