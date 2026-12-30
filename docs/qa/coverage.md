@@ -240,7 +240,7 @@ Bugs are in [bugs.md](bugs.md).
 | ID | What | Status | Notes |
 |---|---|---|---|
 | BRW-1 | Chrome | passed | Chromium: every page, every flow in this file |
-| BRW-2 | Safari (WebKit) | passed | Safari's engine (WebKitGTK 2.52): sign-up to print, all 6 boards, 21 uploaded designs, paper from its own print; bugs 70 and 72. Not a real Mac, and no mic there |
+| BRW-2 | Safari (WebKit) | passed | Safari's engine (WebKitGTK 2.52): sign-up to print, all 6 boards, 21 uploaded designs, paper from its own print; bugs 70, 72 and 79. Three uploaded designs with very long names still lose a few letters there. Not a real Mac, and no mic there |
 | BRW-3 | Firefox | blocked | No Firefox here. With Firefox's name in Chromium: the 'use Chrome or Edge' page shows, with the link copied or shown |
 | BRW-4 | Phone and tablet | passed | Every page at phone and tablet widths; bugs 61 to 63 |
 | BRW-5 | Keyboard only | passed | A whole game with no mouse, sign-up to recap; focus always visible; bug 69 |
@@ -274,12 +274,12 @@ Bugs are in [bugs.md](bugs.md).
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| RUN-1 | Basketball | untested | |
-| RUN-2 | Football | untested | |
-| RUN-3 | Baseball | untested | |
-| RUN-4 | Volleyball | untested | |
-| RUN-5 | Ice hockey | untested | |
-| RUN-6 | A sport without its own board | untested | |
+| RUN-1 | Basketball | passed | Three runs with three sets of made-up files, sign-up to coming back the next day, real AI reading; the last found nothing new |
+| RUN-2 | Football | passed | Same. Small print on paper at 60 players and up: see the pull request |
+| RUN-3 | Baseball | passed | Same, softball too. 40 a side prints small |
+| RUN-4 | Volleyball | passed | Same, with an old .doc roster |
+| RUN-5 | Ice hockey | passed | Same, with an Excel stats sheet and a pasted-text opponent |
+| RUN-6 | A sport without its own board | passed | Soccer: same |
 
 ## Odd things
 
@@ -287,4 +287,4 @@ Bugs are in [bugs.md](bugs.md).
 |---|---|---|---|
 | ODD-1 | Steps in the wrong order | passed | Every address a new user could try, before having a team or a game |
 | ODD-2 | Instructions ignored, labels misread | passed | Ten odd pastes, wrong things in every team box, files dropped where there's no upload. Bugs 75 to 77 |
-| ODD-3 | Anything else found on the way | untested | |
+| ODD-3 | Anything else found on the way | passed | Wrong order, misread labels, half-typed forms, two tabs: see bugs.md |

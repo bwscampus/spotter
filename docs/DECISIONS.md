@@ -422,3 +422,4 @@ Technical decisions, newest last, one line each with the reason. Add a line for 
 - 2026-12-30: Print pages are laid out at four times their size and scaled down (`Sheet.tsx`, `LAID_OUT`). Why: Chrome puts a line of type on a whole pixel, so at 5pt the rule under a heading ran through the numbers below it.
 - 2026-12-30: Printed columns are measured, then pinned in place with a grid (`Sheet.tsx`, `holdColumns`). Why: Safari prints CSS columns as one long column, and the last players fell off the page.
 - 2026-12-30: The unsubscribe page keeps "Turn back on" in its address, and Copy link shows the link when the browser won't copy. Why: a refresh undid the first, and the second said it had copied when it hadn't.
+- 2026-12-30: A shared Button with an `onClick` is off until the page has hydrated (`components/ds/ReadyButton.tsx`), so a press on slow wifi is never swallowed. A form's own submit button isn't held back, because it works without our code.

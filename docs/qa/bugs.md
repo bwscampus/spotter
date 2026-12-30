@@ -721,3 +721,19 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** The storylines went away with the team, and what was typed was still remembered.
 - **Fix:** They're only out of sight while the line is empty, so what was typed is there again.
 - **Commit:** 43647bc
+
+## 91. The recap asked for a final score it already had
+
+- **Did:** Opened a finished game whose score was saved.
+- **Got:** "Type the final score, if you'd like." under the score.
+- **Cause:** The line only knew about saves made since the page opened.
+- **Fix:** It says Saved while the score there is the saved one.
+- **Commit:** 014e311
+
+## 92. A button pressed while the page was still loading did nothing
+
+- **Did:** On slow wifi, opened a booth partner's link and pressed Join the game as soon as it showed.
+- **Got:** Nothing. No spinner, no message, and still on the invite half a minute later. A slow run of the browser tests found it.
+- **Cause:** The page shows before its code has arrived, and a press before then has nobody listening. Sign-in, onboarding and codes were guarded, the other pages weren't.
+- **Fix:** The button every page shares is off until it can answer.
+- **Commit:** 7476518
