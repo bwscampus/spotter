@@ -109,6 +109,9 @@ export const ADMIN_CODES_PATH = "/admin/codes";
 /** "Use Chrome or Edge", which Firefox and other laptop browsers see instead of sign-in and the app. */
 export const USE_CHROME_PATH = "/use-chrome";
 
+/** What a signed-in page shows while the database can't say who is asking (proxy.ts). */
+export const CANT_CHECK_PATH = "/cant-check";
+
 export function needsSignIn(pathname: string): boolean {
   return pathname === CONTINUE_ON_LAPTOP_PATH || isWelcomePath(pathname) || SIGNED_IN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
