@@ -9,8 +9,9 @@ import { place, resize, type Item, type Placing, type Room, type View } from "@/
 // render, nothing awaited or stored, and nothing animates.
 //
 // A team's newest open player is full size. The ones opened before them are a
-// name and their season (data-older). When even that is too much, the newest is
-// drawn tighter (data-squeeze), and in a window smaller than a laptop's the
+// name and their season (data-older). While someone is open, the coach's line steps
+// aside if that keeps teammates' numbers on the board (data-fold). When even that is too much, the newest is drawn
+// tighter (data-squeeze), and in a window smaller than a laptop's the
 // whole panel is drawn smaller: never scrolled, never cut.
 // =============================================================================
 
@@ -59,6 +60,7 @@ export function arrangePrep(root: HTMLElement) {
   const panels = [...root.querySelectorAll<HTMLElement>("[data-prep-grid]")].map(panelOf);
   for (const { grid, open } of panels) {
     grid.style.zoom = "";
+    grid.closest(".pb-team")?.removeAttribute("data-fold");
     open.forEach((el, i) => {
       el.toggleAttribute("data-older", i < open.length - 1);
       el.removeAttribute("data-squeeze");
@@ -75,6 +77,18 @@ export function arrangePrep(root: HTMLElement) {
   stackNotes(panels);
   for (const panel of panels) {
     let placing = fit(panel);
+    const team = panel.grid.closest(".pb-team");
+    const shrunk = ({ small }: Placing) => small.filter(Boolean).length;
+    if (panel.open.length && team?.querySelector(".pb-coach") && (placing.over || shrunk(placing))) {
+      team.setAttribute("data-fold", "");
+      measure(panel);
+      const folded = fit(panel);
+      if (placing.over || shrunk(folded) < shrunk(placing)) placing = folded;
+      else {
+        team.removeAttribute("data-fold");
+        measure(panel);
+      }
+    }
     for (const squeeze of SQUEEZES) {
       if (!placing.over || !panel.open.length) break;
       panel.open.at(-1)!.setAttribute("data-squeeze", squeeze);
@@ -88,7 +102,8 @@ export function arrangePrep(root: HTMLElement) {
 function measure(panel: Panel) {
   panel.width = panel.grid.parentElement?.clientWidth ?? 0;
   panel.height = panel.grid.parentElement?.clientHeight ?? 0;
-  for (const el of panel.open) panel.heights.set(el, el.offsetHeight);
+  // Rounded up: three open ones a third of a pixel taller each would push the last row past the edge.
+  for (const el of panel.open) panel.heights.set(el, Math.ceil(el.getBoundingClientRect().height));
 }
 
 /** The newest open player's notes go above their numbers, not beside them, where that's shorter or the numbers don't fit beside them. */

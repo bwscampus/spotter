@@ -49,7 +49,14 @@ function halves<T>(list: readonly T[], parts: number): T[][] {
 
 function PartnerPage({ game }: { game: PrintGame }) {
   return (
-    <Sheet width={PARTNER_PAPER.width} height={PARTNER_PAPER.height} max={13} fitKey={`partner-${game.away.id}-${game.home.id}`} top={<GameLine game={game} />}>
+    <Sheet
+      width={PARTNER_PAPER.width}
+      height={PARTNER_PAPER.height}
+      max={13}
+      min={5}
+      fitKey={`partner-${game.away.id}-${game.home.id}`}
+      top={<GameLine game={game} />}
+    >
       <div className="grid grid-cols-2 gap-[0.3in]">
         {partnerColumns(game).map(({ team, players, stories }) => (
           <div key={team.side} data-print-team={team.side} className="min-w-0">

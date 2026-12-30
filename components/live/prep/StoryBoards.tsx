@@ -166,13 +166,21 @@ function SideFacts({ stats, leaders }: ReturnType<typeof sideFacts>["away"]) {
 /** TUNING, in px: the biggest and smallest the storylines' type goes (13 is the board's floor: Jed, Dec 21). */
 const TYPE = { most: 16, least: 13, step: 0.5 };
 
-/** Both boards in the same type, as big as fits. At the smallest, a board's last storylines give up their support lines (each is still on its player). */
+/** Under this much of their size, the storylines can't be read: the numbers above them go instead. Only in a window half a laptop's, or a small one with 12 of the longest there are. */
+const SLIM = 0.6;
+
+/**
+ * Both boards in the same type, as big as fits. At the smallest, a board's last storylines give up their support lines
+ * (each is still on its player); then both boards close up their lines (data-tight), so a small laptop keeps 13px.
+ */
 function fitBoards(root: HTMLElement) {
   const boards = [...root.querySelectorAll<HTMLElement>(".pb-told")];
   const over = (board: HTMLElement) => board.scrollHeight - board.clientHeight > 1;
+  const lists = boards.flatMap((board) => board.querySelector<HTMLElement>("[data-stories]") ?? []);
+  for (const list of lists) list.style.zoom = "";
+  root.removeAttribute("data-tight");
+  root.removeAttribute("data-slim");
   for (const board of boards) {
-    const list = board.querySelector<HTMLElement>("[data-stories]");
-    if (list) list.style.zoom = "";
     for (const item of board.querySelectorAll("[data-brief]")) item.removeAttribute("data-brief");
   }
   for (let size = TYPE.most; size >= TYPE.least; size -= TYPE.step) {
@@ -184,8 +192,27 @@ function fitBoards(root: HTMLElement) {
       if (!over(board)) break;
       item.setAttribute("data-brief", "");
     }
-    // Only a window far shorter than a laptop's: drawn smaller, like a team's panel, sooner than scrolled or cut.
-    const list = board.querySelector<HTMLElement>("[data-stories]");
-    if (list && over(board)) list.style.zoom = String(Math.max(0.1, 1 - (board.scrollHeight - board.clientHeight) / list.offsetHeight));
   }
+  if (!boards.some(over)) return;
+  root.setAttribute("data-tight", "");
+  // Whatever is still too long is drawn smaller, like a team's panel, sooner than scrolled or cut: the same on both
+  // sides. Wrapping changes with the size, so it's measured again until it fits.
+  const shrink = () => {
+    let zoom = 1;
+    for (let tries = 0; tries < 6; tries++) {
+      const past = lists.map((list) => {
+        const board = list.closest<HTMLElement>(".pb-told")!;
+        return 1 - (board.scrollHeight - board.clientHeight) / list.getBoundingClientRect().height;
+      });
+      const by = Math.min(1, ...past);
+      if (by === 1) break;
+      zoom *= Math.max(0.1, by);
+      for (const list of lists) list.style.zoom = String(zoom);
+    }
+    return zoom;
+  };
+  if (shrink() >= SLIM || !root.querySelector(".pb-told > section")) return;
+  root.setAttribute("data-slim", "");
+  for (const list of lists) list.style.zoom = "";
+  shrink();
 }

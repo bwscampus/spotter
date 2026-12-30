@@ -236,11 +236,12 @@ test("the longest storylines all fit, 12 a team, and none is left out", async ({
         return [...document.querySelectorAll(".pb-rail [data-story]")].filter(past).length;
       });
     expect(await past()).toBe(0);
-    // A long story open over a wide stat table still leaves teammates their numbers, but for a row of backups on the smaller laptop.
+    // A long story open over a wide stat table still leaves teammates their numbers, but for five on the smaller laptop
+    // (three until the games along the bottom took their room: Jed, Dec 30).
     if (height < 700) continue;
     await openSome(page, 1);
     await expect.poll(() => misfits(page)).toEqual([]);
-    expect(await page.locator(".pb-team[data-side=away] [data-tile][data-small]").count()).toBeLessThanOrEqual(width < 1400 ? 3 : 0);
+    expect(await page.locator(".pb-team[data-side=away] [data-tile][data-small]").count()).toBeLessThanOrEqual(width < 1400 ? 5 : 0);
   }
 });
 
@@ -504,6 +505,7 @@ test("a board uploaded before keeps its boxes, everyone on it with a whole surna
 });
 
 test("backups say something: who they are at rest, a number or a position when shrunk, never half a word", async ({ page }) => {
+  let shrunk = 0;
   for (const [width, height] of [
     [1440, 900],
     [1280, 800],
@@ -521,11 +523,14 @@ test("backups say something: who they are at rest, a number or a position when s
             .filter((el) => el.getClientRects().length && el.clientWidth > 0)
             .map((el) => ({ text: el.textContent, small: Boolean(el.closest(".pb-small")), cut: el.scrollWidth > el.clientWidth + 1 })),
         );
-      expect(said.filter(({ small }) => small === Boolean(open)).length, `${width} ${open}`).toBeGreaterThan(0);
+      // At rest every backup has a box. With players open, a big screen may have room to shrink nobody.
+      if (open) shrunk += said.filter(({ small }) => small).length;
+      else expect(said.filter(({ small }) => !small).length, `${width}`).toBeGreaterThan(0);
       expect(
         said.filter(({ cut }) => cut),
         `${width} ${open}`,
       ).toEqual([]);
     }
   }
+  expect(shrunk).toBeGreaterThan(0);
 });

@@ -87,6 +87,10 @@ const problems = (page: Page, full: boolean) =>
           if (text(dd) && range.getBoundingClientRect().left < words + 4) out.push(`${text(row)} runs together`);
         }
         if (everything && side.querySelectorAll("[data-stories] > li").length === 0) out.push("no storylines");
+        // As it's really drawn: a board shrunk to fit still says 13px. A pixel under is the least it may be, in a 1280x680 window.
+        const list = side.querySelector<HTMLElement>("[data-stories]");
+        const type = list ? parseFloat(getComputedStyle(list.querySelector("li")!).fontSize) * (parseFloat(list.style.zoom) || 1) : 13;
+        if (type < (innerHeight < 700 ? 12 : 13)) out.push(`the storylines are drawn at ${type.toFixed(1)}px`);
       }
     }
 
@@ -184,6 +188,23 @@ const onLeft = (page: Page) =>
       return first.dataset.side;
     }),
   );
+
+test("a full bench with three players open isn't drawn smaller, and the coach's line is back when they close", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 680 });
+  for (const view of ["boxes", "rows"]) {
+    await openDemo(page, `sport=basketball&view=${view}&size=18`);
+    const team = page.locator(".pb-team[data-side=away]");
+    const zoom = () => team.locator(".pb-grid").evaluate((el) => parseFloat(el.style.zoom) || 1);
+    await team.locator("[data-tile]").evaluateAll((tiles) => {
+      for (const i of [0, 4, 8]) tiles[i].querySelector<HTMLElement>("[data-face=rest]")!.click();
+    });
+    await expect(team.locator("[data-tile][data-open]")).toHaveCount(3);
+    expect(await zoom(), view).toBe(1);
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Escape");
+    await expect(team.locator(".pb-coach")).toBeVisible();
+    expect(await zoom(), view).toBe(1);
+  }
+});
 
 test("Flip teams moves everything of both teams to the other side, keeps who is open, and flips back", async ({ page }) => {
   await openDemo(page, "sport=basketball&open=w-3");

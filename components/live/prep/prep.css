@@ -232,6 +232,32 @@
 .pb-told [data-brief] [data-support] {
   display: none;
 }
+/* A short window: both boards' lines closer together, before any type goes under 13px (fitBoards). */
+[data-tight] > .pb-told {
+  --band: 17px;
+}
+[data-tight] > .pb-told .pb-nums {
+  height: 35px;
+  padding-top: 2px;
+}
+[data-tight] > .pb-told .pb-nums dd {
+  height: 17px;
+  font-size: max(18px, 1.125rem);
+  line-height: 17px;
+}
+[data-tight] > .pb-told .pb-leads > div {
+  height: 16px;
+}
+[data-tight] > .pb-told .pb-leads dd {
+  font-size: max(15px, 0.9375rem);
+}
+[data-tight] > .pb-told li {
+  padding-block: 1px;
+  line-height: 1.1;
+}
+[data-slim] > .pb-told > section {
+  display: none;
+}
 .pb-told [data-lit] {
   background: var(--tint);
   box-shadow: inset 4px 0 0 var(--azure);
@@ -302,6 +328,10 @@
   background: var(--wash);
   font-size: max(14px, 0.875rem);
   line-height: var(--line-h);
+}
+/* With someone open, its room goes to teammates who'd lose their numbers, until they close (arrange.ts). */
+.pb-team[data-fold] > .pb-coach {
+  display: none;
 }
 .pb-coach[data-lines="2"] {
   height: calc(var(--line-h) * 2 + 4px);

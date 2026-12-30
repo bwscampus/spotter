@@ -151,11 +151,14 @@ const SIZES = {
   boxes: { full: 66, small: 24, across: (cols: number) => [3, 4, PACKED].filter((n) => n >= cols) },
   rows: { full: 23, small: 23, across: () => [3, 4, PACKED] },
 };
+type Step = { band: number; gap: Record<View, number>; small?: number };
 const BAND = { band: 20, gap: { boxes: 4, rows: 0 } };
 /** A small one's width, in px at the smallest type: the number and the edges, and each letter (prep.css). */
 const SMALL_WIDTH = { number: 36, letter: 6.7 };
 /** The last step before a panel is over: thinner bands and no air. */
 const THIN = { band: 17, gap: { boxes: 2, rows: 0 } };
+/** The last step before the whole panel is drawn smaller: the lines of names closer together, their type the same. */
+const TIGHT = { band: 16, gap: { boxes: 1, rows: 0 }, small: 19 };
 
 /** A section's rows (or two short sections' one shared row) under their bands. `split`: a shared row given a band each, so everything in it takes the whole width. */
 type Run = { bands: number[]; rows: { at: number[]; open: number[] }[]; shared: boolean; split?: boolean };
@@ -225,9 +228,9 @@ export function place(items: readonly Item[], cols: number, isOpen: (index: numb
     });
   };
 
-  type Try = { band: number; gap: number; across: number; kept: number[]; rows: number; fixed: number };
+  type Try = { band: number; gap: number; line: number; across: number; kept: number[]; rows: number; fixed: number };
   /** Everything but the rows that keep their numbers, and how many of those there are. */
-  const measure = ({ band, gap, across, kept }: Omit<Try, "rows" | "fixed">): Try => {
+  const measure = ({ band, gap, line, across, kept }: Omit<Try, "rows" | "fixed">): Try => {
     let [fixed, rows] = [-gap, 0];
     runs.forEach((run, k) => {
       if (run.bands.length) fixed += band + gap;
@@ -236,15 +239,15 @@ export function place(items: readonly Item[], cols: number, isOpen: (index: numb
         if (r < kept[k] && players(run, r).length) rows++;
       });
       const small = smallIn(run, kept[k]);
-      if (small.length) fixed += (run.shared ? 1 : pack(small, across).length) * (size.small + gap);
+      if (small.length) fixed += (run.shared ? 1 : pack(small, across).length) * (line + gap);
     });
-    return { band, gap, across, kept, rows, fixed };
+    return { band, gap, line, across, kept, rows, fixed };
   };
   const needs = (t: Try) => t.fixed + t.rows * (size.full + t.gap);
   const weights = runs.map((run) => (run.bands.length ? (items[run.bands[0]].weight ?? 1) : 1));
   const all = runs.map((run, k) => (weights[k] === 0 ? 0 : run.rows.length));
-  const tryWith = (step: typeof BAND, across: number): Try => {
-    const base = { band: step.band, gap: step.gap[view], across };
+  const tryWith = (step: Step, across: number): Try => {
+    const base = { band: step.band, gap: step.gap[view], line: step.small ?? size.small, across };
     const keep = (from: Try, at: number, by: 1 | -1) => measure({ ...base, kept: from.kept.map((n, k) => (k === at ? n + by : n)) });
     let now = measure({ ...base, kept: [...all] });
     while (room && room.height > 0 && needs(now) > room.height) {
@@ -270,17 +273,21 @@ export function place(items: readonly Item[], cols: number, isOpen: (index: numb
     }
     return now;
   };
-  const steps = size.across(cols).flatMap((n): [typeof BAND, number][] => [
+  const steps = size.across(cols).flatMap((n): [Step, number][] => [
     [BAND, n],
     [THIN, n],
   ]);
+  steps.push([TIGHT, PACKED]);
   let chosen = tryWith(...steps[0]);
   if (room && room.height > 0)
     for (const step of steps.slice(1)) {
       if (needs(chosen) <= room.height) break;
-      chosen = tryWith(...step);
+      const next = tryWith(...step);
+      // In Rows the tightest line saves 4px, which isn't worth taking one player's numbers for.
+      if (step[0] === TIGHT && view === "rows" && runs.some((run, k) => smallIn(run, next.kept[k]).length === 1)) break;
+      chosen = next;
     }
-  const { band, gap, kept, rows, fixed } = chosen;
+  const { band, gap, line: lineOf, kept, rows, fixed } = chosen;
   const heights = room && room.height > 0 && rows ? share(room.height - fixed - rows * gap, size.full, weights, kept) : runs.map(() => null);
 
   const template: string[] = [];
@@ -291,7 +298,7 @@ export function place(items: readonly Item[], cols: number, isOpen: (index: numb
   // With nobody keeping their numbers, the small ones share the space instead.
   const uneven = weights.some((w, k) => w !== 1 && kept[k] > 0);
   const track = (k: number) => (uneven ? `minmax(${room ? size.full : 0}px, ${Math.max(1, Math.round(weights[k] * 100))}fr)` : "minmax(0, 1fr)");
-  const smallTrack = rows ? `${size.small}px` : `minmax(${room ? size.small : 0}px, 1fr)`;
+  const smallTrack = rows ? `${lineOf}px` : `minmax(${room ? lineOf : 0}px, 1fr)`;
   runs.forEach((run, k) => {
     if (run.bands.length) {
       const row = add(`${band}px`);
@@ -350,7 +357,7 @@ export function place(items: readonly Item[], cols: number, isOpen: (index: numb
     runs: runs.map((run, k) => {
       const down = smallIn(run, kept[k]);
       const lines = !down.length ? 0 : run.shared ? 1 : pack(down, chosen.across).length;
-      return { bands: run.bands, rows: run.rows.length, kept: kept[k], row: kept[k] ? heights[k] : null, small: lines * (size.small + gap) };
+      return { bands: run.bands, rows: run.rows.length, kept: kept[k], row: kept[k] ? heights[k] : null, small: lines * (lineOf + gap) };
     }),
     over: room && room.height > 0 ? Math.max(0, needs(chosen) - room.height) : 0,
   };
