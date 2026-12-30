@@ -422,6 +422,16 @@ describe("what a new roster would change, said before it's saved", () => {
     expect(changes.season).toBeNull();
   });
 
+  it("the same thing written another way isn't a change, so a hand edit it would take back stands out", () => {
+    const { changes } = plan([
+      read("0", "Marcus", "Okafor", { position: "QB", grade: "Sr", height: "6-2" }),
+      read("12", "Jonas", "Harrow", { position: "QB", grade: "jr", height: "6-01" }),
+      read("99", "Ann", "Bell"),
+    ]);
+    expect(changes.changed.filter((line) => line.startsWith("Jonas"))).toEqual([]);
+    expect(plan([read("12", "Jonas", "Harrow", { position: "QB", grade: "Jr", height: "6-11" })]).changes.changed).toEqual([`Jonas Harrow: height 6'1" to 6-11`]);
+  });
+
   it("an initial never takes the place of the first name that's there, even with a new number", () => {
     const { players, changes } = plan([read("0", "M.", "Okafor"), read("14", "J.", "Harrow"), read("99", "Ann", "Bell")]);
     expect(players!.map((player) => [player.jersey, player.first_name])).toEqual([

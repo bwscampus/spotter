@@ -206,6 +206,14 @@ function updated(saved: SavedPlayer, read: Player): SavedPlayer {
 const nameOf = (player: SavedPlayer) => [player.first_name, player.last_name].filter(Boolean).join(" ");
 const labelOf = (player: SavedPlayer) => [player.jersey === null ? null : `#${player.jersey}`, nameOf(player)].filter(Boolean).join(" ");
 
+/** A value without how it's written: "Sr." and "SR" are the same, and so are 6'1", 6-1 and 6-01. */
+const spelled = (value: string) =>
+  value
+    .toLowerCase()
+    .match(/\d+|\p{L}+/gu)
+    ?.map((part) => part.replace(/^0+(?=\d)/, ""))
+    .join(" ") ?? value;
+
 /** What changed about a player who was there, or null. Something added where there was nothing isn't a change. */
 function changesTo(was: SavedPlayer, now: SavedPlayer): string | null {
   const parts = (
@@ -217,7 +225,7 @@ function changesTo(was: SavedPlayer, now: SavedPlayer): string | null {
       ["height", was.height, now.height],
       ["weight", was.weight, now.weight],
     ] as const
-  ).flatMap(([what, before, after]) => (before && after && before !== after ? [`${what} ${before} to ${after}`] : []));
+  ).flatMap(([what, before, after]) => (before && after && spelled(before) !== spelled(after) ? [`${what} ${before} to ${after}`] : []));
   return parts.length > 0 ? `${nameOf(now)}: ${parts.join(", ")}` : null;
 }
 

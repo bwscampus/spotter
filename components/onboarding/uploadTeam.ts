@@ -41,7 +41,7 @@ export async function readWithEngine(
     return { ok: false, message: notSent(), again: true };
   }
   const body = (await response.json().catch(() => null)) as { files?: FileResult[]; error?: string } | null;
-  if (!response.ok || !body?.files) return { ok: false, message: body?.error ?? notSent(), again: response.status >= 500 };
+  if (!response.ok || !body?.files) return { ok: false, message: body?.error ?? notSent(), again: response.status >= 500 || response.status === 401 };
   // Each answer back in its file's place.
   const answers = [...body.files];
   return {

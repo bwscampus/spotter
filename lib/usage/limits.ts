@@ -83,10 +83,11 @@ export function usageUnavailableResponse(): Response {
 }
 
 /** The function's own account refusals. */
+export const SIGNED_OUT_NOTE = "You've been signed out. Sign in again in a new tab, then come back here and try again.";
 export const SWITCHED_OFF_NOTE = `This account can't use ${APP_NAME} right now. Contact us.`;
 
 export function accountRefusalResponse(code: "signed_out" | "not_approved"): Response {
   return code === "signed_out"
-    ? Response.json({ code, error: "Sign in first." }, { status: 401, headers: NO_STORE })
+    ? Response.json({ code, error: SIGNED_OUT_NOTE }, { status: 401, headers: NO_STORE })
     : Response.json({ code, error: SWITCHED_OFF_NOTE }, { status: 403, headers: NO_STORE });
 }

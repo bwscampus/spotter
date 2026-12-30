@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { cache } from "react";
 import type { Approval } from "@/lib/auth/approval";
-import { SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
+import { SIGNED_OUT_NOTE, SWITCHED_OFF_NOTE } from "@/lib/usage/limits";
 import { getAuth } from "./betterAuth";
 import { queryOne } from "./db";
 import { NO_STORE } from "./request";
@@ -83,7 +83,7 @@ export async function requireUser(): Promise<Allowed | Refusal> {
   if (session === "unknown") {
     return refuse(503, "approval_unavailable", "Could not check your account just now. Try again in a moment.");
   }
-  if (!session) return refuse(401, "signed_out", "Sign in first.");
+  if (!session) return refuse(401, "signed_out", SIGNED_OUT_NOTE);
   return { ok: true, user: session };
 }
 
