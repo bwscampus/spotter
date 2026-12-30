@@ -107,6 +107,26 @@ test.describe("Print", () => {
     await expect(pages.locator("[data-sheet]")).toBeVisible();
   });
 
+  test("a long hyphenated name stays out of the numbers beside it", async ({ page }) => {
+    const email = await signIn(page, testEmail("print-long"));
+    const { game, owner } = await seed(email);
+    await withDb(async (db) => {
+      await db.query("update roster_players set last_name = 'O''Shaughnessy-Vandermeer' where owner_id = $1 and jersey in ('3', '4')", [owner]);
+      await db.query('update users set board_layouts = \'{"basketball": "rows"}\' where id = $1', [owner]);
+    });
+    await page.goto(`/games/${game}/print`);
+    await expect(page.locator("[data-sheet-content][data-fit-pt]").first()).toBeVisible({ timeout: 20_000 });
+    const over = await page.locator("[data-print-pages] [data-print-player]").evaluateAll((players) =>
+      players.flatMap((player) => {
+        const [name, stats] = [player.querySelector("h4")!, player.querySelector(".pp-stats")!];
+        const words = document.createRange();
+        words.selectNodeContents(name);
+        return words.getBoundingClientRect().right > stats.getBoundingClientRect().left ? [name.textContent] : [];
+      }),
+    );
+    expect(over).toEqual([]);
+  });
+
   test("prints the view and order last used, and a removed board as Boxes; another account's game is not found", async ({ page, browser }) => {
     const email = await signIn(page, testEmail("print-mine"));
     const { game, owner } = await seed(email);
@@ -158,6 +178,28 @@ const PAGES = [
   "sport=football&kind=mine&layout=rows&roster=110",
   "sport=football&kind=partner&roster=120",
 ];
+// Chrome rounds where small type sits to a whole pixel, which put a table's own line through its numbers.
+test("no line runs through the numbers, even in the smallest type", async ({ page }) => {
+  for (const query of ["sport=basketball&layout=boxes", "sport=baseball&layout=rows", "sport=football&layout=boxes&roster=110"]) {
+    await page.goto(`/dev/styleguide/print?kind=mine&${query}`);
+    await expect(page.locator("[data-sheet-content][data-fit-pt]").first()).toBeVisible({ timeout: 20_000 });
+    await page.emulateMedia({ media: "print" });
+    const struck = await page.locator("[data-print-pages] .pp-stats table").evaluateAll((tables) =>
+      tables.flatMap((table) => {
+        const line = table.querySelector("thead")!.getBoundingClientRect().bottom;
+        const cell = [...table.querySelectorAll("tbody td")].find((td) => td.textContent?.trim());
+        if (!cell) return [];
+        const words = document.createRange();
+        words.selectNodeContents(cell);
+        const text = words.getBoundingClientRect();
+        return line - text.top > text.height * 0.03 ? [`${cell.textContent}: ${(((line - text.top) / text.height) * 100).toFixed(0)}% under the line`] : [];
+      }),
+    );
+    expect(struck, query).toEqual([]);
+    await page.emulateMedia({ media: null });
+  }
+});
+
 test("every sport and the longest rosters fit their pages, with every storyline", async ({ page }) => {
   test.setTimeout(180_000);
   for (const query of PAGES) {

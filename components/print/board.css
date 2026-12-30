@@ -175,8 +175,9 @@
   background: var(--team);
   color: var(--on-team);
 }
+/* Its room is the box less the number; a letter averages under half its size. */
 .pp h4 {
-  font: 800 1.6em / 0.95 var(--barlow);
+  font: 800 min(1.6em, calc(var(--room, 17em) / (var(--len) * 0.47))) / 0.95 var(--barlow);
   text-transform: uppercase;
 }
 .pp h4 small {
@@ -268,6 +269,7 @@
   break-after: avoid;
 }
 .pp[data-view="rows"] article {
+  --room: 8.6em;
   display: grid;
   grid-template-columns: 11.5em minmax(21em, 2fr) minmax(0, 1fr);
   gap: 0.7em;

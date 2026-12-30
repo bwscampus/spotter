@@ -99,7 +99,8 @@ function Player({ entry }: { entry: PrintPlayer }) {
       <div className="pp-who">
         <b className="pp-no">{player.jersey}</b>
         <div>
-          <h4>
+          {/* The longest piece that can't break, so a long name is set smaller before it runs into the numbers (board.css). */}
+          <h4 style={{ "--len": Math.max(...player.last.split(/(?<=-)|\s/).map((piece) => piece.length)) } as CSSProperties}>
             {spot ? <small>{spot}. </small> : null}
             {player.last}
           </h4>

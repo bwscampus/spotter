@@ -20,6 +20,12 @@ const MIN_PT = 5.5;
 const STEP = 0.25;
 
 /**
+ * The page is laid out this many times its size and brought back down whole. Chrome rounds where a line of type sits to
+ * a whole pixel, which at 5 points is enough to put a table's own line through its numbers.
+ */
+const LAID_OUT = 4;
+
+/**
  * Finds the biggest type its content fits its box at, from `max` points down to `min` in quarter points, and leaves it
  * in data-fit-pt. Halving, not stepping: each try lays the whole page out again, and 110 players took dozens of them.
  */
@@ -78,14 +84,22 @@ export function Sheet({
   return (
     <section
       data-sheet
-      className="relative flex shrink-0 flex-col overflow-hidden bg-white [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
+      // Its size never depends on what's in it, and the print window never cuts it across two sheets of paper.
+      className="relative flex shrink-0 flex-col overflow-hidden bg-white [break-inside:avoid] [contain:size_layout_paint] [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
       style={{ width: `${width}in`, height: `${height}in`, padding: "0.4in 0.4in 0.3in", color: INK }}
     >
       <div className="flex items-baseline justify-between gap-6 pb-[0.12in] text-[9pt]" style={{ color: SLATE }}>
         {top}
       </div>
-      <div ref={content} data-sheet-content className="min-h-0 flex-1 overflow-hidden leading-[1.25]">
-        {children}
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={content}
+          data-sheet-content
+          className="absolute top-0 left-0 origin-top-left overflow-hidden leading-[1.25]"
+          style={{ width: `${LAID_OUT * 100}%`, height: `${LAID_OUT * 100}%`, zoom: LAID_OUT, transform: `scale(${1 / LAID_OUT})` }}
+        >
+          {children}
+        </div>
       </div>
       <p className="pt-[0.1in] text-right text-[7.5pt]" style={{ color: SLATE }}>
         <Footer />
