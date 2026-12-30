@@ -88,8 +88,11 @@ function TeamSide({
       : [{ name: null, players: ordered }];
   return (
     <section className={cn("flex min-h-0 flex-col bg-surface", frame(template))} aria-label={fullName(team)}>
-      <h2 className="flex shrink-0 items-baseline gap-2 px-2" style={{ background: team.color, color: team.onColor, fontFamily: font(sheet?.fonts.title) }}>
-        <span className="truncate text-title font-medium">{fullName(team)}</span>
+      <h2
+        className="flex shrink-0 flex-wrap items-baseline gap-x-2 px-2"
+        style={{ background: team.color, color: team.onColor, fontFamily: font(sheet?.fonts.title) }}
+      >
+        <span className="text-title font-medium">{fullName(team)}</span>
         <span className="ml-auto text-body whitespace-nowrap tabular-nums">{recordLine(team)}</span>
       </h2>
       {ordered.length ? (
@@ -200,12 +203,15 @@ function Box({ team, player, template, paper }: { team: LiveTeam; player: LivePl
         >
           {player.jersey}
         </span>
-        <span className={"truncate text-slate"}>{name.first}</span>
-        {player.position ? <span className={"ml-auto shrink-0 text-slate"}>{player.position}</span> : null}
+        {/* One line: a first name with no room beside the position is left out whole, and is on the open tile. */}
+        <span className="flex h-[1.25em] min-w-0 flex-1 flex-row-reverse flex-wrap justify-between gap-x-1.5 overflow-hidden text-slate">
+          <span>{player.position}</span>
+          <span>{name.first}</span>
+        </span>
       </span>
       <span className="block shrink-0 [container-type:inline-size]">
         <span
-          className={cn("block truncate leading-[1.05] uppercase", NAME_TYPE[template.type])}
+          className={cn("block leading-[1.05] [overflow-wrap:anywhere] uppercase", NAME_TYPE[template.type])}
           style={{
             fontSize: paper ? nameSize(name.last, 30, 13) : `min(${nameSize(name.last, 30, 13)}, max(13px, (100cqh - 22px) / 1.05))`,
             fontFamily: font(sheet?.fonts.name),
@@ -238,7 +244,7 @@ function NotesBox({ notes, size, lines }: { notes: string[] | ""; size: BoardTem
       {notes === ""
         ? null
         : notes.map((n, i) => (
-            <span key={i} data-check="fact" className="block truncate">
+            <span key={i} data-check="fact" className="block">
               {n}
             </span>
           ))}

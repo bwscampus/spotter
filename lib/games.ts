@@ -44,9 +44,55 @@ export function whenLabel(game: Pick<GameRow, "startsAt" | "gameDate">, timeZone
   return "No date";
 }
 
-/** A scheduled game whose start time has gone by without it being started (shown dimmed, Jed, Dec 2). */
+/** How long after its start time a scheduled game that wasn't started is still today's game: late, not over. */
+export const LATE_MS = 12 * 60 * 60 * 1000;
+
+/** A scheduled game that was never started, and whose time is well gone (shown dimmed, Jed, Dec 2). A late one hasn't passed (Jed, Dec 30). */
 export function hasPassed(game: Pick<GameRow, "kind" | "startsAt">, now: number): boolean {
-  return game.kind === "scheduled" && game.startsAt !== null && Date.parse(game.startsAt) < now;
+  return game.kind === "scheduled" && game.startsAt !== null && now - Date.parse(game.startsAt) >= LATE_MS;
+}
+
+const dayOf = (at: number, timeZone?: string) => new Date(at).toLocaleDateString("en-CA", { timeZone });
+
+/**
+ * Whether Start game is the thing to press (Jed, Dec 30): the game is on this
+ * day in the announcer's time zone, or its start time went by less than
+ * LATE_MS ago (a 10 PM game started after midnight). A game with no start
+ * time has no other day to be on.
+ */
+export function isGameDay(game: Pick<GameRow, "startsAt">, now: number, timeZone?: string): boolean {
+  if (!game.startsAt) return true;
+  const at = Date.parse(game.startsAt);
+  return dayOf(at, timeZone) === dayOf(now, timeZone) || (now >= at && now - at < LATE_MS);
+}
+
+/** What Start game asks on any other day (Jed, Dec 30): "This game is Tuesday. Start it now?" Null on game day, when it just starts. */
+export function startQuestion(game: Pick<GameRow, "startsAt">, now: number, timeZone?: string): string | null {
+  if (!game.startsAt || isGameDay(game, now, timeZone)) return null;
+  const at = Date.parse(game.startsAt);
+  // Whole days apart on the calendar, so a clock change never moves one.
+  const days = Math.round((Date.parse(dayOf(at, timeZone)) - Date.parse(dayOf(now, timeZone))) / (24 * 60 * 60 * 1000));
+  const day =
+    days === 1
+      ? "tomorrow"
+      : days === -1
+        ? "yesterday"
+        : days > 1 && days < 7
+          ? new Date(at).toLocaleDateString("en-US", { weekday: "long", timeZone })
+          : new Date(at).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone });
+  return `This game ${days < 0 ? "was" : "is"} ${day}. Start it now?`;
+}
+
+/**
+ * The games Home shows (Jed, Dec 30): every live one, newest first, then the
+ * scheduled ones soonest first. A late game stays until LATE_MS after its
+ * start time, so tonight's never drops off at tip-off.
+ */
+export function homeGames(games: readonly GameRow[], now: number): { live: GameRow[]; next: GameRow[] } {
+  return {
+    live: games.filter((game) => game.kind === "live").sort((a, b) => at(b) - at(a)),
+    next: games.filter((game) => game.kind === "scheduled" && game.startsAt !== null && !hasPassed(game, now)).sort((a, b) => at(a) - at(b)),
+  };
 }
 
 /** The soonest scheduled game still to come, or null: where the recap's "Invite a partner for next game" goes (Jed, Dec 6). */

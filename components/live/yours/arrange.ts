@@ -1,5 +1,5 @@
 import { asks, fit, type Fit, type Tall, type Zone } from "@/lib/yourBoard/fit";
-import { dress, storyColumns, type Size } from "@/lib/yourBoard/plan";
+import { dress, sayLines, storyColumns, type Size } from "@/lib/yourBoard/plan";
 
 // =============================================================================
 // Puts an uploaded board's pieces in their places, whoever is open, with no
@@ -17,7 +17,9 @@ import { dress, storyColumns, type Size } from "@/lib/yourBoard/plan";
 
 export type Kept = { zone: Zone; sizes: ReadonlyMap<string, Size> };
 const kept = new WeakMap<HTMLElement, Kept>();
-const measured = new WeakMap<HTMLElement, Map<string, Tall & { parts?: [full: number, short: number][] }>>();
+/** `parts`: each storyline with and without its support line. `ends`: where a box of team info can stop without cutting a row. */
+type Sized = Tall & { parts?: [full: number, short: number][]; ends?: number[] };
+const measured = new WeakMap<HTMLElement, Map<string, Sized>>();
 
 /** The board React just drew: its zones, and a fresh start for what's measured. */
 export function keepBoard(stage: HTMLElement, board: Kept) {
@@ -87,7 +89,7 @@ const keyOf = (el: HTMLElement | undefined, id: string, width: number) =>
   `${id}@${Math.round(width * 2)}${el?.hasAttribute("data-older") ? "o" : ""}${el?.dataset.squeeze ?? ""}`;
 
 /** Every height not known yet, in as few layouts as it takes: all the widths are written, then everything is read. */
-function measure(items: ReadonlyMap<string, HTMLElement>, wanted: readonly [string, number][], cache: Map<string, Tall & { parts?: [number, number][] }>) {
+function measure(items: ReadonlyMap<string, HTMLElement>, wanted: readonly [string, number][], cache: Map<string, Sized>) {
   let left = wanted.filter(([id, w]) => items.has(id) && !cache.has(keyOf(items.get(id), id, w)));
   while (left.length) {
     const now = new Map<string, number>();
@@ -103,26 +105,51 @@ function measure(items: ReadonlyMap<string, HTMLElement>, wanted: readonly [stri
       el.style.width = px(w);
       el.style.height = "auto";
       el.removeAttribute("data-dropped");
-      el.removeAttribute("data-short");
+      el.removeAttribute("data-more");
+      el.style.removeProperty("--show");
       if (el.dataset.is === "stories") for (const li of el.querySelectorAll("[data-story]")) li.removeAttribute("data-brief");
     }
     const stories: { key: string; el: HTMLElement; full: number; each: number[] }[] = [];
+    const infos: { key: string; el: HTMLElement; full: number }[] = [];
     for (const [id, w] of now) {
       const el = items.get(id)!;
       const full = Math.ceil(el.offsetHeight);
       const key = keyOf(el, id, w);
       if (el.dataset.is === "stories")
         stories.push({ key, el, full, each: [...el.querySelectorAll<HTMLElement>("[data-story]")].map((li) => li.offsetHeight) });
-      else cache.set(key, { full, least: Math.min(full, Number(el.dataset.least) || (LEAST[el.dataset.is ?? ""] ?? full)) });
+      else if (isInfo(el)) infos.push({ key, el, full });
+      else cache.set(key, { full, least: Math.min(full, LEAST[el.dataset.is ?? ""] ?? full) });
     }
+    // Cut short, a box of team info has its All button in the heading, which can take another line.
+    for (const { el } of infos) el.setAttribute("data-more", "");
     // A storyline without its support line is the least it can be.
     for (const { el } of stories) for (const li of el.querySelectorAll("[data-story]")) li.setAttribute("data-brief", "");
     for (const { key, el, full, each } of stories) {
       const brief = [...el.querySelectorAll<HTMLElement>("[data-story]")].map((li) => li.offsetHeight);
       cache.set(key, { full, least: Math.ceil(el.offsetHeight), parts: each.map((n, i) => [n, brief[i]]) });
     }
+    for (const { key, el, full } of infos) {
+      const { head, ends } = stops(el);
+      const wanted = Number(el.dataset.least) || (LEAST[el.dataset.is ?? ""] ?? full);
+      cache.set(key, { full, head, ends, least: Math.min(full, ends.find((end) => end >= wanted) ?? full) });
+    }
     left = later;
   }
+}
+
+const isInfo = (el: HTMLElement) => el.dataset.is === "info" || el.dataset.is === "matchup";
+
+/** How tall a box's heading is, and every height it can stop at under it with no row, line or table heading cut (Jed, Dec 30). */
+function stops(el: HTMLElement): { head: number; ends: number[] } {
+  const top = el.getBoundingClientRect().top;
+  // Drawn smaller, the page's rectangles are too.
+  const scale = el.getBoundingClientRect().height / el.offsetHeight || 1;
+  const rows = [...el.querySelectorAll<HTMLElement>("tr, dl > div, p, h4")].map((row) => {
+    const { top: from, bottom } = row.getBoundingClientRect();
+    return { from: (from - top) / scale, to: (bottom - top) / scale, says: !row.matches("h4, thead tr") };
+  });
+  const ends = rows.filter(({ to, says }) => says && !rows.some((r) => r.from < to - 1 && r.to > to + 1)).map(({ to }) => Math.ceil(to));
+  return { head: Math.ceil(el.querySelector<HTMLElement>(".yb-band")?.offsetHeight ?? 22), ends: [...new Set(ends)].sort((a, b) => a - b) };
 }
 
 function write(
@@ -130,7 +157,7 @@ function write(
   items: ReadonlyMap<string, HTMLElement>,
   { boxes, modes, dropped, zoom }: Fit,
   sizes: ReadonlyMap<string, Size>,
-  cache: ReadonlyMap<string, Tall & { parts?: [number, number][] }>,
+  cache: ReadonlyMap<string, Sized>,
 ) {
   for (const layer of stage.querySelectorAll<HTMLElement>("[data-layer]")) {
     layer.style.zoom = zoom === 1 ? "" : String(zoom);
@@ -155,7 +182,8 @@ function write(
       el.toggleAttribute("data-behind", mode === "behind");
       const size = sizes.get(id);
       if (mode === "rest" && size) {
-        const { lines, lean, sub } = dress(size, box.h);
+        const { lines, lean, sub, say } = dress(size, box.h, sayLines(size, box.w, Number(el.dataset.says) || 0));
+        el.style.setProperty("--say", String(say));
         el.style.setProperty("--lines", String(lines));
         el.style.setProperty("--sub", String(sub));
         el.toggleAttribute("data-bare", lines === 0);
@@ -165,14 +193,19 @@ function write(
     }
     const known = cache.get(keyOf(el, id, box.w));
     el.removeAttribute("data-all-open");
-    if (el.dataset.is === "info" || el.dataset.is === "matchup") el.toggleAttribute("data-more", Boolean(known && known.full > box.h + 1));
+    if (isInfo(el)) {
+      const more = Boolean(known && known.full > box.h + 1);
+      el.toggleAttribute("data-more", more);
+      if (more) el.style.setProperty("--show", px((known!.ends?.findLast((end) => end <= box.h + 0.5) ?? known!.head ?? 22) - (known!.head ?? 22)));
+      else el.style.removeProperty("--show");
+    }
     if (el.dataset.is === "stories" && known?.parts) brief(el, known.full - box.h, known.parts);
   }
 }
 
 /**
  * Whole notes only, in their order, as many as there are lines for: one that would be cut in the middle gives its place to
- * a shorter one after it. By each note's own width, so nothing has to be measured.
+ * a shorter one after it, and waits for the open player. By each note's own width, so nothing has to be measured.
  */
 function choose(el: HTMLElement, lines: number, width: number) {
   const key = `${lines}/${Math.round(width)}`;
@@ -195,8 +228,7 @@ function choose(el: HTMLElement, lines: number, width: number) {
     left -= takes;
     return true;
   });
-  const any = shown.includes(true);
-  notes.forEach((note, i) => note.toggleAttribute("data-skip", any ? !shown[i] : i > 0));
+  notes.forEach((note, i) => note.toggleAttribute("data-skip", !shown[i]));
 }
 
 /** The last storylines give up their support lines first, until the rest fit. Each is still on its player. */

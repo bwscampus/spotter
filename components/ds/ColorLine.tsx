@@ -53,7 +53,7 @@ export function ColorLine({
       <span className="text-slate" aria-hidden="true">
         {label}
       </span>
-      <div className="mt-1 flex items-center gap-3">
+      <div className="mt-1 flex flex-wrap items-center gap-x-3">
         <label
           className={cn(
             "relative size-12 shrink-0 cursor-pointer rounded-pill border-2 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-signal",
@@ -71,11 +71,11 @@ export function ColorLine({
           />
         </label>
         <span className={shown ? undefined : "text-slate"}>{shown ? shown.toUpperCase() : empty}</span>
-        <Button variant="quiet" onClick={() => input.current?.click()}>
+        <Button variant="quiet" className="px-1" onClick={() => input.current?.click()}>
           {value ? "Change" : "Pick a color"}
         </Button>
         {value ? (
-          <Button variant="quiet" aria-label={`Remove ${label.toLowerCase()}`} onClick={() => onChange(null)}>
+          <Button variant="quiet" className="px-1" aria-label={`Remove ${label.toLowerCase()}`} onClick={() => onChange(null)}>
             Remove
           </Button>
         ) : null}

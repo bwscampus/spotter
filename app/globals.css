@@ -257,7 +257,8 @@
   ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* None, not a very short one: every change of style would start one, and the print page measured its type before it landed. */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }

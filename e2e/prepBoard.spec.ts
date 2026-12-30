@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, signIn, testEmail } from "./helpers";
+import { NO_DATABASE, cutWords, hasDatabase, signIn, testEmail } from "./helpers";
 
 // The prep board (Jed, Dec 22) in a real browser: both views fit a laptop for
 // every sport however many are open (Jed, Dec 23: no scrolling), football's two
@@ -79,8 +79,12 @@ const misfits = (page: Page) =>
         for (const part of tile.querySelectorAll(".pb-open :is(h4, em, td, .pb-partner, button)"))
           if (seen(part) && part.getBoundingClientRect().right > face.right - 2) out.push(`${tile.dataset.key}: ${part.textContent} is off the side`);
         const [tag, table] = [tile.querySelector(".pb-partner"), tile.querySelector(".pb-tables")];
-        if (tile.hasAttribute("data-older") && tag && table && seen(tag) && tag.getBoundingClientRect().right > table.getBoundingClientRect().left)
-          out.push(`${tile.dataset.key}: the partner's name runs into the season`);
+        if (tile.hasAttribute("data-older") && tag && table && seen(tag)) {
+          // On a line of its own under the season (Jed, Dec 30), so touching it means both across and down.
+          const [name, season] = [tag.getBoundingClientRect(), table.getBoundingClientRect()];
+          if (name.right > season.left && name.top < season.bottom - 1 && name.bottom > season.top + 1)
+            out.push(`${tile.dataset.key}: the partner's name runs into the season`);
+        }
       }
       const { zoom } = panel.querySelector<HTMLElement>(".pb-grid")!.style;
       if (zoom) out.push(`drawn at ${zoom}`);
@@ -119,7 +123,7 @@ for (const sport of SPORTS)
     test.setTimeout(90_000);
     for (const view of ["boxes", "rows"]) {
       await openDemo(page, `sport=${sport}&view=${view}`);
-      for (const tab of sport === "football" ? ["Lincoln ball", "Valley ball"] : [null]) {
+      for (const tab of sport === "football" ? ["Lincoln Lions ball", "Valley Vikings ball"] : [null]) {
         if (tab) await page.getByRole("button", { name: tab }).click();
         for (const open of [0, 1, 3]) {
           await openSome(page, open);
@@ -220,6 +224,16 @@ test("in a window far too short for them, the storylines are drawn smaller, neve
   expect((await rail()).scroll).toBe("hidden");
 });
 
+test("the storyline boards fit themselves again when their words or a team's header grow after they're drawn (Jed, Dec 30)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openDemo(page, "sport=baseball&view=boxes&names=long");
+  // What a font arriving late does on a slow laptop.
+  await page.addStyleTag({ content: ".pb-told li { line-height: 1.34 !important } .pb-team > header { padding-block: 14px !important }" });
+  const over = () => page.evaluate(() => Math.max(...[...document.querySelectorAll(".pb-told")].map((el) => el.scrollHeight - el.clientHeight)));
+  await expect.poll(over).toBeLessThanOrEqual(1);
+  await expect.poll(() => cutWords(page, "[data-live-board]")).toEqual([]);
+});
+
 test("the longest storylines all fit, 12 a team, and none is left out", async ({ page }) => {
   for (const [width, height] of [
     [1440, 900],
@@ -248,7 +262,7 @@ test("the longest storylines all fit, 12 a team, and none is left out", async ({
 test("football's tabs: a click or the Tab key switches, and a name from the other tab opens on this one", async ({ page }) => {
   await openDemo(page, "sport=football&view=boxes");
   const bands = (side: string) => page.locator(`.pb-team[data-side=${side}] .pb-band:not([data-off])`).allTextContents();
-  const [lincoln, valley] = [page.getByRole("button", { name: "Lincoln ball" }), page.getByRole("button", { name: "Valley ball" })];
+  const [lincoln, valley] = [page.getByRole("button", { name: "Lincoln Lions ball" }), page.getByRole("button", { name: "Valley Vikings ball" })];
   await expect(lincoln).toHaveAttribute("aria-pressed", "true");
   expect(await bands("away")).toContain("Quarterback");
   expect(await bands("home")).toEqual(["Front seven", "Secondary"]);
@@ -310,7 +324,9 @@ for (const sport of SPORTS)
         return {
           page: document.documentElement.scrollHeight - innerHeight,
           panels: [...document.querySelectorAll(".pb-panel, .pb-rail")].map((el) => el.scrollHeight - el.clientHeight),
-          small: [...document.querySelectorAll(".pb *, .pb-rail *")].filter((el) => text(el) && parseFloat(getComputedStyle(el).fontSize) < 13).length,
+          small: [...document.querySelectorAll(".pb *, .pb-rail *")].filter(
+            (el) => text(el) && el.getClientRects().length && parseFloat(getComputedStyle(el).fontSize) < 13,
+          ).length,
           cut: [...document.querySelectorAll(".pb-last")]
             .filter((el) => el.getClientRects().length && el.scrollWidth > el.clientWidth + 1)
             .map((el) => {

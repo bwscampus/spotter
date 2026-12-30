@@ -59,9 +59,9 @@ export function TeamsList({
   onDelete: (id: string) => Promise<boolean> | void;
   /** What shows when there are no teams at all. */
   empty: ReactNode;
-  /** The drop box Create team opens above the rows (Jed, Dec 2). Given `close`, for its Cancel and once the team is made. */
+  /** The drop box Add a team opens above the rows (Jed, Dec 2). Given `close`, for its Cancel and once the team is made. */
   create?: (close: () => void) => ReactNode;
-  /** Open on the drop box: Create Game's "Upload a new team" lands here. */
+  /** Open on the drop box: Home's "Add a team" lands here. */
   creating?: boolean;
 }) {
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
@@ -173,7 +173,7 @@ export function TeamsList({
             {create ? (
               <Button variant={open ? "glass" : "primary"} aria-expanded={open} onClick={() => setOpen((was) => !was)}>
                 <Plus aria-hidden="true" />
-                Create team
+                Add a team
               </Button>
             ) : null}
           </div>

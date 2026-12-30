@@ -76,11 +76,11 @@ export interface TeamDetail extends TeamNotes {
 /** One of the owner's teams, by id, with its coach and storylines (0050), or null. */
 export async function getTeam(ownerId: string, teamId: string, client?: Queryable): Promise<TeamDetail | null> {
   if (!isTeamId(teamId)) return null;
-  const sql = "select id, school, mascot, sport, season, primary_color as color, coach, storylines from rosters where owner_id = $1 and id = $2";
+  const sql = "select id, school, mascot, sport, season, primary_color as color, coach, storylines, cards from rosters where owner_id = $1 and id = $2";
   return queryOne<TeamDetail>(sql, [ownerId, teamId], client);
 }
 
-/** Changes the team's color, coach or storylines (the patch is already checked, lib/teamNotes.ts). Null when the owner has no such team. */
+/** Changes the team's color, coach or storylines, or takes off one of its boxes (the patch is already checked, lib/teamNotes.ts). Null when the owner has no such team. */
 export async function updateTeamNotes(ownerId: string, teamId: string, patch: TeamNotesPatch, client?: Queryable): Promise<TeamNotes | null> {
   if (!isTeamId(teamId)) return null;
   return queryOne<TeamNotes>(
@@ -89,10 +89,22 @@ export async function updateTeamNotes(ownerId: string, teamId: string, patch: Te
             storylines = case when $5 then $6::text[] else storylines end,
             storylines_at = case when $5 then now() else storylines_at end,
             primary_color = case when $7 then $8 else primary_color end,
+            cards = case when cards -> $9::int ->> 'title' = $10 then cards - $9::int else cards end,
             updated_at = now()
       where owner_id = $1 and id = $2
-      returning primary_color as color, coach, storylines`,
-    [ownerId, teamId, "coach" in patch, patch.coach ?? null, "storylines" in patch, patch.storylines ?? [], "color" in patch, patch.color ?? null],
+      returning primary_color as color, coach, storylines, cards`,
+    [
+      ownerId,
+      teamId,
+      "coach" in patch,
+      patch.coach ?? null,
+      "storylines" in patch,
+      patch.storylines ?? [],
+      "color" in patch,
+      patch.color ?? null,
+      patch.removeCard?.at ?? null,
+      patch.removeCard?.title ?? null,
+    ],
     client,
   );
 }

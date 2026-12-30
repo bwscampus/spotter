@@ -1,13 +1,15 @@
 "use client";
 
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
-import type { LiveTeam } from "@/lib/live/board";
+import { nameRoom, type LiveTeam } from "@/lib/live/board";
+import { compared, hasMatchup, quarters, type Quarters } from "@/lib/live/prep/compare";
 import { sideFacts } from "@/lib/live/prep/info";
+import { ownBoxes } from "@/lib/live/prep/ownBoxes";
 import { storiesOn, type RailStory } from "@/lib/storylines/types";
 import { attachSchedules } from "../schedule";
 import { barlow } from "./font";
-import { hasGames, TeamGames } from "./Games";
-import { StoryText, storyWords } from "./pieces";
+import { gamesFit, hasGames, TeamGames } from "./Games";
+import { ByQuarter, Matchup, StoryText, storyWords } from "./pieces";
 import "./prep.css";
 
 // =============================================================================
@@ -43,21 +45,33 @@ export function BesideStories({ away, home, rail, bare = false, sport, flip = fa
   useEffect(() => {
     const el = root.current;
     if (!split || !el || typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(() => fitBoards(el));
-    watch.observe(el);
-    // Words measured in a stand-in font can wrap differently once ours arrives.
-    void document.fonts?.ready.then(() => fitBoards(el));
-    return () => watch.disconnect();
-  }, [split]);
+    // Its own size, and anything in it or beside it that grows after it was fitted: a late font, a team header taking a second line.
+    // In the next frame, because fitting changes the very sizes watched here; fitted again, they come out the same and it rests.
+    let frame = 0;
+    const watch = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => fitBoards(el));
+    });
+    for (const part of [el, ...el.querySelectorAll(".pb-told > *, .pb-team > header")]) watch.observe(part);
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+    };
+  }, [split, away, home, rail, sport, flip]);
   useEffect(() => (root.current ? attachSchedules(root.current) : undefined), []);
 
+  const longest = Math.max(...[away, home].map((team) => nameRoom(team.school || team.mascot)));
   const facts = useMemo(() => (split && sport ? sideFacts(away, home, sport) : null), [split, sport, away, home]);
+  const byQuarter = useMemo(() => (split && sport ? quarters(away, home, sport) : []), [split, sport, away, home]);
+  const compare = facts !== null && sport !== undefined && (byQuarter.length > 0 || hasMatchup(away, home, sport));
   // On our own board both sides are there as soon as either has something to say. Beside an uploaded sheet, a team with nothing pinned leaves its width to the players.
   const told = facts && (rail.length > 0 || facts.away.stats.length > 0 || facts.away.leaders.length > 0);
   const teams = flip ? [home, away] : [away, home];
   const [left, right] = teams.map((team) => {
     const stories = split ? storiesOn(rail, team.side) : [];
-    return told || (!facts && stories.length) ? <StoryBoard key={team.side} team={team} stories={stories} facts={facts?.[team.side]} /> : null;
+    return told || (!facts && stories.length) ? (
+      <StoryBoard key={team.side} team={team} stories={stories} facts={facts?.[team.side]} byQuarter={byQuarter} compare={compare} longest={longest} />
+    ) : null;
   });
   const side = facts ? "clamp(244px, 19%, 300px)" : "244px";
   const columns = [left && side, "minmax(0,1fr)", right && side].filter(Boolean).join(" ");
@@ -65,7 +79,7 @@ export function BesideStories({ away, home, rail, bare = false, sport, flip = fa
   return (
     <div
       ref={root}
-      className="grid min-h-0 gap-2 p-2"
+      className="relative grid min-h-0 gap-2 p-2"
       style={{ gridTemplateColumns: columns, gridTemplateRows: games ? "minmax(0,1fr) auto" : "minmax(0,1fr)" }}
       data-flipped={flip || undefined}
     >
@@ -73,32 +87,98 @@ export function BesideStories({ away, home, rail, bare = false, sport, flip = fa
       <Fragment key="players">{children}</Fragment>
       {right}
       {games ? (
-        <div key="games" className="pb-games-row" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
+        <div key="games" className="pb-games-row" data-fit={gamesFit(away, home)} style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
           {teams.map((team) => (
             <TeamGames key={team.side} team={team} them={team === away ? home : away} />
           ))}
         </div>
       ) : null}
+      {told && compare ? <Compare key="compare" away={away} home={home} sport={sport} /> : null}
     </div>
   );
 }
 
-export function StoryBoard({ team, stories, facts }: { team: LiveTeam; stories: readonly RailStory[]; facts?: ReturnType<typeof sideFacts>["away"] }) {
+/** The two teams side by side and the score by quarter, over the players: drawn hidden, opened like a schedule (../schedule.ts). */
+function Compare({ away, home, sport }: { away: LiveTeam; home: LiveTeam; sport: string }) {
+  // What else their files said: notes, staff, stats only one of them has. The coach is under the team's name already.
+  const own = useMemo(() => {
+    const said = compared(away, home, sport);
+    return [away, home].flatMap((team) => ownBoxes(team, sport, null, said).map((info) => ({ team, info })));
+  }, [away, home, sport]);
+  return (
+    <section
+      hidden
+      data-schedule-panel="compare"
+      className="pb-vars pb-compare"
+      aria-label="The two teams compared"
+      style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}
+    >
+      <button type="button" data-schedule-close aria-label="Close the comparison">
+        ×
+      </button>
+      <Matchup away={away} home={home} sport={sport} />
+      <div>
+        <ByQuarter away={away} home={home} sport={sport} />
+        {own.length ? (
+          <div className="pb-own">
+            {own.flatMap(({ team, info }) => [
+              <h2 key={`${team.side}:${info.key}`} className="pb-band">{`${team.school}: ${info.title}`}</h2>,
+              ...info.rows.map(([label, value], i) => (
+                <p key={`${team.side}:${info.key}:r${i}`}>
+                  {label} <b>{value}</b>
+                </p>
+              )),
+              ...(info.lines ?? []).map((line, i) => <p key={`${team.side}:${info.key}:l${i}`}>{line}</p>),
+              ...(info.table ? [info.table.cols, ...info.table.rows] : [])
+                .filter((cells) => cells.length)
+                .map((cells, i) => <p key={`${team.side}:${info.key}:t${i}`}>{cells.filter(Boolean).join(" · ")}</p>),
+            ])}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/** TUNING, in letters: a longer school takes two lines beside Compare in a 244px board, at the smallest its name goes. */
+const LONG_SCHOOL = 19;
+
+type StoryBoardProps = {
+  team: LiveTeam;
+  stories: readonly RailStory[];
+  facts?: ReturnType<typeof sideFacts>["away"];
+  byQuarter?: readonly Quarters[];
+  /** The longer of the two schools, in letters (nameRoom): both headers are set for it. */
+  longest?: number;
+  compare?: boolean;
+};
+
+export function StoryBoard({ team, stories, facts, byQuarter = [], compare = false, longest }: StoryBoardProps) {
   const numbers = new Map(team.players.map((player) => [player.id, player.jersey]));
   const count = stories.length === 1 ? "1 storyline" : `${stories.length} storylines`;
   const name = team.school || team.mascot;
+  const room = longest ?? nameRoom(name);
   return (
     <aside
       className="pb-rail pb-told"
       data-side={team.side}
+      data-long-head={room > LONG_SCHOOL || undefined}
       aria-label={`${name} ${facts ? "stats, leaders and " : ""}storylines`}
-      style={{ "--barlow": barlow.style.fontFamily, "--team": team.color, "--on-team": team.onColor, "--team-text": team.textColor } as CSSProperties}
+      style={
+        { "--barlow": barlow.style.fontFamily, "--team": team.color, "--on-team": team.onColor, "--team-text": team.textColor, "--name": room } as CSSProperties
+      }
     >
       <header>
         <h2>{name}</h2>
         {facts ? null : <span>{count}</span>}
+        {compare ? (
+          <button type="button" data-schedule="compare" aria-expanded="false" aria-label="Compare the two teams">
+            Compare
+          </button>
+        ) : null}
       </header>
       {facts ? <SideFacts {...facts} /> : null}
+      {facts && byQuarter.some((part) => part.rows.length) ? <OwnQuarters team={team} parts={byQuarter} /> : null}
       {facts ? <h3 className="pb-band">Storylines{stories.length ? <span>{stories.length}</span> : null}</h3> : null}
       {stories.length ? (
         <ul data-stories>
@@ -126,6 +206,49 @@ export function StoryBoard({ team, stories, facts }: { team: LiveTeam; stories: 
         <p data-none>No storylines pinned</p>
       )}
     </aside>
+  );
+}
+
+/** The team's score by quarter and its opponents', in the same three lines for both teams. */
+function OwnQuarters({ team, parts }: { team: LiveTeam; parts: readonly Quarters[] }) {
+  const part = parts.find(({ rows }) => rows.some((row) => row.side === team.side));
+  const rows = part?.rows.filter((row) => row.side === team.side).slice(0, 2) ?? [];
+  return (
+    <section data-block="quarters">
+      <h3 className="pb-band">{(part ?? parts[0]).title}</h3>
+      <div className="pb-own-quarters">
+        {part ? (
+          <table>
+            {part.cols.length ? (
+              <thead>
+                <tr>
+                  <td />
+                  {part.cols.map((col, i) => (
+                    <th key={i} scope="col">
+                      {col}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+            ) : null}
+            <tbody>
+              {rows.map((row, i) => (
+                <tr key={i}>
+                  <th scope="row">
+                    {row.label === team.school ? "Scored" : row.label === "Opponents" ? "Allowed" : row.label.replace(`${team.school}: `, "")}
+                  </th>
+                  {row.cells.map((cell, n) => (
+                    <td key={n}>{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p>Not in this team&apos;s files</p>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -180,12 +303,24 @@ function fitBoards(root: HTMLElement) {
   for (const list of lists) list.style.zoom = "";
   root.removeAttribute("data-tight");
   root.removeAttribute("data-slim");
+  root.removeAttribute("data-no-quarters");
   for (const board of boards) {
     for (const item of board.querySelectorAll("[data-brief]")) item.removeAttribute("data-brief");
   }
-  for (let size = TYPE.most; size >= TYPE.least; size -= TYPE.step) {
-    root.style.setProperty("--told", `${size}px`);
-    if (!boards.some(over)) return;
+  const sized = () => {
+    for (let size = TYPE.most; size >= TYPE.least; size -= TYPE.step) {
+      root.style.setProperty("--told", `${size}px`);
+      if (!boards.some(over)) return true;
+    }
+    return false;
+  };
+  // The score by quarter is the first to leave: Compare has it too.
+  const cut = (el: HTMLElement) => el.scrollWidth > el.clientWidth + 1;
+  const byQuarter = [...root.querySelectorAll<HTMLElement>(".pb-own-quarters")];
+  if (!byQuarter.some(cut) && sized()) return;
+  if (byQuarter.length) {
+    root.setAttribute("data-no-quarters", "");
+    if (sized()) return;
   }
   for (const board of boards) {
     for (const item of [...board.querySelectorAll<HTMLElement>("[data-story]")].reverse()) {

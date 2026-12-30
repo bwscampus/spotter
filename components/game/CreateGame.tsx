@@ -1,27 +1,32 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ds/Button";
 import { ColorLine } from "@/components/ds/ColorLine";
 import { LineInput } from "@/components/ds/LineInput";
 import { StadiumMark } from "@/components/ds/StadiumMark";
-import { slotLabel, sportWarning, zoneLabel, type GameTeam, type Slot } from "@/lib/createGame";
+import { RosterForm, type RosterActions } from "@/components/onboarding/RosterForm";
+import { addTeamLine, slotLabel, slotToAdd, sportWarning, zoneLabel, type GameTeam, type Slot } from "@/lib/createGame";
+import { startQuestion } from "@/lib/games";
 import { presets } from "@/lib/motion/presets";
 import { findSameNames, type TeamPlayer } from "@/lib/sameNames";
 import type { Storyline, StorylineSetup } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
 import { SameNames } from "./SameNames";
+import { StartQuestion } from "./StartQuestion";
 import { StorylinesSetup, type StoryAbout } from "./StorylinesSetup";
 import { TeamLine } from "./TeamLine";
 
 // =============================================================================
-// Create Game (SPEC, Create Game; Jed, Dec 2). Two team lines with the neutral
-// site button between them; once both have a team, Schedule game and Start
-// game. Schedule opens a date line and a Start time line in the announcer's
-// time zone. Under the buttons, the calm "Same or similar names" list, or
-// nothing, then the game's storylines (Jed, Dec 4): pinned, hidden, edited,
-// added and ordered here, saved with Schedule game or Start game.
+// Create Game (SPEC, Create Game; Jed, Dec 2 and 30). Two team lines with the
+// neutral site button between them. While one is missing, the page says so and
+// its drop box is right there, so the other team is added without leaving.
+// Once both have a team: when the game is, the calm "Same or similar names"
+// list (or nothing), and one line for the storylines, folded until Review. The
+// buttons float at the bottom of the window, so they're never scrolled away:
+// Schedule game, or Start game now. The same page changes a scheduled game,
+// where the blue button is Save changes and leaving with changes asks first.
 // =============================================================================
 
 export type { TeamPlayer };
@@ -32,7 +37,7 @@ export interface GameChoice {
   neutral: boolean;
   /** The announcer's pick per same-name group: player ids, never names. */
   picks: string[];
-  /** The announcer's storyline choices, or null for the list as it comes (the top 5 pinned). */
+  /** The announcer's storyline choices, or null for the list as it comes (each team's top 12 pinned). */
   storylines: StorylineSetup | null;
 }
 
@@ -46,8 +51,8 @@ export interface ScheduleInput extends GameChoice {
 export interface CreateGameActions {
   /** The team's players for the names list, or null when they didn't load (asked again after RETRY_MS). */
   playersFor: (teamId: string) => Promise<TeamPlayer[] | null>;
-  /** Where "Upload a new team" goes for a line, carrying what's already picked. */
-  uploadHref: (slot: Slot, state: { home: GameTeam | null; away: GameTeam | null; neutral: boolean }) => string;
+  /** The drop box that adds a team here: reads the file, makes the team, and hands it back for its line. */
+  addTeam: Pick<RosterActions, "read" | "build"> & { team: () => GameTeam | null };
   /** Saves the scheduled game. On success the caller moves on. */
   schedule: (input: ScheduleInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   /** Starts the game with the choices made here. On success the caller moves on; an error shows under the buttons. */
@@ -60,6 +65,16 @@ export interface CreateGameActions {
 
 /** How long before a team's players are asked for again after a failed read. */
 export const RETRY_MS = 3000;
+
+/** What a browser asks when a page with unsaved changes is about to go. */
+const LEAVE = "Your changes to this game aren't saved. Leave without saving?";
+
+const two = (n: number) => String(n).padStart(2, "0");
+/** An instant as this browser's date and time inputs take it. */
+const localParts = (iso: string) => {
+  const at = new Date(iso);
+  return { date: `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`, time: `${two(at.getHours())}:${two(at.getMinutes())}` };
+};
 
 const subscribeNever = () => () => {};
 /** The browser's time zone; empty on the server. */
@@ -99,8 +114,40 @@ function useTeamColors(save: CreateGameActions["colorFor"]) {
   };
 }
 
+/** Asks before a page with unsaved changes is left: closing the tab, any link on the page, and the browser's Back (Jed, Dec 30). `leaving`: we're the ones going. */
+function useLeaveWarning(unsaved: boolean, leaving: { readonly current: boolean }) {
+  useEffect(() => {
+    if (!unsaved) return;
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (!leaving.current) event.preventDefault();
+    };
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0 || link?.getAttribute("target") === "_blank";
+      if (!link || newTab || leaving.current || window.confirm(LEAVE)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    // Back and Forward inside the app load no page, so only the browser's navigation event hears them (Chrome and Edge have it).
+    const onNavigate = (event: Event) => {
+      if ((event as Event & { navigationType?: string }).navigationType !== "traverse" || !event.cancelable || leaving.current || window.confirm(LEAVE)) return;
+      event.preventDefault();
+    };
+    const { navigation } = window as Window & { navigation?: EventTarget };
+    navigation?.addEventListener("navigate", onNavigate);
+    window.addEventListener("beforeunload", onUnload);
+    // Before the link's own handler hears it.
+    document.addEventListener("click", onClick, true);
+    return () => {
+      navigation?.removeEventListener("navigate", onNavigate);
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [unsaved, leaving]);
+}
+
 export function CreateGame({
-  teams,
+  teams: saved,
   initial,
   actions,
 }: {
@@ -109,7 +156,6 @@ export function CreateGame({
     home?: GameTeam | null;
     away?: GameTeam | null;
     neutral?: boolean;
-    scheduling?: boolean;
     /** A scheduled game being changed (a click on its row on Games): its start time and saved picks. */
     editing?: { startsAt: string; picks: string[]; storylines?: StorylineSetup | null };
     /** For the mockups: storyline choices already made, a storyline open for editing, or the add form open. */
@@ -117,6 +163,10 @@ export function CreateGame({
   };
   actions: CreateGameActions;
 }) {
+  const editing = initial?.editing ?? null;
+  // Teams added here, on top of the ones the page came with.
+  const [added, setAdded] = useState<GameTeam[]>([]);
+  const teams = useMemo(() => [...added, ...saved.filter((team) => !added.some((mine) => mine.id === team.id))], [added, saved]);
   const [home, setHome] = useState<GameTeam | null>(initial?.home ?? null);
   const [away, setAway] = useState<GameTeam | null>(initial?.away ?? null);
   const [neutral, setNeutral] = useState(initial?.neutral ?? false);
@@ -125,16 +175,24 @@ export function CreateGame({
   const [players, setPlayers] = useState<Record<string, TeamPlayer[]>>({});
   const [chosen, setPicks] = useState<Record<string, string>>({});
   // A game being changed keeps its saved picks until another is clicked.
-  const saved = useMemo(() => new Set(initial?.editing?.picks ?? []), [initial?.editing?.picks]);
-  const [scheduling, setScheduling] = useState(initial?.scheduling ?? false);
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
+  const savedPicks = useMemo(() => new Set(editing?.picks ?? []), [editing?.picks]);
+  // Only what was typed: a game being changed shows its own time until then, in this browser's zone.
+  const [typed, setTyped] = useState<{ date?: string; time?: string }>({});
+  // "Add a team" was picked in this line, or its drop box is in use.
+  const [adding, setAdding] = useState<Slot | null>(null);
+  // A file is being read in the drop box, and whether its line was filled by hand meanwhile.
+  const reading = useRef(false);
+  const filled = useRef(false);
+  const [question, setQuestion] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
-  const [startError, setStartError] = useState<string | null>(null);
   const color = useTeamColors(actions.colorFor);
   const timeZone = useTimeZone();
+  const own = editing && timeZone ? localParts(editing.startsAt) : { date: "", time: "" };
+  const { date, time } = { ...own, ...typed };
+  const formId = useId();
+  const leaving = useRef(false);
 
   // The game's storylines: worked out for the two teams picked, and the announcer's choices. Other teams start the list again.
   const [stories, setStories] = useState<{ pair: string; rows: Storyline[]; abouts: StoryAbout[] } | null>(null);
@@ -142,13 +200,14 @@ export function CreateGame({
   // The choices and the teams they were made for: a scheduled game's saved ones go with the teams the page opened with.
   const [storySetup, setStorySetupFor] = useState<{ pair: string | null; setup: StorylineSetup | null }>(() => ({
     pair,
-    setup: initial?.editing?.storylines ?? initial?.storylines?.setup ?? null,
+    setup: editing?.storylines ?? initial?.storylines?.setup ?? null,
   }));
   const firstPair = useRef(pair);
+  const { storylinesFor, playersFor } = actions;
   useEffect(() => {
-    if (!pair || !home || !away || !actions.storylinesFor) return;
+    if (!pair || !home || !away || !storylinesFor) return;
     let current = true;
-    void actions.storylinesFor(home.id, away.id).then((got) => {
+    void storylinesFor(home.id, away.id).then((got) => {
       if (!current || !got) return;
       setStories({ pair, ...got });
       if (pair !== firstPair.current) setStorySetupFor({ pair, setup: null });
@@ -157,7 +216,7 @@ export function CreateGame({
     return () => {
       current = false;
     };
-  }, [pair, home, away, actions]);
+  }, [pair, home, away, storylinesFor]);
 
   // Read each picked team's players once, for the names list: one request per team, even while the other line changes.
   const asked = useRef(new Set<string>());
@@ -167,7 +226,7 @@ export function CreateGame({
       if (!team || asked.current.has(team.id)) continue;
       const id = team.id;
       asked.current.add(id);
-      void actions.playersFor(id).then((list) => {
+      void playersFor(id).then((list) => {
         if (list) setPlayers((known) => ({ ...known, [id]: list }));
         // Didn't load: ask again a moment later. The list is a help, never a blocker, so nothing else waits on it.
         else
@@ -177,7 +236,7 @@ export function CreateGame({
           }, RETRY_MS);
       });
     }
-  }, [home, away, actions, retry]);
+  }, [home, away, playersFor, retry]);
 
   const both = home && away ? { home, away } : null;
   const homePlayers = home ? players[home.id] : undefined;
@@ -193,22 +252,11 @@ export function CreateGame({
   const picks = useMemo(() => {
     const merged: Record<string, string> = {};
     for (const group of groups) {
-      const pick = chosen[group.key] ?? group.players.find((player) => saved.has(player.id))?.id;
+      const pick = chosen[group.key] ?? group.players.find((player) => savedPicks.has(player.id))?.id;
       if (pick) merged[group.key] = pick;
     }
     return merged;
-  }, [groups, chosen, saved]);
-
-  /** Opens or closes the date and Start time lines; a game being changed opens on its own time, in this browser's zone. */
-  const toggleScheduling = () => {
-    if (!scheduling && initial?.editing && !date && !time) {
-      const at = new Date(initial.editing.startsAt);
-      const two = (n: number) => String(n).padStart(2, "0");
-      setDate(`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`);
-      setTime(`${two(at.getHours())}:${two(at.getMinutes())}`);
-    }
-    setScheduling((open) => !open);
-  };
+  }, [groups, chosen, savedPicks]);
 
   const shortName = (team: GameTeam) => team.mascot ?? team.school;
   const choice = (): GameChoice | null =>
@@ -222,12 +270,24 @@ export function CreateGame({
         }
       : null;
 
-  const startsAt = date && time ? new Date(`${date}T${time}`) : null;
+  // Untouched, a game keeps its exact start.
+  const moved = (typed.date ?? own.date) !== own.date || (typed.time ?? own.time) !== own.time;
+  const startsAt = editing && !moved ? new Date(editing.startsAt) : date && time ? new Date(`${date}T${time}`) : null;
+
+  const unsaved =
+    editing !== null &&
+    (moved ||
+      home?.id !== initial?.home?.id ||
+      away?.id !== initial?.away?.id ||
+      neutral !== (initial?.neutral ?? false) ||
+      Object.values(chosen).some((id) => !savedPicks.has(id)) ||
+      storySetup.setup !== (editing.storylines ?? null));
+  useLeaveWarning(unsaved, leaving);
 
   const schedule = async () => {
     const game = choice();
-    if (!game || !startsAt || Number.isNaN(startsAt.getTime())) return;
-    if (startsAt.getTime() < Date.now() && startsAt.getTime() !== (initial?.editing ? Date.parse(initial.editing.startsAt) : NaN)) {
+    if (!game || saving || !startsAt || Number.isNaN(startsAt.getTime())) return;
+    if (startsAt.getTime() < Date.now() && (!editing || moved)) {
       setError("Pick a start time that hasn't passed.");
       return;
     }
@@ -237,11 +297,53 @@ export function CreateGame({
       setSaving(false);
       return;
     }
+    leaving.current = true;
     const result = await actions.schedule({ ...game, startsAt, timeZone });
     if (!result.ok) {
+      leaving.current = false;
       setSaving(false);
       setError(result.error);
     }
+  };
+
+  const start = async () => {
+    const game = choice();
+    if (!game || starting) return;
+    setError(null);
+    setStarting(true);
+    if (!(await color.saved())) {
+      setStarting(false);
+      return;
+    }
+    leaving.current = true;
+    const result = await actions.start(game);
+    if (result && !result.ok) {
+      leaving.current = false;
+      setStarting(false);
+      setQuestion(null);
+      setError(result.error);
+    }
+  };
+
+  /** Start game: at once for a new game, and for a scheduled one on its day; otherwise it asks (Jed, Dec 30). */
+  const onStart = () => {
+    // An emptied date or time box: the game's saved start still says which day it is.
+    const ask = editing ? startQuestion({ startsAt: startsAt?.toISOString() ?? editing.startsAt }, Date.now(), timeZone) : null;
+    if (ask) setQuestion(ask);
+    else void start();
+  };
+
+  // The line whose team is still missing, with its drop box under the lines.
+  const missing = slotToAdd({ home, away, adding, teams: teams.length });
+
+  const put = (slot: Slot, team: GameTeam | null) => {
+    (slot === "home" ? setHome : setAway)(team);
+    if (!team) return;
+    setLastPicked(slot);
+    if (adding !== slot) return;
+    // Being read: the box stays, so what it asks or says isn't lost, and the team it makes leaves this line alone.
+    if (reading.current) filled.current = true;
+    else setAdding(null);
   };
 
   const line = (slot: Slot) => {
@@ -255,11 +357,8 @@ export function CreateGame({
         team={team}
         other={other}
         warning={slot === lastPicked ? sportWarning(team, other, otherSlot, neutral) : null}
-        uploadHref={actions.uploadHref(slot, { home, away, neutral })}
-        onPick={(next) => {
-          (slot === "home" ? setHome : setAway)(next);
-          if (next) setLastPicked(slot);
-        }}
+        onAdd={() => setAdding(slot)}
+        onPick={(next) => put(slot, next)}
       />
     );
     return (
@@ -288,7 +387,7 @@ export function CreateGame({
 
   return (
     <div>
-      <h1 className="text-hero font-light">{initial?.editing ? "Change game" : "Create game"}</h1>
+      <h1 className="text-hero font-light">{editing ? "Edit game" : "Create game"}</h1>
 
       <div className="mt-block grid max-w-[64rem] grid-cols-[1fr_auto_1fr] items-start gap-x-8">
         {line("home")}
@@ -296,83 +395,75 @@ export function CreateGame({
         {line("away")}
       </div>
 
-      <AnimatePresence initial={false}>
-        {both ? (
-          <motion.div key="actions" variants={presets.rise} initial="hidden" animate="shown" exit="exit" className="mt-block max-w-[64rem]">
-            <div className="flex flex-wrap items-center gap-3">
-              <Button variant="glass" aria-expanded={scheduling} onClick={toggleScheduling} className={cn(scheduling && "bg-ink/[0.07]")}>
-                Schedule game
-              </Button>
-              <Button
-                variant={scheduling ? "glass" : "primary"}
-                working={starting}
-                onClick={async () => {
-                  const game = choice();
-                  if (!game || starting) return;
-                  setStartError(null);
-                  setStarting(true);
-                  if (!(await color.saved())) {
-                    setStarting(false);
-                    return;
+      {missing ? (
+        <section aria-label="Add a team" className="mt-block max-w-[44rem]">
+          <RosterForm
+            key={missing}
+            inTeams
+            intro={addTeamLine({ slot: missing, home, away, teams, neutral })}
+            onCancel={
+              adding && slotToAdd({ home, away, adding: null, teams: teams.length }) !== missing
+                ? () => {
+                    reading.current = false;
+                    setAdding(null);
                   }
-                  const result = await actions.start(game);
-                  if (result && !result.ok) {
-                    setStarting(false);
-                    setStartError(result.error);
-                  }
-                }}
-              >
-                Start game
-              </Button>
-            </div>
-            {startError ? (
-              <p role="alert" className="mt-4 text-danger">
-                {startError}
-              </p>
-            ) : null}
+                : undefined
+            }
+            actions={{
+              read: async (upload) => {
+                // In use: it stays for this line, whatever is picked meanwhile.
+                setAdding(missing);
+                reading.current = true;
+                filled.current = false;
+                const read = await actions.addTeam.read(upload);
+                if (!read.ok) reading.current = false;
+                return read;
+              },
+              build: actions.addTeam.build,
+              finish: async () => {
+                const team = actions.addTeam.team();
+                if (!team) return { ok: false };
+                setAdded((known) => [team, ...known]);
+                reading.current = false;
+                if (!filled.current) put(missing, team);
+                setAdding(null);
+                return { ok: true };
+              },
+            }}
+          />
+        </section>
+      ) : null}
 
-            <AnimatePresence initial={false}>
-              {scheduling ? (
-                <motion.form
-                  key="schedule"
-                  variants={presets.rise}
-                  initial="hidden"
-                  animate="shown"
-                  exit="exit"
-                  className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void schedule();
-                  }}
-                >
-                  <LineInput label="Date" type="date" required value={date} onChange={(event) => setDate(event.target.value)} className="w-[13rem]" />
-                  <LineInput
-                    label="Start time"
-                    type="time"
-                    step={300}
-                    required
-                    value={time}
-                    onChange={(event) => setTime(event.target.value)}
-                    className="w-[11rem]"
-                  />
-                  <p className="pb-3 text-slate">{timeZone ? zoneLabel(timeZone) : null}</p>
-                  <Button type="submit" working={saving} disabled={!startsAt}>
-                    Schedule
-                  </Button>
-                  <Button variant="quiet" onClick={() => setScheduling(false)}>
-                    Cancel
-                  </Button>
-                  {error ? (
-                    <p role="alert" className="basis-full text-danger">
-                      {error}
-                    </p>
-                  ) : null}
-                </motion.form>
-              ) : null}
-            </AnimatePresence>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {both ? (
+        <form
+          id={formId}
+          aria-label="When is it?"
+          className="mt-block flex max-w-[64rem] flex-wrap items-end gap-x-8 gap-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void schedule();
+          }}
+        >
+          <LineInput
+            label="Date"
+            type="date"
+            required
+            value={date}
+            onChange={(event) => setTyped((was) => ({ ...was, date: event.target.value }))}
+            className="w-[13rem]"
+          />
+          <LineInput
+            label="Start time"
+            type="time"
+            step={300}
+            required
+            value={time}
+            onChange={(event) => setTyped((was) => ({ ...was, time: event.target.value }))}
+            className="w-[11rem]"
+          />
+          <p className="pb-3 text-slate">{timeZone ? zoneLabel(timeZone) : null}</p>
+        </form>
+      ) : null}
 
       {both ? (
         <SameNames
@@ -393,6 +484,38 @@ export function CreateGame({
           startAdding={initial?.storylines?.adding ?? false}
         />
       ) : null}
+
+      <AnimatePresence initial={false}>
+        {both ? (
+          // Floats at the bottom of the window, so a long list of storylines never hides it; the page fades out behind it.
+          <motion.div
+            key="actions"
+            variants={presets.rise}
+            initial="hidden"
+            animate="shown"
+            exit="exit"
+            className="sticky bottom-0 z-10 mt-6 max-w-[64rem] bg-linear-to-t from-page from-80% to-transparent pt-8 pb-4"
+          >
+            <div className="frosted-strong rounded-glass px-5 py-3">
+              {error ? (
+                <p role="alert" className="pb-2 text-danger">
+                  {error}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="submit" form={formId} working={saving} disabled={starting}>
+                  {editing ? "Save changes" : "Schedule game"}
+                </Button>
+                {unsaved ? <p className="text-slate">Not saved yet</p> : null}
+                <Button variant="glass" working={starting && !question} disabled={saving || starting} onClick={onStart} className={cn(editing && "ml-auto")}>
+                  {editing ? "Start game" : "Start game now"}
+                </Button>
+              </div>
+              <StartQuestion question={question} working={starting} onYes={() => void start()} onNo={() => setQuestion(null)} className="mt-3 justify-end" />
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

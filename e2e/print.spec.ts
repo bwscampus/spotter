@@ -131,9 +131,19 @@ test.describe("Print", () => {
     const other = await browser.newPage();
     await signIn(other, testEmail("print-other"));
     await other.goto(`/games/${game}/print`);
-    await expect(other.getByText("This page could not be found.")).toBeVisible();
+    await expect(other.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await expect(other.locator("[data-print-pages]")).toHaveCount(0);
     await other.close();
+  });
+});
+
+test.describe("with Reduce Motion on", () => {
+  test.use({ reducedMotion: "reduce" });
+  test("the type is still as big as fits its page", async ({ page }) => {
+    await page.goto("/dev/styleguide/print?sport=basketball&kind=mine&layout=boxes");
+    const box = page.locator("[data-print-pages] [data-sheet-content][data-fit-pt]").first();
+    await expect(box).toBeVisible({ timeout: 20_000 });
+    await expect.poll(async () => Number(await box.getAttribute("data-fit-pt"))).toBeGreaterThan(5);
   });
 });
 

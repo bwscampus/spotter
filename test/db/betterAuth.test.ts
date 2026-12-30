@@ -206,7 +206,8 @@ describe("phone to laptop (Dec 2)", () => {
     const { url } = await askForLink(email);
     return sessionCookie(await openLink(url, IPHONE));
   }
-  const sendLaptopLink = (cookie: string, next = "/teams") => auth.getAuth().api.sendLaptopLink({ body: { next }, headers: headers(IPHONE, cookie) });
+  const sendLaptopLink = (cookie: string, next = "/teams", again?: boolean) =>
+    auth.getAuth().api.sendLaptopLink({ body: { next, again }, headers: headers(IPHONE, cookie) });
   const openLaptopLink = (token: string, userAgent = CHROME) =>
     auth.getAuth().api.openLaptopLink({ query: { token }, headers: headers(userAgent), asResponse: true });
   const lastContinue = () => new URL(sent.filter((m) => m.kind === "continue").at(-1)!.url);
@@ -219,6 +220,13 @@ describe("phone to laptop (Dec 2)", () => {
     const mine = sent.filter((m) => m.kind === "continue").slice(before);
     expect(mine).toHaveLength(1);
     expect(mine[0].to).toBe("handoff.once@example.com");
+  });
+
+  it("emails another when Home's Send to my laptop asks, at most one a minute (Jed, Dec 30)", async () => {
+    const cookie = await phoneSession("handoff.again@example.com");
+    expect(await sendLaptopLink(cookie)).toEqual({ status: true, sent: true });
+    expect(await sendLaptopLink(cookie, "/home", true)).toEqual({ status: true, sent: true });
+    expect(await sendLaptopLink(cookie, "/home", true)).toEqual({ status: true, sent: false });
   });
 
   it("sends one email when two asks arrive at the same moment (two tabs)", async (t) => {

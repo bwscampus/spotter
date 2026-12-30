@@ -11,6 +11,14 @@ import { leaders, TIED_NAMES } from "./stats";
 // from the schedules and the players' stats; one we don't have is never a 0 or a dash.
 // =============================================================================
 
+export type Info = {
+  key: string;
+  title: string;
+  rows: [string, string][];
+  /** The team's own boxes (ownBoxes.ts) also have words and tables. */
+  lines?: string[];
+  table?: { cols: string[]; rows: string[][] } | null;
+};
 export type MatchupRow = { label: string; away: string; home: string };
 
 /** Before the game being called. An older game with no word on when it was goes by its score. */

@@ -9,12 +9,13 @@ import { layOut, place, type Child, type View } from "@/lib/live/prep/place";
 import { hasUnits, inOrder, moved, onTab, orderKeeping, startingSections, type Placed, type Section, type Unit } from "@/lib/live/prep/sections";
 import type { Cell, PlayerNumbers, StatTable } from "@/lib/live/prep/stats";
 import type { RailStory } from "@/lib/storylines/types";
+import { cn } from "@/lib/utils";
 import { NoPlayers } from "../parts";
 import { arrangePrep } from "./arrange";
 import { CoachLine, coachesOf } from "./Coach";
 import { barlow } from "./font";
 import { bioOf, nameRoom, numbersOf, oneNumber } from "./numbers";
-import { StoryText } from "./pieces";
+import { InfoRows, StoryText } from "./pieces";
 import { useDrag, type DropTarget } from "./useDrag";
 import { useResize } from "./useResize";
 import "./prep.css";
@@ -198,7 +199,8 @@ function TeamPanel({
       style={{ "--team": team.color, "--on-team": team.onColor, "--team-text": team.textColor, ...vars({ "--name": longest }) } as CSSProperties}
     >
       <header>
-        <h2>{fullName(team)}</h2>
+        {/* The top bar has both teams' whole names. */}
+        <h2>{team.mascot || team.school}</h2>
         {unit ? <strong>{unit}</strong> : null}
         {team.record ? <b>{team.record}</b> : null}
       </header>
@@ -255,6 +257,7 @@ function TeamPanel({
                   data-player={player.id}
                   data-team={team.side}
                   data-first={section.first || undefined}
+                  data-long-name={nameRoom(player.last) > LONG_NAME || undefined}
                   className="pb-tile"
                   style={{ ...style, ...vars({ "--len": nameRoom(player.last), "--say": player.respelling?.length ?? 0 }) }}
                 >
@@ -370,15 +373,22 @@ function Band({ section, view, sport, over, ...rest }: ItemProps & { section: Se
   );
 }
 
-/** First name, then position, then year: what doesn't fit drops whole. */
-const First = ({ placed: { player, position }, alone = false }: { placed: Placed; alone?: boolean }) => (
-  <span className="pb-first">
-    {(alone ? [player.first] : [player.first, position, player.grade]).filter(Boolean).map((part, i) => (
+/** Facts in a row with a dot between them. They wrap onto more lines, and never in the middle of one (prep.css). */
+const Parts = ({ as: Tag = "span", className, parts }: { as?: "span" | "p"; className?: string; parts: readonly (string | null | undefined)[] }) => (
+  <Tag className={cn("pb-parts", className)}>
+    {parts.filter(Boolean).map((part, i) => (
       <span key={i}>{part}</span>
     ))}
-  </span>
+  </Tag>
 );
 
+/** First name, then position, then year: in a short box or row, what doesn't fit drops whole. */
+const First = ({ placed: { player, position }, alone = false }: { placed: Placed; alone?: boolean }) => (
+  <Parts className="pb-first" parts={alone ? [player.first] : [player.first, position, player.grade]} />
+);
+
+/** A surname longer than this (nameRoom) takes the box's whole width, under the number and the first name. */
+const LONG_NAME = 11;
 /** Past this many letters a pronunciation can take two lines in a narrow box. */
 const LONG_RESPELLING = 15;
 /** Longer than this wraps in a box between two storyline boards on a small laptop. */
@@ -411,10 +421,16 @@ function BoxFace({ placed, numbers, spot }: FaceProps) {
         </span>
         <Small placed={placed} numbers={numbers} />
       </span>
-      {player.respelling ? (
-        <em data-long={player.respelling.length > LONG_RESPELLING || undefined} data-wide={player.respelling.length > WIDE_RESPELLING || undefined}>
-          {player.respelling}
-        </em>
+      {/* What they play and their year get a line of their own, beside how to say the name when both fit on it. */}
+      {cells.length || player.respelling ? (
+        <span className="pb-say">
+          {cells.length ? <Parts className="pb-plays" parts={[placed.position, player.grade]} /> : null}
+          {player.respelling ? (
+            <em data-long={player.respelling.length > LONG_RESPELLING || undefined} data-wide={player.respelling.length > WIDE_RESPELLING || undefined}>
+              {player.respelling}
+            </em>
+          ) : null}
+        </span>
       ) : null}
       {cells.length ? (
         <span className="pb-stats" data-long={cells.map((cell) => cell.value).join("").length > 11 || undefined}>
@@ -435,13 +451,8 @@ function BoxFace({ placed, numbers, spot }: FaceProps) {
       <span className="pb-tail">
         {numbers.recent || (numbers.other && cells.length) ? (
           <span className="pb-recent">
-            {numbers.recent ? (
-              <>
-                <b>{numbers.recent.label}</b> {numbers.recent.text}
-              </>
-            ) : (
-              numbers.other
-            )}
+            {numbers.recent ? <b>{numbers.recent.label}</b> : null}
+            <Parts parts={(numbers.recent?.text ?? numbers.other)?.split(" · ") ?? []} />
           </span>
         ) : null}
       </span>
@@ -459,19 +470,17 @@ function RowFace({ placed, numbers, spot, band }: FaceProps & { band: ReturnType
       </span>
       <span className="pb-who">
         <span className="pb-last">{player.last}</span>
-        <First placed={placed} />
-        {player.respelling ? <em>{player.respelling}</em> : null}
+        <span className="pb-say">
+          <First placed={placed} />
+          {player.respelling ? <em>{player.respelling}</em> : null}
+        </span>
       </span>
       {numbers.rest.some(Boolean) ? (
         [0, 1, 2].map((i) => <RowStat key={i} cell={numbers.rest[i]} label={band.labels[i]} totals={band.totals} />)
       ) : (
-        <span className="pb-bio">
-          {(numbers.other ? [numbers.other] : [player.height, player.weight, player.hometown]).filter(Boolean).map((part, i) => (
-            <span key={i}>{part}</span>
-          ))}
-        </span>
+        <Parts className="pb-bio" parts={numbers.other ? [numbers.other] : [player.height, player.weight, player.hometown]} />
       )}
-      <span className="pb-recent">{numbers.recent?.text}</span>
+      <Parts className="pb-recent" parts={numbers.recent?.text.split(" · ") ?? []} />
       <Small placed={placed} numbers={numbers} />
     </>
   );

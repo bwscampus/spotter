@@ -1,8 +1,7 @@
 "use client";
 
-import { TriangleAlert, Upload } from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
 import { useId, useState, type KeyboardEvent } from "react";
 import { presets } from "@/lib/motion/presets";
 import { suggestTeams, teamName, type GameTeam } from "@/lib/createGame";
@@ -11,8 +10,9 @@ import { cn } from "@/lib/utils";
 
 // =============================================================================
 // One of Create Game's two team lines (SPEC: "a search bar (bar-not box)").
-// Typing shows the account's teams under the line, and "Upload a new team" is
-// always the last suggestion. Once the other line has a team, only teams of
+// Typing shows the account's teams under the line, and "Add a team" is always
+// the last suggestion: it opens the drop box under the lines (Jed, Dec 30: on
+// this page, not a trip to Teams and back). Once the other line has a team, only teams of
 // its sport are offered until something is typed (Jed, Dec 2). An ARIA
 // combobox: arrows move, Enter picks, Escape closes.
 // =============================================================================
@@ -23,7 +23,7 @@ export function TeamLine({
   team,
   other,
   warning,
-  uploadHref,
+  onAdd,
   onPick,
 }: {
   label: string;
@@ -34,8 +34,8 @@ export function TeamLine({
   other: GameTeam | null;
   /** A different sport from the other line's, or null. */
   warning: string | null;
-  /** Where "Upload a new team" goes: Teams with the drop box open, then back here. */
-  uploadHref: string;
+  /** "Add a team": the drop box for this line. */
+  onAdd: () => void;
   onPick: (team: GameTeam | null) => void;
 }) {
   const id = useId();
@@ -44,7 +44,7 @@ export function TeamLine({
   const [active, setActive] = useState(0);
 
   const shown = suggestTeams(teams, query, other);
-  // One more row than teams: Upload a new team, always last.
+  // One more row than teams: Add a team, always last.
   const count = shown.length + 1;
   const optionId = (index: number) => `${id}-option-${index}`;
   const value = team && !open ? teamName(team) : query;
@@ -55,6 +55,12 @@ export function TeamLine({
     setOpen(false);
   };
 
+  const add = () => {
+    setQuery("");
+    setOpen(false);
+    onAdd();
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -63,7 +69,7 @@ export function TeamLine({
     } else if (event.key === "Enter" && open) {
       event.preventDefault();
       if (active < shown.length) pick(shown[active]);
-      else document.getElementById(optionId(active))?.click();
+      else add();
     } else if (event.key === "Escape" && open) {
       event.preventDefault();
       setOpen(false);
@@ -143,18 +149,18 @@ export function TeamLine({
             ))}
             {shown.length === 0 && query.trim() ? <li className="px-5 py-3 text-slate">No team matches “{query.trim()}”.</li> : null}
             {/* Pinned to the bottom, so it shows however many teams there are. */}
-            <li role="presentation" className={cn("sticky bottom-0 bg-surface pb-2", shown.length > 0 && "mt-1 border-t border-rule pt-1")}>
-              <Link
-                id={optionId(shown.length)}
-                role="option"
-                aria-selected={active === shown.length}
-                href={uploadHref}
-                onMouseEnter={() => setActive(shown.length)}
-                className={cn("flex items-center gap-3 px-5 py-3 text-azure", active === shown.length && "bg-ink/[0.06]")}
-              >
-                <Upload aria-hidden="true" className="size-5" />
-                Upload a new team
-              </Link>
+            <li
+              id={optionId(shown.length)}
+              role="option"
+              aria-selected={active === shown.length}
+              onMouseEnter={() => setActive(shown.length)}
+              onClick={add}
+              className={cn("sticky bottom-0 cursor-pointer bg-surface pb-2", shown.length > 0 && "mt-1 border-t border-rule pt-1")}
+            >
+              <span className={cn("flex items-center gap-3 px-5 py-3 text-azure", active === shown.length && "bg-ink/[0.06]")}>
+                <Plus aria-hidden="true" className="size-5" />
+                Add a team
+              </span>
             </li>
           </motion.ul>
         ) : null}

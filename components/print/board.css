@@ -38,9 +38,11 @@
   gap: 1.2em;
   margin: 0.4em 0;
 }
-.pp-top ol {
+.pp-top > :first-child {
   flex: 1;
-  align-self: start;
+  min-width: 0;
+}
+.pp-top ol {
   columns: 24em;
   column-gap: 2.2em;
   padding-left: 1.4em;
@@ -54,10 +56,16 @@
   color: var(--azure);
   font-weight: 700;
 }
+/* The matchup and the score by quarter side by side, so the players start higher. */
 .pp-matchup {
+  display: flex;
   flex: none;
-  width: 21em;
+  align-items: start;
+  gap: 1.2em;
   font-size: 0.9em;
+}
+.pp-matchup section {
+  width: 19em;
 }
 .pp-matchup .pb-band,
 .pp h3 {
@@ -73,6 +81,59 @@
 }
 .pp-matchup .pb-matchup {
   line-height: 1.15;
+}
+.pp-matchup p {
+  margin: 0.15em 0;
+}
+.pp-matchup .pb-quarters tbody th {
+  max-width: none;
+  padding-left: 0.4em;
+  border-left-width: 0.3em;
+}
+.pp-matchup .pb-quarters :is(td, thead th) {
+  padding-left: 0.3em;
+}
+.pp-matchup .pb-quarters [data-first]:not(:first-child) :is(th, td) {
+  border-top-width: 0.12em;
+}
+.pp-matchup .pb-matchup [data-added] > tr:first-child th {
+  padding-top: 0.4em;
+  font-size: 1em;
+}
+/* The team's own boxes, under its storylines. */
+.pp-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.5em 1.2em;
+  margin-top: 0.5em;
+  font-size: 0.9em;
+}
+.pp-own section {
+  flex: 0 1 22em;
+}
+.pp-own dl {
+  margin: 0;
+}
+.pp-own dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0 0.6em;
+  border-bottom: 0.05em solid var(--line);
+  line-height: 1.25;
+}
+.pp-own dt {
+  flex: 1;
+}
+.pp-own dd {
+  margin: 0;
+  min-width: 1.8em;
+  font-weight: 700;
+  text-align: right;
+}
+.pp-own [data-line] dd {
+  font-weight: 400;
+  text-align: left;
 }
 .pp-matchup .pb-matchup thead th {
   max-width: none;

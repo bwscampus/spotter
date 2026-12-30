@@ -35,10 +35,11 @@ function sampleGames(now: number): GameRow[] {
   });
   return [
     game("g0", "live", -1, "Harbor Point Mariners", "Seaview Gulls"),
+    game("g7", "scheduled", 3, "Tolland Ridge Rockets", "Harbor Point Mariners"),
     game("g1", "scheduled", 30, "Harbor Point Mariners", "Linden Grove Lions"),
     game("g2", "scheduled", 98, "St. Brendan Friars", "Harbor Point Mariners", { neutral: true, partner: true }),
     game("g3", "scheduled", 170, "Harbor Point Mariners", "Northgate Ravens", { reminders: false }),
-    game("g4", "scheduled", -20, "Coastline Prep Mariners", "Harbor Point Mariners"),
+    game("g4", "scheduled", -30, "Coastline Prep Mariners", "Harbor Point Mariners"),
     game("g5", "completed", -150, "Harbor Point Mariners", "Mesa Grande Coyotes", { finalScore: "51-58", partner: true }),
     game("g6", "completed", -320, "Linden Grove Lions", "Harbor Point Mariners", { finalScore: "47-44" }),
   ];
@@ -72,6 +73,7 @@ export function GamesDemo({ now }: { now: number }) {
             invite: () => "/dev/styleguide/games",
             print: () => "/dev/styleguide/print",
             start: () => "/dev/styleguide/prep-board",
+            startAnyway: () => "/dev/styleguide/prep-board",
             resume: () => "/dev/styleguide/prep-board",
             recap: () => "/dev/styleguide/recap",
           }}

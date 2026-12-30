@@ -119,7 +119,10 @@ export async function updateTeamFromFiles(
       );
       const {
         rows: [saved],
-      } = await client.query<TeamNotes>("select primary_color as color, coach, storylines from rosters where id = $1 and owner_id = $2", [teamId, ownerId]);
+      } = await client.query<TeamNotes>("select primary_color as color, coach, storylines, cards from rosters where id = $1 and owner_id = $2", [
+        teamId,
+        ownerId,
+      ]);
       return { ok: true as const, players: await listPlayers(ownerId, teamId, client), notes: plan.notes, team: saved };
     });
   } catch (error) {

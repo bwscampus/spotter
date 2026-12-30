@@ -78,8 +78,7 @@ function say(transcript: string, sport: Sport | null = "basketball") {
   return { cards: shown(outcome), rows: outcome.rows, outcome };
 }
 
-const reasons = (rows: LogRow[], type: LogRow["type"]) =>
-  rows.filter((row) => row.type === type).map((row) => row.reason ?? null);
+const reasons = (rows: LogRow[], type: LogRow["type"]) => rows.filter((row) => row.type === type).map((row) => row.reason ?? null);
 
 describe("what reaches the screen", () => {
   it("number 23 drives baseline: the Williams wearing 23, not both", () => {
@@ -320,9 +319,7 @@ describe("the parser and the rosters together", () => {
 describe("normalizeNumbers and parseJerseyMentions on this game", () => {
   it("reads a surname and a number said together", () => {
     const tokens = normalizeNumbers(words("chen number 12", 0));
-    const { mentions } = parseJerseyMentions(tokens, context("basketball"), [
-      { name: "Chen", firstIndex: 0, lastIndex: 0 },
-    ], false);
+    const { mentions } = parseJerseyMentions(tokens, context("basketball"), [{ name: "Chen", firstIndex: 0, lastIndex: 0 }], false);
     expect(mentions[0]).toMatchObject({ number: "12", surname: "Chen", cue: "explicit" });
   });
 });

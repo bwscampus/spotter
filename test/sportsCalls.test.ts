@@ -14,7 +14,14 @@ import type { Sport } from "@/lib/rosters/types";
 // =============================================================================
 
 const player = (jersey: string, last_name: string): GamePlayer => ({ jersey, last_name, spoken_forms: spokenForms(last_name) });
-const HOME = [player("22", "Quintero"), player("11", "Okafor"), player("7", "Halvorsen"), player("4", "Brannigan"), player("14", "Tillman"), player("2", "Prewitt")];
+const HOME = [
+  player("22", "Quintero"),
+  player("11", "Okafor"),
+  player("7", "Halvorsen"),
+  player("4", "Brannigan"),
+  player("14", "Tillman"),
+  player("2", "Prewitt"),
+];
 const AWAY = [player("3", "Ferreira"), player("24", "Mbeki"), player("10", "Dunleavy"), player("12", "Saldana"), player("1", "Ashby"), player("5", "Pruitt")];
 const watchlist = buildGameWatchlist(HOME, AWAY).entries;
 const CUES: NumberContext["teamCues"] = [
@@ -225,4 +232,3 @@ describe("hockey and soccer rules never reach football", () => {
     expect(cards(said, "football")).toEqual(expected);
   });
 });
-

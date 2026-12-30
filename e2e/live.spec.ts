@@ -71,8 +71,10 @@ test.describe("Live screen", () => {
     const email = await signIn(page, testEmail("live"));
     const { teams, gameId } = await seed(email);
 
-    // The scheduled practice game starts before its day too (Jed, Dec 7).
+    // The scheduled practice game starts before its day too, once asked (Jed, Dec 30).
     await page.goto(`/games/start?game=${gameId}`);
+    await expect(page.getByText(/^This game is .+\. Start it now\?$/)).toBeVisible();
+    await page.getByRole("button", { name: "Start it now" }).click();
     await expect(page).toHaveURL(new RegExp(`/games/${gameId}/live$`));
     // Scheduled again, so it's the next game after this one's recap.
     const undo = new pg.Client({ connectionString: process.env.DATABASE_URL });
@@ -264,7 +266,10 @@ test.describe("Live screen", () => {
     const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
     await db.connect();
     try {
-      await db.query("update called_games set game_date = (now() at time zone $2)::date where id = $1", [gameId, ZONE]);
+      await db.query("update called_games set game_date = (now() at time zone $2)::date, starts_at = now() + interval '10 minutes' where id = $1", [
+        gameId,
+        ZONE,
+      ]);
     } finally {
       await db.end();
     }
@@ -325,7 +330,7 @@ test.describe("Live screen", () => {
     await signIn(other, testEmail("live-other"));
     // The page streams, so the status stays 200; what shows is the not-found page, and none of the game.
     await other.goto(liveUrl);
-    await expect(other.getByText("This page could not be found.")).toBeVisible();
+    await expect(other.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await expect(other.locator("[data-live-board]")).toHaveCount(0);
     await expect(other.getByText("Pruitt")).toHaveCount(0);
     await other.close();

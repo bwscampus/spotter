@@ -46,7 +46,7 @@ export function SheetStories({ team, stories, sheet }: { team: LiveTeam; stories
       className={cn("mt-1.5 shrink-0 border-[3px] bg-surface px-2 py-1", small ? "text-[14px]" : "text-[18px]")}
       style={{ borderColor: team.color, fontFamily: SHEET_FONTS[sheet.fonts.stories], lineHeight: `${small ? 17 : LINE_PX}px` }}
     >
-      <p className="truncate font-bold underline underline-offset-2">{heading(team)}</p>
+      <p className="font-bold underline underline-offset-2">{heading(team)}</p>
       <ul
         data-stories
         {...(small

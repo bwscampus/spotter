@@ -62,6 +62,8 @@ export function matchupRows(
   away: LiveTeam,
   home: LiveTeam,
   units: Record<"away" | "home", Unit | null>,
+  /** Fewer shared numbers than this stay in each team's own box. */
+  least = 3,
 ): { rows: MatchupRow[]; spent: Record<"away" | "home", Set<string>> } {
   const spent = { away: new Set<string>(), home: new Set<string>() };
   const mine = (team: LiveTeam) => saved(team, units[team.side], ["stats"]).filter((card) => card.pairs.length > 0 && !card.lines.length);
@@ -69,7 +71,7 @@ export function matchupRows(
   const value = (cards: readonly Info[], label: string) => cards.flatMap((c) => c.pairs).find(([l]) => l.toLowerCase() === label.toLowerCase())?.[1];
   const labels = [...new Set(a.flatMap((c) => c.pairs.map(([l]) => l)))].filter((label) => value(h, label) !== undefined);
   const own = labels.map((label): MatchupRow => ({ label, away: value(a, label)!, home: value(h, label)! }));
-  if (own.length >= 3) {
+  if (own.length >= least) {
     const shared = (card: Info) => card.pairs.every(([l]) => labels.some((x) => x.toLowerCase() === l.toLowerCase()));
     for (const card of a) if (shared(card)) spent.away.add(card.key);
     for (const card of h) if (shared(card)) spent.home.add(card.key);
@@ -78,7 +80,7 @@ export function matchupRows(
   const known = kept.filter(({ label }) => label !== "Record" && label !== "League").map((row) => ({ ...row, label: LONG[row.label] ?? row.label }));
   // The boards' own numbers win over the ones we work out: "Points a game" once.
   const same = (x: string, y: string) => x.toLowerCase().slice(0, 5) === y.toLowerCase().slice(0, 5);
-  const rows = own.length >= 3 ? [...own, ...known.filter((row) => !own.some((o) => same(o.label, row.label)))] : known.length >= 2 ? known : kept;
+  const rows = own.length >= least ? [...own, ...known.filter((row) => !own.some((o) => same(o.label, row.label)))] : known.length >= 2 ? known : kept;
   return { rows, spent };
 }
 

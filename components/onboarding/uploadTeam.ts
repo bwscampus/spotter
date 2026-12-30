@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import type { GameTeam } from "@/lib/createGame";
 import { currentSeason, type FirstBoard } from "@/lib/firstBoard";
 import type { FileResult } from "@/lib/upload/types";
 import { withRoster } from "@/lib/rosterFromStats";
@@ -49,14 +50,16 @@ export const secondsSince = (startedAt: number | undefined, now = Date.now()) =>
  * upload engine (/api/uploads/read), what it found stays in this page while
  * the person fills in anything the roster didn't say, then
  * /api/onboarding/first-team makes the team and answers its board. Used by
- * onboarding screen 3 and by Teams before there's a team.
+ * onboarding screen 3, by Teams, and by Create Game for the other team.
  */
-export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamId: () => string | null } {
+export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamId: () => string | null; team: () => GameTeam | null } {
   const read = useRef<{ files: ReadFileResult[]; unread: number; startedAt: number } | null>(null);
-  const made = useRef<string | null>(null);
+  const made = useRef<GameTeam | null>(null);
   return {
     /** The team the last build made, for opening its page. */
-    teamId: () => made.current,
+    teamId: () => made.current?.id ?? null,
+    /** The same team, as Create Game's lines show it. */
+    team: () => made.current,
     read: async ({ files, text }) => {
       const startedAt = Date.now();
       const sent = await readWithEngine(files, text);
@@ -87,7 +90,8 @@ export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamI
       if (!response.ok || !body?.board) return { ok: false, message: body?.error ?? READ_FAILED };
       // What was read isn't needed once the team is saved.
       read.current = null;
-      made.current = body.teamId ?? null;
+      const { name: school, mascot, sport, season } = body.board;
+      made.current = body.teamId ? { id: body.teamId, school, mascot, sport, season, color: team.color } : null;
       return { ok: true, board: body.board };
     },
   };

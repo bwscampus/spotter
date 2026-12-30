@@ -56,7 +56,7 @@ export function SameNames({
                       <span className="min-w-0 flex-1">
                         <span className="text-ink">{[player.first, player.last].filter(Boolean).join(" ")}</span>
                         <span className="ml-3 text-slate">{teamOf(player)}</span>
-                        {player.statLine ? <span className="block truncate text-slate">{player.statLine}</span> : null}
+                        {player.statLine ? <span className="block text-slate">{player.statLine}</span> : null}
                       </span>
                       <span
                         className={cn(

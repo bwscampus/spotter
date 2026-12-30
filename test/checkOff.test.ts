@@ -52,7 +52,9 @@ describe("checking things off", () => {
   });
 
   it("the same words twice in one tile are two items, and a redrawn item is marked again", async () => {
-    root.querySelector("[data-tile='away:p1'] article")!.insertAdjacentHTML("beforeend", `<dl><div id="ppg-career" data-check="stat"><dd>11.0</dd><dt>PPG</dt></div></dl>`);
+    root
+      .querySelector("[data-tile='away:p1'] article")!
+      .insertAdjacentHTML("beforeend", `<dl><div id="ppg-career" data-check="stat"><dd>11.0</dd><dt>PPG</dt></div></dl>`);
     const checks = attachCheckOff(root);
     get("ppg-career").click();
     expect(get("ppg-career").hasAttribute("data-done")).toBe(true);

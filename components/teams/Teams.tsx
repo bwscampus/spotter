@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { RosterForm, type RosterActions } from "@/components/onboarding/RosterForm";
 import { useUploadTeam } from "@/components/onboarding/uploadTeam";
-import type { Slot } from "@/lib/createGame";
 import type { TeamRow } from "@/lib/teams";
 import { TeamsList } from "./TeamsList";
 
@@ -18,28 +17,18 @@ async function deleteTeam(id: string): Promise<boolean> {
   }
 }
 
-/** Arriving to make a team: from Create Game's "Upload a new team", the line it came from and what was already picked there (Jed, Dec 2); from Home's Create a team, no line. */
-export type ForGame = { slot: Slot | null; query: string };
-
 /**
  * The Teams tab wired to the server: the account's teams, Delete through
  * /api/teams/[id], and the drop box that makes a team: on its own before
- * there's a team (Jed, Dec 1), and under Create team after (Jed, Dec 2).
- * Opened from Create Game, the new team goes back into the line it came from.
+ * there's a team (Jed, Dec 1), and under Add a team after (Jed, Dec 2).
+ * `adding`: arriving from Home's "Add a team", with the box open.
  */
-export function Teams({ teams, now, forGame }: { teams: TeamRow[]; now: number; forGame: ForGame | null }) {
+export function Teams({ teams, now, adding }: { teams: TeamRow[]; now: number; adding: boolean }) {
   const router = useRouter();
   const upload = useUploadTeam();
   const actions = (close?: () => void): RosterActions => ({
     ...upload,
     finish: async () => {
-      const made = upload.teamId();
-      if (forGame?.slot && made) {
-        const params = new URLSearchParams(forGame.query);
-        params.set(forGame.slot, made);
-        router.push(`/games/new?${params}`);
-        return { ok: true };
-      }
       close?.();
       router.refresh();
       return { ok: true };
@@ -47,12 +36,12 @@ export function Teams({ teams, now, forGame }: { teams: TeamRow[]; now: number; 
   });
   return (
     <TeamsList
-      // Fresh on every visit, so Create Game's "Upload a new team" always lands on an open drop box.
-      key={`${router.bfcacheId}:${forGame?.slot ?? ""}`}
+      // Fresh on every visit, so Home's "Add a team" always lands on an open drop box.
+      key={router.bfcacheId}
       teams={teams}
       now={now}
       onDelete={deleteTeam}
-      creating={forGame !== null}
+      creating={adding}
       create={(close) => <RosterForm inTeams onCancel={close} actions={actions(close)} />}
       empty={<RosterForm inTeams actions={actions()} />}
     />

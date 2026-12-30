@@ -9,6 +9,7 @@ import { ProfileButton } from "@/components/ds/ProfileButton";
 import { NavTabs } from "@/components/ds/Tabs";
 import { CreateGame, type TeamPlayer } from "@/components/game/CreateGame";
 import type { StoryAbout } from "@/components/game/StorylinesSetup";
+import { SAMPLE_UPLOAD } from "../create-game/CreateGameDemo";
 import { createBoardWriter } from "@/components/live/boardWriter";
 import { TopBar, TranscriptBar } from "@/components/live/Frame";
 import { builtInBoard } from "@/components/live/layouts";
@@ -24,7 +25,7 @@ import { FAKE_NOTE, FAKE_STORIES } from "./fakeStories";
 // Storylines with made-up teams (Kettle Creek Comets at Ashford Glen Falcons):
 // nothing is read or saved, every name is invented.
 //   ?view=setup (Create Game's Storylines section)
-//     &state=list (as it comes: the top 8 pinned) | edit (one open to edit)
+//     &state=list (as it comes, folded to one line until Review) | edit (one open to edit)
 //           | add (the "Add your own" form) | added (a note added, one hidden)
 //           | full (8 pinned: Pin waits) | empty (nothing uploaded to work from)
 //   ?view=live (the live screen's storyline boards)
@@ -117,7 +118,7 @@ function Setup({ state }: { state: string }) {
             }}
             actions={{
               playersFor: async (id) => PLAYERS[id] ?? [],
-              uploadHref: () => "/dev/styleguide/teams?state=create",
+              addTeam: SAMPLE_UPLOAD,
               schedule: async () => {
                 await wait(600);
                 router.push("/dev/styleguide/games");

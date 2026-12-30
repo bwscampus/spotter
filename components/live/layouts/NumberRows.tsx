@@ -1,9 +1,11 @@
 import { useMemo } from "react";
-import { byNumber, fullName, leadColumns, nameSize, type LivePlayer, type LiveTeam } from "@/lib/live/board";
+import { cn } from "@/lib/utils";
+import { byNumber, fullName, leadColumns, nameRoom, nameSize, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import type { Coach } from "@/lib/live/prep/info";
 import { stillOn } from "@/lib/live/prep/sections";
 import { Bio, CloseTile, Facts, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace, SayIt, StatCells, Tile, recordLine, type BoardProps } from "../parts";
 import { CoachLine, coachesOf } from "../prep/Coach";
+import { barlow } from "../prep/font";
 
 // "Number rows", the board of every sport without the prep board: both teams side by
 // side, a team bar, then one row per player in strict number order (00 before
@@ -13,6 +15,8 @@ import { CoachLine, coachesOf } from "../prep/Coach";
 // and its numbers are beside the players, as on every board of ours (Jed, Dec 30).
 
 const COLUMNS = 3;
+/** TUNING, in letters: a longer surname is in the narrow type, and wraps when even that is too wide. */
+const LONG_NAME = 13;
 const row = "grid grid-cols-[3rem_minmax(0,1fr)_repeat(3,3.25rem)] gap-x-2 px-2";
 
 const NOTHING: NonNullable<BoardProps["rail"]> = [];
@@ -32,22 +36,24 @@ export function NumberRows({ away, home, rail = NOTHING, orders, flip = false }:
 function TeamRows({ team, on, coach, coachLines }: { team: LiveTeam; on: readonly LivePlayer[]; coach: Coach | null; coachLines: number }) {
   const players = [...on].sort(byNumber);
   const columns = leadColumns(players, COLUMNS);
+  const league = team.numbers.find((n) => n.label === "League")?.value;
   return (
     <section className="flex min-h-0 flex-col border border-rule bg-surface" aria-label={fullName(team)}>
-      <h2 className="flex items-baseline gap-2 px-2" style={{ background: team.color, color: team.onColor }}>
-        <span className="truncate text-title font-medium">{fullName(team)}</span>
-        <span className="ml-auto text-body whitespace-nowrap tabular-nums">{recordLine(team)}</span>
+      <h2 className="flex flex-wrap items-baseline gap-x-2 px-2" style={{ background: team.color, color: team.onColor }}>
+        {/* The top bar has both whole names; the matchup beside the players has the averages. */}
+        <span className="text-title font-medium">{team.mascot || team.school}</span>
+        <span className="ml-auto text-body tabular-nums">{[recordLine(team), league && `${league} league`].filter(Boolean).join(", ")}</span>
       </h2>
       {coachLines ? (
         <div className="pb-vars">
           <CoachLine coach={coach} lines={coachLines} />
         </div>
       ) : null}
-      <div className={`${row} items-baseline border-b border-rule text-body text-slate`}>
+      <div className={`${row} items-end border-b border-rule text-body text-slate`}>
         <span className="text-center">#</span>
         <span>Player</span>
         {Array.from({ length: COLUMNS }, (_, i) => (
-          <span key={i} className="truncate text-right">
+          <span key={i} className="text-right text-[14px] leading-tight [overflow-wrap:anywhere]">
             {columns[i] ?? ""}
           </span>
         ))}
@@ -91,9 +97,20 @@ function Row({ team, player, columns }: { team: LiveTeam; player: LivePlayer; co
       <span className="grid h-full min-w-0 content-center overflow-hidden [container-type:size]">
         <span
           className="flex min-w-0 flex-col-reverse overflow-hidden leading-[1.05] [@container_(max-height:41px)]:h-[1.05em] [@container_(max-height:41px)]:flex-row-reverse [@container_(max-height:41px)]:flex-wrap [@container_(max-height:41px)]:items-baseline [@container_(max-height:41px)]:justify-end [@container_(max-height:41px)]:gap-x-2"
-          style={{ fontSize: `min(84cqh, ${nameSize(player.last, 22, 13)})` }}
+          style={
+            player.last.length > LONG_NAME
+              ? {
+                  fontFamily: barlow.style.fontFamily,
+                  fontWeight: 800,
+                  textRendering: "geometricPrecision",
+                  fontSize: `min(84cqh, clamp(13px, ${(100 / (nameRoom(player.last) * 0.53)).toFixed(2)}cqw, 22px))`,
+                }
+              : { fontSize: `min(84cqh, ${nameSize(player.last, 22, 13)})` }
+          }
         >
-          <span className="max-w-full truncate font-medium tracking-[-0.01em] uppercase">{player.last}</span>
+          <span className={cn("max-w-full uppercase", player.last.length > LONG_NAME ? "[overflow-wrap:anywhere]" : "truncate font-medium tracking-[-0.01em]")}>
+            {player.last}
+          </span>
           <span className="max-w-full truncate text-slate" style={{ fontSize: "min(var(--text-body), 84cqh)" }}>
             {player.first}
           </span>
@@ -119,8 +136,8 @@ function OpenSpace({ team, player }: { team: LiveTeam; player: LivePlayer }) {
           {player.jersey}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-baseline gap-2 overflow-hidden text-body leading-tight">
-            {player.first} <Bio player={player} className="min-w-0 truncate text-ink" />
+          <p className="flex flex-wrap items-baseline gap-x-2 text-body leading-tight">
+            {player.first} <Bio player={player} className="text-ink" />
           </p>
           <LastName player={player} max={40} />
         </div>

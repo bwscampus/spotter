@@ -34,6 +34,38 @@ export function sportWarning(team: GameTeam | null, other: GameTeam | null, othe
   return `Different sport from ${slotLabel(otherSlot, neutral)} (${sportLabel(other.sport)}).`;
 }
 
+/**
+ * The line a drop box is shown for (Jed, Dec 30): the one "Add a team" was
+ * picked in, else the one still empty once the other has a team, else Home on
+ * an account with no teams at all. Null: nothing to add, or nothing picked yet.
+ */
+export function slotToAdd({ home, away, adding, teams }: { home: GameTeam | null; away: GameTeam | null; adding: Slot | null; teams: number }): Slot | null {
+  if (adding) return adding;
+  if (home && !away) return "away";
+  if (away && !home) return "home";
+  return !home && !away && teams === 0 ? "home" : null;
+}
+
+/** The words over that drop box: what's missing, and that a team already here can be picked instead. */
+export function addTeamLine({
+  slot,
+  home,
+  away,
+  teams,
+  neutral,
+}: {
+  slot: Slot;
+  home: GameTeam | null;
+  away: GameTeam | null;
+  teams: readonly GameTeam[];
+  neutral: boolean;
+}): string {
+  const other = slot === "home" ? away : home;
+  if (!other) return teams.length === 0 ? "A game needs two teams. Add the first one." : `Add the ${slotLabel(slot, neutral).toLowerCase()} team.`;
+  const more = teams.some((team) => team.id !== other.id && team.sport === other.sport);
+  return more ? "Pick the other team above to start, or add it here." : "Add the other team to start.";
+}
+
 export { teamName };
 
 /** "Fri, Dec 4, 7:00 PM": a start time as the announcer reads it, in their own time zone. */

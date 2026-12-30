@@ -151,7 +151,12 @@ function Cells({
   );
 }
 
-const Say = ({ player }: { player: LivePlayer }) => (player.respelling ? <em className="yb-say">{player.respelling}</em> : null);
+const Say = ({ player }: { player: LivePlayer }) =>
+  player.respelling ? (
+    <em className="yb-say" style={vars({ "--says": player.respelling.length })}>
+      {player.respelling}
+    </em>
+  ) : null;
 
 /** The number, with the position under it on boards that keep them together. */
 function Jersey({ item, look }: { item: TileItem; look: Look }) {
@@ -181,7 +186,7 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
   const rest = both ? [] : spot ? bio.slice(1) : bio;
   const given = player.first ? <span className="yb-given">{player.first}</span> : null;
   return (
-    <span className="yb-who" data-long={player.last.length > 9 ? "" : undefined}>
+    <span className="yb-who" data-long={nameRoom(player.last) > 8.5 ? "" : undefined}>
       {above && !alone ? (
         <span className="yb-first">
           {player.first ? <span>{player.first}</span> : null}
@@ -208,7 +213,9 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
         <span className="yb-sub">
           {inline ? null : <Say player={player} />}
           {rest.map((part, i) => (
-            <span key={i}>{part}</span>
+            <span key={i} data-long={part.length > 14 || undefined}>
+              {part}
+            </span>
           ))}
         </span>
       )}
@@ -296,9 +303,16 @@ const Beside = ({ player, stats }: { player: LivePlayer; stats: readonly Stat[] 
   </span>
 );
 
+/** "Career 112 · 1,640 · 12": as many whole numbers as there's room for. */
 const SecondLine = ({ second }: { second: NonNullable<ReturnType<typeof secondStats>> }) => (
   <span className="yb-second">
-    <small>{second.name}</small> {second.values.filter(Boolean).join(" · ")}
+    <span className="yb-run">
+      {second.values.filter(Boolean).map((value, i) => (
+        <span key={i} data-by={i ? "·" : ""}>
+          {i ? null : <small>{second.name}</small>} {value}
+        </span>
+      ))}
+    </span>
   </span>
 );
 
@@ -692,15 +706,15 @@ export const InfoLine = ({ info }: { info: Info }) => (
 );
 
 const AT: Record<string, [number, number]> = {
-  LF: [15, 15],
+  LF: [15, 19],
   CF: [50, 7],
-  RF: [85, 15],
+  RF: [85, 19],
   SS: [30, 41],
   "2B": [70, 41],
   "3B": [14, 65],
   "1B": [86, 65],
   C: [50, 92],
-  P: [50, 61],
+  P: [50, 53],
   DH: [86, 92],
 };
 
@@ -714,7 +728,13 @@ export function Field({ spots, pitcher, team }: { spots: { spot: string; player:
       </svg>
       {on.map(({ spot, player }) =>
         AT[spot] ? (
-          <button key={spot} type="button" data-opens={`${team.side}:${player.id}`} style={{ left: `${AT[spot][0]}%`, top: `${AT[spot][1]}%` }}>
+          <button
+            key={spot}
+            type="button"
+            data-opens={`${team.side}:${player.id}`}
+            data-long={nameRoom(player.last) > 9 || undefined}
+            style={{ ...vars({ "--x": AT[spot][0] }), left: `${AT[spot][0]}%`, top: `${AT[spot][1]}%` }}
+          >
             <b>{player.jersey}</b> {player.last}
           </button>
         ) : null,

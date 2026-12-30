@@ -6,18 +6,21 @@
 // =============================================================================
 
 export type BoothMessage =
-  /** On connecting: who else in the booth is here now. */
-  | { type: "hello"; here: string[] }
+  /** On connecting: who else in the booth is here now, and which of them have their mic on. */
+  | { type: "hello"; here: string[]; on: string[] }
   /** A tile another laptop opened, by tap or by voice; `by` is that person's name. */
   | { type: "open"; playerId: string; by: string }
   | { type: "joined"; name: string }
   | { type: "left"; name: string }
+  /** Someone turned their mic on or off (Jed, Dec 30: the board says what each mic is really doing). */
+  | { type: "mic"; name: string; on: boolean }
   /** The host ended the game (or deleted it). */
   | { type: "ended"; by: string }
   /** The host removed this partner. */
   | { type: "removed"; by: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const names = (value: unknown): value is string[] => Array.isArray(value) && value.every(text);
 const text = (value: unknown) => typeof value === "string" && value.length > 0 && value.length <= 200;
 
 /** One message off the wire, or null when it isn't one of ours. */
@@ -31,7 +34,7 @@ export function readBoothMessage(data: string): BoothMessage | null {
   if (!value || typeof value !== "object") return null;
   switch (value.type) {
     case "hello":
-      return Array.isArray(value.here) && value.here.every(text) ? { type: "hello", here: value.here as string[] } : null;
+      return names(value.here) ? { type: "hello", here: value.here, on: names(value.on) ? value.on : [] } : null;
     case "open":
       return typeof value.playerId === "string" && UUID.test(value.playerId) && text(value.by)
         ? { type: "open", playerId: value.playerId, by: value.by as string }
@@ -39,6 +42,8 @@ export function readBoothMessage(data: string): BoothMessage | null {
     case "joined":
     case "left":
       return text(value.name) ? { type: value.type, name: value.name as string } : null;
+    case "mic":
+      return text(value.name) && typeof value.on === "boolean" ? { type: "mic", name: value.name as string, on: value.on } : null;
     case "ended":
     case "removed":
       return text(value.by) ? { type: value.type, by: value.by as string } : null;

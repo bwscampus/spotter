@@ -7,8 +7,8 @@ import { NO_STORE } from "@/lib/server/request";
 // =============================================================================
 // GET: one laptop's live connection to its booth (SPEC, Booth Partner
 // Invite), as server-sent events: the other laptops' opens, who joined or
-// left, and the end. A stream down and a POST up (../opens) is the whole
-// relay. Only the host or a partner of the game; anyone else is a 404. A
+// left, whose mic is on, and the end. A stream down and two POSTs up (../opens
+// and ../mic) are the whole relay. Only the host or a partner of the game; anyone else is a 404. A
 // partner whose game is over, or who was removed, hears that once and the
 // stream closes, so a reconnect after the fact still shows the pop-up.
 // =============================================================================
@@ -68,7 +68,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/booth/[gameI
         send(role.state === "removed" ? { type: "removed", by: role.host } : { type: "ended", by: role.host });
         return;
       }
-      send({ type: "hello", here: here(gameId, userId) });
+      send({ type: "hello", ...here(gameId, userId) });
       unsubscribe = subscribe(gameId, userId, role.name, send);
       timers.heartbeat = setInterval(() => write(": keep-alive\n\n"), HEARTBEAT_MS);
       timers.lifetime = setTimeout(() => close(), MAX_OPEN_MS);

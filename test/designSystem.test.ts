@@ -79,6 +79,9 @@ describe("type never goes under 18px", () => {
     join("components", "live", "yours", "yours.css"),
     join("components", "live", "layouts", "TemplateBoard.tsx"),
     join("components", "live", "layouts", "SheetStories.tsx"),
+    join("components", "live", "layouts", "SheetRows.tsx"),
+    // Its column heads (Jed, Dec 30: whole words, not cut off).
+    join("components", "live", "layouts", "NumberRows.tsx"),
   ]);
 
   it.each(files)("%s asks for no small text", (file) => {

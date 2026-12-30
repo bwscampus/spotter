@@ -44,8 +44,8 @@ export type PlayersZone = {
   /** One player's least width. */
   wide: number;
   gap: number;
-  /** A formation: `labels` are the bands over each spot (none when the row above has the same ones), `behind` who is second string there. */
-  spots: { labels: string[]; behind: (string | null)[]; wide?: number[] } | null;
+  /** A formation: `labels` are the bands over each spot (none when the row above has the same ones), `behind` who is second string there, `names` how wide their numbers and names are. */
+  spots: { labels: string[]; behind: (string | null)[]; wide?: number[]; names?: number[] } | null;
   /** How wide each player's number and name are. */
   chips: Record<string, number>;
   /** Team info that may fill the end of a short last row. */
@@ -60,7 +60,8 @@ export type Zone =
   | { z: "opens"; side: string; size: number }
   | PlayersZone;
 
-export type Tall = { full: number; least: number };
+/** `head`: how tall its heading is alone, when that can be all of it. */
+export type Tall = { full: number; least: number; head?: number };
 export type Room = {
   width: number;
   height: number;
@@ -105,8 +106,8 @@ export function spread(total: number, shares: readonly number[], least: readonly
 }
 
 const zonesOf = (zone: Zone): Zone[] => (zone.z === "rows" || zone.z === "cols" ? [zone, ...zone.of.flatMap(zonesOf)] : [zone]);
-/** The height of a formation's labels. In a depth list (a line for each spot, top to bottom) they're at the start of the line. */
-const over = (zone: PlayersZone) => (zone.spots?.labels.length && !zone.down ? BAND_H : 0);
+/** What a spot's name takes of a heading `w` wide. */
+const labelIn = (zone: PlayersZone, i: number, w: number) => Math.min(spotWidth(zone, i), w * 0.4);
 /** Who is behind an open starter, and so has lost the place they shared. */
 const behindOf = (zone: PlayersZone, id: string) => zone.spots?.behind[zone.tiles.indexOf(id)] ?? null;
 const placedIn = (zone: PlayersZone) => [...zone.tiles, ...(zone.spots?.behind.filter((id): id is string => id !== null) ?? [])];
@@ -282,6 +283,26 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
     const under = others ? one : shared ? CHIP_H : 0;
     return { height: sum(up.map((id) => room.tall(id, w).full + zone.gap)) - (under ? 0 : zone.gap) + under, grows: others };
   };
+  /**
+   * The height of the headings over a formation's row. In a depth list (a line for each spot, top to bottom) they're at the
+   * start of the line. Two lines when a second string's name doesn't fit beside "RT", so it's never cut (Jed, Dec 30).
+   */
+  const over = (zone: PlayersZone, row: Row, w: number) => {
+    const { spots, gap } = zone;
+    if (!spots?.labels.length || zone.down) return 0;
+    const n = row.ids.length;
+    const squeezed = isBeside(row.ids, w, gap, open);
+    const left = row.ids.filter((id) => !open.has(id));
+    const places = left.length + row.ids.filter((id) => open.has(id) && behindOf(zone, id) !== null && !open.has(behindOf(zone, id)!)).length;
+    const cut = (squeezed ? row.ids : left).some((id) => {
+      const i = zone.tiles.indexOf(id);
+      const second = spots.behind[i];
+      if (!second || open.has(second)) return false;
+      const each = !squeezed ? (w - gap * (places - 1)) / places : open.has(id) ? besideWidth(w, n, gap) : besideEach(w, n, gap);
+      return (spots.names?.[i] ?? 0) > each - labelIn(zone, i, each);
+    });
+    return cut ? 2 * BAND_H : BAND_H;
+  };
   const stripOf = (zone: PlayersZone) => {
     const rows = rowsOf(zone, kept.get(zone)!);
     const inFull = new Set(rows.flatMap((row) => row.ids));
@@ -304,7 +325,7 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
     if (!isShown(zone)) return 0;
     switch (zone.z) {
       case "block": {
-        if (dropped.has(zone.id)) return DROPPED_H;
+        if (dropped.has(zone.id)) return room.tall(zone.id, wide(zone)).head ?? DROPPED_H;
         const tall = room.tall(zone.id, wide(zone));
         return level >= zone.rank ? tall.full : tall.least;
       }
@@ -313,7 +334,7 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
       case "players": {
         const { rows, up, lines } = strip(zone);
         const parts = [
-          ...rows.map((row) => rowNeed(zone, row, level).height + over(zone)),
+          ...rows.map((row) => rowNeed(zone, row, level).height + over(zone, row, wide(zone))),
           ...up.map((id) => room.tall(id, wide(zone)).full),
           ...(lines.length ? [lines.length * CHIP_H] : []),
         ];
@@ -398,8 +419,8 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
     const w = wide(zone);
     switch (zone.z) {
       case "block": {
-        const { full } = room.tall(zone.id, w);
-        put(zone.id, x, y, w, dropped.has(zone.id) ? DROPPED_H : zone.stretch ? h : Math.min(h, full));
+        const { full, head = DROPPED_H } = room.tall(zone.id, w);
+        put(zone.id, x, y, w, dropped.has(zone.id) ? head : zone.stretch ? h : Math.min(h, full));
         return;
       }
       case "opens": {
@@ -480,7 +501,8 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
     const total = sum(share);
     rows.forEach((row, r) => {
       const height = least[r].height + more[r] + (total ? (share[r] / total) * spare : 0);
-      let at = top + over(zone);
+      const head = over(zone, row, w);
+      let at = top + head;
       const n = zone.spots ? row.ids.length : zone.across;
       const upHere = row.ids.filter((id) => open.has(id));
       const each = (w - gap * (n - 1)) / n;
@@ -503,7 +525,7 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
         ids = row.ids.filter((id) => !open.has(id));
         if (upHere.length) {
           rowHeight = zone.spots && !ids.length ? CHIP_H : rowHeight;
-          at = y0 + over(zone);
+          at = y0 + head;
           y0 = at;
         }
         if (zone.spots && !ids.length) {
@@ -527,7 +549,7 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
           seconds.forEach((id, i) => {
             const left = x + (ids.length + i) * (wide + gap);
             const spot = zone.tiles.indexOf(id);
-            if (over(zone)) put(zone.spots!.labels[spot], left, at - BAND_H, wide, BAND_H);
+            if (head) put(zone.spots!.labels[spot], left, at - head, wide, head);
             put(behindOf(zone, id)!, left, y0, wide, rowHeight, "chip");
           });
         }
@@ -536,10 +558,10 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
       ids.forEach((id, i) => {
         if (zone.spots && zone.down && !open.has(id)) listed(zone, id, left, y0, widthsHere[i], rowHeight);
         else put(id, left, y0, widthsHere[i], rowHeight, open.has(id) ? "open" : squeezed ? "beside" : "rest");
-        if (over(zone)) spot(zone, id, left, at - BAND_H, widthsHere[i]);
+        if (head) spot(zone, id, left, at - head, widthsHere[i], head);
         left += widthsHere[i] + gap;
       });
-      top += over(zone) + height + gap;
+      top += head + height + gap;
     });
     for (const id of up) {
       const { full } = room.tall(id, w);
@@ -551,14 +573,15 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
       top += CHIP_H;
     }
   };
-  /** A spot's band: what it is, and who is behind them. */
-  const spot = (zone: PlayersZone, id: string, x: number, y: number, w: number) => {
+  /** A spot's band: what it is, and who is behind them, on a line of their own when the names need it. */
+  const spot = (zone: PlayersZone, id: string, x: number, y: number, w: number, h: number) => {
     const i = zone.tiles.indexOf(id);
     const { labels, behind } = zone.spots!;
     const second = behind[i];
-    put(labels[i], x, y, w, BAND_H);
-    const label = Math.min(spotWidth(zone, i), w * 0.4);
-    if (second && !open.has(second)) put(second, x + label, y, w - label, BAND_H, "behind");
+    put(labels[i], x, y, w, h);
+    if (!second || open.has(second)) return;
+    const label = h > BAND_H ? 0 : labelIn(zone, i, w);
+    put(second, x + label, y + h - BAND_H, w - label, BAND_H, "behind");
   };
   /** A line of a depth list: the spot, who starts, who's behind them. */
   const listed = (zone: PlayersZone, id: string, x: number, y: number, w: number, h: number) => {

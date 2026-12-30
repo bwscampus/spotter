@@ -55,19 +55,24 @@ const PRIVACY = "Your files are read to build your board, then deleted.";
  * Dec 1). Under the page's own heading, with no Not now, and no "Looks
  * right?": once the team is made, `finish("home")` shows it in the list.
  *
- * `onCancel`: the same, opened by Teams' Create team once there are teams
+ * `onCancel`: the same, opened by Teams' Add a team once there are teams
  * (Jed, Dec 2): no "No teams yet" line, and a Cancel under the drop box.
+ *
+ * `intro`: the line over that upload, in place of "No teams yet": Create Game's
+ * "Add the other team to start" (Jed, Dec 30).
  */
 export function RosterForm({
   actions,
   initial = { kind: "drop" },
   inTeams = false,
   onCancel,
+  intro = onCancel ? null : "No teams yet. Drop a roster and the team is made for you.",
 }: {
   actions: RosterActions;
   initial?: RosterView;
   inTeams?: boolean;
   onCancel?: () => void;
+  intro?: string | null;
 }) {
   const [view, setView] = useState<RosterView>(initial);
   const [busy, setBusy] = useState<"home" | "fix" | "skip" | null>(null);
@@ -187,7 +192,7 @@ export function RosterForm({
   if (inTeams) {
     return (
       <MotionRoot>
-        {onCancel ? null : <p className="mb-6 text-lead text-slate">No teams yet. Drop a roster and the team is made for you.</p>}
+        {intro ? <p className="mb-6 text-lead text-slate">{intro}</p> : null}
         <div className="max-w-[44rem]">{panel}</div>
       </MotionRoot>
     );

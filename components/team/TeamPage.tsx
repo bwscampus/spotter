@@ -9,14 +9,16 @@ import { Button } from "@/components/ds/Button";
 import { Working } from "@/components/ds/Working";
 import type { PlayerRow } from "@/lib/players";
 import { useHydrated } from "@/lib/useHydrated";
+import { cn } from "@/lib/utils";
 import { reading, UPDATING_TEAM, whatsGiven, type Given } from "@/lib/waiting";
 import { PlayersGrid, type PlayerActions } from "./PlayersGrid";
 
 // =============================================================================
 // A team's own page (SPEC, "Individual Team Section"; Jed, Dec 1). No
-// sub-header: the team's name and year large at the top left, then one upload
-// row that takes any file (the upload engine decides what it is), the privacy
-// line, and the player grid. A roster dropped on a team that has players asks
+// sub-header: the team's name and year large at the top left, then the players
+// on the left and the color, coach and storylines on the right (Jed, Dec 30).
+// Over the players is one upload row that takes any file (the upload engine
+// decides what it is) and the privacy line. A roster dropped on a team that has players asks
 // whether it's a new roster or players to add.
 // =============================================================================
 
@@ -54,7 +56,7 @@ export function TeamPage({
   upload: TeamUpload;
   initialView?: UploadView;
   initialNotes?: string[];
-  /** The team's color, coach and storylines, under the title (Jed, Dec 3). */
+  /** The team's color, coach and storylines, right of the players (Jed, Dec 30). */
   teamInfo?: ReactNode;
 }) {
   const [view, setView] = useState<UploadView>(initialView);
@@ -106,50 +108,53 @@ export function TeamPage({
   return (
     <>
       <h1 className="text-hero font-light text-balance">{title}</h1>
-      {teamInfo}
-
-      <div className="mt-block max-w-[44rem]">
-        {view.kind === "reading" ? (
-          <Working key={view.step} {...(view.step === "read" ? reading(view.given) : UPDATING_TEAM)} />
-        ) : view.kind === "ask" ? (
-          <div role="group" aria-labelledby="roster-question">
-            <p id="roster-question" className="text-title">
-              Is this a new roster, or players to add to this one?
-            </p>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Button onClick={() => void save("replace")}>New roster</Button>
-              <Button variant="glass" onClick={() => void save("add")}>
-                Add to this roster
-              </Button>
-              <Button variant="quiet" onClick={() => setView({ kind: "idle" })}>
-                Cancel
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {view.kind === "failed" ? (
-              <>
-                <p role="alert" className="mb-4 flex items-start gap-2 text-danger">
-                  <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0" />
-                  {view.message}
+      <div className={cn("mt-8 grid gap-x-10 gap-y-block", teamInfo && "min-[1180px]:grid-cols-[minmax(0,1fr)_19rem]")}>
+        <div className="min-w-0">
+          <div>
+            {view.kind === "reading" ? (
+              <Working key={view.step} {...(view.step === "read" ? reading(view.given) : UPDATING_TEAM)} />
+            ) : view.kind === "ask" ? (
+              <div role="group" aria-labelledby="roster-question">
+                <p id="roster-question" className="text-title">
+                  Is this a new roster, or players to add to this one?
                 </p>
-                <OneQuestion className="mb-6" question="What were you trying to upload?" onSend={(answer) => sendFeedback("upload", answer)} />
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <Button onClick={() => void save("replace")}>New roster</Button>
+                  <Button variant="glass" onClick={() => void save("add")}>
+                    Add to this roster
+                  </Button>
+                  <Button variant="quiet" onClick={() => setView({ kind: "idle" })}>
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {view.kind === "failed" ? (
+                  <>
+                    <p role="alert" className="mb-4 flex items-start gap-2 text-danger">
+                      <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0" />
+                      {view.message}
+                    </p>
+                    <OneQuestion className="mb-6" question="What were you trying to upload?" onSend={(answer) => sendFeedback("upload", answer)} />
+                  </>
+                ) : null}
+                <UploadRow
+                  title={view.kind === "failed" ? "Try another file" : "Drop a file to update this team"}
+                  hint="A roster, stats or a schedule. PDF, photo, spreadsheet or Word file. Or paste it."
+                  onFiles={(files) => void take(files, null)}
+                  disabled={!hydrated}
+                />
+                <p className="mt-3 text-slate">{PRIVACY}</p>
               </>
-            ) : null}
-            <UploadRow
-              title={view.kind === "failed" ? "Try another file" : "Drop a file to update this team"}
-              hint="A roster, stats or a schedule. PDF, photo, spreadsheet or Word file. Or paste it."
-              onFiles={(files) => void take(files, null)}
-              disabled={!hydrated}
-            />
-            <p className="mt-3 text-slate">{PRIVACY}</p>
-          </>
-        )}
-      </div>
+            )}
+          </div>
 
-      <div className="mt-block">
-        <PlayersGrid key={version} players={players} actions={actions} notes={notes} onCount={setCount} />
+          <div className="mt-4">
+            <PlayersGrid key={version} players={players} actions={actions} notes={notes} onCount={setCount} />
+          </div>
+        </div>
+        {teamInfo}
       </div>
     </>
   );

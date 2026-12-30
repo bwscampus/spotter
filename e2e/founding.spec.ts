@@ -179,7 +179,7 @@ test.describe("/admin/codes", () => {
     await signIn(page, testEmail("notadmin"));
     const response = await page.goto("/admin/codes");
     expect(response?.status()).toBe(404);
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Card codes" })).toHaveCount(0);
   });
 

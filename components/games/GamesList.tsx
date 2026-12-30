@@ -3,7 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Button, ButtonLink, buttonClass } from "@/components/ds/Button";
+import { Button, ButtonLink } from "@/components/ds/Button";
 import { SearchLine } from "@/components/ds/LineInput";
 import { IconButton, SortHeading } from "@/components/ds/Rows";
 import { Switch } from "@/components/ds/Switch";
@@ -21,34 +21,22 @@ import {
   type GameSortKey,
 } from "@/lib/games";
 import { cn } from "@/lib/utils";
+import { GameButtons, LiveNow, type GameLinks } from "./GameButtons";
 
 // =============================================================================
 // The Games tab (SPEC, Home Screen "Games" and "Scheduled Games"; Jed, Dec 2).
-// A large Create game button at the top, one search line, then scheduled games
-// in their own table above completed ones. A game that's live (started, not
+// One search line, then scheduled games in their own table above completed
+// ones. Create game is in the header; the large one shows here only while there
+// are no games (Jed, Dec 30). A game that's live (started, not
 // ended) sits above them all in "Live now", with Resume (Jed, Dec 3), so a
 // closed tab never loses the game. Rows have a thin line between them
 // and no boxes. Every column sorts. Delete turns a row into an undo line for
 // UNDO_MS, as on Teams. A scheduled row also has its start time, a reminder
-// email switch, and Test board, Invite, Print and Start game.
+// email switch, and the same buttons it has on Home (GameButtons.tsx).
 // =============================================================================
 
 /** How long a deleted game's undo line stays: the same as Teams. */
 export const UNDO_MS = 8000;
-
-export interface GameLinks {
-  /** A click on a scheduled row: Create Game, filled in, to change it. */
-  edit: (game: GameRow) => string;
-  testBoard: (game: GameRow) => string;
-  invite: (game: GameRow) => string;
-  /** A scheduled game's Print (Jed, Dec 6): its board or partner sheet on paper. */
-  print: (game: GameRow) => string;
-  start: (game: GameRow) => string;
-  /** A live game's Resume: its live screen. */
-  resume: (game: GameRow) => string;
-  /** A click on a completed row: its recap, where the score can be added or changed (Jed, Dec 5). */
-  recap: (game: GameRow) => string;
-}
 
 const subscribeNever = () => () => {};
 /** The browser's time zone, so a time reads as the announcer's own; undefined on the server. */
@@ -181,10 +169,13 @@ export function GamesList({
     <>
       <div className="flex flex-wrap items-center justify-between gap-6">
         <h1 className="text-hero font-light">Games</h1>
-        <ButtonLink href={createHref} className="min-h-14 px-8 text-lead">
-          <Plus aria-hidden="true" />
-          Create game
-        </ButtonLink>
+        {left.length === 0 ? (
+          // A game is set up on a laptop, where the board is.
+          <ButtonLink href={createHref} data-own-create className="min-h-14 px-8 text-lead max-md:hidden">
+            <Plus aria-hidden="true" />
+            Create game
+          </ButtonLink>
+        ) : null}
       </div>
       <p aria-live="polite" className="sr-only">
         {said}
@@ -205,23 +196,7 @@ export function GamesList({
         </p>
       ) : null}
 
-      {live.length > 0 ? (
-        <section aria-labelledby="live-games" className="mt-block">
-          <h2 id="live-games" className="text-title font-light">
-            Live now
-          </h2>
-          <ul className="mt-4 border-t border-edge">
-            {live.map((game) => (
-              <li key={game.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-rule py-3">
-                <span className="text-lead">{matchup(game)}</span>
-                <ButtonLink href={links.resume(game)} className="min-h-12 px-8 text-lead" aria-label={`Resume ${matchup(game)}`}>
-                  Resume
-                </ButtonLink>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <LiveNow games={live} links={links} className="mt-block" />
 
       <section aria-labelledby="scheduled-games" className={live.length > 0 ? "mt-section" : "mt-block"}>
         <h2 id="scheduled-games" className="text-title font-light">
@@ -261,14 +236,7 @@ export function GamesList({
                   >
                     {matchup(game)}
                   </Link>
-                  <div className="relative z-10 mt-2 flex flex-wrap gap-2">
-                    <RowLink href={links.testBoard(game)}>Test board</RowLink>
-                    <RowLink href={links.invite(game)}>Invite</RowLink>
-                    <RowLink href={links.print(game)}>Print</RowLink>
-                    <RowLink href={links.start(game)} primary>
-                      Start game
-                    </RowLink>
-                  </div>
+                  <GameButtons game={game} links={links} now={now} timeZone={timeZone} className="mt-2" />
                 </td>
                 <td className="py-3 align-top">
                   <span className="block min-h-12 content-center">{game.partner ? "Y" : "N"}</span>
@@ -358,14 +326,6 @@ export function When({ label }: { label: string | null }) {
       <span className="block">{hasTime ? label.slice(0, cut) : label}</span>
       {hasTime ? <span className="block text-slate">{label.slice(cut + 2)}</span> : null}
     </span>
-  );
-}
-
-function RowLink({ href, primary = false, children }: { href: string; primary?: boolean; children: string }) {
-  return (
-    <Link href={href} className={buttonClass(primary ? "primary" : "glass", "min-h-11 px-5")}>
-      {children}
-    </Link>
   );
 }
 

@@ -84,15 +84,76 @@ test.describe("a team's page", () => {
     await expect(page.getByText("No color yet, so the board shows gray")).toBeVisible();
   });
 
-  test("one thin line per player, shared numbers noted above, and stats cut off until clicked", async ({ page }) => {
+  test("nothing is cut off: every stat reads whole without a click, and shared numbers are noted above (Jed, Dec 30)", async ({ page }) => {
     await openTeam(page, "team-look");
     await expect(page.getByRole("list", { name: "Worth a look" })).toContainText("Two players wear #7.");
-    const heights = await page.locator("tbody tr").evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
-    for (const height of heights) expect(height).toBeLessThan(60);
-    // The long stat line is cut off; a click shows all of it to edit.
+    const stats = playerRow(page, "Marcus Okafor").getByText("Passing: YDS 1,412, TD 14, INT 3, CMP 98, ATT 160, LNG 72");
+    await expect(stats).toBeVisible();
+    // On a phone too, where a player is a block.
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const cut = await page
+        .locator("tbody *")
+        .evaluateAll((all) => all.filter((el) => getComputedStyle(el).overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1).length);
+      expect(cut).toBe(0);
+      expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Players on the left; color, coach, storylines and the files' team info on the right.
+    const [players, side] = await Promise.all([
+      page.getByRole("region", { name: "Players" }).boundingBox(),
+      page.getByRole("region", { name: "Team info", exact: true }).boundingBox(),
+    ]);
+    expect(side!.x).toBeGreaterThan(players!.x + players!.width - 1);
     await page.getByRole("button", { name: "Edit Marcus Okafor's stats" }).click();
     await expect(page.getByRole("textbox", { name: "Stats, one line each" })).toHaveValue("Passing: YDS 1,412, TD 14, INT 3, CMP 98, ATT 160, LNG 72");
     await page.keyboard.press("Escape");
+  });
+
+  test("the boxes its files had show beside the players, and Remove takes one off (Jed, Dec 30)", async ({ page }) => {
+    const team = await openTeam(page, "team-info");
+    await expect(page.getByRole("region", { name: "Team info", exact: true })).toContainText("show up here");
+    const cards = [
+      {
+        kind: "quarters",
+        title: "Score by quarter",
+        side: null,
+        lines: [],
+        table: {
+          cols: ["", "1", "2", "3", "4"],
+          rows: [
+            ["Us", "82", "104", "67", "71"],
+            ["Opp", "31", "48", "39", "42"],
+          ],
+        },
+      },
+      { kind: "notes", title: "Team notes", side: null, lines: ["Scored first in 7 of 9"], table: null },
+    ];
+    await withDb((db) => db.query("update rosters set cards = $2 where id = $1", [team, JSON.stringify(cards)]));
+    await page.reload();
+    const info = page.getByRole("region", { name: "Team info", exact: true });
+    await expect(info).toContainText("104");
+    await expect(info).toContainText("Scored first in 7 of 9");
+    await info.getByRole("button", { name: /Remove.*Team notes/ }).click();
+    await expect(info.getByText("Scored first in 7 of 9")).toHaveCount(0);
+    await expect
+      .poll(async () =>
+        (await withDb((db) => db.query("select cards from rosters where id = $1", [team]))).rows[0].cards.map((card: { title: string }) => card.title),
+      )
+      .toEqual(["Score by quarter"]);
+  });
+
+  test("a double press on Remove takes off one box, not the next one with the same title (code review, Dec 30)", async ({ page }) => {
+    const team = await openTeam(page, "team-info-twice");
+    const note = (line: string) => ({ kind: "other", title: "Notes", side: null, lines: [line], table: null });
+    await withDb((db) => db.query("update rosters set cards = $2 where id = $1", [team, JSON.stringify([note("First box"), note("Second box")])]));
+    await page.reload();
+    const info = page.getByRole("region", { name: "Team info", exact: true });
+    await info.getByRole("button", { name: "Remove Notes" }).first().dblclick();
+    await expect(info.getByText("First box")).toHaveCount(0);
+    await page.waitForTimeout(500);
+    const saved = await withDb((db) => db.query("select cards from rosters where id = $1", [team]));
+    expect(saved.rows[0].cards.map((card: { lines: string[] }) => card.lines[0])).toEqual(["Second box"]);
   });
 
   test("a click edits a cell in place; undo and redo put it back and forward, and it's saved", async ({ page }) => {
@@ -213,7 +274,7 @@ test.describe("a team's page", () => {
     await signIn(stranger, testEmail("team-stranger"));
     // The page streams, so the status stays 200; what shows is the not-found page.
     await stranger.goto(`/teams/${team}`);
-    await expect(stranger.getByText("This page could not be found.")).toBeVisible();
+    await expect(stranger.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await expect(stranger.getByText("Lakeview")).toHaveCount(0);
     await expect(stranger.getByText("Okafor")).toHaveCount(0);
     await stranger.close();

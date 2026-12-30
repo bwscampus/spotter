@@ -24,7 +24,7 @@ describe("buildListenUrl", () => {
 });
 
 describe("numerals", () => {
-  it("asks for numerals, which is what turns \"twenty three\" into one 23 token", () => {
+  it('asks for numerals, which is what turns "twenty three" into one 23 token', () => {
     expect(new URL(buildListenUrl(16000, [])).searchParams.get("numerals")).toBe("true");
   });
 });

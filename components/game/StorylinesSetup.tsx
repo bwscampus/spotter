@@ -28,7 +28,9 @@ import { cn } from "@/lib/utils";
 // storyline board on the live screen (Jed, Dec 27), so each has a list here:
 // its pinned ones are the board, in this order (numbered, because the order is
 // the board's), up to 12; the rest wait below, and hidden ones at the end.
-// Each can be edited, and the announcer can add their own.
+// Each can be edited, and the announcer can add their own. Folded into one
+// line, "13 storylines on the board", until Review is pressed (Jed, Dec 30):
+// they're already chosen, and the list ran the page to four screens.
 // =============================================================================
 
 export type { StoryAbout };
@@ -217,6 +219,8 @@ export function StorylinesSetup({
 }) {
   const [editing, setEditing] = useState<string | null>(startEditing);
   const [adding, setAdding] = useState(startAdding);
+  const [open, setOpen] = useState(startAdding || startEditing !== null);
+  const listId = useId();
   const [made, setMade] = useState(0);
   const { pinned, unpinned, hidden } = arrange(rows, setup);
   const apply = (what: SetupChange) => onChange(change(rows, setup, what));
@@ -242,92 +246,105 @@ export function StorylinesSetup({
     ));
 
   return (
-    <section aria-labelledby="storylines" className="mt-section max-w-[64rem]">
-      <h2 id="storylines" className="text-title font-light">
-        Storylines
-      </h2>
-      {empty ? (
-        <p className="mt-2 text-slate">
-          Neither team has stats or a schedule uploaded yet, so there&rsquo;s nothing to work out. Upload them on each team&rsquo;s page, or add your own here.
-        </p>
-      ) : (
-        <p className="mt-2 text-slate">
-          Worked out from both teams&rsquo; uploads. Each team has its own storyline board on the live screen, and the pinned ones show there in this order. One
-          about both teams goes on the home team&rsquo;s.
-        </p>
-      )}
-
-      {!empty ? (
-        <>
-          {(["away", "home"] as const).map((side) => {
-            const [on, off] = [storiesOn(pinned, side), storiesOn(unpinned, side)];
-            const name = nameOf(side);
-            return (
-              <section key={side} aria-label={`${name} storylines`} className="mt-block">
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="text-lead">{name}</h3>
-                  <p className="text-slate tabular-nums" aria-live="polite">
-                    {on.length} of {PINNED_PER_TEAM} pinned
-                  </p>
-                </div>
-                {on.length ? (
-                  <ol className="mt-2 border-t border-rule">{group(on, { pinned: true, hidden: false })}</ol>
-                ) : (
-                  <p className="mt-2 border-t border-rule py-4 text-slate">Nothing pinned, so this team has no storyline board. The players get the room.</p>
-                )}
-                {off.length ? (
-                  <>
-                    <h4 className="mt-6 text-slate">Not pinned</h4>
-                    <ul className="mt-2 border-t border-rule">{group(off, { pinned: false, hidden: false, full: on.length >= PINNED_PER_TEAM })}</ul>
-                  </>
-                ) : null}
-              </section>
-            );
-          })}
-          {hidden.length ? (
+    <section aria-label="Storylines" className="mt-section max-w-[64rem]">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <div className="min-w-0 max-w-[44rem] flex-1">
+          <h2 className="text-title font-light">
+            {pinned.length === 0 ? "No storylines on the board" : `${pinned.length} ${pinned.length === 1 ? "storyline" : "storylines"} on the board`}
+          </h2>
+          <p className="mt-1 text-slate">
+            {empty
+              ? "They come from each team’s stats and schedule, and neither has any yet. Upload them on the team’s page, or add your own."
+              : "Picked from both teams’ uploads. Change them any time before the game."}
+          </p>
+        </div>
+        <Button variant="glass" aria-expanded={open} aria-controls={listId} onClick={() => (setOpen(!open), empty && setAdding(!open))}>
+          {open ? "Done" : empty ? "Add your own" : "Review"}
+        </Button>
+      </div>
+      {open ? (
+        <div id={listId}>
+          {empty ? null : (
+            <p className="mt-block text-slate">
+              Each team has its own storyline board on the live screen, and the pinned ones show there in this order. One about both teams goes on the home
+              team&rsquo;s.
+            </p>
+          )}
+          {!empty ? (
             <>
-              <h3 className="mt-block text-lead">Hidden</h3>
-              <ul className="mt-2 border-t border-rule">{group(hidden, { pinned: false, hidden: true })}</ul>
+              {(["away", "home"] as const).map((side) => {
+                const [on, off] = [storiesOn(pinned, side), storiesOn(unpinned, side)];
+                const name = nameOf(side);
+                return (
+                  <section key={side} aria-label={`${name} storylines`} className="mt-block">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <h3 className="text-lead">{name}</h3>
+                      <p className="text-slate tabular-nums" aria-live="polite">
+                        {on.length} of {PINNED_PER_TEAM} pinned
+                      </p>
+                    </div>
+                    {on.length ? (
+                      <ol className="mt-2 border-t border-rule">{group(on, { pinned: true, hidden: false })}</ol>
+                    ) : (
+                      <p className="mt-2 border-t border-rule py-4 text-slate">
+                        Nothing pinned, so this team has no storyline board. The players get the room.
+                      </p>
+                    )}
+                    {off.length ? (
+                      <>
+                        <h4 className="mt-6 text-slate">Not pinned</h4>
+                        <ul className="mt-2 border-t border-rule">{group(off, { pinned: false, hidden: false, full: on.length >= PINNED_PER_TEAM })}</ul>
+                      </>
+                    ) : null}
+                  </section>
+                );
+              })}
+              {hidden.length ? (
+                <>
+                  <h3 className="mt-block text-lead">Hidden</h3>
+                  <ul className="mt-2 border-t border-rule">{group(hidden, { pinned: false, hidden: true })}</ul>
+                </>
+              ) : null}
             </>
           ) : null}
-        </>
-      ) : null}
 
-      <div className="mt-6">
-        {adding ? (
-          <div className="max-w-[40rem]">
-            <h3 className="text-lead">Add your own</h3>
-            <StoryForm
-              initial={{ headline: "", support: "" }}
-              abouts={abouts}
-              submit="Add storyline"
-              onCancel={() => setAdding(false)}
-              onSubmit={(text, about) => {
-                const who = about ?? abouts[0];
-                apply({
-                  kind: "add",
-                  row: {
-                    key: `yours:${Date.now().toString(36)}:${made}`,
-                    kind: "yours",
-                    side: who?.side ?? "both",
-                    playerId: who?.playerId ?? null,
-                    who: who?.who ?? null,
-                    about: who?.label ?? "Both teams",
-                    ...text,
-                    source: "Your note",
-                  },
-                });
-                setMade(made + 1);
-                setAdding(false);
-              }}
-            />
+          <div className="mt-6">
+            {adding ? (
+              <div className="max-w-[40rem]">
+                <h3 className="text-lead">Add your own</h3>
+                <StoryForm
+                  initial={{ headline: "", support: "" }}
+                  abouts={abouts}
+                  submit="Add storyline"
+                  onCancel={() => setAdding(false)}
+                  onSubmit={(text, about) => {
+                    const who = about ?? abouts[0];
+                    apply({
+                      kind: "add",
+                      row: {
+                        key: `yours:${Date.now().toString(36)}:${made}`,
+                        kind: "yours",
+                        side: who?.side ?? "both",
+                        playerId: who?.playerId ?? null,
+                        who: who?.who ?? null,
+                        about: who?.label ?? "Both teams",
+                        ...text,
+                        source: "Your note",
+                      },
+                    });
+                    setMade(made + 1);
+                    setAdding(false);
+                  }}
+                />
+              </div>
+            ) : (
+              <Button variant="glass" onClick={() => setAdding(true)}>
+                Add your own
+              </Button>
+            )}
           </div>
-        ) : (
-          <Button variant="glass" onClick={() => setAdding(true)}>
-            Add your own
-          </Button>
-        )}
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 }

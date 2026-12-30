@@ -84,6 +84,36 @@ export function TeamDemo() {
                 initial={{
                   color: null,
                   coach: "Renata Vasquez",
+                  cards: [
+                    {
+                      kind: "quarters",
+                      title: "Score by quarter",
+                      side: null,
+                      lines: [],
+                      table: {
+                        cols: ["", "1st", "2nd", "3rd", "4th"],
+                        rows: [
+                          ["Lakeview", "71", "96", "58", "80"],
+                          ["Opponents", "35", "49", "44", "38"],
+                        ],
+                      },
+                    },
+                    {
+                      kind: "stats",
+                      title: "Team stats",
+                      side: null,
+                      lines: [],
+                      table: {
+                        cols: [],
+                        rows: [
+                          ["Total yards", "398.4"],
+                          ["Rushing", "214.0"],
+                          ["Third down", "44%"],
+                        ],
+                      },
+                    },
+                    { kind: "notes", title: "Team notes", side: null, lines: ["Scored first in 8 of 9 games"], table: null },
+                  ],
                   storylines: ["Won 9 straight at home dating to last season", "Okafor has thrown a TD in every game", "First playoff berth since 2019"],
                 }}
                 stories={[
@@ -92,7 +122,10 @@ export function TeamDemo() {
                   { key: "leader", headline: "Okafor leads the Lakers with 1,410 passing yards", support: "Next best: Bell, 96" },
                   { key: "high", headline: "Lakers' season high: 45 vs. Cedar Falls", support: "Sep 18 vs. Cedar Falls, 45-10. They average 29.3" },
                 ]}
-                save={async (patch) => ({ ok: true, notes: { color: patch.color ?? null, coach: patch.coach ?? null, storylines: patch.storylines ?? [] } })}
+                save={async (patch) => ({
+                  ok: true,
+                  notes: { cards: [], color: patch.color ?? null, coach: patch.coach ?? null, storylines: patch.storylines ?? [] },
+                })}
               />
             ) : undefined
           }

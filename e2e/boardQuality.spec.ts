@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fakeDeepgram } from "./helpers";
+import { cutWords, fakeDeepgram } from "./helpers";
 
 // Board quality control (Jed, Dec 30: "the boards are inconsistent"). Our own
 // board, in every sport, both views, every laptop size and three amounts of
@@ -63,9 +63,11 @@ const problems = (page: Page, full: boolean) =>
     if (everything && !a) out.push("no side columns");
     if (a && h) {
       const heads = (el: Element) =>
-        [...el.querySelectorAll("h3")].map((x) => ({ words: text(x).replace(/\d+$/, ""), top: box(x).top, height: box(x).height }));
+        [...el.querySelectorAll("h3")].filter(seen).map((x) => ({ words: text(x).replace(/\d+$/, ""), top: box(x).top, height: box(x).height }));
       const [left, right] = [heads(a), heads(h)];
-      if (left.map((x) => x.words).join() !== "Team stats,Leaders,Storylines" && everything) out.push(`the side column has ${left.map((x) => x.words).join()}`);
+      // The score by quarter is there when a file had it and there's room.
+      if (!/^Team stats,Leaders,((Score|Goals) by [a-z]+,)?Storylines$/.test(left.map((x) => x.words).join()) && everything)
+        out.push(`the side column has ${left.map((x) => x.words).join()}`);
       if (left.map((x) => x.words).join() !== right.map((x) => x.words).join()) out.push("the side columns have different blocks");
       left.forEach((x, i) => {
         if (right[i] && !(near(x.top, right[i].top) && near(x.height, right[i].height))) out.push(`${x.words} is at ${x.top} and ${right[i].top}`);
@@ -138,6 +140,7 @@ const problems = (page: Page, full: boolean) =>
           out.push(`${text(li)} isn't all there`);
         const opponent = li.querySelector<HTMLElement>("span");
         if (opponent && opponent.scrollWidth > opponent.clientWidth + 1) out.push(`${text(li)} is cut`);
+        if (opponent && box(opponent).top >= at.bottom) out.push(`${text(li)} has lost its opponent`);
       }
     }
     if (ga && gh && !(near(box(ga).top, box(gh).top) && near(box(ga).width, box(gh).width))) out.push("the games don't line up");
@@ -177,6 +180,27 @@ for (const sport of SPORTS)
         }
       }
   });
+
+test("long schools, opponents and names leave both teams' blocks level, and every opponent is there", async ({ page }) => {
+  test.setTimeout(90_000);
+  for (const sport of SPORTS)
+    for (const view of sport === "soccer" ? ["rows"] : ["boxes", "rows"]) {
+      await openDemo(page, query(sport, `&view=${view}&names=long`));
+      for (const [width, height] of [SIZES[0], SIZES[3]]) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(() => problems(page, false), { message: `${sport} ${view} at ${width}x${height}` }).toEqual([]);
+      }
+    }
+  // Longer than any of those: on two lines, and not dropped with the date.
+  await openDemo(page, "sport=basketball&names=longest");
+  await expect.poll(() => problems(page, false)).toEqual([]);
+  expect(await cutWords(page, ".pb-games-row")).toEqual([]);
+  for (const side of ["away", "home"]) {
+    await page.locator(`button[data-schedule=${side}]`).click();
+    expect(await cutWords(page, `[data-schedule-panel=${side}]`)).toEqual([]);
+    await page.keyboard.press("Escape");
+  }
+});
 
 /** The two teams' places: which is on the left, in the players, the side columns and the games. */
 const onLeft = (page: Page) =>
@@ -364,6 +388,45 @@ test("everyone taken off can be put back from the menu", async ({ page }) => {
   await page.getByRole("button", { name: "More" }).click();
   await page.getByText("Put back 2 removed").click();
   for (const id of ["w-3", "c-2"]) await expect(page.locator(`.pb-team [data-player=${id}]`)).toBeVisible();
+});
+
+test("Compare opens the matchup and the score by quarter, whole, and Esc or a click on a player closes it", async ({ page }) => {
+  for (const [sport, words] of [
+    ["football", ["Total yards", "Score by quarter", "Added up from player stats", "Scored first in 7 of 9"]],
+    ["basketball", ["Points a game", "Score by quarter"]],
+    ["ice_hockey", ["Goals by period"]],
+  ] as const) {
+    await page.setViewportSize({ width: 1280, height: 680 });
+    await openDemo(page, `sport=${sport}`);
+    const panel = page.locator("[data-schedule-panel=compare]");
+    const button = page.getByRole("button", { name: "Compare the two teams" });
+    await expect(panel).toBeHidden();
+    await button.last().click();
+    await expect(panel).toBeVisible();
+    for (const said of words) await expect(panel).toContainText(said);
+    const off = await panel.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const cells = [...el.querySelectorAll<HTMLElement>("th, td")];
+      return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || cells.some((cell) => cell.scrollWidth > cell.clientWidth + 1);
+    });
+    expect(off).toBe(false);
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await button.first().click();
+    await page
+      .locator("[data-tile]:not([data-off]) [data-face=rest]")
+      .first()
+      .evaluate((el) => (el as HTMLElement).click());
+    await expect(panel).toBeHidden();
+  }
+});
+
+test("each team's own score by quarter is on its side when there's room", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await openDemo(page, "sport=football");
+  await expect(page.locator("aside[data-side=away] [data-block=quarters]")).toContainText("Scored82104");
+  await expect(page.locator("aside[data-side=home] [data-block=quarters]")).toBeVisible();
+  expect(await problems(page, true)).toEqual([]);
 });
 
 test("a click on the next two games opens that team's whole schedule, and a called player closes it", async ({ page }) => {

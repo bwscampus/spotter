@@ -1,4 +1,4 @@
-import { byNumber, type LivePlayer, type LiveTeam } from "@/lib/live/board";
+import { byNumber, nameRoom, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import type { MatchupRow } from "@/lib/live/prep/info";
 import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
 import { inOrder, startingSections, stillOn, type Placed, type Unit } from "@/lib/live/prep/sections";
@@ -320,14 +320,26 @@ const UNSIZED = { under: false, stacked: false, lines: 1, line: null, who: 30 } 
 export const WIDE_TABLE = 6;
 
 /** What fits in a player's box at rest, from its height alone, so nothing has to be measured: lines of notes, whether the bio stays, and lines of bio under a row's name. */
-export function dress(size: Size, height: number): { lines: number; lean: boolean; sub: number } {
-  const lean = height < size.least + size.extra - 0.5;
+export function dress(size: Size, height: number, said = 1): { lines: number; lean: boolean; sub: number; say: number } {
+  // A pronunciation on two lines, when there's the height for both; else it waits for the open player, whole.
+  const say = said === 1 || height >= size.least + (said - 1) * NOTE_H - 0.5 ? said : 0;
+  const more = (say - 1) * NOTE_H;
+  const lean = height < size.least + more + size.extra - 0.5;
   return {
+    say,
     lean,
-    lines: Math.max(0, Math.floor((height - size.base - (lean ? 0 : size.extra) + 0.5) / NOTE_H)),
+    lines: Math.max(0, Math.floor((height - size.base - more - (lean ? 0 : size.extra) + 0.5) / NOTE_H)),
     sub: size.top === null ? 2 : Math.max(0, Math.floor((height - size.top + 0.5) / NOTE_H)),
   };
 }
+
+/** How many lines a pronunciation of `letters` takes on a line of its own in a box `width` wide (yours.css, .yb-say). */
+export function sayLines(size: Size, width: number, letters: number): number {
+  const room = width * size.notes.share - size.notes.less;
+  return !letters || size.top !== null || letters * SAY_W <= room ? 1 : 2;
+}
+/** A letter of it at its smallest, in the narrow face. */
+const SAY_W = 6;
 
 /** A table's columns, as wide as what's in them, so its heading and every row line up. */
 export function templateOf(group: Pick<Group, "players">, columns: readonly string[], face: Face, look: Look, sport: string, who: number): string {
@@ -351,6 +363,9 @@ export function chipWidth(player: LivePlayer, stat: string | null): number {
   const wide = (player.last.match(/[mwMW]/g)?.length ?? 0) * 3.2;
   return Math.round(28 + (player.jersey.length > 2 ? 8 : 0) + player.last.length * 8 + wide + (stat ? stat.length * 6.6 + 8 : 0) + 10);
 }
+
+/** The least a second string's number and name take in the heading of their spot, in its narrow face. */
+export const behindWidth = (player: LivePlayer): number => Math.round(27 + (player.jersey.length > 2 ? 7 : 0) + nameRoom(player.last) * 6.2);
 
 /** The one number that says how much a backup does ("41 car"), else what they play. */
 export function chipStat(placed: Placed, face: Face, sport: string): string | null {
@@ -536,6 +551,7 @@ export function planBoard(
             labels,
             behind: starting.map((_, i) => (behind[i] ? id(behind[i]!) : null)),
             wide: spots.map((spot) => (spot.length < 3 ? 26 : spot.length < 4 ? 32 : 38)),
+            names: starting.map((_, i) => (behind[i] ? behindWidth(behind[i]!.player) : 0)),
           }
         : null,
       chips: Object.fromEntries(group.players.map((p) => [id(p), chipWidth(p.player, bench || face.shape === "name" ? null : chipStat(p, face, sport))])),

@@ -29,7 +29,10 @@ function filesUnder(dir: string): string[] {
     .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)));
 }
 
-const sha256 = (path: string) => createHash("sha256").update(readFileSync(join(ROOT, path))).digest("hex");
+const sha256 = (path: string) =>
+  createHash("sha256")
+    .update(readFileSync(join(ROOT, path)))
+    .digest("hex");
 
 describe("G1: the engine is ported, not rewritten", () => {
   it.each([...manifest])("%s matches ad934d3", (path, hash) => {

@@ -205,11 +205,12 @@ describe("a team's coach and storylines (0050), and its color", () => {
       color: null,
       coach: "Wendell Prater",
       storylines: ["Won 9 straight", "First semifinal in school history"],
+      cards: [],
     });
     // Only what the patch names changes.
-    expect(await updateTeamNotes(me, team, { storylines: [] }, db)).toEqual({ color: null, coach: "Wendell Prater", storylines: [] });
-    expect(await updateTeamNotes(me, team, { coach: null }, db)).toEqual({ color: null, coach: null, storylines: [] });
-    expect(await updateTeamNotes(me, team, { color: "#0b6e4f" }, db)).toEqual({ color: "#0b6e4f", coach: null, storylines: [] });
+    expect(await updateTeamNotes(me, team, { storylines: [] }, db)).toEqual({ color: null, coach: "Wendell Prater", storylines: [], cards: [] });
+    expect(await updateTeamNotes(me, team, { coach: null }, db)).toEqual({ color: null, coach: null, storylines: [], cards: [] });
+    expect(await updateTeamNotes(me, team, { color: "#0b6e4f" }, db)).toEqual({ color: "#0b6e4f", coach: null, storylines: [], cards: [] });
     expect(await updateTeamNotes(me, team, { coach: "Ada Finch" }, db)).toMatchObject({ color: "#0b6e4f" });
     expect(await updateTeamNotes(me, team, { color: null }, db)).toMatchObject({ color: null, coach: "Ada Finch" });
   });
@@ -221,6 +222,22 @@ describe("a team's coach and storylines (0050), and its color", () => {
     expect(await updateTeamNotes(me, theirs, { coach: "Nobody" }, db)).toBeNull();
     expect(await getTeam(other, theirs, db)).toMatchObject({ coach: null });
     expect(await updateTeamNotes(me, "not-an-id", { coach: "Nobody" }, db)).toBeNull();
+  });
+
+  it("read back with the boxes the team's files had, which can only be removed (Jed, Dec 30)", async () => {
+    const me = await newUser("notes-boxes");
+    const other = await newUser("notes-boxes-other");
+    const team = await newTeam(me, "Harbor State");
+    const box = (kind: string, title: string) => ({ kind, title, side: null, lines: ["Scored first in 7 of 9"], table: null });
+    await db.query("update rosters set cards = $2 where id = $1", [team, JSON.stringify([box("notes", "Team notes"), box("staff", "Staff")])]);
+    const titles = async () => (await getTeam(me, team, db))!.cards.map((card) => card.title);
+    expect(await titles()).toEqual(["Team notes", "Staff"]);
+    // The list changed since the page was opened: nothing else is lost.
+    await updateTeamNotes(me, team, { removeCard: { at: 0, title: "Staff" } }, db);
+    expect(await titles()).toEqual(["Team notes", "Staff"]);
+    expect(await updateTeamNotes(other, team, { removeCard: { at: 0, title: "Team notes" } }, db)).toBeNull();
+    expect((await updateTeamNotes(me, team, { removeCard: { at: 0, title: "Team notes" } }, db))!.cards.map((card) => card.title)).toEqual(["Staff"]);
+    expect(await titles()).toEqual(["Staff"]);
   });
 
   it("are refused past 8 storylines by the database too", async () => {

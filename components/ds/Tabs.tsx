@@ -12,7 +12,8 @@ const off = "border-transparent text-slate hover:text-ink";
 export function NavTabs({ items, current, label }: { items: { label: string; href: string }[]; current: string; label: string }) {
   return (
     <nav aria-label={label}>
-      <ul className="flex gap-8">
+      {/* On a phone the four tabs share the row, so none runs off its edge. */}
+      <ul className="flex gap-8 max-md:justify-between max-md:gap-2">
         {items.map((item) => (
           <li key={item.href}>
             <Link href={item.href} aria-current={item.label === current ? "page" : undefined} className={cn(tab, item.label === current ? on : off)}>
