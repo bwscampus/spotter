@@ -1,7 +1,7 @@
 import { cleanSetup } from "@/lib/storylines/clean";
 import type { StorylineSetup } from "@/lib/storylines/types";
 import { callRateFromLines } from "@/lib/callRate";
-import type { GameRow } from "@/lib/games";
+import { LATE_MS, type GameRow } from "@/lib/games";
 import { scoreLabel } from "@/lib/recap/score";
 import type { TallySnapshot } from "@/lib/recap/tally";
 import type { TeamPlayer } from "@/lib/sameNames";
@@ -275,15 +275,24 @@ export async function startScheduledGame(ownerId: string, gameId: string, client
   if (game.status === "live") return { outcome: "live", id: gameId };
   if (game.status === "ended") return { outcome: "ended", id: gameId };
   if (!game.teams) return { outcome: "team_gone", id: gameId };
+  // Called on another day than it was scheduled for (Start game asked), it's filed under the day it was called.
+  // A game on its day keeps its own time (lib/games.ts, isGameDay), and so does one that started late, past midnight.
   const started = await queryOne<{ id: string }>(
     `update called_games g set
-        status = 'live', started_at = now(), home_school = h.school, away_school = a.school, sport = h.sport
-       from rosters h, rosters a
+        status = 'live', started_at = now(), home_school = h.school, away_school = a.school, sport = h.sport,
+        starts_at = case when moved.day is null then g.starts_at else now() end,
+        game_date = coalesce(moved.day, g.game_date)
+       from rosters h, rosters a,
+            (select id, case when (starts_at at time zone time_zone)::date <> (now() at time zone time_zone)::date
+                              and not (now() >= starts_at and now() - starts_at < make_interval(secs => $3))
+                             then (now() at time zone time_zone)::date end as day
+               from called_games where owner_id = $1 and id = $2) moved
       where g.owner_id = $1 and g.id = $2 and g.status = 'draft' and not g.booth_guest
         and h.owner_id = g.owner_id and h.id = g.home_roster_id
         and a.owner_id = g.owner_id and a.id = g.away_roster_id
+        and moved.id = g.id
       returning g.id`,
-    [ownerId, gameId],
+    [ownerId, gameId, LATE_MS / 1000],
     client,
   );
   if (started) return { outcome: "live", id: started.id };

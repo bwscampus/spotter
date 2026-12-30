@@ -77,6 +77,29 @@ async function scheduled(owner: string, home: string, away: string, startsAt: Da
 }
 
 describe("startScheduledGame", () => {
+  it("files a game started on another day under the day it was called, and leaves game day's own time alone", async () => {
+    const owner = await newUser("early");
+    const { team: home } = await newTeam(owner, "Early Bay", "Okonkwo");
+    const { team: away } = await newTeam(owner, "Late Bay", "Lindgren");
+    const hour = 60 * 60 * 1000;
+    const today = new Date().toISOString().slice(0, 10);
+    const kept = async (startsAt: Date) => {
+      const id = await scheduled(owner, home, away, startsAt);
+      await startScheduledGame(owner, id, db);
+      const { rows } = await db.query("select starts_at, game_date::text as day, time_zone from called_games where id = $1", [id]);
+      return rows[0] as { starts_at: Date; day: string; time_zone: string };
+    };
+    // Next month's game, moved up to tonight.
+    const early = await kept(new Date(Date.now() + 30 * DAY));
+    expect(Math.abs(early.starts_at.getTime() - Date.now())).toBeLessThan(60_000);
+    expect(early).toMatchObject({ day: today, time_zone: "UTC" });
+    // Last week's, made up today.
+    expect((await kept(new Date(Date.now() - 7 * DAY))).day).toBe(today);
+    // Started a little late, even past midnight: still the time it was scheduled for.
+    const late = new Date(Date.now() - 2 * hour);
+    expect((await kept(late)).starts_at.getTime()).toBe(late.getTime());
+  });
+
   it("starts a game before its day too (Jed, Dec 7)", async () => {
     const owner = await newUser("early");
     const home = await newTeam(owner, "Harbor Point", "Smith");
