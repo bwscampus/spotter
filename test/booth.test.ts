@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { boothLines, markName, nowHere, openBoothLink, RECONNECT_MS, type EventSourceLike, type Here, type LinkDeps } from "@/lib/booth/client";
 import { emailFor, joinedLine, matchupOf, schoolsOf, whenOf, type InviteGame } from "@/lib/booth/invite";
+import { inSentence, keepLabel, whose } from "@/lib/booth/names";
 import { nameOr, readBoothMessage, type BoothMessage } from "@/lib/booth/wire";
 import { preGameEmail } from "@/lib/email/gameEmails";
 import { hostName, inviteEmail, inviteLine } from "@/lib/email/inviteEmail";
@@ -367,5 +368,18 @@ describe("the recap's 'Invite a partner for next game'", () => {
 
   it("is null with nothing scheduled ahead", () => {
     expect(nextScheduled([row("past", "scheduled", "2026-12-09T01:00:00Z"), row("live", "live", "2026-12-11T01:00:00Z")], NOW)).toBeNull();
+  });
+});
+
+describe("someone who gave no name", () => {
+  it("still reads as a sentence on the Join and Invite pages", () => {
+    expect(whose("Dana Reyes")).toBe("Dana’s");
+    expect(whose("Your booth partner")).toBe("theirs");
+    expect(inSentence("Dana Reyes")).toBe("Dana Reyes");
+    expect(inSentence("Your booth partner")).toBe("your booth partner");
+    expect(keepLabel("Sam Ortiz")).toBe("Keep Sam");
+    expect(keepLabel("Your partner")).toBe("Keep them");
+    const here: Here = new Map([["Your booth partner", { count: 1, on: 0 }]]);
+    expect(boothLines(here, "Your booth partner")).toEqual([{ line: "With your booth partner, mic off", on: false }]);
   });
 });

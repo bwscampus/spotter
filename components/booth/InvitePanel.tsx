@@ -6,6 +6,7 @@ import { Button } from "@/components/ds/Button";
 import { LineInput } from "@/components/ds/LineInput";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { EmailPreview } from "@/components/email/EmailPreview";
+import { inSentence, keepLabel } from "@/lib/booth/names";
 import { presets } from "@/lib/motion/presets";
 
 // =============================================================================
@@ -251,13 +252,13 @@ export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteV
                     {!view.ended && removing === partner.id ? (
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                         <p className="w-full text-slate">
-                          Remove {partner.name}? Their board stops getting your tiles, and the link won&rsquo;t let them back in.
+                          Remove {inSentence(partner.name)}? Their board stops getting your tiles, and the link won&rsquo;t let them back in.
                         </p>
                         <Button working={busy === `remove:${partner.id}`} onClick={() => remove(partner.id)}>
                           Remove
                         </Button>
                         <Button variant="quiet" onClick={() => setRemoving(null)}>
-                          Keep {partner.name.split(" ")[0]}
+                          {keepLabel(partner.name)}
                         </Button>
                       </div>
                     ) : null}
