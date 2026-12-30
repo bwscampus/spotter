@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react";
 import { LineInput } from "@/components/ds/LineInput";
 import type { RecapTeam } from "@/lib/recap/view";
 
@@ -8,6 +8,9 @@ import type { RecapTeam } from "@/lib/recap/view";
 // on a line under its own team's name, in the order Games names the teams. It
 // saves itself once both are typed, or once both are cleared; one number alone
 // is never saved.
+
+/** TUNING: how long after the last digit it saves by itself. */
+const SAVE_AFTER_MS = 1000;
 
 const digits = (value: string) => value.replace(/\D/g, "").slice(0, 3);
 const shown = (score: number | null) => (score === null ? "" : String(score));
@@ -44,6 +47,14 @@ export function ScoreLines({
     if (ok) setSaved([first, second]);
     setNote(ok ? (first === "" ? "Score removed." : "Saved.") : "That didn't save. Try again.");
   }
+
+  // Both typed, and the keyboard still in the box: saved anyway, so a refresh or a closed tab doesn't lose it.
+  const saveSoon = useEffectEvent(() => void save());
+  useEffect(() => {
+    if (values.includes("")) return;
+    const timer = window.setTimeout(() => saveSoon(), SAVE_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [values]);
 
   const set = (index: 0 | 1, value: string) => {
     setNote(null);

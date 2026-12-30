@@ -217,7 +217,7 @@ test.describe("Live screen", () => {
     const score = page.getByRole("region", { name: "Final score" });
     await score.getByLabel("Kettle Creek Comets").fill("51");
     await score.getByLabel("Ashford Glen Falcons").fill("58");
-    await score.getByLabel("Ashford Glen Falcons").press("Enter");
+    // Still in the last box, no Enter: a refresh or a closed tab would lose it otherwise.
     await expect(score.getByText("Saved.")).toBeVisible();
 
     // The live screen of an ended game shows its post-game page; Games lists it as completed, with the score, away first.
