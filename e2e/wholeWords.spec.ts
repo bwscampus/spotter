@@ -52,3 +52,20 @@ for (const [sport, types] of Object.entries({
     test.setTimeout(120_000);
     for (const type of types) await expectWhole(page, `/dev/styleguide/upload-board?type=${type}&names=long`);
   });
+
+test("a heading that wraps once the uploaded board is drawn smaller still shows every line", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/dev/styleguide/upload-board?type=fb1&names=long");
+  await page.locator("[data-live-board] [data-tile]").first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await closeMicScreen(page);
+  await openTwo(page);
+  await expect(page.locator("[data-layer]").first()).toHaveAttribute("style", /zoom/);
+  const missing = () => page.locator(".yb-team:visible").evaluateAll((bars) => bars.map((bar) => Math.max(0, bar.scrollHeight - bar.clientHeight - 1)));
+  expect(await missing()).toEqual([0, 0]);
+  // Safari's letters don't shrink quite as much as the boxes do. Wider letters after everything was measured are the same thing.
+  await page.addStyleTag({ content: ".yb-team h2 { letter-spacing: 4px }" });
+  expect(Math.max(...(await missing()))).toBeGreaterThan(5);
+  await page.setViewportSize({ width: 1280, height: 716 });
+  await expect.poll(missing).toEqual([0, 0]);
+});

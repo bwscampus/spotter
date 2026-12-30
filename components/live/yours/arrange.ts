@@ -82,13 +82,36 @@ function arrangeOne(stage: HTMLElement) {
     for (const el of up) if (!el.hasAttribute("data-older")) el.setAttribute("data-squeeze", squeeze);
     made = work();
   }
-  // A box in a spare spot among the players takes the height it's given, so nothing has asked where its rows end.
-  measure(
-    items,
-    [...made.boxes].flatMap(([id, { w }]): [string, number][] => (items.has(id) && isInfo(items.get(id)!) ? [[id, w]] : [])),
-    cache,
-  );
-  write(stage, items, made, board.sizes, cache);
+  for (let round = 0; ; round++) {
+    // A box in a spare spot among the players takes the height it's given, so nothing has asked where its rows end.
+    measure(
+      items,
+      [...made.boxes].flatMap(([id, { w }]): [string, number][] => (items.has(id) && isInfo(items.get(id)!) ? [[id, w]] : [])),
+      cache,
+    );
+    write(stage, items, made, board.sizes, cache);
+    if (made.zoom === 1 || round > 1 || !outgrown(items, made, cache)) return;
+    made = work();
+  }
+}
+
+/**
+ * Letters don't always shrink as evenly as boxes do (Safari), so a heading measured at full size can take another line once
+ * the board is drawn smaller. Its real height is kept for the next arranging. True when one did.
+ */
+function outgrown(items: ReadonlyMap<string, HTMLElement>, { boxes }: Fit, cache: Map<string, Sized>): boolean {
+  const taller = [...items].flatMap(([id, el]): [string, number][] => {
+    const box = boxes.get(id);
+    if (!box || el.dataset.is !== "team" || el.scrollHeight <= el.offsetHeight + 1) return [];
+    // Its lines are centered, so some of what doesn't fit is above it, where scrollHeight doesn't count.
+    const { height } = el.style;
+    el.style.height = "auto";
+    const full = el.offsetHeight + 1;
+    el.style.height = height;
+    return [[keyOf(el, id, box.w), full]];
+  });
+  for (const [key, full] of taller) cache.set(key, { full, least: full });
+  return taller.length > 0;
 }
 
 const keyOf = (el: HTMLElement | undefined, id: string, width: number) =>
