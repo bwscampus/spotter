@@ -14,6 +14,7 @@ import { findSameNames, type TeamPlayer } from "@/lib/sameNames";
 import type { Storyline, StorylineSetup } from "@/lib/storylines/types";
 import { useLeaveWarning } from "@/lib/useLeaveWarning";
 import { cn } from "@/lib/utils";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import { SameNames } from "./SameNames";
 import { StartQuestion } from "./StartQuestion";
 import { StorylinesSetup, withDrafts, type StoryAbout, type StoryDrafts } from "./StorylinesSetup";
@@ -94,11 +95,11 @@ function useTimeZone(): string {
 /** Colors picked here for teams that had none (Jed, Dec 29), each saved to its team at once. */
 function useTeamColors(save: CreateGameActions["colorFor"]) {
   const [picked, setPicked] = useState<Record<string, string | null>>({});
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ id: string; why: string } | null>(null);
   const saving = useRef<Promise<boolean>>(Promise.resolve(true));
   return {
     of: (id: string) => picked[id] ?? null,
-    /** The team whose color didn't save. */
+    /** The team whose color didn't save, and why. */
     failed,
     pick: async (id: string, color: string | null) => {
       const before = picked[id] ?? null;
@@ -108,7 +109,7 @@ function useTeamColors(save: CreateGameActions["colorFor"]) {
       saving.current = Promise.all([saving.current, answer]).then(([a, b]) => a && b);
       const ok = await answer;
       if (!ok) setPicked((known) => ({ ...known, [id]: before }));
-      setFailed(ok ? null : id);
+      setFailed(ok ? null : { id, why: await whyNotSaved("Try again in a moment.") });
     },
     /** The game waits for a color still being saved, or its board would open gray. False when it didn't save, which its line says; the next press goes on without it. */
     saved: async () => {
@@ -365,9 +366,9 @@ export function CreateGame({
               className="mt-4"
               onChange={(next) => void color.pick(team.id, next)}
             />
-            {color.failed === team.id ? (
+            {color.failed?.id === team.id ? (
               <p role="alert" className="mt-2 text-danger">
-                That color didn&apos;t save. Try again in a moment.
+                That color didn&apos;t save. {color.failed.why}
               </p>
             ) : null}
           </>

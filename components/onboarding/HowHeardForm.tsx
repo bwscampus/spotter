@@ -10,6 +10,7 @@ import { APP_NAME } from "@/lib/brand";
 import { HEARD, HEARD_WHICH_MAX, type HeardCode, type HowHeard } from "@/lib/onboarding";
 import { presets } from "@/lib/motion/presets";
 import { useHydrated } from "@/lib/useHydrated";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import { StepLine } from "./StepLine";
 
 export type HowHeardActions = {
@@ -39,8 +40,8 @@ export function HowHeardForm({ actions }: { actions: HowHeardActions }) {
     const result = await actions.save(answer, how);
     // On success the page moves on, so everything stays busy.
     if (!result.ok) {
+      setProblem(await whyNotSaved("That didn't save. Try again in a moment."));
       setBusy(null);
-      setProblem("That didn't save. Try again in a moment.");
     }
   }
 

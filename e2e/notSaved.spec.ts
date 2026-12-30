@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { seedPractice } from "../scripts/seedPractice.mjs";
-import { NO_DATABASE, hasDatabase, signIn, testEmail, upcomingPractice } from "./helpers";
+import { NO_DATABASE, hasDatabase, requestLink, signIn, testEmail, upcomingPractice } from "./helpers";
 
 // A save that can't go through says why, in words that help, and never leaves
 // a button spinning: with no wifi, and signed out in another tab, on the
@@ -27,6 +27,35 @@ async function seed(email: string) {
 
 test.describe("a save that can't go through", () => {
   test.skip(!hasDatabase(), NO_DATABASE);
+
+  test("says there's no wifi while signing in and on the first screens", async ({ page, context }) => {
+    test.setTimeout(90_000);
+    const offline = async (what: string, save: () => Promise<void>) => {
+      await context.setOffline(true);
+      await save();
+      await expect(page.locator("main").getByText(NO_WIFI).first(), what).toBeVisible({ timeout: 15_000 });
+      await context.setOffline(false);
+    };
+    const email = testEmail("not-saved-new");
+    await page.goto("/sign-in");
+    const send = page.getByRole("button", { name: "Send me a sign-in link" });
+    await expect(send).toBeEnabled();
+    await page.getByLabel("Your email", { exact: true }).fill(email);
+    await offline("the sign-in link", () => send.click());
+    await offline("Google", () => page.getByRole("button", { name: "Continue with Google" }).click());
+
+    await page.goto(await requestLink(page, email));
+    await page.getByLabel("Your name", { exact: true }).fill("Dana");
+    await offline("about you", () => page.getByRole("button", { name: "Continue", exact: true }).click());
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page).toHaveURL(/how-heard/);
+    await offline("how you heard", () => page.getByRole("button", { name: "Not now", exact: true }).click());
+    await page.getByRole("button", { name: "Not now", exact: true }).click();
+    await page.waitForURL(/practice/);
+    await page.getByRole("button", { name: "Skip", exact: true }).click();
+    await page.waitForURL(/roster/);
+    await offline("your first team", () => page.getByRole("button", { name: "Not now", exact: true }).click());
+  });
 
   test("says there's no wifi, or that you've been signed out", async ({ page, context }) => {
     test.setTimeout(150_000);
@@ -59,6 +88,25 @@ test.describe("a save that can't go through", () => {
         await page.goto("/games");
         return () => page.getByRole("switch").first().click();
       },
+      "delete a team": async () => {
+        await page.goto("/teams");
+        await page
+          .getByRole("button", { name: /^Delete / })
+          .first()
+          .click();
+        // Its undo line has to run out first.
+        return async () => undefined;
+      },
+      "delete my account": async () => {
+        await page.goto("/home");
+        await page.getByRole("banner").getByRole("button", { name: "Your account" }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("button", { name: "Account", exact: true }).click();
+        await dialog.getByRole("button", { name: "Delete my account" }).click();
+        // Typed the way people type it.
+        await dialog.getByLabel("Type DELETE to confirm").fill("delete");
+        return () => dialog.getByRole("button", { name: "Delete my account" }).click();
+      },
       "your name": async () => {
         await page.goto("/home");
         await page.getByRole("banner").getByRole("button", { name: "Your account" }).click();
@@ -90,5 +138,15 @@ test.describe("a save that can't go through", () => {
       // Signed in again, as from another tab.
       await context.addCookies(cookies);
     }
+
+    await page.goto("/home");
+    await page.getByRole("banner").getByRole("button", { name: "Your account" }).click();
+    await expect(page.getByRole("dialog").getByLabel("Name", { exact: true })).toBeVisible();
+    await context.setOffline(true);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByText(NO_WIFI).first(), "sign out, no wifi").toBeVisible();
+    await context.setOffline(false);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/sign-in/);
   });
 });

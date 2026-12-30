@@ -37,12 +37,13 @@ export function SignIn({
       intro={intro?.(variant)}
       actions={{
         google: async () => {
-          const { error } = await authClient.signIn.social({ provider: "google", callbackURL: after, errorCallbackURL: errorUrl("google") });
-          return { ok: !error };
+          // Offline it throws instead of answering.
+          const answer = await authClient.signIn.social({ provider: "google", callbackURL: after, errorCallbackURL: errorUrl("google") }).catch(() => null);
+          return { ok: answer !== null && !answer.error };
         },
         sendLink: async (email) => {
-          const { error } = await authClient.signIn.magicLink({ email, callbackURL: after, errorCallbackURL: errorUrl("link") });
-          return { ok: !error, tooMany: error?.status === 429 };
+          const answer = await authClient.signIn.magicLink({ email, callbackURL: after, errorCallbackURL: errorUrl("link") }).catch(() => null);
+          return { ok: answer !== null && !answer.error, tooMany: answer?.error?.status === 429 };
         },
       }}
     />

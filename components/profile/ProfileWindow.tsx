@@ -411,8 +411,9 @@ const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-
 function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () => Promise<boolean> }) {
   const [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState("");
-  const [state, setState] = useState<"idle" | "deleting" | "failed">("idle");
-  const confirmed = typed.trim() === "DELETE";
+  const [state, setState] = useState<"idle" | "deleting">("idle");
+  const [failed, setFailed] = useState<string>();
+  const confirmed = typed.trim().toUpperCase() === "DELETE";
   return (
     <Panel title="Account">
       <p className="text-slate">Signed in as</p>
@@ -433,8 +434,10 @@ function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () =>
               event.preventDefault();
               if (!confirmed || state === "deleting") return;
               setState("deleting");
-              const ok = await onDelete().catch(() => false);
-              if (!ok) setState("failed");
+              setFailed(undefined);
+              if (await onDelete().catch(() => false)) return;
+              setFailed(`Your account wasn\u2019t deleted. ${await whyNotSaved("Try again in a moment.")}`);
+              setState("idle");
             }}
           >
             <p>
@@ -449,7 +452,7 @@ function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () =>
               autoCapitalize="characters"
               spellCheck={false}
               onChange={(event) => setTyped(event.target.value)}
-              error={state === "failed" ? "Your account wasn\u2019t deleted. Try again in a moment." : undefined}
+              error={failed}
             />
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Button type="submit" disabled={!confirmed || state === "deleting"} working={state === "deleting"} className="bg-danger hover:bg-danger/90">
@@ -460,6 +463,7 @@ function AccountSection({ data, onDelete }: { data: ProfileData; onDelete: () =>
                 onClick={() => {
                   setAsking(false);
                   setTyped("");
+                  setFailed(undefined);
                   setState("idle");
                 }}
               >

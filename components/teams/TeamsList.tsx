@@ -26,6 +26,7 @@ import {
   type TeamRow,
 } from "@/lib/teams";
 import { cn } from "@/lib/utils";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // =============================================================================
 // The Teams tab (SPEC, Home Screen, "Teams"; Jed, Dec 1). One row per team,
@@ -99,7 +100,7 @@ export function TeamsList({
       setRemoved((ids) => ids.filter((x) => x !== id));
       const team = teamsRef.current.find((t) => t.id === id);
       if (ok === "live" && team) setNotDeleted(liveTeamLine(team));
-      else setNotDeleted(`${team ? teamName(team) : "That team"} wasn't deleted. Try again in a moment.`);
+      else void whyNotSaved("Try again in a moment.").then((why) => setNotDeleted(`${team ? teamName(team) : "That team"} wasn't deleted. ${why}`));
     });
   }, []);
 

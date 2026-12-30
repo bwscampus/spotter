@@ -20,6 +20,7 @@ import { SPORTS, type SportCode } from "@/lib/onboarding";
 import { useHydrated } from "@/lib/useHydrated";
 import { isOnlyLink, ONLY_A_LINK } from "@/lib/uploadWhy";
 import { MAKING_TEAM, reading as readingWait, whatsGiven, type Given } from "@/lib/waiting";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import { StatsOffer } from "./StatsOffer";
 import { StepLine } from "./StepLine";
 
@@ -134,7 +135,7 @@ export function RosterForm({
     if (!inTeams) setView({ kind: "board", board: built.board });
     else if (built.board.notes.length > 0 || now.length < found.length) setView({ kind: "added", board: built.board });
     // Stays on "Building your board" until the list shows the new team.
-    else if (!(await actions.finish("home")).ok) setView({ kind: "failed", message: NOT_SAVED });
+    else if (!(await actions.finish("home")).ok) setView({ kind: "failed", message: await whyNotSaved(NOT_SAVED) });
   }
 
   /** One of the upload's teams, once it's the one: stats alone ask first. */
@@ -190,8 +191,8 @@ export function RosterForm({
     const result = await actions.finish(how);
     // On success the page moves on, so everything stays busy.
     if (!result.ok) {
+      setProblem(await whyNotSaved(NOT_SAVED));
       setBusy(null);
-      setProblem(NOT_SAVED);
     }
   }
 

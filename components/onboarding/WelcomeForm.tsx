@@ -10,6 +10,7 @@ import { APP_NAME } from "@/lib/brand";
 import { NAME_MAX, ROLES, SPORTS, type AboutYou, type RoleCode, type SportCode } from "@/lib/onboarding";
 import { presets } from "@/lib/motion/presets";
 import { useHydrated } from "@/lib/useHydrated";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import { StepLine } from "./StepLine";
 
 export type WelcomeActions = {
@@ -44,8 +45,8 @@ export function WelcomeForm({ initialName = "", nameOnly = false, actions }: { i
     const result = await actions.save({ name, sports, otherSports: otherPicked ? otherSports : "", roles }, how);
     // On success the page moves on, so the buttons stay busy.
     if (!result.ok) {
+      setProblem(await whyNotSaved("That didn't save. Try again in a moment."));
       setBusy(null);
-      setProblem("That didn't save. Try again in a moment.");
     }
   }
 
