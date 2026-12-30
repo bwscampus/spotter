@@ -370,7 +370,7 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
 function ScheduleButton({ parts }: { parts: Extract<Item, { is: "info" }>["parts"] }) {
   const sides = parts.filter(({ team, infos }) => team.results.length > 0 && infos.some((info) => GAMES.has(info.kind))).map(({ team }) => team.side);
   return sides.length ? (
-    <button type="button" data-schedule={sides.join(" ")} aria-expanded="false" className="yb-schedule">
+    <button type="button" data-schedule={sides.join(" ")} aria-expanded="false" className="yb-schedule" data-paper-hide>
       Schedule
     </button>
   ) : null;

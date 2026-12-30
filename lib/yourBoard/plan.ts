@@ -250,6 +250,8 @@ export type Size = {
   base: number;
   extra: number;
   top: number | null;
+  /** A box's stats that wrap: how many rows of them are counted in `base`, and how tall one is. */
+  wraps?: { rows: number; tall: number };
   /** Px of their pronunciation's line that the number has. */
   beside?: number;
   /** How wide their notes are in a place `w` wide: `share` of it, `less` some px. */
@@ -332,6 +334,8 @@ export function sizeOf(
     extra,
     top: null,
     beside: below ? 44 : 0,
+    ...(stats && !beside && face.form === "line" ? { wraps: { rows: lines, tall: 18 } } : {}),
+    ...(stats && !beside && face.form === "strip" ? { wraps: { rows: stats > 7 ? 2 : 1, tall: 37 } } : {}),
     notes: inBox,
   };
 }
@@ -346,15 +350,17 @@ export const isBelow = (face: Face, look: Look, stacked: boolean) =>
   look.first === "with" && look.number !== "cell" && face.shape === "box" && face.at !== "beside" && !stacked;
 
 /** What fits in a player's box at rest, from its height alone, so nothing has to be measured: lines of notes, whether the bio stays, and lines of bio under a row's name. */
-export function dress(size: Size, height: number, said = 1): { lines: number; lean: boolean; sub: number; say: number } {
+export function dress(size: Size, height: number, said = 1): { room: number; lines: number; lean: boolean; sub: number; say: number } {
   // A pronunciation on two lines, when there's the height for both; else it waits for the open player, whole.
   const say = said === 1 || height >= size.least + (said - 1) * NOTE_H - 0.5 ? said : 0;
   const more = (say - 1) * NOTE_H;
   const lean = height < size.least + more + size.extra - 0.5;
+  const room = height - size.base - more - (lean ? 0 : size.extra);
   return {
     say,
     lean,
-    lines: Math.max(0, Math.floor((height - size.base - more - (lean ? 0 : size.extra) + 0.5) / NOTE_H)),
+    room,
+    lines: Math.max(0, Math.floor((room + 0.5) / NOTE_H)),
     sub: size.top === null ? 2 : Math.max(0, Math.floor((height - size.top + 0.5) / NOTE_H)),
   };
 }

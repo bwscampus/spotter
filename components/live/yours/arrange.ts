@@ -1,5 +1,5 @@
 import { asks, fit, type Fit, type Tall, type Zone } from "@/lib/yourBoard/fit";
-import { dress, sayLines, storyColumns, type Size } from "@/lib/yourBoard/plan";
+import { NOTE_H, dress, sayLines, storyColumns, type Size } from "@/lib/yourBoard/plan";
 
 // =============================================================================
 // Puts an uploaded board's pieces in their places, whoever is open, with no
@@ -188,13 +188,16 @@ function write(
       el.toggleAttribute("data-behind", mode === "behind");
       const size = sizes.get(id);
       if (mode === "rest" && size) {
-        const { lines, lean, sub, say } = dress(size, box.h, sayLines(size, box.w, el.dataset.says ?? ""));
+        const { room, lines, lean, sub, say } = dress(size, box.h, sayLines(size, box.w, el.dataset.says ?? ""));
         el.style.setProperty("--say", String(say));
         el.toggleAttribute("data-unsaid", say === 0);
         el.style.setProperty("--lines", String(lines));
         el.style.setProperty("--sub", String(sub));
         el.toggleAttribute("data-bare", lines === 0);
-        choose(el, lines, box.w * size.notes.share - size.notes.less);
+        const used = choose(el, lines, box.w * size.notes.share - size.notes.less);
+        // What the notes leave blank goes to the stats that didn't fit on the first line (yours.css, `--deep`). A few px of a
+        // box's own padding may go too.
+        if (size.wraps) el.style.setProperty("--deep", String(size.wraps.rows + Math.max(0, Math.floor((room - used * NOTE_H + 4) / size.wraps.tall))));
         el.toggleAttribute("data-lean", lean);
       }
     }
@@ -213,10 +216,11 @@ function write(
 /**
  * Whole notes only, in their order, as many as there are lines for: one that would be cut in the middle gives its place to
  * a shorter one after it, and waits for the open player. By each note's own width, so nothing has to be measured.
+ * Returns how many lines they take.
  */
-function choose(el: HTMLElement, lines: number, width: number) {
+function choose(el: HTMLElement, lines: number, width: number): number {
   const key = `${lines}/${Math.round(width)}`;
-  if (el.dataset.chosen === key) return;
+  if (el.dataset.chosen === key) return Number(el.dataset.noted);
   el.dataset.chosen = key;
   const notes = [...el.querySelectorAll<HTMLElement>(".yb-notes > [data-w]")];
   // A wide table keeps them on one line under the numbers, one after another.
@@ -236,6 +240,8 @@ function choose(el: HTMLElement, lines: number, width: number) {
     return true;
   });
   notes.forEach((note, i) => note.toggleAttribute("data-skip", !shown[i]));
+  el.dataset.noted = String(lines - left);
+  return lines - left;
 }
 
 /** The last storylines give up their support lines first, until the rest fit. Each is still on its player. */

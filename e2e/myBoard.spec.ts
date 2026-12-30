@@ -239,6 +239,9 @@ test.describe("Upload your own board", () => {
     await page.goto(`/games/${gameId}/print`);
     await expect(page.getByRole("button", { name: /Girls hoops/ })).toHaveAttribute("aria-pressed", "true");
     const sheets = page.locator("[data-print-pages] [data-sheet]");
+    // Paper has no buttons to press.
+    await expect(sheets.first()).toBeVisible();
+    await expect(sheets.getByRole("button", { name: "Schedule" })).toHaveCount(0);
     await expect(sheets.first().locator("[data-yb]").first()).toBeVisible();
     await expect(sheets.first()).toContainText(/pruitt/i);
   });

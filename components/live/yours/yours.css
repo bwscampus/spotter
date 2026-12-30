@@ -740,13 +740,19 @@
   border: 0;
 }
 .yb-tile[data-behind] .yb-chip {
+  flex-wrap: nowrap;
   justify-content: flex-end;
   gap: 4px;
   padding: 0 4px 0 0;
   background: none;
   color: var(--paper);
 }
+/* A bar has one short line: the start of a very long name says more than its number alone. */
 .yb-tile[data-behind] .yb-chip > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   letter-spacing: clamp(-0.6px, calc((100cqw - 26px) / var(--len) - 6.2px), 0px);
   font: 700 clamp(13px, calc((100cqw - 26px) / (var(--len) * 0.5)), 15px) / 21px var(--barlow);
 }
@@ -1313,7 +1319,7 @@
 .yb-stats[data-form="strip"]:not([data-set]) {
   display: flex;
   flex-wrap: wrap;
-  height: calc(37px * var(--deep, 1));
+  max-height: calc(37px * var(--deep, 1));
 }
 .yb-stats[data-form="strip"]:not([data-set]) > span {
   flex: 1 1 0;
@@ -1436,7 +1442,8 @@
 .yb-line {
   display: block;
   flex: none;
-  height: 18px;
+  min-height: 18px;
+  max-height: calc(18px * var(--deep, 1));
   overflow: hidden;
   font-size: 13.5px;
   font-weight: 700;
@@ -1445,9 +1452,8 @@
 /* Under a name on two lines the second line gives way whole, not half. */
 .yb-line2 {
   flex: 0 1 auto;
-  height: auto;
   min-height: 0;
-  max-height: 36px;
+  max-height: calc(18px * var(--deep, 2));
 }
 .yb-line2 > .yb-run {
   max-height: round(down, 100%, 18px);

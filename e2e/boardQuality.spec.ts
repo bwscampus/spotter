@@ -499,6 +499,47 @@ for (const search of [
     expect(await sliced(page)).toEqual([]);
   });
 
+// A box's stats go on to another line before the room under them is left blank.
+for (const search of ["sport=football&yours=0", "sport=football&yours=1", "sport=basketball&yours=1", "sport=volleyball&yours=0", "sport=ice_hockey&yours=1"])
+  test(`an uploaded board's boxes never leave out a stat there's room for: ${search}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openDemo(page, search);
+    const left = await page.locator("[data-tile][data-mode=rest]").evaluateAll((tiles) =>
+      tiles.flatMap((tile) => {
+        const stats = tile.querySelector<HTMLElement>('.yb-face[data-shape="box"] :is(.yb-line, .yb-stats[data-form="strip"]:not([data-set]))');
+        if (!stats) return [];
+        const over = stats.getBoundingClientRect().bottom;
+        const out = [...stats.querySelectorAll<HTMLElement>(".yb-run > span, :scope > span")].filter(
+          (el) => !el.matches(".yb-run") && el.getBoundingClientRect().top >= over - 1,
+        );
+        const drawn = [...tile.querySelectorAll(".yb-rest *")].filter(
+          (el) => el.getClientRects().length > 0 && !stats.contains(el) && el.children.length === 0,
+        );
+        const foot = Math.max(over, ...drawn.map((el) => el.getBoundingClientRect().bottom));
+        const room = tile.getBoundingClientRect().bottom - foot;
+        return out.length && room > 45 ? [`${tile.getAttribute("data-tile")}: ${out.map((el) => el.textContent).join(" ")} (${Math.round(room)}px blank)`] : [];
+      }),
+    );
+    expect(left).toEqual([]);
+  });
+
+test("a backup in a formation's bar has their name beside the number, however long it is", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openDemo(page, "sport=football&yours=1&size=60&names=longest");
+  const bars = page.locator("[data-tile][data-behind] .yb-chip");
+  expect(await bars.count()).toBeGreaterThan(3);
+  const alone = await bars.evaluateAll((chips) =>
+    chips.flatMap((chip) => {
+      // As narrow as a nine-across formation's.
+      chip.closest<HTMLElement>("[data-tile]")!.style.width = "100px";
+      const [bar, name] = [chip.getBoundingClientRect(), chip.querySelector(":scope > span")!];
+      const at = name.getBoundingClientRect();
+      return at.top >= bar.bottom - 2 || at.width < 30 ? [name.textContent] : [];
+    }),
+  );
+  expect(alone).toEqual([]);
+});
+
 /** Every number, name, pronunciation, stat and row of team info that's cut through, broken in two, or drawn over another. */
 const sliced = (page: Page) =>
   page.evaluate(() => {

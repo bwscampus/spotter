@@ -23,7 +23,7 @@ const STEP = 0.25;
  * The page is laid out this many times its size and brought back down whole. Chrome rounds where a line of type sits to
  * a whole pixel, which at 5 points is enough to put a table's own line through its numbers.
  */
-const LAID_OUT = 4;
+export const LAID_OUT = 4;
 
 /**
  * Finds the biggest type its content fits its box at, from `max` points down to `min` in quarter points, and leaves it
