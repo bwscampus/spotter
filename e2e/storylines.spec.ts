@@ -177,7 +177,7 @@ test.describe("Storylines", () => {
     await page.getByRole("button", { name: "Schedule game" }).click();
     await expect(page).toHaveURL(/\/games\?scheduled=/, { timeout: 15_000 });
 
-    await page.getByRole("link", { name: /^Edit / }).click();
+    await page.getByRole("link", { name: /^Edit / }).last().click();
     await section.getByRole("button", { name: "Review" }).click();
     for (const kept of ["Gym renamed this week", "Nine in a row at home", "Neither has lost since November"]) await expect(row(page, kept)).toBeVisible();
   });
