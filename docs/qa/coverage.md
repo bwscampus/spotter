@@ -108,7 +108,7 @@ Bugs are in [bugs.md](bugs.md).
 | TRB-12 | Schedule with no roster | passed | Says it's a schedule |
 | TRB-13 | Something that isn't any of them | passed | Says what it looks like |
 | TRB-14 | Wrong team | passed | Nothing changed; says it's another team's |
-| TRB-15 | Wrong sport | untested | |
+| TRB-15 | Wrong sport | passed | Turned away, nothing changed |
 | TRB-16 | Last season's file | passed | Says the season, on a new team and an old one |
 | TRB-17 | Cancel halfway | passed | Cancel |
 | TRB-18 | Refresh or leave mid-upload | passed | Nothing half-saved |
@@ -121,30 +121,30 @@ Bugs are in [bugs.md](bugs.md).
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| PLC-1 | Onboarding screen 3 | untested | |
-| PLC-2 | Teams, no teams yet | untested | |
-| PLC-3 | Teams, Add a team | untested | |
-| PLC-4 | Create Game, Add the other team | untested | |
-| PLC-5 | A team's page: roster, stats, schedule | untested | |
-| PLC-6 | A team's page: New roster, Add to this roster, Cancel | untested | |
+| PLC-1 | Onboarding screen 3 | passed | Onboarding e2e and by hand |
+| PLC-2 | Teams, no teams yet | passed |  |
+| PLC-3 | Teams, Add a team | passed |  |
+| PLC-4 | Create Game, Add the other team | passed | Fills both teams from one file |
+| PLC-5 | A team's page: roster, stats, schedule | passed | All three kinds |
+| PLC-6 | A team's page: New roster, Add to this roster, Cancel | passed | Says who comes off and what changes; Cancel keeps everything |
 | PLC-7 | Boards: upload a board | untested | |
 
 ## Teams and players
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| TEA-1 | `/teams`: rows, sort by every column, search, stale warning, Delete, Undo | untested | |
-| TEA-2 | `/teams/:id`: edit every cell, Escape, Enter, Tab | untested | |
-| TEA-3 | Add player, Delete player, Undo, Redo (buttons and keys) | untested | |
-| TEA-4 | Team color, coach, storylines (add, edit, remove), team info boxes | untested | |
-| TEA-5 | Duplicate numbers, no number, 0 and 00 | untested | |
-| TEA-6 | Two players with one last name, one-word names, very long names | untested | |
-| TEA-7 | Accents, apostrophes, hyphens, suffixes, "Last, First" | untested | |
-| TEA-8 | 5 players, 40 for baseball, 100 for football | untested | |
-| TEA-9 | Missing stats, zero games played | untested | |
-| TEA-10 | A newer roster over edits made by hand | untested | |
+| TEA-1 | `/teams`: rows, sort by every column, search, stale warning, Delete, Undo | passed | Sorts, search without accents, delete, undo |
+| TEA-2 | `/teams/:id`: edit every cell, Escape, Enter, Tab | passed | Every cell; refused edits keep the typing |
+| TEA-3 | Add player, Delete player, Undo, Redo (buttons and keys) | passed | 100 rows, quick deletes, undo by key |
+| TEA-4 | Team color, coach, storylines (add, edit, remove), team info boxes | passed |  |
+| TEA-5 | Duplicate numbers, no number, 0 and 00 | passed | Shared numbers noted; 0 and 00 apart; #22 is 22 |
+| TEA-6 | Two players with one last name, one-word names, very long names | passed | One name in either box |
+| TEA-7 | Accents, apostrophes, hyphens, suffixes, "Last, First" | passed |  |
+| TEA-8 | 5 players, 40 for baseball, 100 for football | passed | 5, 40 and 100 |
+| TEA-9 | Missing stats, zero games played | passed | Shows Add stats; no zeros made up |
+| TEA-10 | A newer roster over edits made by hand | passed | Storylines, pronunciation kept; the rest listed first |
 | TEA-11 | The same player in two teams; a team with no players | untested | |
-| TEA-12 | Edits while signed out or offline | untested | |
+| TEA-12 | Edits while signed out or offline | passed | Both keep the typing and say why |
 
 ## Games
 

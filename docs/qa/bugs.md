@@ -145,3 +145,51 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** Only the server knew the limits, and every failure had one message.
 - **Fix:** The page checks sizes and counts before sending anything, sends the files that fit, and says when there's no internet.
 - **Commit:** e59778d
+
+## 19. An edit that couldn't be saved was thrown away
+
+- **Did:** Typed a storyline or a number that was too long, or edited a player with the wifi down.
+- **Got:** The cell went back to the old value, the typing was gone, and the reason showed at the very top of the page, off screen on a long roster.
+- **Cause:** The cell closed before the save was answered, and every problem went to one line above the table.
+- **Fix:** The cell stays open with what was typed and says why right under it. A delete that fails says so in that player's row.
+- **Commit:** a839c4c
+
+## 20. A player with one name couldn't be added
+
+- **Did:** Added "Pelé" in the First name box.
+- **Got:** The Add button stayed gray with no reason given.
+- **Cause:** Only a last name counted.
+- **Fix:** One name in either box is the player's name. "#10" typed with its # saves as 10.
+- **Commit:** a839c4c
+
+## 21. The keyboard lost its place after every edit
+
+- **Did:** Edited players with the keyboard only.
+- **Got:** After Enter or Escape, Tab started again from the top of the page.
+- **Cause:** The cell went away and nothing took the focus.
+- **Fix:** Focus goes back to the cell just edited, and to the first box after adding a player.
+- **Commit:** a839c4c
+
+## 22. The coach example looked like a real coach
+
+- **Did:** Opened a new team's page.
+- **Got:** "Dana Whitlow, 9th year, 171-98" looked already filled in, and a line said to drop a schedule "below" when the box is above.
+- **Cause:** The example had no "Like" in front of it, as the others do. The box had moved.
+- **Fix:** The example reads Like "Dana Whitlow, 9th year, 171-98", and the line no longer says where.
+- **Commit:** a839c4c
+
+## 23. A new roster's real changes were buried
+
+- **Did:** Dropped a newer roster over a team with a height fixed by hand.
+- **Got:** Every player was listed as changed ("class Sr. to Sr, height 6'1" to 6-1"), so the one hand edit about to be undone was lost in the list.
+- **Cause:** Values were compared letter for letter.
+- **Fix:** The same thing written another way isn't listed.
+- **Commit:** 5ff168c
+
+## 24. "Sign in first." with no idea how
+
+- **Did:** Edited a team after being signed out in another tab.
+- **Got:** "Sign in first."
+- **Cause:** The message was written for the server, not for a person halfway through an edit.
+- **Fix:** "You've been signed out. Sign in again in a new tab, then come back here and try again." The typing stays.
+- **Commit:** 5ff168c
