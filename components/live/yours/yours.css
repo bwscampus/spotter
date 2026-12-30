@@ -1802,6 +1802,18 @@
   font-size: 13px;
   text-align: left;
 }
+/* A narrow box sets the numbers in the narrow face, so the last column is never past its edge. */
+@container (max-width: 380px) {
+  .yb-tables thead :is(th, td) {
+    padding-left: 4px;
+    font-family: var(--barlow);
+    letter-spacing: -0.2px;
+  }
+  .yb-tables tbody :is(th, td) {
+    padding-left: 4px;
+    font-family: var(--barlow);
+  }
+}
 .yb-more {
   display: flex;
   flex-wrap: wrap;

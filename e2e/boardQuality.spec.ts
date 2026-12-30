@@ -462,6 +462,26 @@ test("a click on the next two games opens that team's whole schedule, and a call
   }
 });
 
+test("an opened player's numbers are all there in a narrow box of an uploaded board, down to the last column", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openDemo(page, "sport=basketball&yours=0");
+  const rests = page.locator("[data-tile] [data-face=rest]");
+  for (let i = 0; i < (await rests.count()); i += 3) {
+    await rests.evaluateAll((all, at) => all.slice(at, at + 3).forEach((el) => (el as HTMLElement).click()), i);
+    // Each table ends inside its player's box.
+    const past = await page.locator("[data-tile][data-open] .yb-tables table").evaluateAll((tables) =>
+      tables.flatMap((table) => {
+        const edge = table.closest("[data-face=open]")!.getBoundingClientRect().right;
+        return [...table.querySelectorAll("th, td")]
+          .filter((cell) => cell.getClientRects().length > 0 && cell.getBoundingClientRect().right > edge)
+          .map((cell) => `${table.closest<HTMLElement>("[data-tile]")!.dataset.tile}: ${cell.textContent}`);
+      }),
+    );
+    expect(past).toEqual([]);
+    for (let n = 0; n < 3; n++) await page.keyboard.press("Escape");
+  }
+});
+
 // A board copied from one the announcer uploaded has its own layout, so it isn't held to ours. The controls still work on it.
 for (const [sport, design] of [
   ["basketball", 0],

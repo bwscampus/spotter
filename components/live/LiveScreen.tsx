@@ -758,6 +758,13 @@ function Live({
       <Undo open={undoOpen} item={removed.at(-1) ?? null} more={removed.length - 1} onUndo={undo} onClose={closeUndo} />
       {menu ? (
         <MoreMenu
+          teams={[boardTeams.away, boardTeams.home]}
+          onFind={(id) => {
+            // The tile first, then the menu's own redraw.
+            const opened = writer.current?.openPlayer(id, { byHand: true }) ?? false;
+            if (opened) closeMenu();
+            return opened;
+          }}
           devices={mic.devices}
           labelsHidden={mic.labelsHidden}
           deviceId={mic.deviceId}

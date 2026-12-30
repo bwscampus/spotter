@@ -279,6 +279,56 @@ test.describe("Live screen", () => {
     await expect(page.getByRole("button", { name: "End game" })).toBeVisible();
   });
 
+  test("Find a player opens anyone by number or name with the mic off, a lineman who isn't on the board too", async ({ page }) => {
+    const email = await signIn(page, testEmail("live-find"));
+    const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await db.connect();
+    const [home, away] = await (async () => {
+      const ids: string[] = [];
+      for (const school of ["Pinecrest", "Fernhill"]) {
+        const { rows } = await db.query(
+          "insert into rosters (owner_id, school, mascot, sport, season, roster_key) select id, $2, 'Owls', 'football', '2026-27', $2 || '|football' from users where email = $1 returning id, owner_id",
+          [email, school],
+        );
+        for (const [i, [jersey, last, position]] of [
+          ["12", "Bell", "QB"],
+          ["64", `${school}man`, "OL"],
+          ["6", "Reyes", "WR"],
+        ].entries())
+          await db.query(
+            "insert into roster_players (roster_id, owner_id, sort_order, jersey, first_name, last_name, position) values ($1, $2, $3, $4, 'Ann', $5, $6)",
+            [rows[0].id, rows[0].owner_id, i, jersey, last, position],
+          );
+        ids.push(rows[0].id);
+      }
+      return ids;
+    })().finally(() => db.end());
+    await page.goto(`/games/start?home=${home}&away=${away}`);
+    const lineman = page.locator("[data-tile]", { hasText: "Fernhillman" }).first();
+    await expect(page.getByRole("button", { name: "Turn on mic" })).toBeVisible();
+    await expect(lineman).toBeHidden();
+
+    await page.getByRole("button", { name: /^More:/ }).click();
+    const find = page.getByRole("searchbox", { name: "Find a player" });
+    await expect(find).toBeFocused();
+    await page.keyboard.type("6");
+    // The number itself first, then the ones that start with it.
+    await expect(page.getByRole("list", { name: "Players found" }).getByRole("button")).toHaveText([/^6Ann Reyes/, /^6Ann Reyes/, /^64/, /^64/]);
+    await find.fill("fernhillm");
+    await page.keyboard.press("Enter");
+    await expect(find).toHaveCount(0);
+    await expect(lineman).toBeVisible();
+    await expect(lineman).toHaveAttribute("data-open", "");
+    await page.keyboard.press("Escape");
+    await expect(lineman).toBeHidden();
+
+    await page.getByRole("button", { name: /^More:/ }).click();
+    await find.fill("zzz");
+    await expect(page.getByText("Nobody on either team has that name or number.")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(find).toHaveCount(0);
+  });
+
   test("shows our own mic screen first, and picture help when the browser blocks the mic", async ({ page }) => {
     test.setTimeout(90_000);
     // The browser says the mic is blocked for this site (Playwright's own allows it).
