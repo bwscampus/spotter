@@ -17,8 +17,8 @@ import { NOTE_H, dress, sayLines, storyColumns, type Size } from "@/lib/yourBoar
 
 export type Kept = { zone: Zone; sizes: ReadonlyMap<string, Size> };
 const kept = new WeakMap<HTMLElement, Kept>();
-/** `parts`: each storyline with and without its support line. `ends`: where a box of team info can stop without cutting a row. */
-type Sized = Tall & { parts?: [full: number, short: number][]; ends?: number[] };
+/** `parts`: each storyline with and without its support line. `ends`: where a box of team info can stop without cutting a row. `tight`: how its table is set to fit its width. */
+type Sized = Tall & { parts?: [full: number, short: number][]; ends?: number[]; tight?: string };
 const measured = new WeakMap<HTMLElement, Map<string, Sized>>();
 
 /** The board React just drew: its zones, and a fresh start for what's measured. */
@@ -32,6 +32,8 @@ export const forget = (stage: HTMLElement) => void measured.delete(stage);
 /** The least a part is read at: a heading and three rows, a short diamond. A box of team info says its own (data-least). */
 const LEAST: Record<string, number> = { matchup: 119, list: 120, field: 150 };
 const SQUEEZES = ["1", "2"];
+/** How a table too wide for its box is set, one after another until it fits (yours.css). */
+const TIGHTS = ["1", "2", "3"];
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 
 export function arrangeYours(root: HTMLElement) {
@@ -136,7 +138,14 @@ function measure(items: ReadonlyMap<string, HTMLElement>, wanted: readonly [stri
       el.removeAttribute("data-dropped");
       el.removeAttribute("data-more");
       el.style.removeProperty("--show");
+      if (isInfo(el)) delete el.dataset.tight;
       if (el.dataset.is === "stories") for (const li of el.querySelectorAll("[data-story]")) li.removeAttribute("data-brief");
+    }
+    let wide = [...now.keys()].map((id) => items.get(id)!).filter((el) => isInfo(el) && tooWide(el));
+    for (const tight of TIGHTS) {
+      if (!wide.length) break;
+      for (const el of wide) el.dataset.tight = tight;
+      wide = wide.filter(tooWide);
     }
     const stories: { key: string; el: HTMLElement; full: number; each: number[] }[] = [];
     const infos: { key: string; el: HTMLElement; full: number }[] = [];
@@ -160,13 +169,27 @@ function measure(items: ReadonlyMap<string, HTMLElement>, wanted: readonly [stri
     for (const { key, el, full } of infos) {
       const { head, ends } = stops(el);
       const wanted = Number(el.dataset.least) || (LEAST[el.dataset.is ?? ""] ?? full);
-      cache.set(key, { full, head, ends, least: Math.min(full, ends.find((end) => end >= wanted) ?? full) });
+      cache.set(key, { full, head, ends, tight: el.dataset.tight, least: Math.min(full, ends.find((end) => end >= wanted) ?? full) });
     }
     left = later;
   }
 }
 
 const isInfo = (el: HTMLElement) => el.dataset.is === "info" || el.dataset.is === "matchup";
+
+/** How wide what's in a box can be: its padding isn't room. */
+function roomIn(box: HTMLElement): number {
+  const { paddingLeft, paddingRight } = getComputedStyle(box);
+  return box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+}
+
+/** Whether a table goes past the side of its box, or a cell's words into the next one (Jed, Dec 30: nothing gets cut off). */
+const tooWide = (box: HTMLElement) =>
+  [...box.querySelectorAll<HTMLElement>("table")].some(
+    (table) =>
+      table.offsetWidth > roomIn(table.parentElement!) + 1 ||
+      [...table.querySelectorAll<HTMLElement>("th, td")].some((cell) => cell.scrollWidth > cell.clientWidth),
+  );
 
 /** How tall a box's heading is, and every height it can stop at under it with no row, line or table heading cut (Jed, Dec 30). */
 function stops(el: HTMLElement): { head: number; ends: number[] } {
@@ -211,7 +234,7 @@ function write(
       el.toggleAttribute("data-behind", mode === "behind");
       const size = sizes.get(id);
       if (mode === "rest" && size) {
-        const { room, lines, lean, sub, say } = dress(size, box.h, sayLines(size, box.w, el.dataset.says ?? ""));
+        const { room, lines, lean, sub, say } = dress(size, box.h, sayLines(size, box.w, el.dataset.says ?? ""), box.w);
         el.style.setProperty("--say", String(say));
         el.toggleAttribute("data-unsaid", say === 0);
         el.style.setProperty("--lines", String(lines));
@@ -229,6 +252,8 @@ function write(
     if (isInfo(el)) {
       const more = Boolean(known && known.full > box.h + 1);
       el.toggleAttribute("data-more", more);
+      if (known?.tight) el.dataset.tight = known.tight;
+      else delete el.dataset.tight;
       if (more) el.style.setProperty("--show", px((known!.ends?.findLast((end) => end <= box.h + 0.5) ?? known!.head ?? 22) - (known!.head ?? 22)));
       else el.style.removeProperty("--show");
     }

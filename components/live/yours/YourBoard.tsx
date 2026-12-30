@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { fullName, type LiveTeam } from "@/lib/live/board";
 import { moved, orderKeeping, type Section } from "@/lib/live/prep/sections";
 import { fit } from "@/lib/yourBoard/fit";
-import { GAMES, nextGameOf } from "@/lib/yourBoard/info";
+import { GAMES, nextGames } from "@/lib/yourBoard/info";
 import type { BoardLayout } from "@/lib/yourBoard/layout";
 import { edit } from "@/lib/yourBoard/edit";
 import { cast, dress, sayLines, groupsOf, guessTall, planBoard, type Drawn, type Item, type Side } from "@/lib/yourBoard/plan";
@@ -290,7 +290,7 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
         const stories = rail.filter((story) => story.playerId === player.id);
         const box = guess.boxes.get(item.id);
         const says = player.respelling && (item.stacked || item.dress.say === "under") ? player.respelling : "";
-        const { lines, lean, sub, say } = dress(item.size, box?.h ?? 0, sayLines(item.size, box?.w ?? 0, says));
+        const { lines, lean, sub, say } = dress(item.size, box?.h ?? 0, sayLines(item.size, box?.w ?? 0, says), box?.w);
         const mode = guess.modes.get(item.id);
         return (
           <div
@@ -496,7 +496,14 @@ function useMoves(
 function TeamBar({ item, ...rest }: { item: Extract<Item, { is: "team" }>; style: CSSProperties }) {
   const { team, shows, unit } = item;
   const league = team.numbers.find((n) => n.label === "League")?.value;
-  const right = [shows.includes("coach") ? team.coach : null, shows.includes("next") ? nextGameOf(team)?.text : null];
+  const next = shows.includes("next") ? nextGames(team) : [];
+  const games = next.map((game, i) => (
+    <span key={game}>
+      {i ? " then " : "Next: "}
+      {game}
+      {i < next.length - 1 ? "," : ""}
+    </span>
+  ));
   return (
     <header {...rest} className="yb-team" aria-label={fullName(team)}>
       <h2>
@@ -507,18 +514,14 @@ function TeamBar({ item, ...rest }: { item: Extract<Item, { is: "team" }>; style
       {league && shows.includes("league") ? <span>{league} league</span> : null}
       {shows.includes("streak") && team.streak ? <span>{team.streak}</span> : null}
       <p>
-        {right[0] ? <span>{right[0]}</span> : null}
-        {right[1] ? (
-          <span>
-            {team.results.length ? (
-              <button type="button" data-schedule={team.side} aria-expanded="false">
-                Next: {right[1]}
-              </button>
-            ) : (
-              `Next: ${right[1]}`
-            )}
-          </span>
-        ) : null}
+        {shows.includes("coach") && team.coach ? <span>{team.coach}</span> : null}
+        {games.length === 0 ? null : team.results.length ? (
+          <button type="button" data-schedule={team.side} aria-expanded="false" className="yb-nexts">
+            {games}
+          </button>
+        ) : (
+          <span className="yb-nexts">{games}</span>
+        )}
       </p>
     </header>
   );

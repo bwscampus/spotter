@@ -4,7 +4,7 @@ import type { LivePlayer, LiveTeam } from "@/lib/live/board";
 import { cleanFacts, compose, layoutSummary } from "@/lib/yourBoard/compose";
 import { asks, fit } from "@/lib/yourBoard/fit";
 import { blocksOf, cleanLayout, MAX_LAYOUT_BYTES, type BoardLayout } from "@/lib/yourBoard/layout";
-import { cast, groupsOf, guessTall, planBoard, type Teams } from "@/lib/yourBoard/plan";
+import { cast, dress, groupsOf, guessTall, planBoard, type Teams } from "@/lib/yourBoard/plan";
 import { ALL_PRESETS } from "@/lib/yourBoard/presets";
 
 const SIZES: [number, number][] = [
@@ -168,5 +168,27 @@ describe("what's measured", () => {
       });
       if (made.zoom === 1) expect([...missed]).toEqual([]);
     }
+  });
+});
+
+describe("a long last name in a narrow box", () => {
+  const longNamed = teamsOf("volleyball", (t) => ({ ...t, players: t.players.map((p) => ({ ...p, last: "Oyelaran-Whitcombe" })) }));
+  const { layout } = layouts.find(({ preset }) => preset.id === "vb3")!;
+  const tile = (teams: Teams) => {
+    const { plan } = draw(layout, teams);
+    const item = plan.items.find((i) => i.is === "tile" && i.group && i.size.top === null);
+    if (item?.is !== "tile") throw new Error("no box");
+    return item;
+  };
+
+  it("counts the lines it takes under the number, so there's a line of notes less", () => {
+    const { size } = tile(longNamed);
+    const height = size.least + size.extra + 60;
+    expect(dress(size, height, 1, 200).lines - dress(size, height, 1, 108).lines).toBe(1);
+  });
+
+  it("changes nothing for a short one", () => {
+    const { size } = tile(teamsOf("volleyball", (t) => ({ ...t, players: t.players.map((p) => ({ ...p, last: "Lang" })) })));
+    expect(dress(size, size.least + 60, 1, 108)).toEqual(dress(size, size.least + 60, 1, 200));
   });
 });

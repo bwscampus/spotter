@@ -737,3 +737,27 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** The page shows before its code has arrived, and a press before then has nobody listening. Sign-in, onboarding and codes were guarded, the other pages weren't.
 - **Fix:** The button every page shares is off until it can answer.
 - **Commit:** 7476518
+
+## 93. The Leaders box lost the end of its names and numbers
+
+- **Did:** Put Leaders in a side column of an uploaded board.
+- **Got:** The second team's column ran off the side of the box: half a school name, and "17." for 17.9. The first team's numbers touched the next name. Score by quarter did the same in the thinnest columns.
+- **Cause:** A cell never took a second line, so the table came out wider than its box and the box cut it. No test had put Leaders in a side column with long names.
+- **Fix:** A table that's too wide goes to narrow letters, then to more lines, then puts each label on its own line. The two teams always have a gap between them.
+- **Commit:** 4a1265f
+
+## 94. A long last name in wide letters left its last letter on a second line
+
+- **Did:** Opened a football design with a 13-letter last name on it.
+- **Got:** All of the name but its last letter, with that letter alone under it.
+- **Cause:** Narrow letters only took over in boxes too thin for a 10-letter name.
+- **Fix:** Longer names switch to them sooner.
+- **Commit:** 4a1265f
+
+## 95. A libero with a long last name lost the bottom of their stats
+
+- **Did:** Opened two players on an uploaded volleyball board whose libero, in a very narrow box, is "Oyelaran-Whitcombe".
+- **Got:** The labels under the libero's numbers were cut off at the bottom of the box.
+- **Cause:** In a box that narrow a long last name goes under the number, on up to two lines, but the layout counted the height as if it sat beside it. The name bar's second line of next games took the spare height that had hidden this.
+- **Fix:** The layout counts those lines, for the box's height and for how many notes fit.
+- **Commit:** 6d3637d

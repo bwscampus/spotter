@@ -461,6 +461,12 @@ export function namesTeam(opponent: string, team: Pick<StoryTeam, "school" | "ma
   return school.every((word) => said.includes(word)) && said.every((word) => school.includes(word) || mascot.includes(word));
 }
 
+/** Whether a line somebody wrote names this opponent: "Friday, 7 p.m. at Weston". */
+export function mentions(line: string, opponent: string): boolean {
+  const [said, name] = [nameWords(line), nameWords(opponent)];
+  return name.length > 0 && name.every((word) => said.includes(word));
+}
+
 /** Two opponents as printed, the same team. */
 const sameOpponent = (a: string, b: string) => {
   const x = nameWords(a);

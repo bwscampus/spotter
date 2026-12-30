@@ -198,8 +198,12 @@ test.describe("Upload your own board", () => {
     await expect(boxes.filter({ hasText: "Matchup" })).toHaveCount(0);
     await page.getByRole("button", { name: "Swap the teams" }).click();
     await expect(page.locator("main [data-is=team]").first()).toContainText("Home team");
-    await page.getByRole("combobox", { name: "Add a box" }).selectOption({ label: "Next two games" });
-    await expect(boxes.filter({ hasText: "Next two games" }).first()).toBeVisible();
+    await page.getByRole("combobox", { name: "Add a box" }).selectOption({ label: "Leaders" });
+    await expect(boxes.filter({ hasText: "Leaders" }).first()).toBeVisible();
+    // The next two games are in the name bars, so they aren't offered as a box (Jed, Dec 30).
+    for (const bar of await page.locator("main [data-is=team]").all())
+      await expect(bar).toContainText(/Next: (at )?Opponent \d+\/\d+, then (at )?Opponent \d+\/\d+/);
+    await expect(page.getByRole("combobox", { name: "Add a box" }).locator("option", { hasText: "Next two games" })).toHaveCount(0);
     expect(await smallText(page)).toEqual([]);
     expect(await sideScroll(page)).toBe(0);
     await page.getByRole("button", { name: "Save changes" }).click();
@@ -207,7 +211,7 @@ test.describe("Upload your own board", () => {
     const kept = blocksOf((await order()).page);
     expect(kept.some((block) => block.is === "matchup")).toBe(false);
     expect(kept.find((block) => block.is === "team")).toMatchObject({ of: "b" });
-    expect(kept.some((block) => block.is === "facts" && block.shows.includes("upcoming"))).toBe(true);
+    expect(kept.some((block) => block.is === "facts" && block.shows.includes("leaders"))).toBe(true);
     // Opened again, it's still the board they made.
     await page.getByRole("button", { name: "Edit Playoff boxes" }).click();
     await expect(page.locator("main [data-is=team]").first()).toContainText("Home team");

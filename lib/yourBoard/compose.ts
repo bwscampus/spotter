@@ -572,14 +572,13 @@ export function layoutSummary(layout: BoardLayout): string[] {
     quarters: "scoring by quarter",
     results: "results",
     last: "the last game",
-    next: "the next game",
-    upcoming: "the next two games",
     schedule: "the schedule",
     leaders: "leaders",
     notes: "team notes",
   };
   const facts = [...new Set(blocks.flatMap((b) => (b.is === "facts" ? b.shows : [])))].flatMap((f) => told[f] ?? []);
   if (facts.length) out.push(`Boxes for ${and(facts)}`);
+  if (blocks.some((b) => b.is === "team" && b.shows.includes("next"))) out.push("The next two games beside each team's name");
   out.push(blocks.some((b) => b.is === "stories") ? "Storylines for each team, where your board keeps its notes" : "Each team's storylines down its own side");
   const blanks = [...new Set(faces.flatMap((g) => g.face.blanks))];
   if (blanks.length) out.push(`${blanks.join(", ")}: real stats on screen, blank when you print`);

@@ -4,7 +4,7 @@ import type { TeamCard } from "@/lib/yourBoard/contents";
 import { designGame, type DesignSport } from "@/lib/practice/designTeams";
 import { compose } from "@/lib/yourBoard/compose";
 import { fit } from "@/lib/yourBoard/fit";
-import { infoFor } from "@/lib/yourBoard/info";
+import { infoFor, nextGames } from "@/lib/yourBoard/info";
 import { cast, groupsOf, guessTall, planBoard, type Plan, type Teams } from "@/lib/yourBoard/plan";
 import { ALL_PRESETS } from "@/lib/yourBoard/presets";
 import { restStats } from "@/lib/yourBoard/stats";
@@ -95,27 +95,48 @@ describe("the next two games", () => {
   const team: LiveTeam = {
     ...teamsOf("basketball").home,
     results: [
-      at("2026-12-19", "Larkmoor", "W 70-61"),
-      at("2026-12-29", "Fenwick Vale", null, true),
-      at("2026-12-30", "Osprey Bay", null),
-      at("2027-01-02", "Tarn Hollow", null),
-      at("2027-01-06", "Brindle", null),
+      at("12/19", "Larkmoor", "W 70-61"),
+      at("12/29", "Fenwick Vale", null, true),
+      at("12/30", "Osprey Bay", null),
+      at("1/2", "Tarn Hollow", null),
+      at("1/6", "Brindle", null),
     ],
   };
 
+  const without = { ...team, cards: [] };
+  const next = (lines: string[], more: Partial<TeamCard> = {}): TeamCard => ({ side: null, kind: "next", title: "Next game", lines, table: null, ...more });
+
   it("are the two after today's, and today's isn't one", () => {
-    const [card] = infoFor(team, ["upcoming"], "basketball", null, new Set());
-    expect(card.lines).toHaveLength(2);
-    expect(card.lines.join()).toMatch(/Osprey Bay.*Tarn Hollow/);
-    expect(card.lines.join()).not.toMatch(/Fenwick Vale|Brindle/);
+    expect(nextGames(without)).toEqual(["Osprey Bay 12/30", "Tarn Hollow 1/2"]);
   });
 
-  it("don't say the next one again beside a box that has it", () => {
-    const used = new Set<string>();
-    expect(infoFor({ ...team, cards: [] }, ["next"], "basketball", null, used)).toHaveLength(1);
-    const [card] = infoFor({ ...team, cards: [] }, ["upcoming"], "basketball", null, used);
-    expect(card.lines.join()).not.toContain("Osprey Bay");
-    expect(card.lines.join()).toContain("Tarn Hollow");
+  it("keep the board's own words for the first, with the second from the schedule", () => {
+    expect(nextGames({ ...team, cards: [next(["Wednesday, 7 p.m. vs Osprey Bay"])] })).toEqual(["Wednesday, 7 p.m. vs Osprey Bay", "Tarn Hollow 1/2"]);
+    // A box from before the schedule moved on is an old game.
+    expect(nextGames({ ...team, cards: [next(["Tuesday vs Fenwick Vale"])] })).toEqual(["Osprey Bay 12/30", "Tarn Hollow 1/2"]);
+  });
+
+  it("are what the board says when there's no schedule", () => {
+    const bare = { ...team, results: [] };
+    expect(nextGames({ ...bare, cards: [next(["at Corliss, Fri", "vs Danby, Tue", "vs Oakes, Sat"])] })).toEqual(["at Corliss, Fri", "vs Danby, Tue"]);
+    expect(nextGames({ ...bare, cards: [next([], { table: { cols: [], rows: [["1/9", "at Corliss"]] } })] })).toEqual(["1/9 at Corliss"]);
+    expect(nextGames({ ...bare, cards: [] })).toEqual([]);
+  });
+
+  it("never make two games out of one game's details", () => {
+    const card = next(["at Weston", "Friday, 7 p.m.", "Senior Night"]);
+    expect(nextGames({ ...team, results: [], cards: [card] })).toEqual(["at Weston, Friday, 7 p.m., Senior Night"]);
+    // With a schedule, its date is better than a line that doesn't say when.
+    expect(nextGames({ ...team, cards: [next(["vs Osprey Bay", "Senior Night"])] })).toEqual(["Osprey Bay 12/30", "Tarn Hollow 1/2"]);
+    // Two lines, two games: each keeps the board's own words.
+    expect(nextGames({ ...team, cards: [next(["Wed. vs Osprey Bay", "Sat. vs Tarn Hollow"])] })).toEqual(["Wed. vs Osprey Bay", "Sat. vs Tarn Hollow"]);
+  });
+
+  // Jed, Dec 30: "Next two games shouldn't be a box, it should be where Next: is up on the name bar."
+  it.each(ALL_PRESETS.map((p) => p.id))("%s: are in both name bars and never a box", (id) => {
+    const { plan } = draw(id);
+    expect(plan.items.flatMap((item) => (item.is === "team" ? [item.shows.includes("next")] : []))).not.toContain(false);
+    expect(boxes(plan).filter(({ info }) => info.kind === "next" || info.kind === "upcoming")).toEqual([]);
   });
 });
 
@@ -131,7 +152,7 @@ describe("home over away, matchup bottom right", () => {
     expect(stories("away").x).toBeGreaterThan(bar("home").x);
     expect(matchup.x).toBe(stories("away").x);
     expect(matchup.y).toBeGreaterThan(stories("away").y);
-    expect([...new Set(boxes(plan).map((b) => b.info.kind))]).toEqual(["upcoming"]);
+    expect(boxes(plan)).toEqual([]);
     expect(plan.items.filter((i) => i.is === "tile")).toHaveLength(teams.home.players.length + teams.away.players.length);
   });
 

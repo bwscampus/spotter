@@ -34,8 +34,10 @@ export const FACTS = [
   "other",
   "rest",
 ] as const;
-/** One kind of team info. "upcoming": the next two games. "rest": whatever else the team has that no other block shows. */
+/** One kind of team info. "rest": whatever else the team has that no other block shows. */
 export type Fact = (typeof FACTS)[number];
+/** The next two games are in each team's name bar, never a box (Jed, Dec 30). Boards saved before that still name one. */
+export const inNameBar = (fact: string): fact is "next" | "upcoming" => fact === "next" || fact === "upcoming";
 
 export const BIO = ["position", "year", "height", "weight", "home", "from", "hands"] as const;
 export type BioPart = (typeof BIO)[number];
@@ -212,7 +214,7 @@ function cleanBlock(raw: unknown): Block | null {
     case "matchup":
       return { is: "matchup", title };
     case "facts": {
-      const shows = some(r.shows, FACTS);
+      const shows = some(r.shows, FACTS).filter((fact) => !inNameBar(fact));
       return shows.length ? { is: "facts", of: whose, shows, as: one(r.as, ["cards", "line", "chips"] as const, "cards") } : null;
     }
     case "players": {
@@ -293,17 +295,22 @@ export function cleanLook(raw: unknown): Look {
  * usual one, empty rows and columns go. Refused: no sport, no players for one
  * of the teams, or more than the column holds. What every board must have (each
  * team's bar, storylines, everyone who's left) is put back when it's missing.
+ * A box for the next games goes, and they move up to the name bar.
  */
 export function cleanLayout(raw: unknown): BoardLayout | null {
   const r = rec(raw);
   if (!r || r.v !== 2 || !(TEMPLATE_SPORTS as readonly unknown[]).includes(r.sport)) return null;
   let blocks = 0;
+  /** Whose next games a box used to show: they go in the name bar. */
+  const next = new Set<Whose>();
   const area = (value: unknown, depth: number): Area | null => {
     const v = rec(value);
     if (!v || depth > MAX_DEPTH) return null;
     const size = typeof v.size === "number" && Number.isFinite(v.size) ? Math.min(24, Math.max(0.2, Math.round(v.size * 100) / 100)) : 1;
     if (v.block !== undefined) {
       const block = cleanBlock(v.block);
+      const was = rec(v.block);
+      if (was?.is === "facts" && some(was.shows, FACTS).some(inNameBar)) next.add(one(was.of, ["a", "b", "both"] as const, "both"));
       return block && ++blocks <= MAX_BLOCKS ? { size, block } : null;
     }
     const dir = Array.isArray(v.rows) ? "rows" : Array.isArray(v.cols) ? "cols" : null;
@@ -320,7 +327,7 @@ export function cleanLayout(raw: unknown): BoardLayout | null {
   const layout: BoardLayout = {
     v: 2,
     sport: r.sport as string,
-    page: complete(page, only),
+    page: withNext(complete(page, only), next),
     look: cleanLook(r.look),
     ...(only ? { only, ...(r.spares === true ? { spares: true } : {}) } : {}),
   };
@@ -379,6 +386,12 @@ function complete(page: Area, only: boolean): Area {
   // Else each team's under its own storylines, so the two halves stay the same.
   if (told.includes("both")) return after(out, (b) => b.is === "stories", rest("both"))[0];
   return (["a", "b"] as const).reduce((made, of) => after(made, (b) => b.is === "stories" && b.of === of, rest(of))[0], out);
+}
+
+/** "Next:" in the name bar of every team whose next games had a box, or would be in the one for everything else. */
+function withNext(page: Area, asked: ReadonlySet<Whose>): Area {
+  const has = new Set<Whose>([...asked, ...blocksOf(page).flatMap((b) => (b.is === "facts" && b.shows.includes("rest") ? [b.of] : []))]);
+  return change(page, (b) => (b.is === "team" && !b.shows.includes("next") && (has.has("both") || has.has(b.of)) ? { ...b, shows: [...b.shows, "next"] } : b));
 }
 
 const change = (area: Area, to: (block: Block) => Block): Area =>
