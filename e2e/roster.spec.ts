@@ -180,6 +180,31 @@ test.describe("onboarding screen 3", () => {
     ]);
   });
 
+  for (const [step, asks] of [
+    ["which team first", "There are two teams in there"],
+    ["stats, not a roster", "This looks like a stats sheet, not a roster"],
+  ] as const)
+    test(`"${step}" can wait too: Not now goes on with nothing saved`, async ({ page }) => {
+      const email = await toScreen3(page, `roster-wait-${step.length}`);
+      const both = roster();
+      const names = ["Owen Harrow", "Marcus Okafor", "Renata Voss", "Isaac Long", "Dana Bell"].map((name) => name.split(" "));
+      const rows = names.map(([first, last], i) => ({ number: String(i + 3), first, last, date: null, opponent: null, values: ["12"] }));
+      await fakeRead(page, [
+        step === "which team first"
+          ? {
+              ...both,
+              otherTeams: [{ school: "Seaview", mascot: "Gulls", level: null, color: null }],
+              players: [...both.players, { ...both.players[0], number: "3", first: "Renata", last: "Voss", team: 1 }],
+            }
+          : { ...both, kinds: ["stats"], players: [], stats: [{ name: "Rushing", scope: "season", columns: ["YDS"], rows }] },
+      ]);
+      await drop(page);
+      await expect(page.getByText(asks)).toBeVisible();
+      await page.getByRole("button", { name: "Not now" }).click();
+      await expect(page).not.toHaveURL(/\/welcome\/roster/);
+      expect((await teamsOf(email)).filter((team) => team.school)).toEqual([]);
+    });
+
   test("a save that fails keeps what was read: Try again saves it", async ({ page }) => {
     const email = await toScreen3(page, "roster-again");
     let reads = 0;

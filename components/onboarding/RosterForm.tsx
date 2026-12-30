@@ -110,6 +110,8 @@ export function RosterForm({
   /** The teams in the last upload, and which of them are made. */
   const [found, setFound] = useState<FoundTeam[]>(initialTeams);
   const [made, setMade] = useState<number[]>([]);
+  /** A team was saved since the form opened, from this upload or one before it: leaving shows it, and never as a Cancel. */
+  const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState<"home" | "fix" | "skip" | null>(null);
   const [problem, setProblem] = useState<string | undefined>();
   const reading = useRef<AbortController | null>(null);
@@ -132,6 +134,7 @@ export function RosterForm({
     }
     const now = [...made, which];
     setMade(now);
+    setSaved(true);
     if (!inTeams) setView({ kind: "board", board: built.board });
     else if (built.board.notes.length > 0 || now.length < found.length) setView({ kind: "added", board: built.board });
     // Stays on "Building your board" until the list shows the new team.
@@ -212,6 +215,18 @@ export function RosterForm({
       </div>
     ) : null;
 
+  /** Every step of onboarding can wait (SPEC). A team already saved stays. */
+  const notNow = inTeams ? null : (
+    <Button variant="quiet" disabled={busy !== null || !hydrated} working={busy === "skip"} onClick={() => void finish(saved ? "home" : "skip")}>
+      Not now
+    </Button>
+  );
+  const notFinished = problem ? (
+    <p role="alert" className="mt-4 text-danger">
+      {problem}
+    </p>
+  ) : null;
+
   if (view.kind === "board") return <Board board={view.board} more={addOthers} busy={busy} problem={problem} onFinish={finish} />;
 
   const panel = (
@@ -242,9 +257,13 @@ export function RosterForm({
               </li>
             ))}
           </ul>
-          <Button variant="quiet" className="mt-4 -ml-3" onClick={() => setView({ kind: "drop" })}>
-            Drop a different file
-          </Button>
+          <div className="mt-4 -ml-3 flex flex-wrap items-center gap-3">
+            <Button variant="quiet" onClick={() => setView({ kind: "drop" })}>
+              Drop a different file
+            </Button>
+            {notNow}
+          </div>
+          {notFinished}
         </motion.div>
       ) : view.kind === "stats" ? (
         <motion.div key={`stats-${view.which}`} variants={presets.rise} initial="hidden" animate="shown" exit="exit">
@@ -252,7 +271,10 @@ export function RosterForm({
             players={found[view.which].players}
             onUse={() => void build(found[view.which].draft, view.which)}
             onOther={() => setView({ kind: "drop" })}
-          />
+          >
+            {notNow}
+          </StatsOffer>
+          {notFinished}
         </motion.div>
       ) : view.kind === "added" ? (
         <motion.div key={`added-${made.length}`} variants={presets.rise} initial="hidden" animate="shown" exit="exit">
@@ -266,11 +288,7 @@ export function RosterForm({
               Done
             </Button>
           </div>
-          {problem ? (
-            <p role="alert" className="mt-4 text-danger">
-              {problem}
-            </p>
-          ) : null}
+          {notFinished}
         </motion.div>
       ) : view.kind === "ask" ? (
         <motion.div key={`ask-${view.which ?? 0}`} variants={presets.rise} initial="hidden" animate="shown" exit="exit">
@@ -280,7 +298,7 @@ export function RosterForm({
             onDone={(draft) => void build(draft, view.which ?? 0, true)}
             skipping={busy === "skip"}
             // A team already saved from this upload stays: Cancel only leaves this one out.
-            onSkip={() => (made.length > 0 ? void finish("home") : inTeams ? setView({ kind: "drop" }) : void finish("skip"))}
+            onSkip={() => (saved ? void finish("home") : inTeams ? setView({ kind: "drop" }) : void finish("skip"))}
             skipLabel={inTeams ? "Cancel" : "Not now"}
           />
         </motion.div>
@@ -311,24 +329,18 @@ export function RosterForm({
           />
           <div className="mt-3 flex items-center justify-between gap-6">
             <p className="text-slate">{PRIVACY}</p>
-            {inTeams && onCancel ? (
+            {inTeams && saved ? (
+              <Button variant="quiet" disabled={busy !== null} working={busy === "home"} onClick={() => void finish("home")}>
+                Done
+              </Button>
+            ) : inTeams && onCancel ? (
               <Button variant="quiet" onClick={onCancel}>
                 Cancel
               </Button>
             ) : null}
           </div>
-          {inTeams ? null : (
-            <div className="mt-8">
-              <Button variant="quiet" disabled={busy !== null || !hydrated} working={busy === "skip"} onClick={() => void finish("skip")}>
-                Not now
-              </Button>
-            </div>
-          )}
-          {problem ? (
-            <p role="alert" className="mt-4 text-danger">
-              {problem}
-            </p>
-          ) : null}
+          {notNow ? <div className="mt-8">{notNow}</div> : null}
+          {notFinished}
         </motion.div>
       )}
     </AnimatePresence>
@@ -337,7 +349,7 @@ export function RosterForm({
   if (inTeams) {
     return (
       <MotionRoot>
-        {intro && made.length === 0 ? <p className="mb-6 text-lead text-slate">{intro}</p> : null}
+        {intro && !saved ? <p className="mb-6 text-lead text-slate">{intro}</p> : null}
         <div className="max-w-[44rem]">{panel}</div>
       </MotionRoot>
     );

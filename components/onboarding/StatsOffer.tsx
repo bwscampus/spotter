@@ -1,11 +1,22 @@
 import { Button } from "@/components/ds/Button";
+import type { ReactNode } from "react";
 
 /**
  * A stats sheet came where a roster was asked for (Jed, Dec 30: "offer to
  * build the roster from it and let the user confirm"): who it names, and
  * whether to start the team with them. Nothing is saved until they say so.
  */
-export function StatsOffer({ players, onUse, onOther }: { players: readonly string[]; onUse: () => void; onOther: () => void }) {
+export function StatsOffer({
+  players,
+  onUse,
+  onOther,
+  children,
+}: {
+  players: readonly string[];
+  onUse: () => void;
+  onOther: () => void;
+  children?: ReactNode;
+}) {
   return (
     <div role="group" aria-labelledby="stats-offer">
       <p id="stats-offer" className="text-title">
@@ -26,6 +37,7 @@ export function StatsOffer({ players, onUse, onOther }: { players: readonly stri
         <Button variant="quiet" onClick={onOther}>
           Drop a different file
         </Button>
+        {children}
       </div>
     </div>
   );

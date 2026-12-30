@@ -81,14 +81,17 @@ function labelOf(one: ReadTeam, all: readonly ReadTeam[]): string {
  * /api/onboarding/first-team makes each team and answers its board. Used by
  * onboarding screen 3, by Teams, and by Create Game for the other team.
  */
-export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamId: () => string | null; teams: () => GameTeam[] } {
-  const read = useRef<{ teams: ReadTeam[]; left: ReadFile[]; notes: string[]; startedAt: number } | null>(null);
+export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamId: () => string | null; teams: () => GameTeam[]; forget: () => void } {
+  const read = useRef<{ teams: ReadTeam[]; left: ReadFile[]; notes: string[]; startedAt: number; fresh: boolean } | null>(null);
   const made = useRef<GameTeam[]>([]);
   return {
     /** The team the last build made, for opening its page. */
     teamId: () => made.current.at(-1)?.id ?? null,
-    /** The teams this upload has made, as Create Game's lines show them. */
+    /** The teams made since the last `forget`, from one upload or several, as Create Game's lines show them. */
     teams: () => made.current,
+    forget: () => {
+      made.current = [];
+    },
     read: async ({ files, text, signal }) => {
       const startedAt = Date.now();
       const sent = await readWithEngine(files, text, signal);
@@ -97,8 +100,7 @@ export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamI
       const found = sent.files.filter((file): file is ReadFileResult => file.ok);
       const { teams, left } = sortTeams(found.map((answer) => ({ index: answer.index, answer })));
       if (teams.length === 0) return { ok: false, message: whyNone(sent.files, names, "roster"), again: worthAgain(sent.files) };
-      made.current = [];
-      read.current = { teams, left, notes: unreadNotes(sent.files, names), startedAt };
+      read.current = { teams, left, notes: unreadNotes(sent.files, names), startedAt, fresh: true };
       return {
         ok: true,
         teams: teams.map((one) => ({
@@ -118,8 +120,8 @@ export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamI
     build: async (team, which) => {
       const from = read.current;
       if (!from) return { ok: false, message: notSent() };
-      // The first team made answers for what nobody could use.
-      const first = made.current.length === 0;
+      // The first team an upload makes answers for what nobody could use.
+      const first = from.fresh;
       const files = [...from.teams[which].files, ...(first ? from.left : [])].map(({ index, answer }) => ({ ...answer, index, ok: true }));
       let response: Response;
       try {
@@ -134,6 +136,7 @@ export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamI
       }
       const body = (await response.json().catch(() => null)) as { ok?: boolean; board?: FirstBoard; teamId?: string; error?: string } | null;
       if (!response.ok || !body?.board) return { ok: false, message: body?.error ?? notSent() };
+      from.fresh = false;
       const { name: school, mascot, sport, season } = body.board;
       if (body.teamId) made.current = [...made.current, { id: body.teamId, school, mascot, sport, season, color: team.color }];
       return { ok: true, board: { ...body.board, notes: [...body.board.notes, ...(first ? from.notes : [])] } };

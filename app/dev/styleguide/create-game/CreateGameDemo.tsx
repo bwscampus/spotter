@@ -71,6 +71,7 @@ export const SAMPLE_UPLOAD: CreateGameActions["addTeam"] = {
     return { ok: true, board: { name: GULLS.school, mascot: GULLS.mascot ?? "", sport: "basketball", season: "2026-27", players: [], notes: [] } };
   },
   teams: () => [GULLS],
+  forget: () => undefined,
 };
 
 /** Tomorrow at 7:00 PM, where the browser is. */
