@@ -13,13 +13,13 @@ Bugs are in [bugs.md](bugs.md).
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| PUB-1 | Landing `/`: hero, See a demo, Sign in / Create an account, demo board, comparison table, how it works, your own board, Privacy line | untested | |
-| PUB-2 | Landing on a phone: Send to my laptop, Copy link | untested | |
-| PUB-3 | `/privacy`, `/terms`, `/about`: section links, links between them | untested | |
-| PUB-4 | `/contact`: topics, name, email, message, Send, Send another, bad input | untested | |
-| PUB-5 | Bottom bar: name, Privacy, Terms, Contact, About, Instagram, signed in and out | untested | |
-| PUB-6 | A page that isn't there, and one that broke (`not-found`, `error`) | untested | |
-| PUB-7 | `/unsubscribe`: good link, bad link, turn back on | untested | |
+| PUB-1 | Landing `/`: hero, See a demo, Sign in / Create an account, demo board, comparison table, how it works, your own board, Privacy line | passed | Bug 64; the demo, every link and button |
+| PUB-2 | Landing on a phone: Send to my laptop, Copy link | passed | Send to my laptop and Copy link; bug 67 |
+| PUB-3 | `/privacy`, `/terms`, `/about`: section links, links between them | passed | Every link goes somewhere |
+| PUB-4 | `/contact`: topics, name, email, message, Send, Send another, bad input | passed | Empty, bad email, too long, double click, six in an hour, offline; bug 65 |
+| PUB-5 | Bottom bar: name, Privacy, Terms, Contact, About, Instagram, signed in and out | passed | Signed in and out |
+| PUB-6 | A page that isn't there, and one that broke (`not-found`, `error`) | passed | Made-up and other people's addresses, signed in and out |
+| PUB-7 | `/unsubscribe`: good link, bad link, turn back on | passed | Good, cut short, swapped, none, offline, refreshed, a scanner, a mail app's own button; bug 66 |
 | PUB-8 | Old links: `/auth/verify`, `/reset-password`, `/login`, `/games/:id/mic-check` | passed | Bug 59: /login and friends |
 
 ## Sign-in and accounts
@@ -28,16 +28,16 @@ Bugs are in [bugs.md](bugs.md).
 |---|---|---|---|
 | ACC-1 | `/sign-in`: email link, bad email, Send it again, Use a different email | passed | Bad and odd emails refused with a reason; caps and spaces fine |
 | ACC-2 | Sign-in link: works once, used twice, expired, wrong | passed | Used and expired links, Send it again, double click |
-| ACC-3 | Continue with Google | untested | |
+| ACC-3 | Continue with Google | blocked | No Google key here. The button, and what it says when Google doesn't start, are tested; the sign-in itself isn't |
 | ACC-4 | Password and reset (there are none: links explain) | passed | Old password and reset links say Passwords are gone, with Sign in |
 | ACC-5 | `next=` after sign-in, only to this site | passed | 11 addresses, evil ones too: never leaves the site |
 | ACC-6 | Session expired, on every kind of page and mid-edit | passed | Every save tried signed out: bugs 55, 56 |
 | ACC-7 | Sign out, and sign out in another tab mid-edit | passed | Signed out in another tab mid-edit: says so, keeps what's typed, saves after signing in again |
 | ACC-8 | `/join` card codes: valid, invalid, used, not dropped yet, odd typing, too many tries | passed | By hand: 10 wrong codes, a card not dropped yet, 13 odd typings, own code again, second card, someone else's, 12 tries. Bugs 57, 58 |
-| ACC-9 | Founding notice on Home | untested | |
-| ACC-10 | `/continue-on-laptop` (phone): email to laptop, Copy link, look around | untested | |
-| ACC-11 | `/use-chrome` (Firefox and others) | untested | |
-| ACC-12 | Delete my account | untested | |
+| ACC-9 | Founding notice on Home | passed | Shown once after a card sign-up, gone after Continue |
+| ACC-10 | `/continue-on-laptop` (phone): email to laptop, Copy link, look around | passed | Email, copy, reminder, look around, the link used twice; bug 67 |
+| ACC-11 | `/use-chrome` (Firefox and others) | passed | Twelve browsers by their names, Firefox's page and its Copy; bug 67 |
+| ACC-12 | Delete my account | passed | Cancel, offline, double click, another tab open, Back, the same email again; nothing left in the database; bug 68 |
 | ACC-13 | One account can't see or change another's pages | passed | 8 pages with an id, plus every address that takes one, opened as a second account: Page not found, nothing shown |
 | ACC-14 | One account can't see or change another's data through the API | passed | Every API route and all 26 server actions called with another account's ids, signed out, from another site, and as a booth partner. Nothing changed, nothing shown |
 | ACC-15 | `/admin`, `/admin/codes`: 404 for everyone else | passed | Not found for everyone else, signed in or not |
@@ -47,7 +47,7 @@ Bugs are in [bugs.md](bugs.md).
 | ID | What | Status | Notes |
 |---|---|---|---|
 | ONB-1 | `/welcome`: name, sports, Other, roles, Continue, Not now | passed | Blank name, other sports, double click, jumping ahead |
-| ONB-2 | `/welcome/how-heard`: every choice, its follow-up, Continue, Not now | untested | |
+| ONB-2 | `/welcome/how-heard`: every choice, its follow-up, Continue, Not now | passed | Every follow-up, offline, double click; bug 68 |
 | ONB-3 | `/welcome/practice`: Turn on mic, three names, tap, Skip, Continue | passed | Tap and Skip by hand; the mic with a stand-in for the speech service (e2e) |
 | ONB-4 | `/welcome/roster`: drop, choose, paste, ask, Build my board, Yes, Something's off, Not now | passed | Pasted greeting, pasted roster read for real, color question, Yes, Something's off |
 | ONB-5 | Refresh, Back and jumping ahead during onboarding | passed | Refresh, Back and later steps typed in by hand |
@@ -231,21 +231,21 @@ Bugs are in [bugs.md](bugs.md).
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| EML-1 | Sign-in, continue on laptop, invite | untested | |
-| EML-2 | Day before, before the game, recap, tips, season | untested | |
-| EML-3 | Turned off by its switch and by its link | untested | |
+| EML-1 | Sign-in, continue on laptop, invite | stub | Read and followed every link; written to a file here, never sent |
+| EML-2 | Day before, before the game, recap, tips, season | stub | The real job run at five moments, each email read and looked at; written to a file here, never sent |
+| EML-3 | Turned off by its switch and by its link | passed | Each switch off by link, one click and profile; bug 66 |
 
 ## Browsers and devices
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| BRW-1 | Chrome | untested | |
-| BRW-2 | Safari (WebKit) | untested | |
-| BRW-3 | Firefox | untested | |
-| BRW-4 | Phone and tablet | untested | |
-| BRW-5 | Keyboard only | untested | |
+| BRW-1 | Chrome | passed | Chromium: every page, every flow in this file |
+| BRW-2 | Safari (WebKit) | passed | Safari's engine (WebKitGTK 2.52): sign-up to print, all 6 boards, 21 uploaded designs, paper from its own print; bugs 70 and 72. Not a real Mac, and no mic there |
+| BRW-3 | Firefox | blocked | No Firefox here. With Firefox's name in Chromium: the 'use Chrome or Edge' page shows, with the link copied or shown |
+| BRW-4 | Phone and tablet | passed | Every page at phone and tablet widths; bugs 61 to 63 |
+| BRW-5 | Keyboard only | passed | A whole game with no mouse, sign-up to recap; focus always visible; bug 69 |
 | BRW-6 | Zoom 80% to 200% | passed | Bugs 61, 62 and 63 |
-| BRW-7 | Back, forward and refresh on every page | untested | |
+| BRW-7 | Back, forward and refresh on every page | passed | Seventeen pages: refresh, Back and Forward, and Back after clicking through |
 
 ## API routes
 

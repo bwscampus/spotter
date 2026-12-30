@@ -505,3 +505,83 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** The section list had a fixed width and didn't scroll.
 - **Fix:** On a phone the sections go on top and the window scrolls. In a short window the list scrolls. Emptying your name puts the old one back without still saying "Saved."
 - **Commit:** d8c2304
+
+## 64. The front page's demo cut the numbers off
+
+- **Did:** Opened the front page and watched the demo board open a player.
+- **Got:** Every other tile on that team had PPG, RPG and APG sliced in half. That's the first thing a new visitor sees.
+- **Cause:** The board measured the open tile as the front page draws it, about 15% smaller than it is, and gave its teammates too little room.
+- **Fix:** It measures in the board's own size. The real board already did at full size, and still does at every size.
+- **Commit:** 0ad64ba
+
+## 65. A long message or storyline lost its end without a word
+
+- **Did:** Pasted a long message on Contact, and a long storyline on a team's page.
+- **Got:** The end was dropped and the rest was sent or saved as if it were all there. The message arrived half finished.
+- **Cause:** The boxes have a length limit, and browsers cut a paste to fit without saying so.
+- **Fix:** Contact keeps every word and says how many characters too long it is. Any other box with a limit says so the moment the words reach it.
+- **Commit:** 0e7fb3a
+
+## 66. Turning an email back on didn't last
+
+- **Did:** Followed "Turn off" in an email by mistake, pressed Turn back on, then refreshed (or the browser reopened its tabs the next day). Then tried the link with the internet down.
+- **Got:** The refresh turned the emails off again. With no internet, a good link said "That link doesn't work".
+- **Cause:** The page turns the email off every time it opens, and any failure counted as a bad link.
+- **Fix:** Once turned back on, the page stays that way. A failed save says to check the connection and has Try again. Recap emails also no longer run off the side of a phone.
+- **Commit:** db558ad
+
+## 67. Copy link failed into a dead end
+
+- **Did:** On a phone, inside another app's browser that doesn't allow copying, when the laptop email also hadn't sent. Same button in Firefox's "Use Chrome or Edge".
+- **Got:** One line said the email didn't send, copy the link instead. The next said "Couldn't copy. Use the link in the email instead." In Firefox the button did nothing at all.
+- **Cause:** The failure message assumed the email went, and the other page had no message.
+- **Fix:** Both now show the link itself, ready to press and select.
+- **Commit:** 601b581
+
+## 68. "Send me a sign-in link" spun forever with no wifi
+
+- **Did:** Pressed it on Sign in with the wifi off. Then the same with Continue with Google, and Sign out.
+- **Got:** The button spun and never stopped, with no message. The first screens, deleting a team, deleting an account and saving a team's color only said "Try again in a moment." Typing "delete" in small letters to confirm left the button gray, without a reason.
+- **Cause:** With no connection the sign-in library throws instead of answering, and nothing caught it. The rest were left out of the earlier fix (bugs 55 and 56).
+- **Fix:** Each one stops and says there's no internet, or that you've been signed out. Google's failure points to email. "delete" works in any case.
+- **Commit:** c935f16
+
+## 69. Typing both teams' names on Create game went nowhere
+
+- **Did:** Typed the home team, pressed Tab, typed the away team, clicked somewhere else. The way you'd fill in any form.
+- **Got:** Both names sat in their boxes looking done, and nothing else ever showed up: no date, no Start game, no message. Clicking back into a box also wiped what was typed. With more than five teams, the arrow keys moved past the end of what you could see.
+- **Cause:** Only a click or Enter on the list counted, and leaving the box just closed it.
+- **Fix:** Leaving the box picks the team when only one fits. When several or none do, the line says so and what to do, and keeps what was typed. The list scrolls with the arrow keys.
+- **Commit:** 1505f0f
+
+## 70. In Safari, every click on Teams opened a team, whatever you clicked
+
+- **Did:** Opened Teams in Safari's engine and clicked Add a team. Then the search line, a column heading, the menu.
+- **Got:** The last team in the list opened every time. Games did the same with its last game. On a Mac with Safari there was no way to add a second team from that page.
+- **Cause:** Each row's link is stretched over its row so a click anywhere works. Safari doesn't let a table row hold it in place, so it stretched over the whole window.
+- **Fix:** The link covers its own cell and the row's other cells each get the same link. A new check fails on anything placed against a table row, since the tests run in Chrome, which hides this.
+- **Commit:** 8159881
+
+## 71. Soccer, lacrosse and other sports: the newest open player's name was cut in half
+
+- **Did:** Opened three players on one team, on a small laptop, in a sport without its own board.
+- **Got:** "Newest: Esc closes" took the middle of the row, so the first name, position, class, height and weight stacked up on the left and the last name was sliced off underneath. The numbers were cut too, even with a normal roster. A team with no stats saved also kept three empty columns, which pushed out most first names.
+- **Cause:** The tag shared a line with the name instead of giving way to it, and an open row could get shorter than what's in it. This is the same kind of squeeze as the baseball one, on the one board I hadn't checked with three open.
+- **Fix:** The last name has the full width, the tag shows only where it fits, and an open row is always tall enough for the name and numbers. Empty stat columns are gone.
+- **Commit:** 437aad0
+
+## 72. Printing from Safari left players off the page
+
+- **Did:** Printed a game's board in Rows from Safari's engine.
+- **Got:** The preview showed all 14 basketball players. The paper stopped after 11, and soccer stopped after 17 of 20. Nothing said so.
+- **Cause:** Safari ignores CSS columns when it prints. The type was sized for two columns, then everything went down one, off the bottom.
+- **Fix:** Once the type is sized, each player and storyline is pinned where the preview shows it, so the paper matches in every browser. Checked by printing every sport from WebKit and looking for every last name. The new test switches columns off and expects nothing to move.
+- **Commit:** ea1170e
+
+## 73. A backup's long name ended in "…" on an uploaded football board
+
+- **Did:** Opened an uploaded formation board with a hyphenated backup, like Oyelaran-Whitcombe.
+- **Got:** "70 Oyelaran-W…"
+- **Cause:** My own earlier fix in this branch. It used to show the number alone, and I made it show the start of the name, which still cuts a word.
+- **Fix:** The name wraps: its first piece sits on the empty half of the line above.
+- **Commit:** 3b3a873
