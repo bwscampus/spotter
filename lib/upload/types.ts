@@ -22,7 +22,7 @@ import type { SportCode } from "@/lib/onboarding";
 import type { PlayerExtra, TeamCard } from "@/lib/yourBoard/contents";
 
 /** What a file turned out to be, from its bytes (never its name). */
-export type SourceType = "pdf" | "jpeg" | "png" | "webp" | "heic" | "xlsx" | "csv" | "text";
+export type SourceType = "pdf" | "jpeg" | "png" | "webp" | "heic" | "xlsx" | "docx" | "csv" | "text";
 
 export type UploadKind = "roster" | "stats" | "schedule";
 export const UPLOAD_KINDS: readonly UploadKind[] = ["roster", "stats", "schedule"];

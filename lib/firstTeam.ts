@@ -6,6 +6,7 @@ import { MAX_STAT_LINE_CHARS, MAX_STAT_LINES } from "./players";
 import { cleanColor, MAX_TEAM_STORYLINES } from "./teamNotes";
 import { highSchoolFact, normalizeAnswer, type FileAnswer } from "./upload/normalize";
 import { findProblems, sameSchool, statRowIsPlayer, type ReadFile } from "./upload/problems";
+import { fromStatsNotes, withRoster } from "./rosterFromStats";
 import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
 
 // =============================================================================
@@ -179,9 +180,11 @@ export type PlanResult = { ok: true; plan: FirstTeamPlan } | { ok: false; code: 
 /**
  * The first team from what was read. The roster is the first file that has
  * one (a team is one school and one sport: BUILD_PROGRESS). Files about
- * another team aren't used. `unread` is how many files couldn't be read.
+ * another team aren't used. With no roster, the stats' own players start the
+ * team. `unread` is how many files couldn't be read.
  */
-export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], unread = 0): PlanResult {
+export function planFirstTeam(choice: TeamChoice, read: readonly ReadFile[], unread = 0): PlanResult {
+  const { files, made } = withRoster(read);
   const problems = findProblems(files);
   const otherTeam = new Set(problems.flatMap((problem) => (problem.code === "different_team" ? problem.files : [])));
   const usable = files.filter((file) => !otherTeam.has(file.index));
@@ -240,6 +243,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
       flag: flags[i],
     })),
     notes: [
+      ...(made ? fromStatsNotes(roster.players) : []),
       ...boardNotes({ problems, rosterFile, notOnRoster, otherTeamFiles: otherTeam.size, unread, gamesLeftOut }),
       ...missedNotes(usable),
       ...(rosters.length > 1

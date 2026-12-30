@@ -128,9 +128,25 @@ test.describe("onboarding screen 3", () => {
     const email = await toScreen3(page, "roster-fail");
     await fakeRead(page, [{ index: 0, ok: false, source: null, code: "unsupported_type" }]);
     await drop(page);
-    await expect(page.locator("main").getByRole("alert")).toHaveText("We can't read that kind of file. Try a PDF, a photo, a spreadsheet or a CSV.");
+    await expect(page.locator("main").getByRole("alert")).toHaveText(
+      "We can't read that kind of file. Try a PDF, a photo, a spreadsheet or a Word (.docx) file.",
+    );
     await expect(page.getByText("Try another file")).toBeVisible();
     expect(await teamsOf(email)).toMatchObject([{ school: null, first_roster_at: null }]);
+  });
+
+  test("a season's stats with no roster make the team", async ({ page }) => {
+    const email = await toScreen3(page, "roster-stats");
+    const names = ["Okafor, Marcus", "Harrow, Owen", "Marchetti, Leo", "Thao, Vang", "Pruitt, Jaylen", "Total,"];
+    const rows = names.map((name, i) => {
+      const [last, first] = name.split(",").map((part) => part.trim());
+      return { number: i < 5 ? `0${i + 1}` : null, first: first || null, last, date: null, opponent: null, values: [String(90 - i)] };
+    });
+    await fakeRead(page, [{ ...roster(), kinds: ["stats"], players: [], stats: [{ name: null, scope: "season", columns: ["PTS"], rows }] }]);
+    await drop(page);
+    await expect(page.getByRole("heading", { level: 1, name: "Lakeview Lakers" })).toBeVisible();
+    await expect(page.getByText("The players came from the stats.")).toBeVisible();
+    expect(await teamsOf(email)).toMatchObject([{ school: "Lakeview", players: 5 }]);
   });
 
   test("reads a real (made-up) roster PDF end to end", async ({ page }) => {

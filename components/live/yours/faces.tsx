@@ -181,7 +181,7 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
   const rest = both ? [] : spot ? bio.slice(1) : bio;
   const given = player.first ? <span className="yb-given">{player.first}</span> : null;
   return (
-    <span className="yb-who">
+    <span className="yb-who" data-long={player.last.length > 9 ? "" : undefined}>
       {above && !alone ? (
         <span className="yb-first">
           {player.first ? <span>{player.first}</span> : null}

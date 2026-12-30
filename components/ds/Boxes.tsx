@@ -13,7 +13,7 @@ export function Tile({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 }
 
 /** What the upload engine takes (lib/upload/detect.ts): the file picker shows these. */
-export const UPLOAD_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.xlsx,.csv,.txt,application/pdf,image/*,text/plain,text/csv";
+export const UPLOAD_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.xlsx,.docx,.csv,.txt,application/pdf,image/*,text/plain,text/csv";
 
 /**
  * The one upload box: a row, not a panel. With `onFiles` it's a real drop

@@ -155,7 +155,7 @@ export function RosterForm({
           ) : null}
           <UploadRow
             title={view.kind === "failed" ? "Try another file" : "Drop your roster here"}
-            hint="A PDF, photo or spreadsheet. Or paste it."
+            hint="A PDF, photo, spreadsheet or Word file. Or paste it."
             onFiles={(files) => void upload(files, null)}
             disabled={!hydrated}
           />
