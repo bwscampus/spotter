@@ -280,3 +280,15 @@
 .pp[data-view="rows"] article > .pp-notes {
   grid-column: 3;
 }
+/* Who they are takes the room no numbers or notes need. */
+.pp[data-view="rows"] article:not(:has(> .pp-stats, > .pp-notes)) > .pp-who {
+  --room: 36em;
+  grid-column: 1 / -1;
+}
+.pp[data-view="rows"] .pp-sections:not(:has(.pp-stats)) article {
+  --room: 18em;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.pp[data-view="rows"] .pp-sections:not(:has(.pp-stats)) article > .pp-notes {
+  grid-column: 2;
+}

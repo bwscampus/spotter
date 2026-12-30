@@ -107,6 +107,21 @@ test.describe("Print", () => {
     await expect(pages.locator("[data-sheet]")).toBeVisible();
   });
 
+  test("a roster with no stats uses the page, not a quarter of it", async ({ page }) => {
+    const email = await signIn(page, testEmail("print-bare"));
+    const { game, owner } = await seed(email);
+    await withDb(async (db) => {
+      await db.query("update roster_players set season_lines = '{}' where owner_id = $1", [owner]);
+      await db.query('update users set board_layouts = \'{"basketball": "rows"}\' where id = $1', [owner]);
+    });
+    await page.goto(`/games/${game}/print`);
+    await expect(page.locator("[data-sheet-content][data-fit-pt]").first()).toBeVisible({ timeout: 20_000 });
+    const across = await page
+      .locator("[data-print-player]")
+      .evaluateAll((rows) => rows.map((row) => row.querySelector(".pp-who")!.getBoundingClientRect().width / row.getBoundingClientRect().width));
+    expect(Math.min(...across)).toBeGreaterThan(0.9);
+  });
+
   test("a long hyphenated name stays out of the numbers beside it", async ({ page }) => {
     const email = await signIn(page, testEmail("print-long"));
     const { game, owner } = await seed(email);
