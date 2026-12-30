@@ -41,6 +41,9 @@
   /* Letters at their real widths: Linux otherwise rounds each to a whole pixel, and a name that fits is cut. */
   text-rendering: geometricPrecision;
 }
+.pb-rail {
+  text-rendering: geometricPrecision;
+}
 /* Every box and row is a button, and browsers set a button's text-rendering back to auto. */
 .pb button {
   text-rendering: inherit;
@@ -161,24 +164,12 @@
 .pb-quarters [data-first]:not(:first-child) :is(th, td) {
   border-top: 2px solid var(--edge);
 }
-/* What's under the storylines, at the bottom of their board. */
-.pb-facts {
-  display: grid;
-  flex: none;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 8px;
-}
-.pb-facts :is(table, p) {
-  width: calc(100% - 4px);
-}
-.pb-facts p {
-  padding: 3px 0;
-}
 
 /* A team's storyline board (StoryBoards.tsx). --told is its type, as big as fits both. */
 .pb-told > header {
+  container-type: inline-size;
   display: flex;
+  gap: 8px;
   flex: none;
   align-items: center;
   min-height: var(--head, 32px);
@@ -187,8 +178,12 @@
   color: var(--on-team);
 }
 .pb-told > header h2 {
-  font: 800 max(20px, 1.25rem) / 1.1 var(--barlow);
+  font: 800 clamp(15px, (100cqw - 76px) / (var(--name) * 0.53), max(20px, 1.25rem)) / 1.1 var(--barlow);
   text-transform: uppercase;
+}
+/* A school too long for one line: both sides' headers take two, so the blocks under them stay level. */
+.pb-told[data-long-head] {
+  --head: 40px;
 }
 .pb-told header span {
   flex: none;
@@ -260,9 +255,6 @@
   font: 500 max(13px, 0.8125rem) / 1 var(--font-sans);
 }
 /* A short list stays at the top; a full one fills the board. */
-.pb-told > * {
-  zoom: var(--shrink, 1);
-}
 .pb-told ul {
   display: grid;
   flex: 0 0 auto;
@@ -1457,6 +1449,8 @@
 }
 .pb-games {
   --row: 19px;
+  /* As on the players' tiles: letters at their real widths, or Chrome on some computers draws a line that fits too wide. */
+  text-rendering: geometricPrecision;
   position: relative;
   display: grid;
   grid-template: var(--row) repeat(2, var(--row)) / repeat(2, minmax(0, 1fr)) minmax(0, 1fr);
@@ -1523,15 +1517,23 @@
 }
 /* Long opponents: the narrow type, then two lines, sooner than cut (Jed, Dec 30). */
 [data-fit] > .pb-games :is([data-last-five], [data-next-two]) > li > span {
-  font: 800 15px / var(--row) var(--barlow);
+  font: 800 14px / var(--row) var(--barlow);
 }
 [data-fit="tall"] > .pb-games {
   --row: 30px;
 }
 [data-fit="tall"] > .pb-games :is([data-last-five], [data-next-two]) > li > span {
+  flex: 1 1 0;
   align-self: center;
   line-height: 15px;
   white-space: normal;
+}
+/* Beside a result, the date gives its room to the name. */
+[data-fit="tall"] > .pb-games [data-last-five] small {
+  display: none;
+}
+[data-fit="tall"] > .pb-games :is([data-last-five], [data-next-two]) > li {
+  flex-wrap: nowrap;
 }
 .pb-games li b {
   min-width: 3.6em;
@@ -1564,6 +1566,7 @@
   text-align: left;
 }
 button.pb-next {
+  text-rendering: inherit;
   cursor: pointer;
 }
 button.pb-next:is(:hover, [aria-expanded="true"]) {
@@ -1645,6 +1648,13 @@ button.pb-next:is(:hover, [aria-expanded="true"]) {
 .pb-schedule li span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.pb-schedule[data-names] li span {
+  font: 800 15px / 24px var(--barlow);
+}
+.pb-schedule[data-names="tall"] li span {
+  font: 800 13px / 12px var(--barlow);
+  white-space: normal;
 }
 .pb-schedule li :is(b, i) {
   min-width: 0;

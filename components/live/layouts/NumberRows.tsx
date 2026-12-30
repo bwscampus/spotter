@@ -15,7 +15,7 @@ import { barlow } from "../prep/font";
 // and its numbers are beside the players, as on every board of ours (Jed, Dec 30).
 
 const COLUMNS = 3;
-/** TUNING, in letters: a longer surname is in the narrow type, whole on its one line. */
+/** TUNING, in letters: a longer surname is in the narrow type, and wraps when even that is too wide. */
 const LONG_NAME = 13;
 const row = "grid grid-cols-[3rem_minmax(0,1fr)_repeat(3,3.25rem)] gap-x-2 px-2";
 
@@ -102,12 +102,15 @@ function Row({ team, player, columns }: { team: LiveTeam; player: LivePlayer; co
               ? {
                   fontFamily: barlow.style.fontFamily,
                   fontWeight: 800,
-                  fontSize: `min(84cqh, clamp(13px, ${(100 / (nameRoom(player.last) * 0.505)).toFixed(2)}cqw, 22px))`,
+                  textRendering: "geometricPrecision",
+                  fontSize: `min(84cqh, clamp(13px, ${(100 / (nameRoom(player.last) * 0.53)).toFixed(2)}cqw, 22px))`,
                 }
               : { fontSize: `min(84cqh, ${nameSize(player.last, 22, 13)})` }
           }
         >
-          <span className={cn("max-w-full truncate uppercase", player.last.length <= LONG_NAME && "font-medium tracking-[-0.01em]")}>{player.last}</span>
+          <span className={cn("max-w-full uppercase", player.last.length > LONG_NAME ? "[overflow-wrap:anywhere]" : "truncate font-medium tracking-[-0.01em]")}>
+            {player.last}
+          </span>
           <span className="max-w-full truncate text-slate" style={{ fontSize: "min(var(--text-body), 84cqh)" }}>
             {player.first}
           </span>

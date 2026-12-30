@@ -32,12 +32,13 @@ const Line = ({ game, last }: { game: GameResult; last?: boolean }) => (
 
 /** TUNING, in letters: a longer opponent is in the narrow type, and one longer than that takes two lines. Both teams' strips go together. */
 const LONG_OPPONENT = 17;
-const TWO_LINES = 28;
-/** How the strips are set for the longest opponent in either: undefined, "narrow" or "tall". */
-export const gamesFit = (...teams: LiveTeam[]) => {
-  const longest = Math.max(0, ...teams.flatMap((team) => [...lastFive(team), ...nextTwo(team)].map((game) => against(game).length)));
+const TWO_LINES = 23;
+/** How a list of games is set for its longest opponent: undefined, "narrow" or "tall". */
+const fitOf = (games: readonly GameResult[]) => {
+  const longest = Math.max(0, ...games.map((game) => against(game).length));
   return longest > TWO_LINES ? "tall" : longest > LONG_OPPONENT ? "narrow" : undefined;
 };
+export const gamesFit = (...teams: LiveTeam[]) => fitOf(teams.flatMap((team) => [...lastFive(team), ...nextTwo(team)]));
 
 /** Whether there's anything to show: a schedule from either team. */
 export const hasGames = (...teams: LiveTeam[]) => teams.some((team) => team.results.length > 0);
@@ -111,6 +112,7 @@ function Schedule({ team, them }: { team: LiveTeam; them: LiveTeam }) {
     <section
       hidden
       data-schedule-panel={team.side}
+      data-names={fitOf(games)}
       className="pb-schedule"
       aria-label={`${fullName(team)} schedule`}
       style={{ "--across": across, "--down": Math.ceil(games.length / across) } as CSSProperties}

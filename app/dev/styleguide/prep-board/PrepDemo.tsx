@@ -20,7 +20,7 @@ const stay = async () => ({ ok: false as const, message: "This is a sample game.
  *   &save=no (a dragged order fails to save)
  *   &size=60 (a roster this big: the extra players are backups)
  *   &long=1 (storylines as long as they can be)
- *   &names=long (schools, opponents, surnames and a coach with long names)
+ *   &names=long (schools, opponents, surnames and a coach with long names), or longest
  *   &data=some|none (one team, or both, with little more than a roster)
  *   &rows=1 (the board of a sport without a prep board: number rows, as soccer has)
  *   &names=1 (it listens, and two of the away team share a last name, the first one picked; the line about their coach is pinned)
@@ -42,7 +42,7 @@ export function PrepDemo() {
   }, [open, sport]);
   const data = FAKE_DATA.find((d) => d === query.get("data")) ?? "full";
   const asked = crowded(fakeGame(sport, view, data), Number(query.get("size")) || 0);
-  const game = query.get("names") === "long" ? longNames(asked) : asked;
+  const game = query.get("names")?.startsWith("long") ? longNames(asked, query.get("names") === "longest") : asked;
   if (query.get("rows") === "1") Object.assign(game, { sport: "soccer", layout: "a", builtIn: "a" });
   if (query.get("long") === "1")
     game.rail = game.rail.map((story) => ({ ...story, headline: `${story.headline} ${LONG}`.slice(0, 120), support: LONG.repeat(3).slice(0, 120) }));

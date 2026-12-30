@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fakeDeepgram } from "./helpers";
+import { cutWords, fakeDeepgram } from "./helpers";
 
 // Board quality control (Jed, Dec 30: "the boards are inconsistent"). Our own
 // board, in every sport, both views, every laptop size and three amounts of
@@ -140,6 +140,7 @@ const problems = (page: Page, full: boolean) =>
           out.push(`${text(li)} isn't all there`);
         const opponent = li.querySelector<HTMLElement>("span");
         if (opponent && opponent.scrollWidth > opponent.clientWidth + 1) out.push(`${text(li)} is cut`);
+        if (opponent && box(opponent).top >= at.bottom) out.push(`${text(li)} has lost its opponent`);
       }
     }
     if (ga && gh && !(near(box(ga).top, box(gh).top) && near(box(ga).width, box(gh).width))) out.push("the games don't line up");
@@ -179,6 +180,27 @@ for (const sport of SPORTS)
         }
       }
   });
+
+test("long schools, opponents and names leave both teams' blocks level, and every opponent is there", async ({ page }) => {
+  test.setTimeout(90_000);
+  for (const sport of SPORTS)
+    for (const view of sport === "soccer" ? ["rows"] : ["boxes", "rows"]) {
+      await openDemo(page, query(sport, `&view=${view}&names=long`));
+      for (const [width, height] of [SIZES[0], SIZES[3]]) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(() => problems(page, false), { message: `${sport} ${view} at ${width}x${height}` }).toEqual([]);
+      }
+    }
+  // Longer than any of those: on two lines, and not dropped with the date.
+  await openDemo(page, "sport=basketball&names=longest");
+  await expect.poll(() => problems(page, false)).toEqual([]);
+  expect(await cutWords(page, ".pb-games-row")).toEqual([]);
+  for (const side of ["away", "home"]) {
+    await page.locator(`button[data-schedule=${side}]`).click();
+    expect(await cutWords(page, `[data-schedule-panel=${side}]`)).toEqual([]);
+    await page.keyboard.press("Escape");
+  }
+});
 
 /** The two teams' places: which is on the left, in the players, the side columns and the games. */
 const onLeft = (page: Page) =>

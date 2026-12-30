@@ -788,19 +788,23 @@ const LONG_OPPONENTS = ["Pine Hollow", "Northwest Catholic", "Harlow Bay", "St. 
 const LONG_PLAYERS = ["Papadopoulos-Fitz", "Vandenberghe", "Oyelaran-Whitcombe", "Wojciechowski", "De la Rosa"];
 
 /** The same game with names as long as real ones get: nothing on the board may be cut off (Jed, Dec 30). */
-export function longNames(game: LiveGame): LiveGame {
+const LONGEST_OPPONENTS = ["Northwest Regional Christian Academy", "Mesa", "Rancho Santa Margarita Catholic"];
+
+/** `most`: schools and opponents that need two lines. */
+export function longNames(game: LiveGame, most = false): LiveGame {
+  const opponents = most ? LONGEST_OPPONENTS : LONG_OPPONENTS;
   const long = (team: LiveTeam, school: string, mascot: string, coach: string): LiveTeam => ({
     ...team,
     school,
     mascot,
     coach,
-    results: team.results.map((g, i) => ({ ...g, opponent: LONG_OPPONENTS[i % LONG_OPPONENTS.length] })),
+    results: team.results.map((g, i) => ({ ...g, opponent: opponents[i % opponents.length] })),
     players: team.players.map((player, i) => (i % 3 ? player : { ...player, last: LONG_PLAYERS[(i / 3) % LONG_PLAYERS.length], first: "Christopher" })),
   });
   return {
     ...game,
     away: long(game.away, "Ashford Glen", "Thunderbirds", "Alexandra Whitfield"),
-    home: long(game.home, "Northwest Catholic", "Crusaders", "Maximilian Brandt"),
+    home: long(game.home, most ? "Rancho Santa Margarita" : "Northwest Catholic", "Crusaders", "Maximilian Brandt"),
   };
 }
 

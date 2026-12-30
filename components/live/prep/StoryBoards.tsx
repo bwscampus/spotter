@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
-import type { LiveTeam } from "@/lib/live/board";
+import { nameRoom, type LiveTeam } from "@/lib/live/board";
 import { compared, hasMatchup, quarters, type Quarters } from "@/lib/live/prep/compare";
 import { sideFacts } from "@/lib/live/prep/info";
 import { ownBoxes } from "@/lib/live/prep/ownBoxes";
@@ -60,6 +60,7 @@ export function BesideStories({ away, home, rail, bare = false, sport, flip = fa
   }, [split, away, home, rail, sport, flip]);
   useEffect(() => (root.current ? attachSchedules(root.current) : undefined), []);
 
+  const longest = Math.max(...[away, home].map((team) => nameRoom(team.school || team.mascot)));
   const facts = useMemo(() => (split && sport ? sideFacts(away, home, sport) : null), [split, sport, away, home]);
   const byQuarter = useMemo(() => (split && sport ? quarters(away, home, sport) : []), [split, sport, away, home]);
   const compare = facts !== null && sport !== undefined && (byQuarter.length > 0 || hasMatchup(away, home, sport));
@@ -69,7 +70,7 @@ export function BesideStories({ away, home, rail, bare = false, sport, flip = fa
   const [left, right] = teams.map((team) => {
     const stories = split ? storiesOn(rail, team.side) : [];
     return told || (!facts && stories.length) ? (
-      <StoryBoard key={team.side} team={team} stories={stories} facts={facts?.[team.side]} byQuarter={byQuarter} compare={compare} />
+      <StoryBoard key={team.side} team={team} stories={stories} facts={facts?.[team.side]} byQuarter={byQuarter} compare={compare} longest={longest} />
     ) : null;
   });
   const side = facts ? "clamp(244px, 19%, 300px)" : "244px";
@@ -139,24 +140,33 @@ function Compare({ away, home, sport }: { away: LiveTeam; home: LiveTeam; sport:
   );
 }
 
+/** TUNING, in letters: a longer school takes two lines beside Compare in a 244px board, at the smallest its name goes. */
+const LONG_SCHOOL = 19;
+
 type StoryBoardProps = {
   team: LiveTeam;
   stories: readonly RailStory[];
   facts?: ReturnType<typeof sideFacts>["away"];
   byQuarter?: readonly Quarters[];
+  /** The longer of the two schools, in letters (nameRoom): both headers are set for it. */
+  longest?: number;
   compare?: boolean;
 };
 
-export function StoryBoard({ team, stories, facts, byQuarter = [], compare = false }: StoryBoardProps) {
+export function StoryBoard({ team, stories, facts, byQuarter = [], compare = false, longest }: StoryBoardProps) {
   const numbers = new Map(team.players.map((player) => [player.id, player.jersey]));
   const count = stories.length === 1 ? "1 storyline" : `${stories.length} storylines`;
   const name = team.school || team.mascot;
+  const room = longest ?? nameRoom(name);
   return (
     <aside
       className="pb-rail pb-told"
       data-side={team.side}
+      data-long-head={room > LONG_SCHOOL || undefined}
       aria-label={`${name} ${facts ? "stats, leaders and " : ""}storylines`}
-      style={{ "--barlow": barlow.style.fontFamily, "--team": team.color, "--on-team": team.onColor, "--team-text": team.textColor } as CSSProperties}
+      style={
+        { "--barlow": barlow.style.fontFamily, "--team": team.color, "--on-team": team.onColor, "--team-text": team.textColor, "--name": room } as CSSProperties
+      }
     >
       <header>
         <h2>{name}</h2>
