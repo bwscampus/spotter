@@ -5,6 +5,7 @@ import type { SignInIntro, SignInVariant } from "@/components/auth/SignInForm";
 import { Button, ButtonLink } from "@/components/ds/Button";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { inSentence, whose } from "@/lib/booth/names";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // =============================================================================
 // The page a booth partner's link opens (SPEC, Booth Partner Invite; Jed,
@@ -105,10 +106,10 @@ function JoinButton({ as }: { as: Extract<JoinAs, { signedIn: true }> }) {
             onClick={async () => {
               setBusy(true);
               setProblem(null);
-              const result = await as.join();
+              const result = await as.join().catch(() => ({ ok: false }));
               if (!result.ok) {
+                setProblem(await whyNotSaved("That didn't work. Try again in a moment."));
                 setBusy(false);
-                setProblem("That didn't work. Try again in a moment.");
               }
             }}
           >

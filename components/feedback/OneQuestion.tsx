@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ds/Button";
 import { LineInput } from "@/components/ds/LineInput";
 import { cn } from "@/lib/utils";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // The spec's two optional questions (Usage Analytics): one line and Send, no
 // box, nothing asked twice. Skipping is simply not answering. The words go to
@@ -22,7 +23,8 @@ export function OneQuestion({
   className?: string;
 }) {
   const [answer, setAnswer] = useState("");
-  const [state, setState] = useState<"open" | "sending" | "sent" | "failed">("open");
+  const [state, setState] = useState<"open" | "sending" | "sent">("open");
+  const [failed, setFailed] = useState<string>();
   if (state === "sent") {
     return (
       <p className={cn("text-slate", className)} role="status">
@@ -37,8 +39,10 @@ export function OneQuestion({
         event.preventDefault();
         if (!answer.trim() || state === "sending") return;
         setState("sending");
+        setFailed(undefined);
         const ok = await onSend(answer.trim()).catch(() => false);
-        setState(ok ? "sent" : "failed");
+        if (!ok) setFailed(await whyNotSaved("That didn't send. Try again in a moment."));
+        setState(ok ? "sent" : "open");
       }}
     >
       <LineInput
@@ -48,7 +52,7 @@ export function OneQuestion({
         maxLength={MAX}
         hint="Please leave out players' names."
         onChange={(event) => setAnswer(event.target.value)}
-        error={state === "failed" ? "That didn't send. Try again in a moment." : undefined}
+        error={failed}
       />
       <Button type="submit" variant="quiet" disabled={!answer.trim() || state === "sending"}>
         Send

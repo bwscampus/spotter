@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react";
 import { LineInput } from "@/components/ds/LineInput";
 import type { RecapTeam } from "@/lib/recap/view";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // The final score (SPEC, Post-Game Screen; Jed, Dec 5): optional, each number
 // on a line under its own team's name, in the order Games names the teams. It
@@ -45,7 +46,7 @@ export function ScoreLines({
     const ok = await onSave(first === "" ? null : Number(first), second === "" ? null : Number(second));
     if (inFlight.current === sending) inFlight.current = null;
     if (ok) setSaved([first, second]);
-    setNote(ok ? (first === "" ? "Score removed." : "Saved.") : "That didn't save. Try again.");
+    setNote(ok ? (first === "" ? "Score removed." : "Saved.") : await whyNotSaved("That didn't save. Try again."));
   }
 
   // Both typed, and the keyboard still in the box: saved anyway, so a refresh or a closed tab doesn't lose it.

@@ -15,6 +15,7 @@ import { MY_BOARD_PATH, UPLOAD_BOARD_PATH } from "@/lib/nav";
 import { NAME_MAX, ROLES, SPORTS, type RoleCode, type SportCode } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 import { OPENING_PROFILE } from "@/lib/waiting";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // =============================================================================
 // The profile window (SPEC, Top-Right Corner Profile; Jed, Dec 2): the profile
@@ -184,11 +185,14 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 /** "Saved." or the problem, said quietly once a change has gone through. */
 function useSaveNote() {
-  const [note, setNote] = useState<{ ok: boolean } | null>(null);
-  const track = async (save: Promise<boolean>) => setNote({ ok: await save });
+  const [note, setNote] = useState<{ ok: boolean; says: string } | null>(null);
+  const track = async (save: Promise<boolean>) => {
+    const ok = await save;
+    setNote({ ok, says: ok ? "Saved." : await whyNotSaved(NOT_SAVED) });
+  };
   const line = (
     <p aria-live="polite" className={cn("mt-6 min-h-[1.5em]", note?.ok === false ? "text-danger" : "text-slate")}>
-      {note ? (note.ok ? "Saved." : NOT_SAVED) : null}
+      {note?.says}
     </p>
   );
   return { track, line };

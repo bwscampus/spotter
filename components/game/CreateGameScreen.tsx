@@ -9,6 +9,7 @@ import type { GameTeam } from "@/lib/createGame";
 import type { TeamPlayer } from "@/lib/sameNames";
 import { SCHEDULE_ERRORS, localDate } from "@/lib/scheduleGame";
 import { START_ERRORS } from "@/lib/startGame";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import type { StoryAbout, Storyline, StorylineSetup } from "@/lib/storylines/types";
 import { CreateGame, type CreateGameActions } from "./CreateGame";
 
@@ -80,7 +81,7 @@ export function CreateGameScreen({
             }),
           });
         } catch {
-          return { ok: false, error: SCHEDULE_ERRORS.unreadable };
+          return { ok: false, error: await whyNotSaved(SCHEDULE_ERRORS.unreadable) };
         }
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
         if (!response.ok) return { ok: false, error: body?.error ?? SCHEDULE_ERRORS.unreadable };
@@ -120,7 +121,7 @@ export function CreateGameScreen({
           router.push(result.goTo);
           return { ok: true };
         } catch {
-          return { ok: false, error: START_ERRORS.unreadable };
+          return { ok: false, error: await whyNotSaved(START_ERRORS.unreadable) };
         }
       },
     }),

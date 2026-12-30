@@ -6,8 +6,9 @@ import { Button, buttonClass } from "@/components/ds/Button";
 import { SHOW_LINE_AFTER_MS } from "@/components/ds/Spinner";
 import { Working } from "@/components/ds/Working";
 import { startQuestion } from "@/lib/games";
-import type { StartResult } from "@/lib/startGame";
+import { START_ERRORS, type StartResult } from "@/lib/startGame";
 import { STARTING_GAME } from "@/lib/waiting";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // =============================================================================
 // Start game's stop between the button and the live screen (Phase 5): asks
@@ -56,7 +57,7 @@ export function StartGame({
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     start({ ...request, timeZone }, back)
       .then((result) => (result.ok ? router.replace(result.goTo) : setError(result.message)))
-      .catch(() => setError("The game didn't start. Check your connection and try again."));
+      .catch(async () => setError(await whyNotSaved(START_ERRORS.unreadable)));
   }, [go, request, back, start, router]);
 
   return (

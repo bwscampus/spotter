@@ -27,6 +27,7 @@ import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, takeBack
 import { SPORTS } from "@/lib/onboarding";
 import type { LiveGame } from "@/lib/server/repo/live";
 import { cn } from "@/lib/utils";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import { BoothNotice, type BoothNoticeKind } from "./BoothNotice";
 import { createBoardWriter, type BoardWriter, type CloseHow, type OpenHow } from "./boardWriter";
 import { bordered, MoreMenu, TopBar, TranscriptBar } from "./Frame";
@@ -686,7 +687,7 @@ function Live({
       }
       setEndError(result.message);
     } catch {
-      setEndError("The game didn't end. Check your connection and try again.");
+      setEndError(await whyNotSaved("The game didn't end. Check your connection and try again."));
     }
     setEndingNow(false);
   };

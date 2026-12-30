@@ -9,6 +9,7 @@ import { EmailPreview } from "@/components/email/EmailPreview";
 import { inSentence, keepLabel } from "@/lib/booth/names";
 import { cleanEmail, EMAIL_ERROR, looksLikeEmail } from "@/lib/email/address";
 import { presets } from "@/lib/motion/presets";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // =============================================================================
 // The Invite page (SPEC, Booth Partner Invite; Jed, Dec 6): one link for the
@@ -88,10 +89,15 @@ export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteV
     }
     setError(undefined);
     setBusy("send");
-    const result = await actions.send(to);
+    const result = await actions.send(to).catch(() => ({ ok: false, tooMany: false }));
+    const why = result.ok
+      ? undefined
+      : result.tooMany
+        ? "That's a lot of invites in a short time. Wait a while, then try again."
+        : await whyNotSaved("The email didn't send. Try again in a moment.");
     setBusy(null);
-    if (!result.ok) {
-      setError(result.tooMany ? "That's a lot of invites in a short time. Wait a while, then try again." : "The email didn't send. Try again in a moment.");
+    if (why) {
+      setError(why);
       return;
     }
     setSentTo(to);
@@ -101,16 +107,18 @@ export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteV
 
   async function remove(id: string) {
     setBusy(`remove:${id}`);
-    const ok = await actions.remove(id);
+    const ok = await actions.remove(id).catch(() => false);
+    const why = ok ? null : await whyNotSaved("That didn't save. Try again.");
     setBusy(null);
     setRemoving(null);
     if (ok) setPartners((list) => list.filter((p) => p.id !== id));
-    else setNote("That didn't save. Try again.");
+    setNote(why);
   }
 
   async function renew() {
     setBusy("renew");
-    const next = await actions.newLink();
+    const next = await actions.newLink().catch(() => null);
+    const why = next ? null : await whyNotSaved("That didn't save. Try again.");
     setBusy(null);
     setRenewing(false);
     if (next) {
@@ -118,7 +126,7 @@ export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteV
       setEmail(next.email);
       setCopied(null);
       setNote("New link made. The old one no longer works.");
-    } else setNote("That didn't save. Try again.");
+    } else setNote(why);
   }
 
   return (

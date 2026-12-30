@@ -9,6 +9,7 @@ import { BOARD_ACCEPT } from "@/lib/uploadAccept";
 import { READING_BOARD } from "@/lib/waiting";
 import { sportLabel } from "@/lib/rosters/types";
 import type { SavedBoard } from "@/lib/live/template";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import { BoardPreview, type SavedTeam } from "./BoardPreview";
 import { BoardsList, type MyBoardItem } from "./BoardsList";
 import { Designs } from "./Designs";
@@ -113,7 +114,7 @@ export function MyBoard({
     if (saving) return false;
     setSaving(true);
     setError(null);
-    const answer = await run().catch(() => ({ ok: false as const, message: NOT_SAVED }));
+    const answer = await run().catch(async () => ({ ok: false as const, message: await whyNotSaved(NOT_SAVED) }));
     setSaving(false);
     if (!answer.ok) {
       setError(answer.message);

@@ -21,6 +21,7 @@ import {
   type GameSortKey,
 } from "@/lib/games";
 import { cn } from "@/lib/utils";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import { GameButtons, LiveNow, type GameLinks } from "./GameButtons";
 
 // =============================================================================
@@ -97,7 +98,7 @@ export function GamesList({
       if (ok !== false) return;
       setRemoved((ids) => ids.filter((x) => x !== id));
       const game = gamesRef.current.find((g) => g.id === id);
-      setProblem(`${game ? matchup(game) : "That game"} wasn't deleted. Try again in a moment.`);
+      void whyNotSaved("Try again in a moment.").then((why) => setProblem(`${game ? matchup(game) : "That game"} wasn't deleted. ${why}`));
     });
   }, []);
 
@@ -149,7 +150,7 @@ export function GamesList({
     setReminders((known) => ({ ...known, [game.id]: on }));
     if (!(await onReminders(game.id, on))) {
       setReminders((known) => ({ ...known, [game.id]: !on }));
-      setProblem("That didn't save. Try again in a moment.");
+      setProblem(await whyNotSaved("That didn't save. Try again in a moment."));
     }
   };
 
