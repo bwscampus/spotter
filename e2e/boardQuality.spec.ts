@@ -640,7 +640,8 @@ test("a spot in the batting order or rotation never reads as part of the jersey 
 });
 
 test("a backup in a formation's bar has their name beside the number, however long it is", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
+  // Any lower, and two lines of next games in each name bar leave no room for a starter's box, so nobody is behind one.
+  await page.setViewportSize({ width: 1280, height: 800 });
   await openDemo(page, "sport=football&yours=1&size=60&names=longest");
   const bars = page.locator("[data-tile][data-behind] .yb-chip");
   expect(await bars.count()).toBeGreaterThan(3);
