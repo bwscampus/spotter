@@ -482,6 +482,76 @@ test("an opened player's numbers are all there in a narrow box of an uploaded bo
   }
 });
 
+// The ways boards write a number and a name (Jed's first pass: "nothing cut"), on the layouts they broke: a number in a cell of its
+// own over a table's rows, beside a narrow box's name, and a pronunciation beside a last name.
+for (const search of [
+  "sport=baseball&yours=1&size=40&look=cell,plain,none",
+  "sport=baseball&yours=0&size=40&look=plain,condensed,none",
+  "sport=baseball&yours=1&size=40&look=plain,condensed,with",
+  "sport=basketball&yours=0&look=cell,plain,before",
+  "sport=basketball&yours=3&look=cell,plain,with",
+  "sport=football&yours=1&look=circle,condensed,with",
+  "sport=ice_hockey&yours=1&look=block,wide,before",
+])
+  test(`an uploaded board shows every resting player's number, name and stats whole: ${search}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openDemo(page, search);
+    expect(await sliced(page)).toEqual([]);
+  });
+
+/** Every number, name, pronunciation, stat and row of team info that's cut through, broken in two, or drawn over another. */
+const sliced = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const seen = (el: Element) => el.getClientRects().length > 0;
+    const words = (el: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range;
+    };
+    // The letters themselves, without the space over and under them.
+    const ink = (el: Element) => {
+      const { left, right, top, bottom, height } = words(el).getBoundingClientRect();
+      return { left, right, top: top + height * 0.2, bottom: bottom - height * 0.2 };
+    };
+    const edge = (el: Element) => {
+      const clip = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
+      for (let up: Element | null = el; up; up = up.parentElement) {
+        if (getComputedStyle(up).overflow === "visible") continue;
+        const r = up.getBoundingClientRect();
+        clip.left = Math.max(clip.left, r.left);
+        clip.right = Math.min(clip.right, r.right);
+        clip.top = Math.max(clip.top, r.top);
+        clip.bottom = Math.min(clip.bottom, r.bottom);
+      }
+      return clip;
+    };
+    for (const tile of document.querySelectorAll("[data-tile][data-mode=rest]")) {
+      const parts = [...tile.querySelectorAll(".yb-rest :is(.yb-no > b, .yb-no > i, .yb-last, .yb-say, .yb-cell b, .yb-stats b, .yb-stats small)")]
+        .filter((el) => seen(el) && el.textContent?.trim())
+        .map((el) => ({ el, at: ink(el), clip: edge(el), says: `${tile.getAttribute("data-tile")} ${el.textContent}` }));
+      const drawn = parts.filter(({ el, at, clip, says }) => {
+        const gone = at.top >= clip.bottom - 1 || at.left >= clip.right - 1;
+        if (gone && el.matches(".yb-no > b, .yb-last")) out.push(`${says}: not there`);
+        if (gone) return false;
+        if (at.bottom > clip.bottom + 1 || at.top < clip.top - 1 || at.right > clip.right + 2) out.push(`${says}: cut`);
+        if (el.matches(".yb-last") && !/[- ]/.test(el.textContent!) && words(el).getClientRects().length > 1) out.push(`${says}: broken in two`);
+        return true;
+      });
+      drawn.forEach((a, i) => {
+        for (const b of drawn.slice(i + 1))
+          if (Math.min(a.at.right, b.at.right) - Math.max(a.at.left, b.at.left) > 2 && Math.min(a.at.bottom, b.at.bottom) - Math.max(a.at.top, b.at.top) > 2)
+            out.push(`${a.says} over ${b.says}`);
+      });
+    }
+    for (const row of document.querySelectorAll('[data-yb][data-is="info"] :is(tr, dl > div, p)')) {
+      if (!seen(row) || !row.textContent?.trim()) continue;
+      const [at, clip] = [ink(row), edge(row)];
+      if (at.top < clip.bottom - 1 && at.bottom > clip.bottom + 1) out.push(`${row.textContent}: half a row`);
+    }
+    return out;
+  });
+
 // A board copied from one the announcer uploaded has its own layout, so it isn't held to ours. The controls still work on it.
 for (const [sport, design] of [
   ["basketball", 0],

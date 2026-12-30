@@ -193,3 +193,19 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** The message was written for the server, not for a person halfway through an edit.
 - **Fix:** "You've been signed out. Sign in again in a new tab, then come back here and try again." The typing stays.
 - **Commit:** 5ff168c
+
+## 25. No way to open a football lineman by hand
+
+- **Did:** Called a football game with the mic off and wanted the left guard.
+- **Got:** Linemen aren't on the board (that's the design), and there was nowhere to look one up. Finding one of 100 players by eye was slow too.
+- **Cause:** The spec says a lineman opens by saying or searching. Only saying was built.
+- **Fix:** Find a player, at the top of the … menu: a number or part of a name, then Enter or a click.
+- **Commit:** cbe9020
+
+## 26. An opened player's last numbers were cut off
+
+- **Did:** Used a two-teams-stacked board on a 1280-wide laptop and opened a player.
+- **Got:** The last column (blocks) ran past the edge of the box.
+- **Cause:** Eight columns in the wide typeface don't fit a 300 px box.
+- **Fix:** Numbers use the narrow typeface in a narrow box. Every player in all 22 designs checked at two laptop sizes.
+- **Commit:** cbe9020

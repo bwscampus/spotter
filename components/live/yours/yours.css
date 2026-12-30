@@ -62,15 +62,18 @@
 .yb :is(b, small, i, em) {
   font-style: normal;
 }
-/* How wide a name's letters are, as a share of their size. */
+/* How wide a name's letters are, as a share of their size: the widest of 55 surnames measured (CUOMO, HAMMOND), so none breaks in two. */
 .yb {
   --nw: 0.51;
 }
 .yb[data-name="wide"] {
-  --nw: 0.68;
+  --nw: 0.75;
 }
 .yb[data-name="plain"] {
-  --nw: 0.66;
+  --nw: 0.67;
+}
+.yb[data-name="plain"][data-caps] {
+  --nw: 0.77;
 }
 .yb button:focus-visible {
   outline: 3px solid var(--azure);
@@ -948,7 +951,7 @@
   --asks: calc((var(--all) - var(--len)) * 8px + 5px);
   /* Over 0 when both fit with the last name at its smallest; a first name that doesn't is left out whole, not cut. */
   --spare: calc((100cqw - var(--asks) - var(--len) * var(--nw) * 13px) * 9999);
-  --by: clamp(0px, var(--spare), var(--asks));
+  --by: clamp(5px, var(--spare), var(--asks));
 }
 /* A last name too long for its line at the smallest size goes on two, at its hyphen or space if it has one (Jed, Dec 30: nothing is cut). */
 .yb-last {
@@ -968,11 +971,6 @@
   max-width: max(0px, var(--spare));
   font-size: 13px;
   font-weight: 600;
-}
-.yb-name .yb-say {
-  flex: 0 1 auto;
-  overflow: hidden;
-  font-size: 13px;
 }
 .yb[data-name="wide"] .yb-last {
   font: 900 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--archivo);
@@ -1011,6 +1009,15 @@
   width: 0;
   height: 16px;
   margin-right: -5px;
+}
+/* Wide letters won't fit a narrow place at a size anyone can read: the condensed ones do. */
+@container (max-width: 100px) {
+  .yb:is([data-name="wide"], [data-name="plain"]) .yb-face .yb-last {
+    --nw: 0.53;
+    font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: clamp(-0.7px, calc((100cqw - var(--by, 0px)) / var(--len) - var(--nw) * 13px), 0px);
+  }
 }
 /* The whole name in one style: JADEN MOREAU */
 .yb[data-first="with"] .yb-name {
@@ -1053,6 +1060,10 @@
 .yb-face[data-below] .yb-sub {
   align-content: safe center;
   height: 34px;
+}
+/* Half a pronunciation says it wrong: with no room for all of it, it waits for the open player. */
+.yb-tile[data-unsaid] :is(.yb-bio, .yb-sub) .yb-say {
+  display: none;
 }
 .yb[data-first="with"] .yb-face[data-below] .yb-name :is(.yb-given, .yb-last) {
   font-size: clamp(13px, calc((100cqw - 24px) / (var(--all) * var(--nw))), 24px);
@@ -1138,7 +1149,7 @@
   place-items: center;
 }
 /* A narrow box: the number draws in so the name isn't cut. */
-@container (max-width: 104px) {
+@container (max-width: 122px) {
   .yb[data-number="circle"] .yb-face .yb-no {
     width: 28px;
     height: 28px;
@@ -1164,6 +1175,22 @@
   padding: 2px 5px;
   background: var(--ink);
   color: var(--paper);
+}
+/* In a narrow box the cell goes across the top (plan.ts, STRIP_H), so the name and the numbers keep the box's width. */
+.yb-face[data-strip] {
+  flex-direction: column;
+}
+.yb[data-number="cell"] .yb-face[data-strip] > .yb-no {
+  flex-direction: row;
+  align-self: stretch;
+  justify-content: flex-start;
+  gap: 6px;
+  width: auto;
+  height: 25px;
+  padding: 0 7px;
+  border-right: 0;
+  border-bottom: 2px solid var(--team);
+  font-size: 23px;
 }
 
 .yb-bio {
@@ -1396,13 +1423,6 @@
     gap: 3px;
     padding-right: 1px;
   }
-  /* Wide letters won't fit here at a size anyone can read: the condensed ones do. */
-  .yb[data-name="wide"] .yb-main > .yb-top .yb-last {
-    --nw: 0.5;
-    font: 800 clamp(13px, calc(100cqw / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
-    font-stretch: normal;
-    letter-spacing: -0.02em;
-  }
 }
 /* On a line of its own a pronunciation is set in the narrow face, as big as fits, and a long one takes a second line at a hyphen. */
 :is(.yb-bio, .yb-sub) .yb-say {
@@ -1615,6 +1635,32 @@
 /* The number with the position under it, in a short row */
 .yb-row[data-table] > .yb-no:has(i) {
   font-size: 21px;
+}
+.yb[data-number] .yb-row[data-table] > .yb-no {
+  width: auto;
+  min-width: 0;
+}
+/* A row one line high: whatever the number is drawn in fits it, with the position beside the number, not under. */
+@container (max-height: 44px) {
+  .yb[data-number="cell"] .yb-face .yb-row .yb-no {
+    min-width: 46px;
+    flex-direction: row;
+    gap: 3px;
+    font-size: 22px;
+  }
+  .yb[data-number="cell"] .yb-row .yb-no > i {
+    padding: 2px 3px 1px;
+    font: 700 13px / 1 var(--barlow);
+  }
+  .yb[data-number="box"] .yb-row .yb-no {
+    padding: 2px 3px 0;
+    font-size: 21px;
+  }
+  .yb[data-number="circle"] .yb-face .yb-row .yb-no {
+    width: 26px;
+    height: 26px;
+    font-size: 17px;
+  }
 }
 @container (max-height: 66px) {
   .yb[data-number="cell"] .yb-face .yb-no:has(i) {

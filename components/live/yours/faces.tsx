@@ -5,7 +5,7 @@ import type { RailStory } from "@/lib/storylines/types";
 import { leadNote, noteParts, noteWords, type Mark } from "@/lib/yourBoard/contents";
 import type { Info } from "@/lib/yourBoard/info";
 import type { BioPart, Face, Look } from "@/lib/yourBoard/layout";
-import { chipStat, isOneLine, noteWidth, shortSpot, WIDE_TABLE, type InfoPart, type Item } from "@/lib/yourBoard/plan";
+import { chipStat, isBelow, isOneLine, isWideTable, noteWidth, shortSpot, type InfoPart, type Item } from "@/lib/yourBoard/plan";
 import { apart, numbersFor, openNumbers, restStats, SAYS_ITSELF, secondStats, statParts, telling, type Stat } from "@/lib/yourBoard/stats";
 import { chipText, nameRoom } from "../prep/numbers";
 import { StoryText } from "../prep/pieces";
@@ -185,6 +185,10 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
   const both = spot && bio.length === 2 && face.bio.at(-1) === "hands" ? bio[1] : null;
   const rest = both ? [] : spot ? bio.slice(1) : bio;
   const given = player.first ? <span className="yb-given">{player.first}</span> : null;
+  // What's beside a name goes whole or not at all. A wide table's row has nothing under the name, so all of it is there.
+  const wide = isWideTable(face, item.columns);
+  const says = inline && !above && !alone;
+  const others = oneLine || wide ? rest : [];
   return (
     <span className="yb-who" data-long={nameRoom(player.last) > 8.5 ? "" : undefined}>
       {above && !alone ? (
@@ -199,17 +203,16 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
         {(look.first === "before" || look.first === "with" || (oneLine && look.first === "above")) && !alone ? given : null}
         <span className="yb-last">{player.last}</span>
         {look.first === "after" && !alone ? given : null}
-        {above || alone || !inline || oneLine ? null : <Say player={player} />}
-        {oneLine && ((inline && player.respelling) || rest.length) ? (
+        {(says && player.respelling) || others.length ? (
           <span className="yb-aside">
-            {inline ? <Say player={player} /> : null}
-            {rest.map((part, i) => (
+            {says ? <Say player={player} /> : null}
+            {others.map((part, i) => (
               <span key={i}>{part}</span>
             ))}
           </span>
         ) : null}
       </span>
-      {oneLine || alone || !(row || below) || (inline && !rest.length) ? null : (
+      {oneLine || wide || alone || !(row || below) || (inline && !rest.length) ? null : (
         <span className="yb-sub">
           {inline ? null : <Say player={player} />}
           {rest.map((part, i) => (
@@ -256,7 +259,7 @@ export function RestFace({ item, stories, sport, look }: { item: TileItem; stori
   const chip = group && group.block && !alone ? chipStat(placed, face, sport) : null;
   const cells = <Cells item={item} stats={stats} second={second} look={look} sport={sport} />;
   // A whole name in big type goes over the number, with the bio beside it.
-  const below = look.first === "with" && look.number !== "cell" && face.shape === "box";
+  const below = isBelow(face, look, stacked);
   return (
     <button type="button" data-face="rest" aria-label={`Open ${player.first} ${player.last}`} className="yb-rest" draggable={false}>
       <span className="yb-chip">
@@ -268,7 +271,14 @@ export function RestFace({ item, stories, sport, look }: { item: TileItem; stori
       {face.shape === "row" ? (
         <RowFace item={item} look={look} sport={sport} stats={stats} second={second} cells={cells} bio={bio} notes={notes} />
       ) : (
-        <span className="yb-face" data-shape={face.shape} data-at={face.at} data-stacked={stacked ? "" : undefined} data-below={below ? "" : undefined}>
+        <span
+          className="yb-face"
+          data-shape={face.shape}
+          data-at={face.at}
+          data-stacked={stacked ? "" : undefined}
+          data-below={below ? "" : undefined}
+          data-strip={dress.strip ? "" : undefined}
+        >
           {look.number === "cell" && !alone ? <Jersey item={item} look={look} /> : null}
           <span className="yb-main">
             {face.bar ? <Bar item={item} sport={sport} bio={bio} stats={stats} /> : null}
@@ -385,7 +395,7 @@ function RowFace({
         </span>
       );
     };
-    const wide = columns.length >= WIDE_TABLE && face.at !== "before";
+    const wide = isWideTable(face, columns);
     return (
       <span className="yb-face" data-shape="row" data-under={wide || undefined}>
         <span className="yb-row" data-table="" style={{ gridTemplateColumns: template }}>

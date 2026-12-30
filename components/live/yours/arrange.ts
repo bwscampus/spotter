@@ -82,6 +82,12 @@ function arrangeOne(stage: HTMLElement) {
     for (const el of up) if (!el.hasAttribute("data-older")) el.setAttribute("data-squeeze", squeeze);
     made = work();
   }
+  // A box in a spare spot among the players takes the height it's given, so nothing has asked where its rows end.
+  measure(
+    items,
+    [...made.boxes].flatMap(([id, { w }]): [string, number][] => (items.has(id) && isInfo(items.get(id)!) ? [[id, w]] : [])),
+    cache,
+  );
   write(stage, items, made, board.sizes, cache);
 }
 
@@ -182,8 +188,9 @@ function write(
       el.toggleAttribute("data-behind", mode === "behind");
       const size = sizes.get(id);
       if (mode === "rest" && size) {
-        const { lines, lean, sub, say } = dress(size, box.h, sayLines(size, box.w, Number(el.dataset.says) || 0));
+        const { lines, lean, sub, say } = dress(size, box.h, sayLines(size, box.w, el.dataset.says ?? ""));
         el.style.setProperty("--say", String(say));
+        el.toggleAttribute("data-unsaid", say === 0);
         el.style.setProperty("--lines", String(lines));
         el.style.setProperty("--sub", String(sub));
         el.toggleAttribute("data-bare", lines === 0);
