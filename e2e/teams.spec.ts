@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
-import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } from "./helpers";
+import { NO_DATABASE, hasDatabase, placedOnRows, sideScroll, signIn, smallText, testEmail } from "./helpers";
 
 // The Teams tab (SPEC, Home Screen, "Teams"; Jed, Dec 1) against the test
 // database: the rows, the warning on anything more than eight days old, the
@@ -108,10 +108,19 @@ test.describe("the Teams tab", () => {
     const ids = await seedTeams(email, [HARBOR]);
     await page.goto("/teams");
     const row = rows(page).filter({ hasText: "Harbor Point" });
-    const box = (await row.boundingBox())!;
-    await page.mouse.click(box.x + box.width * 0.55, box.y + box.height / 2);
-    await expect(page).toHaveURL(new RegExp(`/teams/${ids["Harbor Point"]}$`));
-    await expect(page.getByRole("heading", { level: 1, name: "Harbor Point Pirates" })).toBeVisible();
+    await expect(row).toBeVisible();
+    expect(await placedOnRows(page), "Safari would stretch these over the whole page").toEqual([]);
+    // Every column of the row, beside its words.
+    for (const cell of [0, 1, 2, 3, 4, 5]) {
+      const box = (await row.getByRole("cell").nth(cell).boundingBox())!;
+      await page.mouse.click(box.x + box.width - 3, box.y + 4);
+      await expect(page, `column ${cell + 1}`).toHaveURL(new RegExp(`/teams/${ids["Harbor Point"]}$`));
+      await expect(page.getByRole("heading", { level: 1, name: "Harbor Point Pirates" })).toBeVisible();
+      await page.goBack();
+      await expect(row).toBeVisible();
+    }
+    // Once for the keyboard and for a screen reader.
+    await expect(row.getByRole("link")).toHaveCount(1);
   });
 
   test("Delete becomes an undo line; Undo brings the team back; otherwise it's gone after 8 seconds", async ({ page }) => {

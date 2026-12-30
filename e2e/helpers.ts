@@ -265,3 +265,20 @@ export const cutWords = (page: Page, selector: string): Promise<string[]> =>
     }
     return out;
   }, selector);
+
+/**
+ * Boxes placed against a table row, by their own text. Safari ignores
+ * `position: relative` on a row, so there they stretch over the whole window
+ * and take every click on it. Place them against a cell instead.
+ */
+export const placedOnRows = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll("tr *")) {
+      if (![null, "::before", "::after"].some((part) => getComputedStyle(el, part).position === "absolute")) continue;
+      let box: Element | null = getComputedStyle(el).position === "absolute" ? el.parentElement : el;
+      while (box && getComputedStyle(box).position === "static") box = box.parentElement;
+      if (box && getComputedStyle(box).display.startsWith("table-row")) out.push((el.textContent ?? "").trim().slice(0, 60));
+    }
+    return out;
+  });

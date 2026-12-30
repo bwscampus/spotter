@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Button } from "@/components/ds/Button";
 import { SearchLine } from "@/components/ds/LineInput";
 import { IconButton, SortHeading } from "@/components/ds/Rows";
-import { stacked, StackedLabel } from "@/components/ds/stackedTable";
+import { RowLinkFill, stacked, StackedLabel } from "@/components/ds/stackedTable";
 import { StaleWarning } from "@/components/ds/StaleWarning";
 import {
   DEFAULT_SORT,
@@ -233,12 +233,13 @@ export function TeamsList({
 function Row({ team, now, onDelete }: { team: TeamRow; now: number; onDelete: () => void }) {
   const name = teamName(team);
   const color = readableColor(team.color);
+  const href = `/teams/${team.id}`;
   return (
-    <tr className={cn("group relative border-b border-rule", stacked.row)}>
-      <td className={cn("py-2 pr-6 align-middle", stacked.first)}>
-        {/* The link covers the whole row, so a click anywhere opens the team; the warnings and Delete sit above it. */}
+    <tr className={cn("group border-b border-rule", stacked.row)}>
+      <td className={cn("py-2 pr-6 align-middle", stacked.first, stacked.cell)}>
+        {/* A click anywhere on the row opens the team: this link covers its cell and RowLinkFill the others; the warnings and Delete sit above them. */}
         <Link
-          href={`/teams/${team.id}`}
+          href={href}
           style={color ? ({ "--team": color } as CSSProperties) : undefined}
           className={cn(
             "block text-lead transition-colors duration-200 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none",
@@ -250,28 +251,31 @@ function Row({ team, now, onDelete }: { team: TeamRow; now: number; onDelete: ()
         </Link>
         <span className="block text-slate">{teamDetail(team)}</span>
       </td>
-      <PartCell label="Roster" part={team.roster} now={now} />
-      <PartCell label="Stats" part={team.stats} now={now} />
-      <PartCell label="Schedule" part={team.schedule} now={now} />
-      <td className={cn("py-2 align-middle tabular-nums", stacked.rest)}>
+      <PartCell href={href} label="Roster" part={team.roster} now={now} />
+      <PartCell href={href} label="Stats" part={team.stats} now={now} />
+      <PartCell href={href} label="Schedule" part={team.schedule} now={now} />
+      <td className={cn("py-2 align-middle tabular-nums", stacked.rest, stacked.cell)}>
         <StackedLabel>Games called</StackedLabel>
         {team.gamesCalled}
+        <RowLinkFill href={href} />
       </td>
-      <td className={cn("py-2 align-middle", stacked.rest)}>
+      <td className={cn("py-2 align-middle", stacked.rest, stacked.cell)}>
         <StackedLabel>Last updated</StackedLabel>
         {updatedLabel(team.updatedAt, now)}
+        <RowLinkFill href={href} />
       </td>
-      <td className={cn("py-2 text-right align-middle", stacked.remove)}>
+      <td className={cn("py-2 text-right align-middle", stacked.remove, stacked.cell)}>
         <IconButton icon={Trash2} label={`Delete ${name}`} tone="danger" onClick={onDelete} className="relative z-10" />
+        <RowLinkFill href={href} />
       </td>
     </tr>
   );
 }
 
-function PartCell({ label, part, now }: { label: string; part: Part; now: number }) {
+function PartCell({ href, label, part, now }: { href: string; label: string; part: Part; now: number }) {
   const days = staleDays(part, now);
   return (
-    <td className={cn("py-2 align-middle", stacked.rest)}>
+    <td className={cn("py-2 align-middle", stacked.rest, stacked.cell)}>
       <StackedLabel>{label}</StackedLabel>
       <span className={cn("inline-flex min-h-12 items-center", part.has ? "text-ink" : "text-slate")}>
         {part.has ? "Yes" : "No"}
@@ -281,6 +285,7 @@ function PartCell({ label, part, now }: { label: string; part: Part; now: number
           </span>
         ) : null}
       </span>
+      <RowLinkFill href={href} />
     </td>
   );
 }

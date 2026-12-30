@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import pg from "pg";
-import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail } from "./helpers";
+import { NO_DATABASE, hasDatabase, placedOnRows, sideScroll, signIn, smallText, testEmail } from "./helpers";
 
 // The Games tab (SPEC, Home Screen "Games" and "Scheduled Games"; Jed, Dec 2)
 // against the test database: the Create game button, scheduled games above
@@ -114,7 +114,12 @@ test.describe("the Games tab", () => {
     const email = await signIn(page, testEmail("games-edit"));
     const ids = await seed(email);
     await page.goto("/games");
-    await page.getByRole("link", { name: "Linden Grove Lions at Harbor Point Mariners", exact: true }).click();
+    const link = page.getByRole("link", { name: "Linden Grove Lions at Harbor Point Mariners", exact: true });
+    await expect(link).toBeVisible();
+    expect(await placedOnRows(page), "Safari would stretch these over the whole page").toEqual([]);
+    // The far side of the row, away from the link's own words.
+    const partner = (await page.getByRole("row").filter({ has: link }).getByRole("cell").nth(2).boundingBox())!;
+    await page.mouse.click(partner.x + partner.width - 3, partner.y + partner.height - 4);
     await expect(page.getByRole("heading", { level: 1, name: "Edit game" })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Home", exact: true })).toHaveValue("Harbor Point Mariners");
     await expect(page.getByRole("combobox", { name: "Away", exact: true })).toHaveValue("Linden Grove Lions");
