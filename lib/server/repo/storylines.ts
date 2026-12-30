@@ -1,6 +1,6 @@
 import type { GameLine } from "@/lib/firstTeam";
 import type { ScheduleSource } from "@/lib/live/board";
-import { computeStorylines, type StoryPlayer, type StoryTeam } from "@/lib/storylines/compute";
+import { computeStorylines, teamStorylines, type StoryPlayer, type StoryTeam } from "@/lib/storylines/compute";
 import { arrange, onAir, onRail } from "@/lib/storylines/setup";
 import type { LiveStory, RailStory, StoryAbout, StorySide, Storyline, StorylineSetup } from "@/lib/storylines/types";
 import { query, type Queryable } from "../db";
@@ -9,7 +9,8 @@ import { isTeamId } from "./teams";
 
 // =============================================================================
 // A game's storylines from the two teams' saved uploads (Phase 5, Jed, Dec 4),
-// for Create Game's Storylines section and the live screen's storyline boards.
+// for Create Game's Storylines section, the live screen's storyline boards and
+// the team's own page.
 // Owner first: another account's team is not found.
 // =============================================================================
 
@@ -96,15 +97,13 @@ export function aboutsFor(home: StoryTeam, away: StoryTeam): StoryAbout[] {
   return [team(home), team(away), { value: "both", label: "Both teams", side: "both", playerId: null, who: null }, ...players(home), ...players(away)];
 }
 
-/** The rows the engine needs for two of the owner's teams. Null when either isn't the owner's. */
-export async function loadStoryTeams(
+/** The owner's teams as the engine reads them, each told as a side. A team that isn't theirs is left out. */
+async function readTeams(
   ownerId: string,
-  homeId: string,
-  awayId: string,
+  sides: readonly { id: string; side: StorySide }[],
   client?: Queryable,
-): Promise<{ home: StoryTeam; away: StoryTeam; sport: string } | null> {
-  if (!isTeamId(homeId) || !isTeamId(awayId) || homeId === awayId) return null;
-  const ids = [homeId, awayId];
+): Promise<{ team: StoryTeam; sport: string }[]> {
+  const ids = sides.map(({ id }) => id);
   const [teams, players, schedules] = await Promise.all([
     query<StoryTeamRow>(
       `select id, school, mascot, sport, storylines, ${STORY_TEAM_COLUMNS} from rosters where owner_id = $1 and id = any($2::uuid[])`,
@@ -120,14 +119,36 @@ export async function loadStoryTeams(
     ),
     schedulesFor(ownerId, ids, client),
   ]);
-  const home = teams.find((team) => team.id === homeId);
-  const away = teams.find((team) => team.id === awayId);
-  if (!home || !away) return null;
-  return {
-    home: storyTeam("home", home, players, schedules.get(homeId) ?? []),
-    away: storyTeam("away", away, players, schedules.get(awayId) ?? []),
-    sport: home.sport,
-  };
+  return sides.flatMap(({ id, side }) => {
+    const row = teams.find((team) => team.id === id);
+    return row ? [{ team: storyTeam(side, row, players, schedules.get(id) ?? []), sport: row.sport }] : [];
+  });
+}
+
+/** The rows the engine needs for two of the owner's teams. Null when either isn't the owner's. */
+export async function loadStoryTeams(
+  ownerId: string,
+  homeId: string,
+  awayId: string,
+  client?: Queryable,
+): Promise<{ home: StoryTeam; away: StoryTeam; sport: string } | null> {
+  if (!isTeamId(homeId) || !isTeamId(awayId) || homeId === awayId) return null;
+  const [home, away] = await readTeams(
+    ownerId,
+    [
+      { id: homeId, side: "home" },
+      { id: awayId, side: "away" },
+    ],
+    client,
+  );
+  return home && away ? { home: home.team, away: away.team, sport: home.sport } : null;
+}
+
+/** The storylines one of the owner's teams has with no game scheduled, for its own page (Jed, Dec 30). None for a team that isn't theirs. */
+export async function storylinesOfTeam(ownerId: string, teamId: string, client?: Queryable): Promise<Storyline[]> {
+  if (!isTeamId(teamId)) return [];
+  const [found] = await readTeams(ownerId, [{ id: teamId, side: "home" }], client);
+  return found ? teamStorylines(found.team, found.sport) : [];
 }
 
 /**

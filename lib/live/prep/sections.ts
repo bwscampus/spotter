@@ -230,13 +230,13 @@ function means(entry: string, at: string, place: Placed): boolean {
   return name === who && (was !== at || (FILLED[was] !== undefined && FILLED[was] === FILLED[now]));
 }
 
-/** The sections in the announcer's saved order. Anyone the order doesn't know (a new player) goes to the end of the section they start in. */
 /** Everyone the announcer hasn't taken off this game's board (Jed, Dec 30), for a board without sections. */
 export function stillOn(players: readonly LivePlayer[], order: BoardOrder | null | undefined): readonly LivePlayer[] {
   const gone = goneFrom(order);
   return gone.size ? players.filter((player) => !gone.has(removedAs(player))) : players;
 }
 
+/** The sections in the announcer's saved order. Anyone the order doesn't know (a new player) goes to the end of the section they start in. */
 export function inOrder(sections: Section[], order: BoardOrder | null): Section[] {
   if (!order) return sections;
   const placed = placedIn(sections, order);

@@ -189,7 +189,6 @@ function TeamPanel({
     commit: (made) => onOrder?.(team.side, withSizes({ ...sizes, ...made })),
   });
 
-  const league = team.numbers.find((n) => n.label === "League")?.value;
   return (
     <section
       ref={root}
@@ -202,7 +201,6 @@ function TeamPanel({
         <h2>{fullName(team)}</h2>
         {unit ? <strong>{unit}</strong> : null}
         {team.record ? <b>{team.record}</b> : null}
-        {league ? <span>{league} league</span> : null}
       </header>
       {coachLines ? <CoachLine coach={coach} lines={coachLines} /> : null}
       {team.players.length ? (

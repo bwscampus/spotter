@@ -1,0 +1,358 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Board quality control (Jed, Dec 30: "the boards are inconsistent"). Our own
+// board, in every sport, both views, every laptop size and three amounts of
+// saved info, must always be the same board: the same blocks in the same places
+// for both teams, five last games and two next ones, nothing cut and nothing on
+// top of anything else. Then the new controls in a real browser: flip, resize,
+// a double click with Undo, and the full schedule. Every name is made up.
+
+const SPORTS = ["basketball", "baseball", "football", "volleyball", "ice_hockey", "soccer"];
+/** 1440x789 is a 1440x900 screen less Chrome's own bars; 1280x680 is the same on a small laptop. */
+const SIZES = [
+  [1280, 680],
+  [1280, 800],
+  [1440, 789],
+  [1440, 900],
+  [1920, 1080],
+] as const;
+
+const query = (sport: string, more = "") => (sport === "soccer" ? `rows=1${more}` : `sport=${sport}${more}`);
+
+async function openDemo(page: Page, search: string) {
+  await page.goto(`/dev/styleguide/prep-board?${search}`);
+  await expect(page.locator("[data-live-board] [data-tile]").first()).toBeVisible();
+  // The server's drawing is only a first guess at the sizes: wait until React has the page.
+  await page.waitForFunction(() => {
+    const board = document.querySelector("[data-live-board]");
+    return board !== null && Object.keys(board).some((key) => key.startsWith("__reactProps"));
+  });
+  // Then until nothing has moved for a while: an uploaded board is arranged again once its fonts are in.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const places = () =>
+      [...document.querySelectorAll("[data-tile]")]
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return `${r.left},${r.top},${r.height}`;
+        })
+        .join();
+    for (let last = "", same = 0, tries = 0; same < 4 && tries < 60; tries++) {
+      await new Promise((done) => setTimeout(done, 50));
+      const now = places();
+      same = now === last ? same + 1 : 0;
+      last = now;
+    }
+  });
+}
+
+/** Everything about one board that isn't as every board has to be. Empty when it's right. */
+const problems = (page: Page, full: boolean) =>
+  page.evaluate((everything) => {
+    const out: string[] = [];
+    const seen = (el: Element) => el.getClientRects().length > 0;
+    const box = (el: Element) => el.getBoundingClientRect();
+    const near = (a: number, b: number) => Math.abs(a - b) <= 1.5;
+    const text = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
+    const both = (selector: string) => ["away", "home"].map((side) => document.querySelector<HTMLElement>(selector.replaceAll("SIDE", side)));
+
+    // The same blocks, in the same order, at the same heights, on both sides.
+    const [a, h] = both("aside[data-side=SIDE]");
+    if (Boolean(a) !== Boolean(h)) out.push("only one team has a side column");
+    if (everything && !a) out.push("no side columns");
+    if (a && h) {
+      const heads = (el: Element) =>
+        [...el.querySelectorAll("h3")].map((x) => ({ words: text(x).replace(/\d+$/, ""), top: box(x).top, height: box(x).height }));
+      const [left, right] = [heads(a), heads(h)];
+      if (left.map((x) => x.words).join() !== "Team stats,Leaders,Storylines" && everything) out.push(`the side column has ${left.map((x) => x.words).join()}`);
+      if (left.map((x) => x.words).join() !== right.map((x) => x.words).join()) out.push("the side columns have different blocks");
+      left.forEach((x, i) => {
+        if (right[i] && !(near(x.top, right[i].top) && near(x.height, right[i].height))) out.push(`${x.words} is at ${x.top} and ${right[i].top}`);
+      });
+      if (!near(box(a).width, box(h).width) || !near(box(a).height, box(h).height)) out.push("the side columns are different sizes");
+      const labels = (el: Element) => [...el.querySelectorAll("dt")].map(text).join();
+      if (labels(a) !== labels(h)) out.push(`different stats: ${labels(a)} / ${labels(h)}`);
+      for (const side of [a, h]) {
+        for (const el of side.querySelectorAll<HTMLElement>("h2, h3, dt, dd, dd *, li, .pb-leads > div, .pb-nums > div"))
+          if (seen(el) && (box(el).right > box(side).right + 1 || box(el).bottom > box(side).bottom + 1)) out.push(`${text(el)} runs out of the side column`);
+        for (const el of side.querySelectorAll<HTMLElement>("h2, h3, dt, dd"))
+          if (el.scrollWidth > el.clientWidth + 1) out.push(`${text(el)} is cut in the side column`);
+        for (const row of side.querySelectorAll(".pb-leads > div")) {
+          const [dt, dd] = [row.querySelector("dt")!, row.querySelector("dd")!];
+          const range = document.createRange();
+          range.selectNodeContents(dt);
+          const words = range.getBoundingClientRect().right;
+          range.selectNodeContents(dd);
+          if (text(dd) && range.getBoundingClientRect().left < words + 4) out.push(`${text(row)} runs together`);
+        }
+        if (everything && side.querySelectorAll("[data-stories] > li").length === 0) out.push("no storylines");
+      }
+    }
+
+    // The players start at the same height, under names in one size and the same coach lines.
+    const [pa, ph] = ["away", "home"].map(
+      (side) => document.querySelector(`.pb-team[data-side=${side}]`) ?? document.querySelector(`[data-team=${side}]`)!.closest("section")!,
+    );
+    if (!near(box(pa).top, box(ph).top) || !near(box(pa).height, box(ph).height) || !near(box(pa).width, box(ph).width))
+      out.push("the two teams are different sizes");
+    const [ca, ch] = [pa, ph].map((el) => el.querySelector(".pb-coach"));
+    if (Boolean(ca) !== Boolean(ch)) out.push("only one team has a coach line");
+    if (everything && !ca) out.push("no coach line");
+    if (ca && ch && !(near(box(ca).top, box(ch).top) && near(box(ca).height, box(ch).height))) out.push("the coach lines don't line up");
+    if (everything) for (const el of [ca, ch]) if (el && !/^Coach \S+/.test(text(el))) out.push(`the coach line says ${text(el)}`);
+    const firsts = [pa, ph].map((el) => Math.min(...[...el.querySelectorAll("[data-tile]")].filter(seen).map((tile) => box(tile).top)));
+    if (!near(firsts[0], firsts[1])) out.push(`the players start at ${firsts.join(" and ")}`);
+    for (const el of [pa, ph]) {
+      const h2 = el.querySelector<HTMLElement>("h2")!;
+      if (h2.scrollWidth > h2.clientWidth + 1) out.push(`${text(h2)} is cut`);
+      for (const name of el.querySelectorAll<HTMLElement>("[data-face=rest] .truncate.uppercase, .pb-last"))
+        if (seen(name) && name.scrollWidth > name.clientWidth + 1) out.push(`${text(name)} is cut`);
+      // A row of the number board: every line of type is inside it.
+      for (const row of el.querySelectorAll("li[data-tile] > [data-face=rest]"))
+        for (const cell of row.children)
+          if (seen(row) && !cell.children.length && parseFloat(getComputedStyle(cell).fontSize) > box(row).height)
+            out.push(`${text(row)} is taller than its row`);
+    }
+
+    // Five last games and two next ones, for both teams, whole.
+    const [ga, gh] = both(".pb-games[data-side=SIDE]");
+    if (Boolean(ga) !== Boolean(gh)) out.push("only one team has its games");
+    if (everything && !ga) out.push("no games");
+    for (const games of [ga, gh]) {
+      if (!games) continue;
+      const lines = (selector: string) => [...games.querySelectorAll<HTMLElement>(`${selector} > li`)];
+      const [last, next] = [lines("[data-last-five]"), lines("[data-next-two]")];
+      const said = (list: HTMLElement[]) => list.some((li) => li.hasAttribute("data-none"));
+      if (last.length !== 5 && !said(last)) out.push(`${last.length} last games and no word why`);
+      if (everything && (last.length !== 5 || said(last))) out.push(`only ${last.length} of the last five`);
+      if (everything && (next.length !== 2 || said(next))) out.push(`only ${next.length} of the next two`);
+      if (everything && !games.querySelector("[data-schedule]")) out.push("no way to the full schedule");
+      for (const li of [...last, ...next]) {
+        const at = box(li);
+        if (!seen(li) || at.top < box(games).top || at.bottom > box(games).bottom + 1 || at.right > box(games).right + 1)
+          out.push(`${text(li)} isn't all there`);
+        const opponent = li.querySelector<HTMLElement>("span");
+        if (opponent && opponent.scrollWidth > opponent.clientWidth + 1) out.push(`${text(li)} is cut`);
+      }
+    }
+    if (ga && gh && !(near(box(ga).top, box(gh).top) && near(box(ga).width, box(gh).width))) out.push("the games don't line up");
+
+    // Nothing on top of anything else, and nothing off the screen.
+    const parts = [a, h, pa, ph, ga, gh, document.querySelector("[data-live-board] > header"), document.querySelector("[data-live-board] > footer")].filter(
+      (el): el is HTMLElement => el !== null,
+    );
+    parts.forEach((one, i) => {
+      const r = box(one);
+      if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(`${one.className.split(" ")[0]} is off the screen`);
+      for (const two of parts.slice(i + 1)) {
+        const s = box(two);
+        if (Math.min(r.right, s.right) - Math.max(r.left, s.left) > 1 && Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top) > 1)
+          out.push(`${one.getAttribute("aria-label")} is over ${two.getAttribute("aria-label")}`);
+      }
+    });
+    if (document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth) out.push("the page scrolls");
+    return [...new Set(out)];
+  }, full);
+
+for (const sport of SPORTS)
+  test(`${sport}: the same board for both teams at every size, in both views, however much is saved`, async ({ page }) => {
+    test.setTimeout(120_000);
+    // "crowded": a 24-player roster, as soccer has.
+    for (const data of ["full", "some", "none", "crowded"])
+      for (const view of sport === "soccer" ? ["rows"] : ["boxes", "rows"]) {
+        await openDemo(page, query(sport, `&view=${view}&${data === "crowded" ? "size=24" : `data=${data}`}`));
+        for (const flipped of data === "full" ? [false, true] : [false]) {
+          if (flipped) await page.getByRole("button", { name: "Flip teams" }).click();
+          for (const [width, height] of SIZES) {
+            await page.setViewportSize({ width, height });
+            await expect
+              .poll(() => problems(page, data === "full"), { message: `${sport} ${view} ${data}${flipped ? " flipped" : ""} at ${width}x${height}` })
+              .toEqual([]);
+          }
+        }
+      }
+  });
+
+/** The two teams' places: which is on the left, in the players, the side columns and the games. */
+const onLeft = (page: Page) =>
+  page.evaluate(() =>
+    [".pb-team", "aside", ".pb-games"].map((selector) => {
+      const [first] = [...document.querySelectorAll<HTMLElement>(`${selector}[data-side]`)].sort(
+        (a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left,
+      );
+      return first.dataset.side;
+    }),
+  );
+
+test("Flip teams moves everything of both teams to the other side, keeps who is open, and flips back", async ({ page }) => {
+  await openDemo(page, "sport=basketball&open=w-3");
+  await expect(page.locator("[data-player=w-3][data-open]")).toHaveCount(1);
+  expect(await onLeft(page)).toEqual(["away", "away", "away"]);
+  const flip = page.getByRole("button", { name: "Flip teams" });
+  await flip.click();
+  expect(await onLeft(page)).toEqual(["home", "home", "home"]);
+  await expect(page.locator("[data-player=w-3][data-open]")).toHaveCount(1);
+  await flip.click();
+  expect(await onLeft(page)).toEqual(["away", "away", "away"]);
+});
+
+test("the line between starters and bench drags up and down like a window's edge, by mouse and by keys", async ({ page }) => {
+  await openDemo(page, "sport=basketball");
+  const team = page.locator(".pb-team[data-side=away]");
+  const grip = team.getByRole("separator").first();
+  const heights = () =>
+    team.evaluate((el) => {
+      const tall = (key: string) => el.querySelector<HTMLElement>(`[data-player="${key}"]`)!.getBoundingClientRect().height;
+      return { starter: tall("w-3"), bench: tall("w-1"), line: el.querySelector("[role=separator]")!.getBoundingClientRect().top };
+    });
+  const before = await heights();
+  const at = (await grip.boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2 + 60, { steps: 6 });
+  await page.mouse.up();
+  const after = await heights();
+  // The line is where it was let go, the starters are taller and the bench is shorter, and nothing is cut.
+  expect(Math.abs(after.line - before.line - 60)).toBeLessThan(6);
+  expect(after.starter).toBeGreaterThan(before.starter + 20);
+  expect(after.bench).toBeLessThan(before.bench - 20);
+  expect((await problems(page, true)).filter((p) => !p.startsWith("the players start"))).toEqual([]);
+  // The other team hasn't moved.
+  expect(
+    await page
+      .locator(".pb-team[data-side=home] [role=separator]")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().top),
+  ).toBeCloseTo(before.line, 0);
+  // Side to side does nothing.
+  await grip.press("ArrowUp");
+  expect((await heights()).line).toBeLessThan(after.line);
+  await grip.press("Enter");
+  expect((await heights()).line).toBeCloseTo(before.line, 0);
+});
+
+test("a double click takes off a player or a storyline, Undo is there at once, and brings them back", async ({ page }) => {
+  await openDemo(page, "sport=basketball");
+  const bell = page.locator(".pb-team [data-player=w-3]");
+  const undo = page.locator("[data-undo]");
+  await bell.locator("[data-face=rest]").dblclick();
+  await expect(bell).toHaveCount(0);
+  await expect(undo).toContainText("3 Bell removed");
+  await undo.getByRole("button", { name: "Undo" }).click();
+  await expect(bell).toBeVisible();
+  await expect(bell).not.toHaveAttribute("data-open");
+  await expect(undo).toHaveCount(0);
+
+  const stories = page.locator("aside[data-side=home] [data-story]");
+  const [count, words] = [await stories.count(), await stories.nth(1).innerText()];
+  await stories.nth(1).dblclick();
+  await expect(stories).toHaveCount(count - 1);
+  await expect(undo).toContainText("removed");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(stories).toHaveCount(count);
+  expect(await stories.nth(1).innerText()).toBe(words);
+  // Back as it was: not checked off by the clicks that took it off.
+  await expect(stories.nth(1)).not.toHaveAttribute("data-done");
+});
+
+test("one click still opens a player, and two slow ones open and close nobody off the board", async ({ page }) => {
+  await openDemo(page, "sport=basketball");
+  const bell = page.locator(".pb-team [data-player=w-3]");
+  await bell.locator("[data-face=rest]").click();
+  await expect(bell).toHaveAttribute("data-open");
+  await page.waitForTimeout(600);
+  await bell.locator("[data-close]").click();
+  await expect(bell).not.toHaveAttribute("data-open");
+  await expect(bell).toBeVisible();
+  await expect(page.locator("[data-undo]")).toHaveCount(0);
+});
+
+test("everyone taken off can be put back from the menu", async ({ page }) => {
+  await openDemo(page, "sport=basketball");
+  for (const id of ["w-3", "c-2"]) {
+    await page.locator(`.pb-team [data-player=${id}] [data-face=rest]`).dblclick();
+    await expect(page.locator(`.pb-team [data-player=${id}]`)).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByText("Put back 2 removed").click();
+  for (const id of ["w-3", "c-2"]) await expect(page.locator(`.pb-team [data-player=${id}]`)).toBeVisible();
+});
+
+test("a click on the next two games opens that team's whole schedule, and a called player closes it", async ({ page }) => {
+  for (const sport of SPORTS) {
+    await openDemo(page, query(sport));
+    for (const side of ["away", "home"]) {
+      const next = page.locator(`button[data-schedule=${side}]`);
+      const schedule = page.locator(`[data-schedule-panel=${side}]`);
+      await expect(schedule).toBeHidden();
+      await next.click();
+      await expect(schedule).toBeVisible();
+      await expect(next).toHaveAttribute("aria-expanded", "true");
+      // Every game, whole, on the screen, with today's marked.
+      const cut = await schedule.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const lines = [...el.querySelectorAll<HTMLElement>("li")];
+        return {
+          games: lines.length,
+          off: r.top < 0 || r.left < 0 || r.right > innerWidth,
+          cut: lines.filter((li) => li.scrollWidth > li.clientWidth + 1 || li.getBoundingClientRect().bottom > r.bottom).length,
+        };
+      });
+      expect(cut).toMatchObject({ off: false, cut: 0 });
+      expect(cut.games).toBeGreaterThan(7);
+      await expect(schedule.locator("[data-today]")).toHaveCount(1);
+      await page.keyboard.press("Escape");
+      await expect(schedule).toBeHidden();
+    }
+    await page.locator("button[data-schedule=away]").click();
+    const tile = page.locator("[data-team=home]:not([data-off]) [data-face=rest]").first();
+    await tile.evaluate((el) => (el as HTMLElement).click());
+    await expect(page.locator("[data-schedule-panel=away]")).toBeHidden();
+  }
+});
+
+// A board copied from one the announcer uploaded has its own layout, so it isn't held to ours. The controls still work on it.
+for (const [sport, design] of [
+  ["basketball", 0],
+  ["basketball", 1],
+  ["football", 0],
+  ["volleyball", 0],
+  ["ice_hockey", 0],
+] as const)
+  test(`an uploaded ${sport} board (${design}) flips, takes a player off and puts them back, and opens the schedule`, async ({ page }) => {
+    await openDemo(page, `sport=${sport}&yours=${design}`);
+    // Every player drawn as a whole tile, by where they are: the first of each team.
+    const spots = () =>
+      page.evaluate(() =>
+        ["away", "home"].map((side) => {
+          const r = document.querySelector(`[data-tile][data-team=${side}]:not([data-off])`)!.getBoundingClientRect();
+          return [Math.round(r.left), Math.round(r.top)];
+        }),
+      );
+    const before = await spots();
+    const flip = page.getByRole("button", { name: "Flip teams" });
+    await flip.click();
+    const flipped = await spots();
+    expect(flipped).not.toEqual(before);
+    // The team that was on the left, or on top, no longer is.
+    const axis = Math.abs(before[0][0] - before[1][0]) > Math.abs(before[0][1] - before[1][1]) ? 0 : 1;
+    expect(Math.sign(flipped[0][axis] - flipped[1][axis])).toBe(-Math.sign(before[0][axis] - before[1][axis]));
+    await flip.click();
+    expect(await spots()).toEqual(before);
+
+    const tile = page.locator("[data-tile][data-team=home]:not([data-off])").first();
+    const id = await tile.getAttribute("data-player");
+    await tile.locator("[data-face=rest]").dblclick();
+    await expect(page.locator(`[data-tile][data-player="${id}"]:not([data-off])`)).toHaveCount(0);
+    await page.locator("[data-undo]").getByRole("button", { name: "Undo" }).click();
+    await expect(page.locator(`[data-tile][data-player="${id}"]:not([data-off])`).first()).toBeVisible();
+    expect(await spots()).toEqual(before);
+
+    const open = page.locator("button[data-schedule]:visible").first();
+    await open.click();
+    const panels = page.locator("[data-schedule-panel]:visible");
+    await expect(panels.first()).toBeVisible();
+    expect(await panels.first().locator("li").count()).toBeGreaterThan(7);
+    await page.keyboard.press("Escape");
+    await expect(panels).toHaveCount(0);
+  });

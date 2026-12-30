@@ -610,22 +610,24 @@ function uploaded(team: StoryTeam, timeZone?: string | null): Made[] {
 // All of them
 // -----------------------------------------------------------------------------
 
+/** What one team's uploads give on their own, whoever they play. `date`: the games before it have been played. */
+function ownRows(team: StoryTeam, sport: string, date: string, timeZone?: string | null): Made[] {
+  const played = playedBefore(team.schedule, date);
+  return [
+    ...milestones(team, sport, timeZone),
+    ...leaders(team, sport, timeZone),
+    ...uploaded(team, timeZone),
+    ...playerHighs(team, sport, timeZone),
+    ...[streak(team, played, timeZone), form(team, played, timeZone), teamHigh(team, played, timeZone)].filter((made) => made !== null),
+  ];
+}
+
 /**
- * Every storyline for the game, in the list's own order (Jed's answer:
- * milestones, streaks, the team's own, leaders, meetings and shared
- * opponents, form, highs), home before away within each kind.
+ * In the list's own order (Jed's answer: milestones, streaks, the team's own,
+ * leaders, meetings and shared opponents, form, highs), home before away
+ * within each kind.
  */
-export function computeStorylines(input: StoryInput): Storyline[] {
-  const { sport, home, away, date, timeZone } = input;
-  const rows: Made[] = [];
-  for (const team of [home, away]) {
-    const played = playedBefore(team.schedule, date);
-    rows.push(...milestones(team, sport, timeZone), ...leaders(team, sport, timeZone), ...uploaded(team, timeZone), ...playerHighs(team, sport, timeZone));
-    for (const made of [streak(team, played, timeZone), form(team, played, timeZone), teamHigh(team, played, timeZone)]) if (made) rows.push(made);
-  }
-  const meeting = meetings(input);
-  if (meeting) rows.push(meeting);
-  rows.push(...shared(input));
+function inTurn(rows: readonly Made[]): Storyline[] {
   const rank = (row: Made) => STORY_KINDS.indexOf(row.kind) * 2 + (row.side === "away" ? 1 : 0);
   // One row per key: the same fact found twice is told once.
   const seen = new Set<string>();
@@ -634,4 +636,23 @@ export function computeStorylines(input: StoryInput): Storyline[] {
     .sort((a, b) => rank(a.row) - rank(b.row) || a.i - b.i)
     .map(({ row }) => row)
     .filter((row) => !seen.has(row.key) && Boolean(seen.add(row.key)));
+}
+
+/** Every storyline for the game. */
+export function computeStorylines(input: StoryInput): Storyline[] {
+  const { sport, home, away, date, timeZone } = input;
+  const meeting = meetings(input);
+  return inTurn([...[home, away].flatMap((team) => ownRows(team, sport, date, timeZone)), ...(meeting ? [meeting] : []), ...shared(input)]);
+}
+
+/** Later than any game: with nothing scheduled, every game with a score has been played. */
+const NO_GAME = "9999-12-31";
+
+/**
+ * A team's storylines on its own page, with no game scheduled (Jed, Dec 30):
+ * the ones its stats and schedule give, as Create Game will offer them. Its
+ * own typed lines aren't repeated: they're right above, to edit.
+ */
+export function teamStorylines(team: StoryTeam, sport: string): Storyline[] {
+  return inTurn(ownRows(team, sport, NO_GAME)).filter((row) => row.kind !== "uploaded");
 }

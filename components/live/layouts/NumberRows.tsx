@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { byNumber, fullName, leadColumns, type LivePlayer, type LiveTeam } from "@/lib/live/board";
+import { byNumber, fullName, leadColumns, nameSize, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import type { Coach } from "@/lib/live/prep/info";
 import { stillOn } from "@/lib/live/prep/sections";
 import { Bio, CloseTile, Facts, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace, SayIt, StatCells, Tile, recordLine, type BoardProps } from "../parts";
@@ -77,19 +77,30 @@ function TeamRows({ team, on, coach, coachLines }: { team: LiveTeam; on: readonl
 
 function Row({ team, player, columns }: { team: LiveTeam; player: LivePlayer; columns: string[] }) {
   return (
-    <RestFace player={player} className={`${row} w-full items-center border-b border-rule/70 text-left hover:bg-page`}>
+    <RestFace player={player} className={`${row} h-full w-full [container-type:size] items-center border-b border-rule/70 text-left hover:bg-page`}>
       <span
-        className="grid h-[90%] max-h-10 place-items-center text-title leading-none font-medium tabular-nums"
-        style={player.starter ? { background: team.color, color: team.onColor } : { color: team.textColor, boxShadow: `inset 0 0 0 2px ${team.color}` }}
+        className="grid h-[90%] max-h-10 place-items-center leading-none font-medium tabular-nums"
+        style={{
+          fontSize: "min(var(--text-title), 76cqh)",
+          ...(player.starter ? { background: team.color, color: team.onColor } : { color: team.textColor, boxShadow: `inset 0 0 0 2px ${team.color}` }),
+        }}
       >
         {player.jersey}
       </span>
-      <span className="flex min-w-0 items-baseline gap-2">
-        <span className="shrink-0 text-body text-slate">{player.first}</span>
-        <LastName player={player} max={26} className="min-w-0 flex-1" />
+      {/* The surname has the whole width, so it's never cut. The first name is over it, or before it in a row too short for two lines: there it wraps out of sight when both don't fit. */}
+      <span className="grid h-full min-w-0 content-center overflow-hidden [container-type:size]">
+        <span
+          className="flex min-w-0 flex-col-reverse overflow-hidden leading-[1.05] [@container_(max-height:41px)]:h-[1.05em] [@container_(max-height:41px)]:flex-row-reverse [@container_(max-height:41px)]:flex-wrap [@container_(max-height:41px)]:items-baseline [@container_(max-height:41px)]:justify-end [@container_(max-height:41px)]:gap-x-2"
+          style={{ fontSize: `min(84cqh, ${nameSize(player.last, 22, 13)})` }}
+        >
+          <span className="max-w-full truncate font-medium tracking-[-0.01em] uppercase">{player.last}</span>
+          <span className="max-w-full truncate text-slate" style={{ fontSize: "min(var(--text-body), 84cqh)" }}>
+            {player.first}
+          </span>
+        </span>
       </span>
       {Array.from({ length: COLUMNS }, (_, i) => (
-        <span key={i} className="text-right text-body tabular-nums">
+        <span key={i} className="text-right leading-none tabular-nums" style={{ fontSize: "min(var(--text-body), 80cqh)" }}>
           {player.lead.find((s) => s.label === columns[i])?.value ?? ""}
         </span>
       ))}

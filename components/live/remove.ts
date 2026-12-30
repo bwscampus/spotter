@@ -48,7 +48,8 @@ export function attachRemove(root: HTMLElement, onRemove: (what: Removed) => voi
       return onRemove(before.what);
     }
     const what = before.what;
-    queueMicrotask(() => onRemove(what));
+    // After every listener has had the click: a microtask would come before checkOff.ts hears it.
+    window.setTimeout(() => onRemove(what), 0);
   };
   const onKey = (event: KeyboardEvent) => {
     if ((event.key !== "Delete" && event.key !== "Backspace") || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
