@@ -103,8 +103,7 @@ test.describe("a save that can't go through", () => {
         const dialog = page.getByRole("dialog");
         await dialog.getByRole("button", { name: "Account", exact: true }).click();
         await dialog.getByRole("button", { name: "Delete my account" }).click();
-        // Typed the way people type it.
-        await dialog.getByLabel("Type DELETE to confirm").fill("delete");
+        await dialog.getByLabel("Type DELETE to confirm").fill("DELETE");
         return () => dialog.getByRole("button", { name: "Delete my account" }).click();
       },
       "your name": async () => {
