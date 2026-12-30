@@ -763,6 +763,13 @@
     font-size: 17px;
     line-height: 15px;
   }
+  /* With no badge around it, the number stands clear of the batting spot: 4 beside 7 reads as 47. */
+  .pb-tile[data-long-name]:not([data-small]) .pb-box:has(.pb-ord) .pb-top {
+    column-gap: 4px;
+  }
+  .pb-tile[data-long-name]:not([data-small]) .pb-box:has(.pb-ord) .pb-no {
+    margin-left: 11px;
+  }
 }
 /* Shorter still, or with a long pronunciation too: the surname beside its number, on two lines if it needs them, without the first name. */
 @container (max-height: 89.9px) {

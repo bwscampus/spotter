@@ -594,6 +594,44 @@ for (const search of ["sport=football&yours=0", "sport=football&yours=1", "sport
     expect(left).toEqual([]);
   });
 
+test("a spot in the batting order or rotation never reads as part of the jersey number", async ({ page }) => {
+  test.setTimeout(90_000);
+  // Beside a number with no badge around it, spot 4 and number 7 read as 47.
+  for (const [width, height] of [
+    [1280, 720],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const search of [
+      "sport=baseball&size=23&names=long",
+      "sport=baseball&size=23&names=long&data=none",
+      "sport=volleyball&names=long",
+      "sport=volleyball",
+    ]) {
+      await openDemo(page, search);
+      const { seen, close } = await page.locator(".pb-box .pb-ord").evaluateAll((spots) => {
+        const ink = (el: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect();
+        };
+        const shown = spots.filter((spot) => spot.getClientRects().length);
+        return {
+          seen: shown.length,
+          close: shown.flatMap((spot) => {
+            const number = spot.parentElement!.querySelector(".pb-no")!;
+            const [a, b] = [ink(spot), ink(number)];
+            const badge = getComputedStyle(number).backgroundColor !== "rgba(0, 0, 0, 0)" || getComputedStyle(number).borderTopWidth !== "0px";
+            return !badge && a.bottom > b.top && b.left - a.right < 5 ? [`${spot.textContent}|${number.textContent}`] : [];
+          }),
+        };
+      });
+      expect(seen, search).toBeGreaterThan(5);
+      expect(close, `${search} at ${width}`).toEqual([]);
+    }
+  }
+});
+
 test("a backup in a formation's bar has their name beside the number, however long it is", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await openDemo(page, "sport=football&yours=1&size=60&names=longest");
