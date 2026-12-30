@@ -57,6 +57,8 @@ const LIST_MAX: Record<ListField, { lines: number; chars: number }> = {
 export const PRONUNCIATION_EXAMPLE = "mar-TEE-nez";
 export const PRONUNCIATION_HINT = "Syllables with hyphens, the stressed one in capitals.";
 
+const NOT_A_NUMBER = "That isn't a number. Leave it empty if they don't have one yet.";
+
 const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
 
 export type CleanEdit = { ok: true; patch: PlayerPatch } | { ok: false; message: string };
@@ -75,8 +77,9 @@ export function cleanPlayerEdit(input: unknown): CleanEdit {
     const value = raw[field];
     if (value !== null && typeof value !== "string") return { ok: false, message: "That edit couldn't be read." };
     const typed = value === null ? "" : oneLine(value);
-    // A number typed as "#12" is 12.
-    const text = field === "jersey" ? typed.replace(/^#\s*/, "") : typed;
+    // A number typed as "#12" or "No. 12" is 12, and one with no digit in it isn't a number (as on an upload, lib/upload/normalize.ts).
+    const text = field === "jersey" ? typed.replace(/^(?:#|no\.?|number)\s*(?=\d|$)|\s*\*+$/gi, "") : typed;
+    if (field === "jersey" && text !== "" && !/\d/.test(text)) return { ok: false, message: NOT_A_NUMBER };
     if (text.length > TEXT_MAX[field]) return { ok: false, message: `Keep it to ${TEXT_MAX[field]} characters.` };
     if (field === "last") {
       // One name, typed in the first box, is the player's name.
