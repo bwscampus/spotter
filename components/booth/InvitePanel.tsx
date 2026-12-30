@@ -7,6 +7,7 @@ import { LineInput } from "@/components/ds/LineInput";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { EmailPreview } from "@/components/email/EmailPreview";
 import { inSentence, keepLabel } from "@/lib/booth/names";
+import { cleanEmail, EMAIL_ERROR, looksLikeEmail } from "@/lib/email/address";
 import { presets } from "@/lib/motion/presets";
 
 // =============================================================================
@@ -52,8 +53,6 @@ export interface InviteActions {
 /** What the styleguide opens the page with. */
 export type InviteOpen = { email?: string; sent?: string; removing?: string; newLink?: boolean };
 
-const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-
 export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteView; actions: InviteActions; openAtStart?: InviteOpen }) {
   const [link, setLink] = useState(view.link);
   const [email, setEmail] = useState(actions.email);
@@ -82,9 +81,9 @@ export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteV
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const to = address.trim();
+    const to = cleanEmail(address);
     if (!looksLikeEmail(to)) {
-      setError("Enter an email address, like name@example.com.");
+      setError(EMAIL_ERROR);
       return;
     }
     setError(undefined);

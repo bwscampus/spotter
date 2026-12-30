@@ -7,6 +7,7 @@ import { GoogleMark } from "@/components/ds/GoogleMark";
 import { LineInput } from "@/components/ds/LineInput";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { APP_NAME } from "@/lib/brand";
+import { cleanEmail, EMAIL_ERROR, looksLikeEmail } from "@/lib/email/address";
 import { SIGN_IN_LINK_MINUTES } from "@/lib/email/signInEmail";
 import { presets } from "@/lib/motion/presets";
 import { useHydrated } from "@/lib/useHydrated";
@@ -17,10 +18,6 @@ export type SignInActions = {
   /** Asks for a sign-in link to this address. ok is false only when it couldn't be sent. */
   sendLink: (email: string) => Promise<{ ok: boolean; tooMany?: boolean }>;
 };
-
-// A browser's own check, the same one the server's schema makes, so the person
-// hears about a typo before anything is sent.
-const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 /** The Sign-In screen (SPEC, Sign-In Screen): Google, or a link by email, then "Check your email". */
 /** Which Sign-In screen: a laptop's, or a phone's, which sends StatCast on to the laptop (Jed, Dec 2). */
@@ -61,9 +58,11 @@ export function SignInForm({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const address = email.trim();
+    const address = cleanEmail(email);
     if (!looksLikeEmail(address)) {
-      setError("Enter an email address, like name@example.com.");
+      // A line left from an earlier try would say something else went wrong.
+      setProblem(undefined);
+      setError(EMAIL_ERROR);
       return;
     }
     setError(undefined);

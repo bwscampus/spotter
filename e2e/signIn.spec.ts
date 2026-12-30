@@ -23,6 +23,11 @@ test.describe("signed out", () => {
     await expect(page.getByRole("button", { name: "Send me a sign-in link" })).not.toHaveClass(/bg-azure/);
     await page.getByRole("button", { name: "Send me a sign-in link" }).click();
     await expect(page.getByText("Enter an email address, like name@example.com.")).toBeVisible();
+    // A slip only the server used to catch, as "The link didn't send. Try again in a moment.", which never helped.
+    await page.getByLabel("Your email", { exact: true }).fill("dana@gmail.c");
+    await page.getByRole("button", { name: "Send me a sign-in link" }).click();
+    await expect(page.getByText("Enter an email address, like name@example.com.")).toBeVisible();
+    await expect(page.getByText("The link didn't send")).toHaveCount(0);
   });
 
   test("before the page is ready, the form can't send, and never puts the email in the address", async ({ browser }) => {
