@@ -290,7 +290,7 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
         const stories = rail.filter((story) => story.playerId === player.id);
         const box = guess.boxes.get(item.id);
         const says = player.respelling && (item.stacked || item.dress.say === "under") ? player.respelling : "";
-        const { lines, lean, sub, say } = dress(item.size, box?.h ?? 0, sayLines(item.size, box?.w ?? 0, says));
+        const { lines, lean, sub, say } = dress(item.size, box?.h ?? 0, sayLines(item.size, box?.w ?? 0, says), box?.w);
         const mode = guess.modes.get(item.id);
         return (
           <div

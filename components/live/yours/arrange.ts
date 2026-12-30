@@ -234,7 +234,7 @@ function write(
       el.toggleAttribute("data-behind", mode === "behind");
       const size = sizes.get(id);
       if (mode === "rest" && size) {
-        const { room, lines, lean, sub, say } = dress(size, box.h, sayLines(size, box.w, el.dataset.says ?? ""));
+        const { room, lines, lean, sub, say } = dress(size, box.h, sayLines(size, box.w, el.dataset.says ?? ""), box.w);
         el.style.setProperty("--say", String(say));
         el.toggleAttribute("data-unsaid", say === 0);
         el.style.setProperty("--lines", String(lines));

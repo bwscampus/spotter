@@ -41,6 +41,8 @@ export type PlayersZone = {
   want: number;
   /** Where their notes start: a line of them needs this and a line more. */
   noted: number;
+  /** Whose last name goes under their number in a box as narrow as TUCK_W, and how much taller that makes it. */
+  tucks?: Record<string, number>;
   /** One player's least width. */
   wide: number;
   gap: number;
@@ -75,6 +77,8 @@ export type Fit = { boxes: Map<string, Rect>; modes: Map<string, Mode>; dropped:
 /** TUNING, in px. */
 export const BAND_H = 22;
 export const CHIP_H = 23;
+/** In a box this narrow a long last name has a line of its own under the number (yours.css: 108px inside the border). */
+export const TUCK_W = 110;
 /** The least an open player is wide, and a teammate squeezed beside them. */
 export const OPEN_W = 336;
 const BESIDE_W = 86;
@@ -261,16 +265,29 @@ function fitAt(root: Zone, room: Room, zoom: number): Fit & { over: number } {
   // How tall each part has to be. `level` is how much it gets of what it wants:
   // 0 the least, 1 storylines in full, 2 players' notes, 3 team info in full.
   // ---------------------------------------------------------------------------
+  /** What the names that go under their numbers add to a row, at the width its boxes have at rest. */
+  const tucked = (zone: PlayersZone, row: Row) => {
+    const { tucks, gap } = zone;
+    if (!tucks) return 0;
+    const left = row.ids.filter((id) => !open.has(id));
+    const most = Math.max(0, ...left.map((id) => tucks[id] ?? 0));
+    if (!most) return 0;
+    const seconds = zone.spots ? row.ids.filter((id) => open.has(id) && behindOf(zone, id) !== null && !open.has(behindOf(zone, id)!)).length : 0;
+    // Team info at the end of a short row keeps the others from widening.
+    const places = !zone.spots && zone.filler.length && left.length === row.ids.length ? zone.across : left.length + seconds;
+    return (wide(zone) - gap * (places - 1)) / places <= TUCK_W ? most : 0;
+  };
   const rowNeed = (zone: PlayersZone, row: Row, level: number): { height: number; grows: boolean } => {
     const w = wide(zone);
     // Between 1 and 2: a line of notes for everyone, then two.
     const lines = level > 1 && level < 2 ? Math.round((level - 1) * 10) : 0;
     const one =
-      level >= 2
+      tucked(zone, row) +
+      (level >= 2
         ? Math.max(zone.least, zone.want * (row.lead ? 1.1 : 1))
         : lines
           ? Math.max(zone.least, Math.min(zone.want, zone.noted + lines * LINE))
-          : zone.least;
+          : zone.least);
     const up = row.ids.filter((id) => open.has(id));
     if (!up.length) return { height: one, grows: true };
     if (isBeside(row.ids, w, zone.gap, open))

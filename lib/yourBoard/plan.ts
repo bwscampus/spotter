@@ -4,7 +4,7 @@ import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
 import { inOrder, startingSections, stillOn, type Placed, type Unit } from "@/lib/live/prep/sections";
 import { boardOf, type RailStory } from "@/lib/storylines/types";
 import { noteParts, noteWords } from "./contents";
-import { BAND_H, type PlayersZone, type Tall, type Zone } from "./fit";
+import { BAND_H, TUCK_W, type PlayersZone, type Tall, type Zone } from "./fit";
 import { infoFor, matchupRows, type Info } from "./info";
 import { blocksOf, fillBlank, type Area, type Block, type BoardLayout, type Face, type Fact, type Look, type Team } from "./layout";
 import { SAYS_ITSELF, labelsOf, playingTime, restStats, statParts, telling, type Stat } from "./stats";
@@ -254,6 +254,8 @@ export type Size = {
   wraps?: { rows: number; tall: number };
   /** Px of their pronunciation's line that the number has. */
   beside?: number;
+  /** How much taller their name makes a box as narrow as TUCK_W, where it goes under the number. */
+  tuck?: number;
   /** How wide their notes are in a place `w` wide: `share` of it, `less` some px. */
   notes: { share: number; less: number };
 };
@@ -349,8 +351,9 @@ export const isWideTable = (face: Face, columns: readonly string[] | null) => co
 export const isBelow = (face: Face, look: Look, stacked: boolean) =>
   look.first === "with" && look.number !== "cell" && face.shape === "box" && face.at !== "beside" && !stacked;
 
-/** What fits in a player's box at rest, from its height alone, so nothing has to be measured: lines of notes, whether the bio stays, and lines of bio under a row's name. */
-export function dress(size: Size, height: number, said = 1): { room: number; lines: number; lean: boolean; sub: number; say: number } {
+/** What fits in a player's box at rest, from its height (and whether it's narrow enough for a long name to go under the number), so nothing has to be measured: lines of notes, whether the bio stays, and lines of bio under a row's name. */
+export function dress(size: Size, tall: number, said = 1, width = Infinity): { room: number; lines: number; lean: boolean; sub: number; say: number } {
+  const height = tall - (width <= TUCK_W ? (size.tuck ?? 0) : 0);
   // A pronunciation on two lines, when there's the height for both; else it waits for the open player, whole.
   const say = said === 1 || height >= size.least + (said - 1) * NOTE_H - 0.5 ? said : 0;
   const more = (say - 1) * NOTE_H;
@@ -363,6 +366,13 @@ export function dress(size: Size, height: number, said = 1): { room: number; lin
     lines: Math.max(0, Math.floor((room + 0.5) / NOTE_H)),
     sub: size.top === null ? 2 : Math.max(0, Math.floor((height - size.top + 0.5) / NOTE_H)),
   };
+}
+
+/** How much taller a long last name makes a narrow box, on a line or two of its own under the number (yours.css, TUCK_W). */
+function tuckOf(player: LivePlayer, face: Face, look: Look, stacked: boolean): number {
+  const room = nameRoom(player.last);
+  if (face.shape !== "box" || look.first !== "above" || look.number === "cell" || stacked || isOneLine(face, look) || !player.first || room <= 8.5) return 0;
+  return (NUMBER_H[look.number] ?? 30) + (room > 12 ? 25 : 20) - Math.max(38, NUMBER_H[look.number] ?? 0);
 }
 
 /** How many lines a pronunciation takes on a line of its own in a box `width` wide, broken at its hyphens (yours.css, .yb-say). */
@@ -526,10 +536,12 @@ export function planBoard(
     const listed = Boolean(spots0) && down;
     const least = listed ? 25 : size0.least;
     // The line kept for pronunciations is a line of notes for someone without one.
-    const sizeFor = ({ player: { id } }: Placed): Size => {
+    const sizeFor = ({ player }: Placed): Size => {
+      const { id } = player;
       const free =
         (under.size > 0 && size0.top === null && !under.has(id) && !(face.bio.length && !face.bar) && !below ? NOTE_H : 0) + (short.has(id) ? 18 : 0);
-      return free ? { ...size0, base: size0.base - free } : size0;
+      const tuck = listed ? 0 : tuckOf(player, face, look, stacked);
+      return free || tuck ? { ...size0, base: size0.base - free, ...(tuck ? { tuck } : {}) } : size0;
     };
     const template = columns ? templateOf(group, columns, face, look, sport, dressed.who) : null;
     const id = (placed: Placed) => `${side}:${placed.player.id}`;
@@ -567,6 +579,7 @@ export function planBoard(
       spots && !(quiet && !behind.some(Boolean))
         ? starting.map((_, i) => add({ is: "spot", id: `spot:${side}:${group.key}:${i}`, side, label: spots[i], second: Boolean(behind[i]), listed }))
         : [];
+    const tucks = Object.fromEntries(group.players.flatMap((p) => (sizeFor(p).tuck ? [[id(p), sizeFor(p).tuck!]] : [])));
     const zone: PlayersZone = {
       z: "players",
       id: `${of}:${group.key}`,
@@ -586,6 +599,7 @@ export function planBoard(
       least,
       want: listed ? 30 : want,
       noted: size0.base + size0.extra,
+      ...(Object.keys(tucks).length ? { tucks } : {}),
       wide: listed ? 210 : wide,
       gap: listed ? -1 : gap,
       spots: spots
