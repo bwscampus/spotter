@@ -201,9 +201,15 @@ export function coachOf(team: LiveTeam, rail: readonly { headline: string; playe
   }
   // Storylines about the coach: a pinned one, or a line on the team's page.
   const surname = plainWords(first).split(" ").at(-1) ?? "";
-  const about = (text: string) => surname.length > 2 && plainWords(text).split(" ").includes(surname);
+  const words = (text: string) => plainWords(text).split(" ");
+  // With its capital letter: a coach named Young isn't in "a young bench".
+  const about = (text: string) =>
+    surname.length > 2 && (text.match(/[\p{L}\p{N}]+/gu) ?? []).some((word) => word.toLowerCase() === surname && /^\p{Lu}/u.test(word));
+  // A player with the coach's last name is who a line means, unless it says "coach" or the coach's first name.
+  const players = team.players.filter((player) => plainWords(player.last) === surname);
   const named = (text: string) =>
-    team.players.some((player) => plainWords(player.last) === surname && plainWords(text).split(" ").includes(plainWords(player.first)));
+    players.some((player) => words(text).includes(plainWords(player.first))) ||
+    (players.length > 0 && !words(text).some((word) => word === "coach" || word === words(first)[0]));
   const own = rail.filter((story) => story.playerId === null && story.side === team.side).map((story) => story.headline);
   for (const text of [...own, ...team.storylines]) if (about(text) && !named(text)) take(text, text.replace(/\.$/, ""));
   return coach;

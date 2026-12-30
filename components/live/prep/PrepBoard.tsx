@@ -6,7 +6,7 @@ import { fullName, type LiveTeam } from "@/lib/live/board";
 import type { Coach } from "@/lib/live/prep/info";
 import { sizesOf, withSizes, type BoardOrder, type TeamOrders } from "@/lib/live/prep/order";
 import { layOut, place, type Child, type View } from "@/lib/live/prep/place";
-import { hasUnits, inOrder, moved, onTab, orderOf, startingSections, type Placed, type Section, type Unit } from "@/lib/live/prep/sections";
+import { hasUnits, inOrder, moved, onTab, orderKeeping, startingSections, type Placed, type Section, type Unit } from "@/lib/live/prep/sections";
 import type { Cell, PlayerNumbers, StatTable } from "@/lib/live/prep/stats";
 import type { RailStory } from "@/lib/storylines/types";
 import { NoPlayers } from "../parts";
@@ -167,7 +167,7 @@ function TeamPanel({
       const done = live.current;
       live.current = null;
       flushSync(() => {
-        if (keep && done && done !== saved) onOrder?.(team.side, orderOf(done));
+        if (keep && done && done !== saved) onOrder?.(team.side, orderKeeping(done, start, order));
         setDraft(null);
       });
     },

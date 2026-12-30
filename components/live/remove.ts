@@ -12,7 +12,7 @@
 // =============================================================================
 
 /** TUNING: how close together two clicks are one double click, in ms and px. */
-const APART_MS = 450;
+export const APART_MS = 450;
 const APART_PX = 8;
 
 export type Removed = { kind: "player"; id: string } | { kind: "story"; key: string };
@@ -29,14 +29,15 @@ function subjectOf(target: Element | null, root: HTMLElement): Removed | null {
   return { kind: "player", id: tile.dataset.player };
 }
 
-export function attachRemove(root: HTMLElement, onRemove: (what: Removed) => void): () => void {
-  let first: { at: number; x: number; y: number; what: Removed | null } | null = null;
+/** `openNow` is asked at the first click, which may open a tile and close the oldest one for it: `wereOpen` is who was open before that. */
+export function attachRemove(root: HTMLElement, onRemove: (what: Removed, wereOpen: string[]) => void, openNow: () => string[] = () => []): () => void {
+  let first: { at: number; x: number; y: number; what: Removed | null; open: string[] } | null = null;
   const onClick = (event: MouseEvent) => {
     // A key's click (Enter on a box) is never half of a double click.
     if (event.detail === 0 || event.button !== 0) return;
     const before = first;
     const target = event.target as Element | null;
-    first = { at: event.timeStamp, x: event.clientX, y: event.clientY, what: subjectOf(target, root) };
+    first = { at: event.timeStamp, x: event.clientX, y: event.clientY, what: subjectOf(target, root), open: openNow() };
     if (!before?.what || event.timeStamp - before.at > APART_MS || Math.hypot(event.clientX - before.x, event.clientY - before.y) > APART_PX) return;
     // Pressing × right after a box opened under the pointer closes it.
     if (target?.closest("[data-close]")) return;
@@ -45,18 +46,18 @@ export function attachRemove(root: HTMLElement, onRemove: (what: Removed) => voi
     if (before.what.kind === "player") {
       event.stopPropagation();
       event.preventDefault();
-      return onRemove(before.what);
+      return onRemove(before.what, before.open);
     }
     const what = before.what;
     // After every listener has had the click: a microtask would come before checkOff.ts hears it.
-    window.setTimeout(() => onRemove(what), 0);
+    window.setTimeout(() => onRemove(what, []), 0);
   };
   const onKey = (event: KeyboardEvent) => {
     if ((event.key !== "Delete" && event.key !== "Backspace") || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
     const tile = (event.target as Element | null)?.closest<HTMLElement>("[data-tile]");
     if (!tile?.dataset.player) return;
     event.preventDefault();
-    onRemove({ kind: "player", id: tile.dataset.player });
+    onRemove({ kind: "player", id: tile.dataset.player }, []);
   };
   root.addEventListener("click", onClick, true);
   root.addEventListener("keydown", onKey);

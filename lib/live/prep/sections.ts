@@ -277,6 +277,23 @@ const kindIn = (s: Section, p: Placed): StatKind | null => (halves(p.entry)[0] =
 export const orderOf = (sections: readonly Section[]): BoardOrder =>
   Object.fromEntries(sections.filter((s) => !s.fixed).map((s) => [s.key, s.players.map((p) => p.entry)]));
 
+/** The same, with everyone who's off the board kept in their place beside the same neighbours, so they come back to it. `start`: the sections nobody was dragged in. */
+export function orderKeeping(sections: readonly Section[], start: Section[], order: BoardOrder | null | undefined): BoardOrder {
+  const made = orderOf(sections);
+  const gone = goneFrom(order);
+  if (!order || !gone.size) return made;
+  for (const { key, players } of placedIn(start, order)) {
+    const list = made[key];
+    if (!list) continue;
+    players.forEach(({ player, entry }, i) => {
+      if (!gone.has(removedAs(player))) return;
+      const before = players.slice(0, i).findLast((p) => list.includes(p.entry));
+      list.splice(before ? list.lastIndexOf(before.entry) + 1 : 0, 0, entry);
+    });
+  }
+  return made;
+}
+
 /** The sections with one player moved to a place in a section. Unchanged (the same array) when they're already there, or it holds them already. */
 export function moved(sections: Section[], id: string, to: { section: string; index: number }): Section[] {
   const from = sections.find((s) => s.players.some((p) => p.id === id));

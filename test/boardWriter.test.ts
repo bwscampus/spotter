@@ -53,6 +53,31 @@ describe("createBoardWriter", () => {
     expect(root.querySelectorAll("[data-newest]").length).toBe(1);
   });
 
+  it("puts back the one a fourth closed, as the oldest, once there's room, and tells nobody it opened", () => {
+    const [onOpen, onShare] = [vi.fn(), vi.fn()];
+    const writer = createBoardWriter(root, { onOpen, onShare });
+    for (const key of ["away:a1", "away:a2", "home:h1", "home:h2"]) writer.open(key);
+    writer.reopen("a1");
+    expect(writer.openPlayers()).toEqual(["h2", "h1", "a2"]);
+    writer.closePlayer("h2");
+    for (const told of [onOpen, onShare]) told.mockClear();
+    writer.reopen("a1");
+    expect(writer.openPlayers()).toEqual(["h1", "a2", "a1"]);
+    expect([isOpen("away:a1"), isNewest("home:h1")]).toEqual([true, true]);
+    for (const told of [onOpen, onShare]) expect(told).not.toHaveBeenCalled();
+  });
+
+  it("takes a schedule off a player who is called while they're open", () => {
+    root.setAttribute("data-live-board", "");
+    root.insertAdjacentHTML("beforeend", `<section data-schedule-panel="away"></section>`);
+    const panel = root.querySelector<HTMLElement>("[data-schedule-panel]")!;
+    const writer = createBoardWriter(root);
+    writer.open("away:a1");
+    expect(panel.hidden).toBe(false);
+    expect(writer.openPlayer("a1")).toBe(true);
+    expect(panel.hidden).toBe(true);
+  });
+
   it("moves an open player to another of their places as they were: same turn, same marks, and nobody is told", () => {
     const [onOpen, onClose, onShare] = [vi.fn(), vi.fn(), vi.fn()];
     root.insertAdjacentHTML("beforeend", tile("away:a1-again", "away", "a1"));

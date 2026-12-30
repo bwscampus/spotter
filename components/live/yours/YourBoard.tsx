@@ -3,8 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { fullName, type LiveTeam } from "@/lib/live/board";
-import type { BoardOrder } from "@/lib/live/prep/order";
-import { moved, orderOf, type Section } from "@/lib/live/prep/sections";
+import { moved, orderKeeping, type Section } from "@/lib/live/prep/sections";
 import { fit } from "@/lib/yourBoard/fit";
 import { GAMES, nextGameOf } from "@/lib/yourBoard/info";
 import type { BoardLayout } from "@/lib/yourBoard/layout";
@@ -82,6 +81,11 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
   }, []);
 
   const keyOf = (side: Side) => (saved.sideOf.a === side ? "a" : "b");
+  /** A team's groups before anyone was dragged or taken off. */
+  const startOf = (side: Side) => {
+    const { team, unit } = cast(layout.sport, teams)[keyOf(side)];
+    return groupsOf(layout, keyOf(side), team, unit, null);
+  };
   const { look } = layout;
   const style = (item: Item): CSSProperties => {
     const box = guess.boxes.get(item.id);
@@ -343,7 +347,7 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
           style={teamStyle(team)}
           saved={saved[keyOf(team.side)]}
           onDraft={(groups) => setDraft(groups ? { side: team.side, groups } : null)}
-          onOrder={onOrder ? (order) => onOrder(team.side, order) : undefined}
+          onOrder={onOrder ? (done) => onOrder(team.side, orderKeeping(done, startOf(team.side), orders?.[team.side])) : undefined}
         >
           {(team.players.length ? mine(team.side) : EMPTY).map(draw)}
         </TeamLayer>
@@ -396,7 +400,7 @@ function TeamLayer({
   style: CSSProperties;
   saved: Group[];
   onDraft: (groups: Group[] | null) => void;
-  onOrder?: (order: BoardOrder) => void;
+  onOrder?: (done: readonly Section[]) => void;
   children: React.ReactNode;
 }) {
   const layer = useRef<HTMLDivElement | null>(null);
@@ -419,7 +423,12 @@ function TeamLayer({
   );
 }
 
-function useMoves(layer: RefObject<HTMLDivElement | null>, saved: Group[], onDraft: (groups: Group[] | null) => void, onOrder?: (order: BoardOrder) => void) {
+function useMoves(
+  layer: RefObject<HTMLDivElement | null>,
+  saved: Group[],
+  onDraft: (groups: Group[] | null) => void,
+  onOrder?: (done: readonly Section[]) => void,
+) {
   /** Where each move is said for a screen reader. */
   const said = useRef<HTMLParagraphElement | null>(null);
   const live = useRef<Section[] | null>(null);
@@ -455,7 +464,7 @@ function useMoves(layer: RefObject<HTMLDivElement | null>, saved: Group[], onDra
       const done = live.current;
       live.current = null;
       flushSync(() => {
-        if (keep && done && done !== saved) onOrder?.(orderOf(done));
+        if (keep && done && done !== saved) onOrder?.(done);
         onDraft(null);
       });
     },

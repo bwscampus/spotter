@@ -77,6 +77,17 @@ export function useResize(panel: RefObject<HTMLElement | null>, ref: RefObject<H
     };
     const onCancel = () => done(false);
 
+    /** The first step of a key that changes anything: crowded sections, and one down to names, need a longer one. */
+    const stepped = (band: HTMLElement, step: number) => {
+      const said = (made: Map<HTMLElement, number> | null) => [...(made ?? [])].map(([el, weight]) => `${el.dataset.size}:${weight}`).join();
+      const still = said(resized(grid, band, 0));
+      for (let by = step; Math.abs(by) <= grid.clientHeight; by += step) {
+        const made = resized(grid, band, by);
+        if (said(made) !== still) return made;
+      }
+      return null;
+    };
+
     /** Back to even, on both sides of the line. */
     const reset = (band: HTMLElement) => {
       const row = (el: HTMLElement) => Number(el.dataset.row);
@@ -101,7 +112,7 @@ export function useResize(panel: RefObject<HTMLElement | null>, ref: RefObject<H
       if (!band || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === "Enter") reset(band);
       else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-        const made = resized(grid, band, event.key === "ArrowUp" ? -STEP : STEP);
+        const made = stepped(band, event.key === "ArrowUp" ? -STEP : STEP);
         if (made?.size) {
           put(made);
           draw();

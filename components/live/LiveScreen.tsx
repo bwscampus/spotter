@@ -15,6 +15,7 @@ import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { isMine, layoutsFor, mineFor, viewOf, type LayoutKey, type LayoutOption } from "@/lib/live/layouts";
 import { cutFrom, cutKey, goneFrom, isFlipped, withCut, withFlip, withGone, type BoardOrder } from "@/lib/live/prep/order";
 import { hasUnits, removedAs } from "@/lib/live/prep/sections";
+import { splitStoryline } from "@/lib/storylines/split";
 import { boardOf } from "@/lib/storylines/types";
 import { readChecked, writeChecked } from "@/lib/live/checkedStore";
 import { isBoardLayout, storiesBelow } from "@/lib/live/template";
@@ -30,7 +31,7 @@ import { BoothNotice, type BoothNoticeKind } from "./BoothNotice";
 import { createBoardWriter, type BoardWriter, type CloseHow, type OpenHow } from "./boardWriter";
 import { bordered, MoreMenu, TopBar, TranscriptBar } from "./Frame";
 import { attachCheckOff } from "./checkOff";
-import { attachRemove, type Removed } from "./remove";
+import { APART_MS, attachRemove, type Removed } from "./remove";
 import { closeSchedules } from "./schedule";
 import { Undo, type UndoItem } from "./Undo";
 import { lightStories } from "./lightStories";
@@ -215,15 +216,21 @@ function Live({
     return { home: kept("home"), away: kept("away") };
   }, [game.stories, orders]);
   const writer = useRef<BoardWriter | null>(null);
+  /** Taps waiting to be sent to the booth: the first half of a double click never is. */
+  const tapShares = useRef(new Map<string, number>());
   const [removed, setRemoved] = useState<UndoItem[]>([]);
   const [undoOpen, setUndoOpen] = useState(false);
   const closeUndo = useCallback(() => setUndoOpen(false), []);
-  const takeOff = useEffectEvent((what: Removed) => {
+  const takeOff = useEffectEvent((what: Removed, wereOpen: string[]) => {
     if (what.kind === "player") {
       const side = (["away", "home"] as const).find((s) => game[s].players.some((p) => p.id === what.id));
       const player = side && game[side].players.find((p) => p.id === what.id);
       if (!side || !player) return;
+      window.clearTimeout(tapShares.current.get(player.id));
+      tapShares.current.delete(player.id);
       writer.current?.closePlayer(player.id, "board");
+      // The first click may have closed the oldest of three to open this one.
+      for (const id of wereOpen) if (id !== player.id) writer.current?.reopen(id);
       const key = removedAs(player);
       onOrder(side, withGone([...goneFrom(orders[side]), key]));
       setRemoved((had) => [...had, { kind: "player", side, key, label: `${player.jersey ? `${player.jersey} ` : ""}${player.last}` }]);
@@ -264,6 +271,27 @@ function Live({
     setRemoved([]);
     setUndoOpen(false);
   };
+  // Off the board, so never the one a shared last name opens: the namesake still on it does. A ref, for the voice path.
+  const offIds = useRef<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    offIds.current = new Set(
+      (["away", "home"] as const).flatMap((side) => {
+        const gone = goneFrom(orders[side]);
+        return game[side].players.filter((player) => gone.has(removedAs(player))).map((player) => player.id);
+      }),
+    );
+  }, [game, orders]);
+  const onBoard = (ids: Iterable<string>) => [...ids].filter((id) => !offIds.current.has(id));
+  // The coach's line reads the lines typed on the team's page: not one that was taken off.
+  const boardTeams = useMemo(() => {
+    const left = (team: LiveGame["home"]) => {
+      const cut = new Set(game.rail.filter((story) => cutFrom(orders[boardOf(story)]).has(cutKey(story.key))).map((story) => story.headline));
+      return team.storylines.some((text) => cut.has(splitStoryline(text).headline))
+        ? { ...team, storylines: team.storylines.filter((text) => !cut.has(splitStoryline(text).headline)) }
+        : team;
+    };
+    return { away: left(game.away), home: left(game.home) };
+  }, [game, orders]);
   const lost = (["away", "home"] as const).filter((side) => orderLost[side]).map((side) => game[side].mascot || game[side].school);
   // Your own sheet with its storylines along the bottom takes the whole width (Jed, Dec 7).
   const below = storiesBelow(own);
@@ -336,9 +364,19 @@ function Live({
     outgoing.current = [];
     link.current?.send(ids);
   };
+  /** A tap is shared once it can't be the first half of a double click. A name that's called never waits. */
+  const shareTap = (id: string) => {
+    window.clearTimeout(tapShares.current.get(id));
+    const share = () => {
+      tapShares.current.delete(id);
+      shareOpen.current(id, "call");
+    };
+    tapShares.current.set(id, window.setTimeout(share, APART_MS));
+  };
   useEffect(() => {
     shareOpen.current = (id, how) => {
       if (how === "partner" || !link.current || here.current.size === 0) return;
+      if (how === "tap") return shareTap(id);
       outgoing.current.push(id);
       if (outgoing.current.length === 1) afterPaint(() => sendOpens());
     };
@@ -445,7 +483,13 @@ function Live({
   // A double click takes a player or a storyline off this board (./remove.ts).
   useEffect(() => {
     const root = boardRoot.current?.closest<HTMLElement>("[data-live-board]");
-    return root ? attachRemove(root, (what) => takeOff(what)) : undefined;
+    return root
+      ? attachRemove(
+          root,
+          (what, wereOpen) => takeOff(what, wereOpen),
+          () => writer.current?.openPlayers() ?? [],
+        )
+      : undefined;
   }, []);
 
   // Two × presses on one of two players who opened together mean "not this one" (Jed, Dec 3).
@@ -466,15 +510,17 @@ function Live({
 
   /** Writes what the matcher decided to the board. Synchronous: attribute flips only. */
   const apply = (outcome: SpotOutcome, words: DeepgramResults["channel"]["alternatives"][number]["words"], final: boolean) => {
-    const next = step(voice, shown.current, outcome, words, picks.current, { ...waiting.current, final });
+    const next = step(voice, shown.current, outcome, words, new Set(onBoard(picks.current)), { ...waiting.current, final });
     shown.current = next.shown;
     waiting.current = { held: next.held, deferred: next.deferred };
     const board = writer.current;
     if (!board) return;
+    // A name said again while its tile is up opens nothing, and still takes a schedule off it.
+    if (outcome.rows.some((row) => row.type === "repeat")) closeSchedules(document.querySelector("[data-live-board]"));
     for (const id of next.close) board.closePlayer(id, "board");
     for (const opening of next.open) {
       // On football's other tab, they open on the one that's up: a misheard name never flips the board (Jed, Dec 23).
-      if (board.openPlayer(opening.id, { scoring: opening.scoring })) namesakes.current.set(opening.id, opening.namesakes);
+      if (board.openPlayer(opening.id, { scoring: opening.scoring })) namesakes.current.set(opening.id, onBoard(opening.namesakes));
     }
   };
 
@@ -494,7 +540,7 @@ function Live({
   const logRows = (rows: LogRow[]) => {
     // A test board keeps no game log and no counts.
     if (testing) return;
-    tally.current.heard(rows, voice.idOfSlot, picks.current);
+    tally.current.heard(rows, voice.idOfSlot, new Set(onBoard(picks.current)));
     appendLogRows(rows.map((row) => ({ ...row, gameId: game.id })));
   };
 
@@ -690,8 +736,8 @@ function Live({
         >
           <Board
             key={drawn}
-            away={game.away}
-            home={game.home}
+            away={boardTeams.away}
+            home={boardTeams.home}
             stories={stories}
             view={view ?? undefined}
             rail={rail}

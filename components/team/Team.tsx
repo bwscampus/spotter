@@ -73,10 +73,12 @@ export function Team({
     add: async (player, id) => {
       const result = await send(`${base}/players`, "POST", { player, id });
       if (!result.ok) return result;
+      router.refresh();
       return { ok: true, player: (result.value as { player: PlayerRow }).player };
     },
     remove: async (id: string) => {
       const result = await send(`${base}/players/${encodeURIComponent(id)}`, "DELETE");
+      if (result.ok) router.refresh();
       return result.ok ? { ok: true } : result;
     },
   };

@@ -22,6 +22,7 @@ const stay = async () => ({ ok: false as const, message: "This is a sample game.
  *   &long=1 (storylines as long as they can be)
  *   &data=some|none (one team, or both, with little more than a roster)
  *   &rows=1 (the board of a sport without a prep board: number rows, as soccer has)
+ *   &names=1 (it listens, and two of the away team share a last name, the first one picked; the line about their coach is pinned)
  *   &own=1 (someone with a board of their own who never chose: the picker)
  *   &yours=0 (an uploaded board, one of the sport's sample ones by its place in the list)
  */
@@ -43,6 +44,21 @@ export function PrepDemo() {
   if (query.get("rows") === "1") Object.assign(game, { sport: "soccer", layout: "a", builtIn: "a" });
   if (query.get("long") === "1")
     game.rail = game.rail.map((story) => ({ ...story, headline: `${story.headline} ${LONG}`.slice(0, 120), support: LONG.repeat(3).slice(0, 120) }));
+  if (query.get("names") === "1") {
+    const [one, two, ...rest] = game.away.players;
+    game.away = { ...game.away, players: [one, { ...two, last: one.last, who: undefined }, ...rest] };
+    const voice = ({ id, jersey, first, last }: (typeof rest)[number]) => ({
+      rosterId: id,
+      jersey,
+      first_name: first,
+      last_name: last,
+      spoken_forms: [],
+      spot_mode: "normal" as const,
+    });
+    game.voice = { away: game.away.players.map(voice), home: game.home.players.map(voice), picks: [one.id] };
+    const about = game.rail.find((story) => story.side === "away" && !story.playerId);
+    game.rail = game.rail.map((story) => (story === about ? { ...story, headline: game.away.storylines[0], support: "" } : story));
+  }
   const design = PRESETS[sport][Number(query.get("yours") ?? NaN)];
   const uploaded = design ? compose(design.facts) : null;
   const own =

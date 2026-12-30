@@ -10,7 +10,7 @@ import type { GameResult, LiveTeam } from "@/lib/live/board";
 import { coachOf, dayOf, lastFive, nextTwo, sideFacts } from "@/lib/live/prep/info";
 import { cleanOrder, cutFrom, goneFrom, isFlipped, NO_ORDERS, sizesOf, withCut, withFlip, withGone, withSizes, type BoardOrder } from "@/lib/live/prep/order";
 import { layOut, place, resize, type Room } from "@/lib/live/prep/place";
-import { inOrder, orderOf, removedAs, startingSections, stillOn } from "@/lib/live/prep/sections";
+import { inOrder, moved, orderKeeping, orderOf, removedAs, startingSections, stillOn } from "@/lib/live/prep/sections";
 import { asLeft, partnerColumns, type PrintGame } from "@/lib/print/sheets";
 import { storiesOn } from "@/lib/storylines/types";
 
@@ -79,7 +79,13 @@ describe("the head coach", () => {
   it("has storylines that name them, and not one about a player with the same last name", () => {
     expect(coach("Dana Whitlow", { storylines: ["Whitlow is 2 wins from 200.", "Bell needs 41 points"] })!.more).toEqual(["Whitlow is 2 wins from 200"]);
     const child = { ...away.players[0], first: "Robin", last: "Whitlow" };
-    expect(coach("Dana Whitlow", { players: [child], storylines: ["Robin Whitlow leads the league"] })!.more).toEqual([]);
+    expect(coach("Dana Whitlow", { players: [child], storylines: ["Robin Whitlow leads the league", "Whitlow averages 21 a game"] })!.more).toEqual([]);
+    const said = ["Coach Whitlow is 2 wins from 200"];
+    expect(coach("Dana Whitlow", { players: [child], storylines: said })!.more).toEqual(said);
+  });
+
+  it("isn't an ordinary word that happens to be their name", () => {
+    expect(coach("Rob Young", { storylines: ["A young bench: six sophomores", "Young won it all in 2019"] })!.more).toEqual(["Young won it all in 2019"]);
   });
 });
 
@@ -133,6 +139,23 @@ describe("what's kept with a board", () => {
     );
     expect(stillOn(away.players, withGone([removedAs(out)]))).toHaveLength(away.players.length - 1);
     expect(stillOn(away.players, null)).toBe(away.players);
+  });
+
+  it("brings a player back to where they were, though someone was dragged while they were off", () => {
+    const start = startingSections(away.players, "basketball");
+    const [first] = start[0].players;
+    const sub = start[1].players[2];
+    // Up from the bench to second, then off.
+    let order: BoardOrder = orderOf(moved(start, sub.id, { section: start[0].key, index: 1 }));
+    order = { ...order, ...withGone([removedAs(sub.player)]) };
+    const shown = inOrder(start, order);
+    order = { ...order, ...orderKeeping(moved(shown, first.id, { section: start[0].key, index: 3 }), start, order) };
+    expect(inOrder(start, order)[0].players.map((p) => p.id)).not.toContain(sub.id);
+    const back = inOrder(start, { ...order, ...withGone([]) });
+    expect(back[0].players.map((p) => p.id)).toContain(sub.id);
+    // Still right after the player they were next to, wherever that one went.
+    expect(back[0].players.findIndex((p) => p.id === sub.id)).toBe(back[0].players.findIndex((p) => p.id === first.id) + 1);
+    expect(back.flatMap((s) => s.players)).toHaveLength(start.flatMap((s) => s.players).length);
   });
 
   it("tells brothers without numbers apart", () => {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { fakeDeepgram } from "./helpers";
 
 // Board quality control (Jed, Dec 30: "the boards are inconsistent"). Our own
 // board, in every sport, both views, every laptop size and three amounts of
@@ -265,6 +266,72 @@ test("one click still opens a player, and two slow ones open and close nobody of
   await expect(bell).not.toHaveAttribute("data-open");
   await expect(bell).toBeVisible();
   await expect(page.locator("[data-undo]")).toHaveCount(0);
+});
+
+test("taking off a fourth player leaves the three who were open as they were", async ({ page }) => {
+  await openDemo(page, "sport=basketball");
+  const open = page.locator(".pb-team [data-tile][data-open]");
+  for (const id of ["w-3", "w-11", "c-2"]) {
+    await page.locator(`.pb-team [data-player=${id}] [data-face=rest]`).click();
+    await page.waitForTimeout(500);
+  }
+  const before = await open.evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("data-player")));
+  expect(before).toHaveLength(3);
+  const fourth = page.locator(".pb-team[data-side=home] [data-tile]:not([data-open])").first();
+  const id = await fourth.getAttribute("data-player");
+  await fourth.locator("[data-face=rest]").dblclick();
+  await expect(page.locator(`.pb-team [data-player="${id}"]`)).toHaveCount(0);
+  expect(await open.evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("data-player")))).toEqual(before);
+});
+
+test("a last name two players share opens the one still on the board, and saying a name takes a schedule off them", async ({ page }) => {
+  const deepgram = await fakeDeepgram(page);
+  await openDemo(page, "sport=basketball&names=1");
+  await page.getByRole("button", { name: "Turn on mic" }).click();
+  await expect.poll(deepgram.open).toBe(true);
+  const [picked, other] = await page.locator(".pb-team[data-side=away] [data-tile]").evaluateAll((tiles) => {
+    const named = tiles.map((tile) => ({ id: tile.getAttribute("data-player"), last: tile.querySelector(".pb-last")?.textContent }));
+    const last = named.find((one) => named.some((two) => two.id !== one.id && two.last === one.last))!.last;
+    return named.filter((one) => one.last === last);
+  });
+  const tile = (id: string | null) => page.locator(`.pb-team [data-player="${id}"]`);
+  await tile(picked.id).locator("[data-face=rest]").dblclick();
+  await expect(tile(picked.id)).toHaveCount(0);
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  deepgram.say(`${picked.last} brings it up`);
+  await expect(tile(other.id)).toHaveAttribute("data-open");
+  await page.locator("button[data-schedule=away]").click();
+  await expect(page.locator("[data-schedule-panel=away]")).toBeVisible();
+  deepgram.say(`and ${picked.last} scores`);
+  await expect(page.locator("[data-schedule-panel=away]")).toBeHidden();
+  await expect(tile(other.id)).toHaveAttribute("data-open");
+});
+
+test("a storyline about the coach that's taken off goes from under the coach's name too", async ({ page }) => {
+  await openDemo(page, "sport=basketball&names=1");
+  const coach = page.locator(".pb-team[data-side=away] .pb-coach");
+  await expect(coach).toContainText("2 wins from a 20-win season");
+  await page.locator(".pb-told [data-story]", { hasText: "2 wins from a 20-win season" }).dblclick();
+  await expect(coach).not.toContainText("2 wins from");
+  await page.locator("[data-undo]").getByRole("button", { name: "Undo" }).click();
+  await expect(coach).toContainText("2 wins from a 20-win season");
+});
+
+test("the arrow keys move a crowded line, and bring a section back from names", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 680 });
+  await openDemo(page, "sport=basketball&size=24");
+  const panel = page.locator(".pb-team[data-side=away]");
+  const bench = panel.locator("[data-item=band]").last();
+  const small = panel.locator("[data-tile][data-small]");
+  // Crowded: some of the bench is down to names before anything is moved.
+  await expect(small.first()).toBeVisible();
+  await panel.locator("[data-grip]").last().focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(bench).toHaveAttribute("data-weight", "0");
+  const names = await small.count();
+  await page.keyboard.press("ArrowUp");
+  await expect(bench).not.toHaveAttribute("data-weight", "0");
+  expect(await small.count()).not.toBe(names);
 });
 
 test("everyone taken off can be put back from the menu", async ({ page }) => {
