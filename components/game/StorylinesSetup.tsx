@@ -48,27 +48,47 @@ function checkText(text: StoryText): { headline: string | undefined; support: st
   return { headline, support, ok: words > 0 && !headline && !support };
 }
 
+/** What's typed in an open form: the change it makes, or "fix" while it can't be saved as it is. */
+export type StoryDraft = SetupChange | "fix";
+export type StoryDrafts = Readonly<Record<string, StoryDraft>>;
+
 const wordCount = (headline: string) => `${wordsIn(headline)} of ${MAX_HEADLINE_WORDS} words`;
 
 function StoryForm({
   initial,
   abouts,
   submit,
+  tried: asked = false,
   onSubmit,
+  onDraft,
   onCancel,
+  toChange,
 }: {
   initial: StoryText & { about?: string };
   /** Who it can be about, for a new one; none when editing. */
   abouts?: readonly StoryAbout[];
   submit: string;
-  onSubmit: (text: StoryText, about: StoryAbout | null) => void;
+  /** Something was pressed that needs this finished first: say what's missing. */
+  tried?: boolean;
+  onSubmit: (change: SetupChange) => void;
+  /** What's typed so far, so nothing pressed elsewhere can drop it; null when it's as it started. */
+  onDraft: (draft: StoryDraft | null) => void;
   onCancel: () => void;
+  toChange: (text: StoryText, about: StoryAbout | null) => SetupChange;
 }) {
   const [text, setText] = useState<StoryText>({ headline: initial.headline, support: initial.support });
   const [about, setAbout] = useState(initial.about ?? abouts?.[0]?.value ?? "");
   const [tried, setTried] = useState(false);
   const check = checkText(text);
   const id = useId();
+  const changeOf = (now: StoryText, who: string) =>
+    toChange({ headline: now.headline.trim().replace(/\s+/g, " "), support: now.support.trim() }, abouts?.find((a) => a.value === who) ?? null);
+  const type = (now: StoryText, who = about) => {
+    setText(now);
+    setAbout(who);
+    const untouched = now.headline.trim() === initial.headline.trim() && now.support.trim() === initial.support.trim();
+    onDraft(untouched ? null : checkText(now).ok ? changeOf(now, who) : "fix");
+  };
   return (
     <form
       aria-labelledby={`${id}-title`}
@@ -77,22 +97,22 @@ function StoryForm({
         event.preventDefault();
         setTried(true);
         if (!check.ok) return;
-        onSubmit({ headline: text.headline.trim().replace(/\s+/g, " "), support: text.support.trim() }, abouts?.find((a) => a.value === about) ?? null);
+        onSubmit(changeOf(text, about));
       }}
     >
       <p id={`${id}-title`} className="sr-only">
         {submit}
       </p>
-      {abouts ? <LineSelect label="About" value={about} onChange={(e) => setAbout(e.target.value)} options={abouts} /> : null}
+      {abouts ? <LineSelect label="About" value={about} onChange={(e) => type(text, e.target.value)} options={abouts} /> : null}
       <LineInput
         label="Headline"
         value={text.headline}
-        onChange={(e) => setText({ ...text, headline: e.target.value })}
+        onChange={(e) => type({ ...text, headline: e.target.value })}
         hint={wordCount(text.headline)}
-        error={check.headline ?? (tried && wordsIn(text.headline) === 0 ? "Write a headline." : undefined)}
+        error={check.headline ?? ((tried || asked) && wordsIn(text.headline) === 0 ? "Write a headline." : undefined)}
         autoFocus
       />
-      <LineInput label="Support line" value={text.support} onChange={(e) => setText({ ...text, support: e.target.value })} error={check.support} />
+      <LineInput label="Support line" value={text.support} onChange={(e) => type({ ...text, support: e.target.value })} error={check.support} />
       <div className="flex gap-3">
         <Button type="submit" variant="glass">
           {submit}
@@ -114,7 +134,9 @@ function StoryRow({
   first,
   last,
   editing,
+  tried,
   onEdit,
+  onDraft,
   onChange,
 }: {
   row: Storyline;
@@ -126,7 +148,9 @@ function StoryRow({
   first: boolean;
   last: boolean;
   editing: boolean;
+  tried: boolean;
   onEdit: (on: boolean) => void;
+  onDraft: (draft: StoryDraft | null) => void;
   onChange: (what: SetupChange) => void;
 }) {
   const key = row.key;
@@ -140,9 +164,12 @@ function StoryRow({
           <StoryForm
             initial={row}
             submit="Save"
+            tried={tried}
+            toChange={(text) => ({ kind: "edit", key, text })}
+            onDraft={onDraft}
             onCancel={() => onEdit(false)}
-            onSubmit={(text) => {
-              onChange({ kind: "edit", key, text });
+            onSubmit={(change) => {
+              onChange(change);
               onEdit(false);
             }}
           />
@@ -199,11 +226,26 @@ function StoryRow({
   );
 }
 
+/** The add form's place among the drafts; every other form goes by its storyline's key. */
+const ADDING = "new";
+
+/** The setup with what's typed in open forms in it, or null when one of them can't be saved as it is. */
+export function withDrafts(rows: readonly Storyline[], setup: StorylineSetup | null, drafts: readonly StoryDraft[]): StorylineSetup | null {
+  let next = setup;
+  for (const draft of drafts) {
+    if (draft === "fix") return null;
+    next = change(rows, next, draft);
+  }
+  return next;
+}
+
 export function StorylinesSetup({
   rows,
   setup,
   abouts,
   onChange,
+  onDrafts,
+  unfinished = false,
   startEditing = null,
   startAdding = false,
 }: {
@@ -213,6 +255,10 @@ export function StorylinesSetup({
   setup: StorylineSetup | null;
   abouts: readonly StoryAbout[];
   onChange: (setup: StorylineSetup) => void;
+  /** What's typed in open forms and not saved yet, by form. */
+  onDrafts?: (drafts: StoryDrafts) => void;
+  /** Schedule or Start was pressed with a form open that can't be saved as it is. */
+  unfinished?: boolean;
   /** For the mockups: a row open for editing, or the add form open. */
   startEditing?: string | null;
   startAdding?: boolean;
@@ -222,8 +268,47 @@ export function StorylinesSetup({
   const [open, setOpen] = useState(startAdding || startEditing !== null);
   const listId = useId();
   const [made, setMade] = useState(0);
+  // Keeps this visit's own storylines apart from ones added on another day.
+  const [opened] = useState(() => Date.now().toString(36));
   const { pinned, unpinned, hidden } = arrange(rows, setup);
+  const [drafts, setDrafts] = useState<StoryDrafts>({});
+  const [tried, setTried] = useState(false);
+  const draft = (form: string, next: StoryDraft | null) => {
+    const now = { ...drafts };
+    if (next) now[form] = next;
+    else delete now[form];
+    setDrafts(now);
+    onDrafts?.(now);
+  };
   const apply = (what: SetupChange) => onChange(change(rows, setup, what));
+  /** Keeps what's typed in the open forms before they close. False when one still needs fixing, and it says so. */
+  const keep = (forms: readonly string[]) => {
+    const typed = forms.flatMap((form) => drafts[form] ?? []);
+    if (typed.includes("fix")) {
+      setTried(true);
+      return false;
+    }
+    if (typed.length > 0) {
+      onChange(withDrafts(rows, setup, typed)!);
+      const left = Object.fromEntries(Object.entries(drafts).filter(([form]) => !forms.includes(form)));
+      setDrafts(left);
+      onDrafts?.(left);
+      if (forms.includes(ADDING) && drafts[ADDING]) setMade(made + 1);
+    }
+    setTried(false);
+    return true;
+  };
+  const edit = (key: string | null) => {
+    if (key && editing && !keep([editing])) return;
+    if (!key && editing) draft(editing, null);
+    setEditing(key);
+  };
+  const review = () => {
+    if (open && !keep([ADDING, ...(editing ? [editing] : [])])) return;
+    setOpen(!open);
+    if (open) setEditing(null);
+    setAdding(empty && !open);
+  };
   const empty = pinned.length + unpinned.length + hidden.length === 0;
 
   const nameOf = (side: StorySide) => abouts.find((about) => about.side === side && !about.playerId)?.label ?? (side === "home" ? "Home team" : "Visitors");
@@ -240,7 +325,9 @@ export function StorylinesSetup({
         first={i === 0}
         last={i === list.length - 1}
         editing={editing === row.key}
-        onEdit={(on) => setEditing(on ? row.key : null)}
+        tried={tried || unfinished}
+        onEdit={(on) => edit(on ? row.key : null)}
+        onDraft={(next) => draft(row.key, next)}
         onChange={apply}
       />
     ));
@@ -258,7 +345,7 @@ export function StorylinesSetup({
               : "Picked from both teams’ uploads. Change them any time before the game."}
           </p>
         </div>
-        <Button variant="glass" aria-expanded={open} aria-controls={listId} onClick={() => (setOpen(!open), empty && setAdding(!open))}>
+        <Button variant="glass" aria-expanded={open} aria-controls={listId} onClick={review}>
           {open ? "Done" : empty ? "Add your own" : "Review"}
         </Button>
       </div>
@@ -316,13 +403,18 @@ export function StorylinesSetup({
                   initial={{ headline: "", support: "" }}
                   abouts={abouts}
                   submit="Add storyline"
-                  onCancel={() => setAdding(false)}
-                  onSubmit={(text, about) => {
+                  tried={tried || unfinished}
+                  onDraft={(next) => draft(ADDING, next)}
+                  onCancel={() => {
+                    draft(ADDING, null);
+                    setAdding(false);
+                  }}
+                  toChange={(text, about) => {
                     const who = about ?? abouts[0];
-                    apply({
+                    return {
                       kind: "add",
                       row: {
-                        key: `yours:${Date.now().toString(36)}:${made}`,
+                        key: `yours:${opened}:${made}`,
                         kind: "yours",
                         side: who?.side ?? "both",
                         playerId: who?.playerId ?? null,
@@ -331,7 +423,11 @@ export function StorylinesSetup({
                         ...text,
                         source: "Your note",
                       },
-                    });
+                    };
+                  }}
+                  onSubmit={(what) => {
+                    draft(ADDING, null);
+                    apply(what);
                     setMade(made + 1);
                     setAdding(false);
                   }}

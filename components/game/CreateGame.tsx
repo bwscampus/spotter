@@ -15,7 +15,7 @@ import type { Storyline, StorylineSetup } from "@/lib/storylines/types";
 import { cn } from "@/lib/utils";
 import { SameNames } from "./SameNames";
 import { StartQuestion } from "./StartQuestion";
-import { StorylinesSetup, type StoryAbout } from "./StorylinesSetup";
+import { StorylinesSetup, withDrafts, type StoryAbout, type StoryDrafts } from "./StorylinesSetup";
 import { TeamLine } from "./TeamLine";
 
 // =============================================================================
@@ -68,6 +68,10 @@ export const RETRY_MS = 3000;
 
 /** What a browser asks when a page with unsaved changes is about to go. */
 const LEAVE = "Your changes to this game aren't saved. Leave without saving?";
+/** The same for a game that isn't made yet, once its storylines have been worked on. */
+const LEAVE_NEW = "This game isn't saved, and neither are your storylines. Leave anyway?";
+/** A storyline was left half typed. */
+const FINISH_STORY = "One of your storylines isn't finished. Fix it or cancel it first.";
 
 const two = (n: number) => String(n).padStart(2, "0");
 /** An instant as this browser's date and time inputs take it. */
@@ -115,7 +119,7 @@ function useTeamColors(save: CreateGameActions["colorFor"]) {
 }
 
 /** Asks before a page with unsaved changes is left: closing the tab, any link on the page, and the browser's Back (Jed, Dec 30). `leaving`: we're the ones going. */
-function useLeaveWarning(unsaved: boolean, leaving: { readonly current: boolean }) {
+function useLeaveWarning(unsaved: boolean, question: string, leaving: { readonly current: boolean }) {
   useEffect(() => {
     if (!unsaved) return;
     const onUnload = (event: BeforeUnloadEvent) => {
@@ -124,13 +128,14 @@ function useLeaveWarning(unsaved: boolean, leaving: { readonly current: boolean 
     const onClick = (event: MouseEvent) => {
       const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
       const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0 || link?.getAttribute("target") === "_blank";
-      if (!link || newTab || leaving.current || window.confirm(LEAVE)) return;
+      if (!link || newTab || leaving.current || window.confirm(question)) return;
       event.preventDefault();
       event.stopPropagation();
     };
     // Back and Forward inside the app load no page, so only the browser's navigation event hears them (Chrome and Edge have it).
     const onNavigate = (event: Event) => {
-      if ((event as Event & { navigationType?: string }).navigationType !== "traverse" || !event.cancelable || leaving.current || window.confirm(LEAVE)) return;
+      if ((event as Event & { navigationType?: string }).navigationType !== "traverse" || !event.cancelable || leaving.current || window.confirm(question))
+        return;
       event.preventDefault();
     };
     const { navigation } = window as Window & { navigation?: EventTarget };
@@ -143,7 +148,7 @@ function useLeaveWarning(unsaved: boolean, leaving: { readonly current: boolean 
       window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("click", onClick, true);
     };
-  }, [unsaved, leaving]);
+  }, [unsaved, question, leaving]);
 }
 
 export function CreateGame({
@@ -202,6 +207,9 @@ export function CreateGame({
     pair,
     setup: editing?.storylines ?? initial?.storylines?.setup ?? null,
   }));
+  // What's typed in a storyline form that's still open: it counts as saved when the game is (never dropped without a word).
+  const [drafts, setDrafts] = useState<StoryDrafts>({});
+  const [unfinished, setUnfinished] = useState(false);
   const firstPair = useRef(pair);
   const { storylinesFor, playersFor } = actions;
   useEffect(() => {
@@ -210,7 +218,10 @@ export function CreateGame({
     void storylinesFor(home.id, away.id).then((got) => {
       if (!current || !got) return;
       setStories({ pair, ...got });
-      if (pair !== firstPair.current) setStorySetupFor({ pair, setup: null });
+      if (pair !== firstPair.current) {
+        setStorySetupFor({ pair, setup: null });
+        setDrafts({});
+      }
       firstPair.current = pair;
     });
     return () => {
@@ -259,6 +270,8 @@ export function CreateGame({
   }, [groups, chosen, savedPicks]);
 
   const shortName = (team: GameTeam) => team.mascot ?? team.school;
+  const typedStories = stories?.pair === pair ? Object.values(drafts) : [];
+  const setupNow = storySetup.pair === pair ? storySetup.setup : null;
   const choice = (): GameChoice | null =>
     both
       ? {
@@ -266,9 +279,16 @@ export function CreateGame({
           neutral,
           picks: groups.map((group) => picks[group.key]).filter((id): id is string => Boolean(id)),
           // Only choices made for these two teams: another pair's keys and notes aren't theirs.
-          storylines: storySetup.pair === pair ? storySetup.setup : null,
+          storylines: stories?.pair === pair ? withDrafts(stories.rows, setupNow, typedStories) : setupNow,
         }
       : null;
+  /** A storyline that can't be saved as it's typed: say so instead of leaving it out. */
+  const storyLeft = () => {
+    const left = typedStories.includes("fix");
+    setUnfinished(left);
+    if (left) setError(FINISH_STORY);
+    return left;
+  };
 
   // Untouched, a game keeps its exact start.
   const moved = (typed.date ?? own.date) !== own.date || (typed.time ?? own.time) !== own.time;
@@ -281,12 +301,14 @@ export function CreateGame({
       away?.id !== initial?.away?.id ||
       neutral !== (initial?.neutral ?? false) ||
       Object.values(chosen).some((id) => !savedPicks.has(id)) ||
-      storySetup.setup !== (editing.storylines ?? null));
-  useLeaveWarning(unsaved, leaving);
+      storySetup.setup !== (editing.storylines ?? null) ||
+      typedStories.length > 0);
+  const storiesOnly = editing === null && both !== null && (typedStories.length > 0 || (setupNow !== null && setupNow !== initial?.storylines?.setup));
+  useLeaveWarning(unsaved || storiesOnly, storiesOnly ? LEAVE_NEW : LEAVE, leaving);
 
   const schedule = async () => {
     const game = choice();
-    if (!game || saving || !startsAt || Number.isNaN(startsAt.getTime())) return;
+    if (!game || saving || !startsAt || Number.isNaN(startsAt.getTime()) || storyLeft()) return;
     if (startsAt.getTime() < Date.now() && (!editing || moved)) {
       setError("Pick a start time that hasn't passed.");
       return;
@@ -308,7 +330,7 @@ export function CreateGame({
 
   const start = async () => {
     const game = choice();
-    if (!game || starting) return;
+    if (!game || starting || storyLeft()) return;
     setError(null);
     setStarting(true);
     if (!(await color.saved())) {
@@ -482,8 +504,10 @@ export function CreateGame({
         <StorylinesSetup
           rows={stories.rows}
           abouts={stories.abouts}
-          setup={storySetup.pair === pair ? storySetup.setup : null}
+          setup={setupNow}
           onChange={(setup) => setStorySetupFor({ pair, setup })}
+          onDrafts={setDrafts}
+          unfinished={unfinished}
           startEditing={initial?.storylines?.editing ?? null}
           startAdding={initial?.storylines?.adding ?? false}
         />
