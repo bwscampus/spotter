@@ -89,6 +89,8 @@ test.describe("Storylines", () => {
     await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/, { timeout: 15_000 });
     const gameId = page.url().match(/games\/([0-9a-f-]+)\/live/)![1];
 
+    // The live screen shows nothing until its game has loaded, and the first visit to it builds the page too.
+    await expect(page.locator("[data-story]").first()).toBeVisible({ timeout: 30_000 });
     // Exactly the pinned headlines, each team's on its own board, in the announcer's order.
     await expect
       .poll(() => shown(page))
