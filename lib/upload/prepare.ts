@@ -88,8 +88,12 @@ export async function prepare(bytes: Uint8Array, type: SourceType): Promise<Cont
   }
 }
 
-/** Rich text (.rtf) and saved web pages write their pictures out as letters and numbers: thousands of lines that say nothing. */
-const withoutPictures = (text: string) => text.replace(/data:[\w/+.-]+;base64,[\w+/=\s]+/g, "").replace(/(?:[0-9a-f]{2}\s*){100,}/gi, " ");
+/**
+ * Rich text (.rtf) and saved web pages write their pictures out as letters and numbers: thousands of lines that say
+ * nothing. Only runs with no space in them, so a block of stats is never taken for one, and in bites: a pattern that
+ * takes a picture whole runs out of room on a big one.
+ */
+const withoutPictures = (text: string) => text.replace(/data:[\w/+.-]{1,100};base64,|[0-9a-f]{40,4000}|[\w+/=]{76,4000}/gi, "");
 
 const photo = async (image: Buffer): Promise<ContentPart> => imagePart("image/jpeg", (await shrink(image)).toString("base64"));
 

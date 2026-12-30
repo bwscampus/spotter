@@ -19,6 +19,10 @@ const quick = <T>(run: () => T): T => {
     expect(performance.now() - started).toBeLessThan(3000);
   }
 };
+const textOf = async (words: string) => {
+  const [part] = await prepare(strToU8(words), "text");
+  return (part as { text: string }).text;
+};
 
 describe("a file far bigger inside than out", () => {
   it("a Word file's pages count together, and so do its headers", () => {
@@ -96,5 +100,23 @@ describe("long runs", () => {
         piece,
       ).toContain("0 Jaylen Pruitt");
     }
+  });
+});
+
+describe("pictures written out as letters and numbers", () => {
+  it("go, however long, and the words around them stay", async () => {
+    const line = "89504e470d0a1a0a".repeat(8);
+    const text = await textOf(`{\\rtf1 12 Owen Harrow {\\pict\\pngblip\n${`${line}\n`.repeat(80_000)}}\\par 14 Isaac Long}`);
+    expect(text).toContain("12 Owen Harrow");
+    expect(text).toContain("14 Isaac Long");
+    expect(text.length).toBeLessThan(200_000);
+    expect(await textOf(`<p>12 Owen Harrow</p><img src="data:image/png;base64,${"iVBORw0KGgo+/A".repeat(5000)}"><p>14 Isaac Long</p>`)).toMatch(
+      /^<p>12 Owen Harrow<\/p>.{0,120}<p>14 Isaac Long<\/p>$/,
+    );
+  });
+
+  it("a block of two-digit stats is not one", async () => {
+    const grid = Array.from({ length: 12 }, (_, i) => Array.from({ length: 12 }, (_, k) => 10 + ((i * 7 + k * 13) % 89)).join(" ")).join("\n");
+    expect(await textOf(`Harrow\nLong\nBell\n${grid}`)).toContain(grid);
   });
 });
