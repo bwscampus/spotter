@@ -127,7 +127,7 @@ Bugs are in [bugs.md](bugs.md).
 | PLC-4 | Create Game, Add the other team | passed | Fills both teams from one file |
 | PLC-5 | A team's page: roster, stats, schedule | passed | All three kinds |
 | PLC-6 | A team's page: New roster, Add to this roster, Cancel | passed | Says who comes off and what changes; Cancel keeps everything |
-| PLC-7 | Boards: upload a board | untested | |
+| PLC-7 | Boards: upload a board | passed | 21 wrong files with the real reader: all answered, none spins. Bug 75 |
 
 ## Teams and players
 
@@ -266,8 +266,8 @@ Bugs are in [bugs.md](bugs.md).
 | API-13 | `GET PATCH DELETE /api/account` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
 | API-14 | `POST /api/deepgram/token`, `/check-keyterms` | stub | Refuses who it should; the speech service itself is blocked here, so its answer is a stand-in |
 | API-15 | `GET /api/booth/:gameId/events`, `POST .../opens`, `.../mic` | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
-| API-16 | `POST /api/contact`, `/api/events`, `/api/unsubscribe` | untested | |
-| API-17 | `POST /api/cron/emails`, `GET /api/stats/today`, `/api/health` | untested | |
+| API-16 | `POST /api/contact`, `/api/events`, `/api/unsubscribe` | passed | Asked directly: other sites 403, garbage 400, unknown events 400, an account claimed in the body refused |
+| API-17 | `POST /api/cron/emails`, `GET /api/stats/today`, `/api/health` | passed | No key, wrong key and signed in: 404. Health 200, and 503 with the database down |
 | API-18 | Server actions: welcome, how-heard, roster, practice, live, start, recap, invite, join, my-board, feedback, codes | passed | Used all through the pass; signed out, from another site and as another user it changes nothing and says nothing |
 
 ## Whole run, start to finish
@@ -285,6 +285,6 @@ Bugs are in [bugs.md](bugs.md).
 
 | ID | What | Status | Notes |
 |---|---|---|---|
-| ODD-1 | Steps in the wrong order | untested | |
-| ODD-2 | Instructions ignored, labels misread | untested | |
+| ODD-1 | Steps in the wrong order | passed | Every address a new user could try, before having a team or a game |
+| ODD-2 | Instructions ignored, labels misread | passed | Ten odd pastes, wrong things in every team box, files dropped where there's no upload. Bugs 75 to 77 |
 | ODD-3 | Anything else found on the way | untested | |

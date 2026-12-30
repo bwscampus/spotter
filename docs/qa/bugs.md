@@ -585,3 +585,35 @@ What the user did, what happened, why, and the fix. Security details are left ou
 - **Cause:** My own earlier fix in this branch. It used to show the number alone, and I made it show the start of the name, which still cuts a word.
 - **Fix:** The name wraps: its first piece sits on the empty half of the line above.
 - **Commit:** 3b3a873
+
+## 74. A database hiccup looked like being signed out
+
+- **Did:** Took the database away with a game open, then refreshed the board and opened Home and Teams.
+- **Got:** "Welcome to StatCast. Sign in, or make an account." The sign-in form couldn't work either, so mid-game it looked like the account was gone.
+- **Cause:** The gate treats "I can't check" the same as "signed out".
+- **Fix:** The page now says StatCast isn't answering, that teams and games are saved, and has Try again, at the same address. Nobody is let in without a session. The open board itself kept opening players the whole time.
+- **Commit:** e7db8f3
+
+## 75. A Word or Excel board got "Upload a photo or a PDF of your board" and nothing else
+
+- **Did:** Uploaded a board kept in Excel, then one in Word, then dropped a roster in the board box by mistake.
+- **Got:** No word on how to turn it into a PDF. The roster was told to "try a clearer photo".
+- **Cause:** One flat line for every type the box doesn't take.
+- **Fix:** It says to open it in Word or Excel, save it as a PDF and upload that, or take a photo. A file that isn't a board also hears that rosters and stats go in Teams.
+- **Commit:** f3ef83b
+
+## 76. A roster texted by a coach was turned away
+
+- **Did:** Pasted "starters are Reyes 3, Tanaka 12 and Whitlock number 44, plus Osei (21) off the bench" where a roster goes.
+- **Got:** "This looks like a short note about a few players, not a roster."
+- **Cause:** The reader was only told a roster is a list.
+- **Fix:** A message naming several players with their numbers counts as one. Checked for real, twice each: two coach's texts now build a team, and a news story, a practice reminder, a greeting and a single name are still turned away with a reason.
+- **Commit:** 65b00ff
+
+## 77. The number box kept a name as a jersey number
+
+- **Did:** Typed "Ana" in the # column by mistake, then "No. 7".
+- **Got:** "Ana" was saved as the number. "No. 7" was refused with "Keep it to 4 characters."
+- **Cause:** Uploads check that a number has a digit in it. Typing one in didn't.
+- **Fix:** Same check when typed. "No. 7" and "#7" are 7, and a name in that box says it isn't a number and to leave it empty.
+- **Commit:** 09dd526
