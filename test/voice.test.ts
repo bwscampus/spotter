@@ -10,6 +10,7 @@ import {
   pressX,
   SETTLED,
   step,
+  takeBack,
   withPick,
   type VoiceGame,
   type VoicePlayer,
@@ -77,6 +78,16 @@ function listen(picks: ReadonlySet<string> = new Set()) {
       const outcome = hear(voice, result, 1, now, now);
       rows.push(...outcome.rows.map((r) => `${r.type}${r.reason ? `:${r.reason}` : ""} ${r.word}`));
       const next = step(voice, shown, outcome, result.channel.alternatives[0].words, picks, { ...waiting, final: isFinal });
+      shown = next.shown;
+      waiting = { held: next.held, deferred: next.deferred };
+      return next;
+    },
+    /** Esc on this player's tile, opened by voice alone, as the live screen does it. */
+    esc(id: string) {
+      const slot = keyClose([id], 0, shown, new Map([[id, []]]))!.wrong!;
+      const outcome = takeBack(voice, slot, now);
+      rows.push(...outcome.rows.map((r) => `${r.type}${r.reason ? `:${r.reason}` : ""} ${r.word}`));
+      const next = step(voice, shown, outcome, [], picks, { ...waiting, final: false });
       shown = next.shown;
       waiting = { held: next.held, deferred: next.deferred };
       return next;
@@ -331,6 +342,51 @@ describe("close keys (Jed, Dec 3)", () => {
   it("only closes one of a shared-name pair", () => {
     const pair = new Map([["c", ["b"]]]);
     expect(keyClose(["c", "b"], 0, shown, pair)).toEqual({ id: "c", wrong: null });
+  });
+});
+
+describe("said again within the matcher's 4 seconds", () => {
+  it("a player said twice closes on the first Esc, and opens when said after that", () => {
+    const run = listen();
+    run.say("nguyen brings it up");
+    run.say("nguyen for three", true, 1000);
+    run.say("nguyen again", true, 1000);
+    run.rows.length = 0;
+    const closed = run.esc(nguyen.rosterId);
+    expect(closed.open).toEqual([]);
+    expect(closed.shown).toEqual([]);
+    // One wrong match, whatever the matcher had counted since.
+    expect(run.rows).toEqual(["wrong:announcer_said_wrong nguyen"]);
+    expect(opened(run.say("nguyen", true, 1000))).toEqual([nguyen.rosterId]);
+  });
+
+  it("a player three others pushed off opens again when the ball comes back", () => {
+    const run = listen();
+    run.say("nguyen brings it up");
+    run.say("to pruitt", true, 700);
+    run.say("to feld", true, 700);
+    run.say("inside to tuipulotu", true, 700);
+    expect(run.shown).not.toContain(nguyen.rosterId);
+    const back = run.say("back to nguyen", true, 700);
+    expect(back.open).toEqual([{ id: nguyen.rosterId, scoring: false, namesakes: [], again: true }]);
+    // The next name leaves him up: the board itself keeps the three newest.
+    expect(run.say("pruitt cuts", true, 5000).close).not.toContain(nguyen.rosterId);
+  });
+
+  it("a game word heard as their name still opens nobody", () => {
+    const run = listen();
+    run.say("carter brings it up");
+    for (const name of ["to nguyen", "to pruitt", "to feld"]) run.say(name, true, 700);
+    expect(run.say("quarter", true, 700).open).toEqual([]);
+  });
+
+  it("a shared last name opens the pick, and a number alone waits for settled words", () => {
+    const run = listen(new Set([dariusCarter.rosterId]));
+    run.say("carter brings it up");
+    expect(run.say("carter again", true, 1000).open.map((o) => o.id)).toEqual([dariusCarter.rosterId]);
+    run.say("number 13");
+    at += 10;
+    expect(run.say("number 13", false, 1000).open).toEqual([]);
   });
 });
 

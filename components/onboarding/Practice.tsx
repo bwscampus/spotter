@@ -12,7 +12,7 @@ import { afterPaint } from "@/lib/afterPaint";
 import { useMicrophone } from "@/lib/audio/useMicrophone";
 import type { DeepgramResults } from "@/lib/deepgram/config";
 import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
-import { buildVoice, hear, keyClose, SETTLED, step, type Opening, type Waiting } from "@/lib/live/voice";
+import { buildVoice, hear, keyClose, SETTLED, step, takeBack, type Opening, type Waiting } from "@/lib/live/voice";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { PRACTICE_STEP } from "@/lib/practice/liveTeams";
 import { PracticeBar } from "./PracticeBar";
@@ -68,7 +68,9 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
     const board = writer.current;
     if (!board) return [];
     for (const id of decided.close) board.closePlayer(id, "board");
-    const opened = decided.open.filter((opening) => board.openPlayer(opening.id, { scoring: opening.scoring }));
+    const opened = decided.open.filter(
+      (opening) => !(opening.again && board.openPlayers().includes(opening.id)) && board.openPlayer(opening.id, { scoring: opening.scoring }),
+    );
     for (const opening of opened) namesakes.current.set(opening.id, opening.namesakes);
     return opened;
   };
@@ -109,7 +111,7 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
     const decided = keyClose(board.openPlayers(), slot, shown.current, namesakes.current);
     if (!decided) return;
     board.closeAt(slot, "key");
-    if (decided.wrong !== null) apply(voice.engine.markSlotWrong(decided.wrong), [], false);
+    if (decided.wrong !== null) apply(takeBack(voice, decided.wrong), [], false);
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => onKeyDown(event);

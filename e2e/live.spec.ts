@@ -423,6 +423,14 @@ test.describe("Live screen", () => {
     await expect(bar).toContainText(/The mic you picked isn't plugged in\. Using .+\./);
     deepgram.say("Pruitt brings it up");
     await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toBeVisible();
+    // Said twice, Esc still closes him on the first press; and he's back when said again.
+    deepgram.say("Pruitt for three");
+    await expect(bar).toContainText("Pruitt for three");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Open Jaylen Pruitt" })).toBeVisible();
+    await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toHaveCount(0);
+    deepgram.say("Pruitt again");
+    await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toBeVisible();
     // Picking one ends it, and it's the one next time.
     await page.getByRole("button", { name: /^More/ }).click();
     await page.getByRole("menuitemradio").first().click();

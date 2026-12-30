@@ -23,7 +23,7 @@ import { GAME_LINKS } from "@/lib/gameLinks";
 import { MY_BOARD_PATH } from "@/lib/nav";
 import { clearCheckpoint, readCheckpoint, writeCheckpoint } from "@/lib/recap/checkpoint";
 import { createTally, type TallySnapshot } from "@/lib/recap/tally";
-import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, type Waiting, withPick } from "@/lib/live/voice";
+import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, takeBack, type Waiting, withPick } from "@/lib/live/voice";
 import { SPORTS } from "@/lib/onboarding";
 import type { LiveGame } from "@/lib/server/repo/live";
 import { cn } from "@/lib/utils";
@@ -519,6 +519,7 @@ function Live({
     if (outcome.rows.some((row) => row.type === "repeat")) closeSchedules(document.querySelector("[data-live-board]"));
     for (const id of next.close) board.closePlayer(id, "board");
     for (const opening of next.open) {
+      if (opening.again && board.openPlayers().includes(opening.id)) continue;
       // On football's other tab, they open on the one that's up: a misheard name never flips the board (Jed, Dec 23).
       if (board.openPlayer(opening.id, { scoring: opening.scoring })) namesakes.current.set(opening.id, onBoard(opening.namesakes));
     }
@@ -598,7 +599,7 @@ function Live({
     if (!decided) return;
     board.closeAt(slot, "key");
     if (decided.wrong === null) return;
-    const outcome = voice.engine.markSlotWrong(decided.wrong);
+    const outcome = takeBack(voice, decided.wrong);
     // Not settled words: a number still waiting keeps waiting.
     apply(outcome, [], false);
     afterPaint(() => logRows(outcome.rows));
