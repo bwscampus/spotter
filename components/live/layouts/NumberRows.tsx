@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { byNumber, fullName, leadColumns, nameRoom, nameSize, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import type { Coach } from "@/lib/live/prep/info";
 import { stillOn } from "@/lib/live/prep/sections";
-import { Bio, CloseTile, Facts, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace, SayIt, StatCells, Tile, recordLine, type BoardProps } from "../parts";
+import { CloseTile, Facts, LastName, NewestTag, NoPlayers, OpenFaceShell, RestFace, SayIt, StatCells, Tile, recordLine, type BoardProps } from "../parts";
 import { CoachLine, coachesOf } from "../prep/Coach";
 import { barlow } from "../prep/font";
 
@@ -144,12 +144,14 @@ function OpenSpace({ team, player }: { team: LiveTeam; player: LivePlayer }) {
           {player.jersey}
         </span>
         <div className="min-w-0 flex-1">
-          {/* One line: the tag wraps out of sight when it doesn't fit beside the words. The outline still says which is newest, and the last name keeps the whole width. */}
-          <div className="flex h-[1.25em] flex-wrap justify-between gap-x-2 overflow-hidden text-body leading-tight">
-            <p className="max-w-full truncate">
-              {player.first} <Bio player={player} className="ml-1 text-ink" />
-            </p>
-            <NewestTag team={team} />
+          {/* One line: whatever doesn't fit wraps out of sight whole, the tag first. The outline still says which is newest, and the last name keeps the whole width. */}
+          <div data-first-line className="flex h-[1.25em] flex-wrap gap-x-1.5 overflow-hidden text-body leading-tight">
+            {[player.first, player.position, player.grade, player.height, player.weight].filter(Boolean).map((part, i) => (
+              <span key={i}>{part}</span>
+            ))}
+            <span className="ml-auto">
+              <NewestTag team={team} />
+            </span>
           </div>
           <LastName player={player} max={40} />
         </div>

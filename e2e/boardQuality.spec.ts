@@ -267,6 +267,13 @@ for (const [size, names] of [
                 };
                 const last = face.querySelector(".uppercase");
                 if (!last || !whole(last)) out.push(`${last?.textContent ?? "a name"} is cut`);
+                // Who they are, on the line above: each piece whole, or not there at all.
+                const line = face.querySelector("[data-first-line]")!;
+                const below = line.getBoundingClientRect().bottom - 2;
+                for (const piece of line.children)
+                  if (piece.getBoundingClientRect().top < below && (!whole(piece) || piece.scrollWidth > piece.clientWidth + 1))
+                    out.push(`${piece.textContent} is cut`);
+                if (line.firstElementChild!.getBoundingClientRect().top > below) out.push("no first name");
                 const stats = [...face.querySelectorAll("dl > *")].slice(0, 3);
                 if (stats.length < 3 || !stats.every(whole)) out.push(`${last?.textContent}'s numbers are cut`);
               }
