@@ -3,7 +3,9 @@ import { TEMPLATE_SPORTS } from "@/lib/live/sports";
 import { cleanFacts, compose, PARTS, ROLES, SPOTS, type BoardFacts } from "@/lib/yourBoard/compose";
 import { MARKS } from "@/lib/yourBoard/contents";
 import { BIO, FIRSTS, INKS } from "@/lib/yourBoard/layout";
+import { BOARD_TYPES } from "@/lib/uploadAccept";
 import { detectType } from "./detect";
+import { whyPdfRefused } from "./pdf";
 import { prepare, PrepareError } from "./prepare";
 import { READ_TIMEOUT_MS, type ReadTotals } from "./read";
 import { MAX_FILE_BYTES } from "./types";
@@ -167,10 +169,16 @@ LOOK
 
 /** Why a board couldn't be read, as a code (TECH_RULES 4). */
 export type BoardCode =
-  "file_too_large" | "empty_file" | "unsupported_type" | "unreadable_file" | "file_too_long" | "not_a_board" | "bad_answer" | "ai_timeout" | "ai_failed";
-
-/** Only pictures and PDFs: a board is something drawn, not a spreadsheet. */
-const BOARD_TYPES = new Set(["pdf", "jpeg", "png", "webp", "heic"]);
+  | "file_too_large"
+  | "empty_file"
+  | "unsupported_type"
+  | "unreadable_file"
+  | "locked_file"
+  | "file_too_long"
+  | "not_a_board"
+  | "bad_answer"
+  | "ai_timeout"
+  | "ai_failed";
 
 export const MAX_CHANGES = 20;
 export const MAX_CHANGE = 300;
@@ -200,7 +208,7 @@ export async function boardFile(bytes: Uint8Array): Promise<{ ok: true; parts: C
   if (bytes.byteLength === 0) return { ok: false, code: "empty_file" };
   if (bytes.byteLength > MAX_FILE_BYTES) return { ok: false, code: "file_too_large" };
   const source = detectType(bytes);
-  if (!source || !BOARD_TYPES.has(source)) return { ok: false, code: "unsupported_type" };
+  if (!source || !BOARD_TYPES.includes(source)) return { ok: false, code: "unsupported_type" };
   try {
     return { ok: true, parts: await prepare(bytes, source) };
   } catch (error) {
@@ -247,6 +255,8 @@ export async function readBoard(input: { bytes: Uint8Array }, options: { client:
   } catch (error) {
     if (error instanceof SyntaxError) return no("bad_answer");
     const code = error instanceof Error && "code" in error ? String((error as { code: unknown }).code) : "";
+    // A PDF the service can't open won't open the next time either.
+    if (code === "ai_bad_request" && detectType(input.bytes) === "pdf") return no(whyPdfRefused(input.bytes));
     return no(code === "ai_timeout" ? "ai_timeout" : "ai_failed");
   }
 }

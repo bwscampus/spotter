@@ -3,8 +3,9 @@ import readExcelFile from "read-excel-file/node";
 import sharp from "sharp";
 import { imagePart, pdfPart, textPart, type ContentPart } from "@/lib/ai/openrouter";
 import { decodeText } from "./detect";
+import { docText, LockedDocError } from "./doc";
 import type { SourceType } from "./types";
-import { wordText } from "./word";
+import { wordPictures, wordText } from "./word";
 
 // =============================================================================
 // Turns one file into what the model reads, all in memory (TECH_RULES 3):
@@ -26,9 +27,11 @@ export const MAX_IMAGE_SIDE = 2000;
  */
 export const MAX_FILE_TEXT_CHARS = 200_000;
 
+type PrepareCode = "unreadable_file" | "file_too_long" | "locked_file";
+
 export class PrepareError extends Error {
-  readonly code: "unreadable_file" | "file_too_long";
-  constructor(code: "unreadable_file" | "file_too_long" = "unreadable_file") {
+  readonly code: PrepareCode;
+  constructor(code: PrepareCode = "unreadable_file") {
     super(code);
     this.name = "PrepareError";
     this.code = code;
@@ -51,26 +54,41 @@ export async function prepare(bytes: Uint8Array, type: SourceType): Promise<Cont
       case "jpeg":
       case "png":
       case "webp":
-        return [imagePart("image/jpeg", (await shrink(asBuffer(bytes))).toString("base64"))];
+      case "gif":
+      case "tiff":
+      case "avif":
+        return [await photo(asBuffer(bytes))];
       case "heic": {
         const jpeg = await convertHeic({ buffer: bytes, format: "JPEG", quality: 0.92 });
-        return [imagePart("image/jpeg", (await shrink(asBuffer(jpeg))).toString("base64"))];
+        return [await photo(asBuffer(jpeg))];
       }
       case "xlsx":
         return capped(await spreadsheetText(asBuffer(bytes)));
-      case "docx":
-        return capped(wordText(bytes));
+      case "docx": {
+        const text = wordText(bytes);
+        // One it can't draw (a chart, a damaged picture) is left out, not the whole file.
+        const pictures = await Promise.all(wordPictures(bytes, text).map((picture) => photo(asBuffer(picture)).catch(() => null)));
+        return [...capped(text), ...pictures.filter((part) => part !== null)];
+      }
+      case "doc":
+        return capped(docText(bytes));
       case "csv":
       case "text": {
         const text = decodeText(bytes);
         if (text === null) throw new PrepareError();
-        return capped(text);
+        return capped(withoutPictures(text));
       }
     }
   } catch (error) {
+    if (error instanceof LockedDocError) throw new PrepareError("locked_file");
     throw error instanceof PrepareError ? error : new PrepareError();
   }
 }
+
+/** Rich text (.rtf) and saved web pages write their pictures out as letters and numbers: thousands of lines that say nothing. */
+const withoutPictures = (text: string) => text.replace(/data:[\w/+.-]+;base64,[\w+/=\s]+/g, "").replace(/(?:[0-9a-f]{2}\s*){100,}/gi, " ");
+
+const photo = async (image: Buffer): Promise<ContentPart> => imagePart("image/jpeg", (await shrink(image)).toString("base64"));
 
 async function shrink(image: Buffer): Promise<Buffer> {
   return (

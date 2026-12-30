@@ -34,6 +34,8 @@ const MAX_GAMES = 100;
 
 export interface FileAnswer {
   kinds: UploadKind[];
+  /** "a stats sheet": finishes "This looks like ...". */
+  looksLike: string | null;
   team: TeamInfo;
   players: Player[];
   stats: StatTable[];
@@ -87,6 +89,15 @@ export function seasonOf(value: unknown): string | null {
   if (!match) return null;
   const [start, end] = [Number(match[1]), Number(match[2])];
   return end === (start + 1) % 100 ? `20${match[1]}-${match[2]}` : null;
+}
+
+const MAX_LOOKS_LIKE = 80;
+/** "a photo of a sunset", ready to finish a sentence. */
+function looksLike(value: unknown): string | null {
+  const said = field(value)
+    ?.replace(/^this looks like /i, "")
+    .replace(/[.\s]+$/, "");
+  return said && said.length <= MAX_LOOKS_LIKE ? said : null;
 }
 
 /** The parsed answer, or null when it isn't an answer at all. */
@@ -160,6 +171,7 @@ export function normalizeAnswer(raw: unknown): FileAnswer | null {
 
   return {
     kinds,
+    looksLike: looksLike(raw.looks_like ?? raw.looksLike),
     team: {
       school: withoutMascot(schoolName(team.school), mascot),
       mascot,

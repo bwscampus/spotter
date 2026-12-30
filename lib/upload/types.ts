@@ -22,7 +22,10 @@ import type { SportCode } from "@/lib/onboarding";
 import type { PlayerExtra, TeamCard } from "@/lib/yourBoard/contents";
 
 /** What a file turned out to be, from its bytes (never its name). */
-export type SourceType = "pdf" | "jpeg" | "png" | "webp" | "heic" | "xlsx" | "docx" | "csv" | "text";
+export type SourceType = "pdf" | "jpeg" | "png" | "webp" | "heic" | "gif" | "tiff" | "avif" | "xlsx" | "docx" | "doc" | "csv" | "text";
+
+/** A kind of file that isn't taken but can be named, so the person hears what to do instead (lib/uploadWhy.ts). */
+export type RefusedFormat = "xls" | "powerpoint" | "opendocument" | "apple" | "zip" | "bmp" | "email" | "link" | "media";
 
 export type UploadKind = "roster" | "stats" | "schedule";
 export const UPLOAD_KINDS: readonly UploadKind[] = ["roster", "stats", "schedule"];
@@ -117,6 +120,7 @@ export type FileCode =
   | "file_too_long"
   | "empty_file"
   | "unreadable_file"
+  | "locked_file"
   | "nothing_found"
   | "cut_off"
   | "bad_answer"
@@ -128,6 +132,8 @@ export type FileResult =
       ok: true;
       source: SourceType;
       kinds: UploadKind[];
+      /** What the file is in a few plain words ("a stats sheet"), when it said. */
+      looksLike: string | null;
       /** The team the file is about (onboarding screen 3 makes the team from it). */
       team: TeamInfo;
       players: Player[];
@@ -139,7 +145,16 @@ export type FileResult =
       /** The notes and team boxes couldn't be read, though the rest was. */
       missedNotes: boolean;
     }
-  | { index: number; ok: false; source: SourceType | null; code: FileCode };
+  | {
+      index: number;
+      ok: false;
+      source: SourceType | null;
+      code: FileCode;
+      /** A kind of file that isn't taken, when it can be named. */
+      format?: RefusedFormat;
+      /** What a file with nothing for us looks like: "a parking notice". */
+      looksLike?: string;
+    };
 
 /** A row in a file: players[i], or stats[table].rows[row]. */
 export type PlayerRef = { file: number; player: number };

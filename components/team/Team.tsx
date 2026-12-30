@@ -2,16 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { READ_FAILED, readWithEngine, secondsSince, whyNoRoster, type ReadFileResult } from "@/components/onboarding/uploadTeam";
+import { namesOf, READ_FAILED, readWithEngine, secondsSince, type ReadFileResult } from "@/components/onboarding/uploadTeam";
 import type { PlayerPatch, PlayerRow } from "@/lib/players";
 import type { Storyline } from "@/lib/storylines/types";
 import type { TeamNotes } from "@/lib/teamNotes";
+import { whyNone } from "@/lib/uploadWhy";
 import type { PlayerActions } from "./PlayersGrid";
 import { TeamInfo, type SaveTeamNotes } from "./TeamInfo";
 import { TeamPage, type TeamUpload } from "./TeamPage";
 
 const NOT_SAVED = "That didn't save. Try again in a moment.";
-const NOTHING_READ = "Nothing in that file could be read. A roster, stats or a schedule works best.";
 
 /** Sends JSON to one of this team's routes; the route's own sentence when it says no. */
 async function send(url: string, method: string, body?: unknown, keepalive = true): Promise<{ ok: true; value: unknown } | { ok: false; message: string }> {
@@ -89,7 +89,7 @@ export function Team({
       const sent = await readWithEngine(files, text);
       if (!sent.ok) return sent;
       const found = sent.files.filter((file): file is ReadFileResult => file.ok && file.kinds.length > 0);
-      if (found.length === 0) return { ok: false, message: whyNoRoster(sent.files, NOTHING_READ) };
+      if (found.length === 0) return { ok: false, message: whyNone(sent.files, namesOf(files), "team") };
       read.current = { files: found, unread: sent.files.length - found.length, startedAt };
       return { ok: true, roster: found.some((file) => file.kinds.includes("roster") && file.players.length > 0) };
     },

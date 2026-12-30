@@ -1,7 +1,8 @@
 import { AiError, chat, textPart, UPLOAD_MODEL, type ContentPart, type OpenRouterClient, type OpenRouterUsage } from "@/lib/ai/openrouter";
-import { detectType } from "./detect";
+import { detectFile, type Detected } from "./detect";
 import { readExtras, type Extras } from "./extras";
 import { normalizeAnswer, type FileAnswer } from "./normalize";
+import { whyPdfRefused } from "./pdf";
 import { prepare, PrepareError } from "./prepare";
 import { findProblems, type ReadFile } from "./problems";
 import { UPLOAD_SYSTEM_PROMPT, userIntro } from "./prompt";
@@ -89,7 +90,7 @@ export async function readUpload(items: readonly UploadItem[], options: ReadOpti
 
   const read: ReadFile[] = [];
   const files: FileResult[] = answers.map((outcome, index) => {
-    if (!outcome.ok) return { index, ok: false, source: outcome.source, code: outcome.code };
+    if (!outcome.ok) return { index, ...outcome };
     read.push({ index, answer: outcome.answer });
 
     return { index, ok: true, source: outcome.source, ...outcome.answer };
@@ -98,7 +99,8 @@ export async function readUpload(items: readonly UploadItem[], options: ReadOpti
   return { result: { files, problems: findProblems(read) }, totals };
 }
 
-type Outcome = { ok: true; source: SourceType; answer: FileAnswer } | { ok: false; source: SourceType | null; code: FileCode };
+type Unread = Omit<Extract<FileResult, { ok: false }>, "index">;
+type Outcome = { ok: true; source: SourceType; answer: FileAnswer } | Unread;
 
 /** Runs one big file's notes after the last one's. */
 type InTurn = (read: () => Promise<Extras | null>) => Promise<Extras | null>;
@@ -113,10 +115,13 @@ async function readOne(
 ): Promise<Outcome> {
   if (item.tooLarge || item.bytes.byteLength > MAX_FILE_BYTES) return { ok: false, source: null, code: "file_too_large" };
   if (item.bytes.byteLength === 0) return { ok: false, source: null, code: "empty_file" };
-  const source: SourceType | null = item.pasted ? "text" : detectType(item.bytes);
-  if (source === null) return { ok: false, source: null, code: "unsupported_type" };
+  const found: Detected = item.pasted ? { type: "text" } : detectFile(item.bytes);
+  if (found.type === null) return { ok: false, source: null, code: found.code, ...(found.format ? { format: found.format } : {}) };
+  const source = found.type;
 
   const big = item.bytes.byteLength > BIG_FILE_BYTES;
+  // Said only if the service turns the PDF down; the bytes are gone by then.
+  const refusedAs = source === "pdf" ? whyPdfRefused(item.bytes) : null;
   let parts: ContentPart[];
   try {
     parts = await prepare(item.bytes, source);
@@ -136,9 +141,9 @@ async function readOne(
   const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(left)]);
   const notes = () => (signal.aborted ? Promise.resolve(null) : readExtras(client, userIntro(source), parts, signal, addUsage));
   const extras = big ? inTurn(notes) : notes();
-  const notRead = (code: FileCode) => {
+  const notRead = (code: FileCode, looksLike: string | null = null) => {
     stop.abort();
-    return fail(index, source, code);
+    return fail(index, source, code, looksLike);
   };
 
   try {
@@ -168,7 +173,7 @@ async function readOne(
     const answer = normalizeAnswer(parsed);
     if (!answer) return notRead("bad_answer");
     if (answer.kinds.length === 0 && answer.players.length === 0 && answer.stats.length === 0 && answer.schedule.length === 0) {
-      return notRead("nothing_found");
+      return notRead("nothing_found", answer.looksLike);
     }
     const grace = setTimeout(() => stop.abort(), NOTES_GRACE_MS);
     const more = await extras;
@@ -180,12 +185,14 @@ async function readOne(
     }
     return { ok: true, source, answer };
   } catch (error) {
-    return notRead(error instanceof AiError ? error.code : "ai_failed");
+    const code = error instanceof AiError ? error.code : "ai_failed";
+    // Trying a PDF it can't open again won't help, so the person hears what's wrong with it.
+    return notRead(code === "ai_bad_request" && refusedAs ? refusedAs : code);
   }
 }
 
 /** A file that didn't read. The log line is its place, its type and the code: never its name or anything in it (TECH_RULES 4). */
-function fail(index: number, source: SourceType, code: FileCode): Outcome {
+function fail(index: number, source: SourceType, code: FileCode, looksLike: string | null = null): Unread {
   console.info(`[StatCast] Upload file ${index + 1} (${source}) not read: ${code}.`);
-  return { ok: false, source, code };
+  return { ok: false, source, code, ...(looksLike ? { looksLike } : {}) };
 }

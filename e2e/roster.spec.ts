@@ -129,7 +129,7 @@ test.describe("onboarding screen 3", () => {
     await fakeRead(page, [{ index: 0, ok: false, source: null, code: "unsupported_type" }]);
     await drop(page);
     await expect(page.locator("main").getByRole("alert")).toHaveText(
-      "We can't read that kind of file. Try a PDF, a photo, a spreadsheet or a Word (.docx) file.",
+      "We can't read that kind of file. Try a PDF, a photo, a spreadsheet or a Word file.",
     );
     await expect(page.getByText("Try another file")).toBeVisible();
     expect(await teamsOf(email)).toMatchObject([{ school: null, first_roster_at: null }]);

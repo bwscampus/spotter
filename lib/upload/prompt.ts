@@ -14,6 +14,9 @@ KINDS
 - "schedule": the team's games (dates, opponents, results).
 - List every kind the file holds. A stats sheet that lists every player is "stats", not "roster", unless it also gives roster details such as positions, grades or heights for the players.
 
+LOOKS_LIKE
+- What the file is, in two to eight plain words that finish the sentence "This looks like ...": "a basketball roster", "a stats sheet", "a parking notice", "a photo of a sunset", "a blank roster form". Always give it, most of all for a file that is none of the kinds. No names of people.
+
 NEVER GUESS
 - Copy what the file says. Never estimate, calculate, fill in or tidy a value. When the file doesn't give something, use an empty string "" (null where the schema allows it, or an empty list). The one exception is a well-known college or professional team's mascot (TEAM below).
 - Keep numbers and text as printed: "6-2" stays "6-2", "185" stays "185", "Sr." stays "Sr.".
@@ -72,14 +75,21 @@ SCHEDULE (only when the file has a schedule)
 
 A file that is none of these (or empty) gets an empty kinds list and empty lists. A file that only has storylines or the coach also gets an empty kinds list, with the team filled in.`;
 
+const WORD =
+  'Here is the file, a Word document, as its text. A table\'s rows are one line each, with the cells separated by " | "; a tab in a line is also " | ".';
+
 const INTRO: Record<SourceType, string> = {
   pdf: "Here is the file, a PDF.",
   jpeg: "Here is the file, a photo or screenshot.",
   png: "Here is the file, a photo or screenshot.",
   webp: "Here is the file, a photo or screenshot.",
   heic: "Here is the file, a photo.",
+  gif: "Here is the file, a photo or screenshot.",
+  tiff: "Here is the file, a photo or scan.",
+  avif: "Here is the file, a photo or screenshot.",
   xlsx: 'Here is the file, a spreadsheet. Each sheet starts with a line "=== sheet: name ===" and each row is its cells separated by " | ".',
-  docx: 'Here is the file, a Word document, as its text. A table\'s rows are one line each, with the cells separated by " | "; a tab in a line is also " | ".',
+  docx: `${WORD} Pictures from its pages come after the text, when it has any that matter.`,
+  doc: WORD,
   csv: "Here is the file, a CSV spreadsheet.",
   text: "Here is the file, as text the announcer pasted or uploaded.",
 };

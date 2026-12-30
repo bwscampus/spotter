@@ -24,6 +24,7 @@ export const UPLOAD_SCHEMA_NAME = "upload_read";
 
 export const UPLOAD_SCHEMA = closed({
   kinds: { type: "array", items: { type: "string", enum: ["roster", "stats", "schedule"] } },
+  looks_like: text,
   team: closed({
     school: text,
     mascot: text,

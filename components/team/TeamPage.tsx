@@ -134,7 +134,8 @@ export function TeamPage({
                   <>
                     <p role="alert" className="mb-4 flex items-start gap-2 text-danger">
                       <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0" />
-                      {view.message}
+                      {/* A line for each file, when they had different troubles. */}
+                      <span className="min-w-0 break-words whitespace-pre-line">{view.message}</span>
                     </p>
                     <OneQuestion className="mb-6" question="What were you trying to upload?" onSend={(answer) => sendFeedback("upload", answer)} />
                   </>

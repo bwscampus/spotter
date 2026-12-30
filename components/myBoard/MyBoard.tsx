@@ -5,6 +5,7 @@ import { UploadRow } from "@/components/ds/Boxes";
 import { Button } from "@/components/ds/Button";
 import { Working } from "@/components/ds/Working";
 import type { BoardTeams } from "@/lib/server/repo/live";
+import { BOARD_ACCEPT } from "@/lib/uploadAccept";
 import { READING_BOARD } from "@/lib/waiting";
 import { sportLabel } from "@/lib/rosters/types";
 import type { SavedBoard } from "@/lib/live/template";
@@ -192,6 +193,8 @@ export function MyBoard({
               title="Drop a photo or PDF of your board"
               hint="One board at a time. Add as many as you like."
               action="Choose a file"
+              accept={BOARD_ACCEPT}
+              multiple={false}
               onFiles={(files) => void read(files)}
             />
             {view.error ? (

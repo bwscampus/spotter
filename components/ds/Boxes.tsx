@@ -2,6 +2,7 @@
 
 import { Upload } from "lucide-react";
 import { useRef, useState, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
+import { UPLOAD_ACCEPT } from "@/lib/uploadAccept";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 
@@ -11,9 +12,6 @@ import { Button } from "./Button";
 export function Tile({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("rounded-tile border border-rule bg-surface p-6", className)} {...props} />;
 }
-
-/** What the upload engine takes (lib/upload/detect.ts): the file picker shows these. */
-export const UPLOAD_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.xlsx,.docx,.csv,.txt,application/pdf,image/*,text/plain,text/csv";
 
 /**
  * The one upload box: a row, not a panel. With `onFiles` it's a real drop
@@ -26,6 +24,8 @@ export function UploadRow({
   action = "Choose files",
   dragging = false,
   onFiles,
+  accept = UPLOAD_ACCEPT,
+  multiple = true,
   disabled = false,
 }: {
   title: ReactNode;
@@ -33,6 +33,9 @@ export function UploadRow({
   action?: string;
   dragging?: boolean;
   onFiles?: (files: File[]) => void;
+  /** What the file picker shows (lib/uploadAccept.ts). */
+  accept?: string;
+  multiple?: boolean;
   disabled?: boolean;
 }) {
   const [over, setOver] = useState(false);
@@ -78,8 +81,8 @@ export function UploadRow({
         <input
           ref={input}
           type="file"
-          multiple
-          accept={UPLOAD_ACCEPT}
+          multiple={multiple}
+          accept={accept}
           className="sr-only"
           tabIndex={-1}
           aria-hidden="true"

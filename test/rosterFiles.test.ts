@@ -1,11 +1,11 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { whyNoRoster } from "@/components/onboarding/uploadTeam";
 import { cleanReadFiles, planFirstTeam } from "@/lib/firstTeam";
 import { planTeamUpdate } from "@/lib/teamUpdate";
 import { detectType } from "@/lib/upload/detect";
 import { prepare } from "@/lib/upload/prepare";
 import type { FileResult } from "@/lib/upload/types";
+import { whyNone } from "@/lib/uploadWhy";
 import { wordText } from "@/lib/upload/word";
 
 // Dec 29: an announcer's rosters were Word files and the only PDF with the players in it was the stats, and StatCast
@@ -65,6 +65,7 @@ const stats = (names = NAMES, scope = "season"): FileResult => ({
   ok: true,
   source: "pdf",
   kinds: ["stats"],
+  looksLike: null,
   team: team as never,
   players: [],
   stats: [
@@ -150,6 +151,6 @@ describe("stats with no roster", () => {
       stats: [],
       schedule: [{ date: "2026-12-30", opponent: "Kettle Creek", score: null, site: "home", league: false }],
     } as FileResult;
-    expect(whyNoRoster([schedule])).toContain("That's a schedule");
+    expect(whyNone([schedule], ["schedule.pdf"], "roster")).toContain("This looks like a schedule");
   });
 });
