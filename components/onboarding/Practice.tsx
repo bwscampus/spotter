@@ -35,7 +35,7 @@ export type FinishPractice = (next: string, skipped: boolean, said: number) => P
 
 export function Practice({ next, finish }: { next: string; finish: FinishPractice }) {
   const mic = useMicrophone();
-  const micGate = useMicGate(mic);
+  const micGate = useMicGate(mic, { menu: false });
   const voice = useMemo(() => buildVoice(PRACTICE_STEP.voice), []);
   const shown = useRef<string[]>([]);
   const waiting = useRef<Omit<Waiting, "final">>(SETTLED);
@@ -156,7 +156,7 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
       <main ref={boardRoot} className="min-h-0 min-w-0 p-2" aria-label="Practice board">
         <Board away={PRACTICE_STEP.board.away} home={PRACTICE_STEP.board.home} />
       </main>
-      <TranscriptBar error={micGate.error} trouble={trouble} micOn={mic.status === "on"} />
+      <TranscriptBar error={micGate.error} micNote={micGate.note} trouble={trouble} micOn={mic.status === "on"} />
       {micGate.panel ? <MicGatePanel {...micGate.panel} /> : null}
     </div>
   );

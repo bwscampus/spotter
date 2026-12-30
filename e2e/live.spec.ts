@@ -410,6 +410,25 @@ test.describe("Live screen", () => {
     await expect(bar).not.toContainText("API");
   });
 
+  test("yesterday's headset isn't here today: another mic comes on, and the bar says which", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => localStorage.setItem("spotter.inputDeviceId", "a-headset-left-at-home"));
+    const deepgram = await fakeDeepgram(page);
+    const email = await signIn(page, testEmail("live-headset"));
+    const { teams } = await seed(email);
+    await page.goto(`/games/start?home=${teams.falcons}&away=${teams.comets}`);
+    await page.getByRole("button", { name: "Turn on mic" }).click();
+    await expect(page.locator("[data-listening]")).toBeVisible();
+    const bar = page.getByRole("contentinfo", { name: "What the mic hears" });
+    await expect(bar).toContainText(/The mic you picked isn't plugged in\. Using .+\./);
+    deepgram.say("Pruitt brings it up");
+    await expect(page.getByRole("article", { name: "Jaylen Pruitt, open" })).toBeVisible();
+    // Picking one ends it, and it's the one next time.
+    await page.getByRole("button", { name: /^More/ }).click();
+    await page.getByRole("menuitemradio").first().click();
+    await expect(bar).not.toContainText("isn't plugged in");
+  });
+
   test("says so when the browser won't keep the screen awake", async ({ page }) => {
     test.setTimeout(90_000);
     await page.addInitScript(() => {

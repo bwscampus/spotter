@@ -301,6 +301,7 @@ export function TranscriptBar({
   maySleep = false,
   partner = [],
   note = null,
+  micNote = null,
   warning = null,
 }: {
   error: string | null;
@@ -312,6 +313,8 @@ export function TranscriptBar({
   partner?: readonly BoothLine[];
   /** A still line at the right end: the test board's "Test board: nothing is counted" (Jed, Dec 6). */
   note?: string | null;
+  /** Which mic is on, when it isn't the one that was picked. */
+  micNote?: string | null;
   /** Something that didn't save, beside the heard words so they stay readable. */
   warning?: string | null;
 }) {
@@ -345,6 +348,11 @@ export function TranscriptBar({
       {warning ? (
         <p role="alert" className="ml-auto text-danger">
           {warning}
+        </p>
+      ) : null}
+      {micNote ? (
+        <p role="status" className="ml-auto text-ink">
+          {micNote}
         </p>
       ) : null}
       {maySleep ? <p className="ml-auto text-ink">{SCREEN_MAY_SLEEP}</p> : null}

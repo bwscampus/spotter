@@ -753,6 +753,7 @@ function Live({
         error={mic.status === "error" ? micGate.error : null}
         trouble={trouble}
         warning={lost.length ? orderLostLine(lost) : null}
+        micNote={micGate.note}
         micOn={mic.status === "on"}
         maySleep={maySleep}
         partner={boothLine}
