@@ -170,6 +170,19 @@ describe("planFirstTeam", () => {
     expect(planned.plan.board.notes).toContain("There was a second roster too. Only the first one was used.");
   });
 
+  it("never calls another sport's list or somebody's schedule a second roster", () => {
+    const basketball = { mascot: null, sport: "Basketball", sportCode: "basketball" };
+    const notes = (other: unknown) => {
+      const planned = planFirstTeam(choice, cleanReadFiles([rosterFile(0, [player("1", "A", "B")]), other]));
+      return planned.ok ? planned.plan.board.notes : [];
+    };
+    const line = "Nothing about basketball was used here: that's another team.";
+    const list = rosterFile(1, [player("1", "C", "D"), player("2", "E", "F")]);
+    expect(notes({ ...list, team: { ...list.team, school: null, ...basketball } })).toEqual([line]);
+    const games = [{ date: "2026-12-04", opponent: "Corliss", location: "home", result: null }];
+    expect(notes({ ...list, kinds: ["schedule"], players: [], schedule: games, team: { ...list.team, school: null, ...basketball } })).toEqual([line]);
+  });
+
   it("says when the roster is from a season that's over", () => {
     const old = planFirstTeam({ ...choice, season: "2024-25" }, cleanReadFiles([rosterFile(0, [player("1", "A", "B")])]), new Date("2026-12-30T12:00:00Z"));
     expect(old.ok && old.plan.board.notes).toContain("This roster is from 2024-25. When you have this season's, drop it on the team's page.");

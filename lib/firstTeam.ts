@@ -249,7 +249,7 @@ export function planFirstTeam(choice: TeamChoice, read: readonly ReadFile[], now
       ...(choice.season < currentSeason(now) ? [`This roster is from ${choice.season}. When you have this season's, drop it on the team's page.`] : []),
       ...boardNotes({ problems, rosterFile, notOnRoster, gamesLeftOut }),
       ...missedNotes(usable),
-      ...notUsedNotes(roster.team, [...others.map((one) => one.team), ...left.map((file) => file.answer.team)]),
+      ...notUsedNotes(roster.team, [...others.map((one) => one.files.find(hasRoster) ?? one.files[0]), ...left]),
     ],
   };
 

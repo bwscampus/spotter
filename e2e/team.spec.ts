@@ -322,6 +322,54 @@ test.describe("a team's page", () => {
     await expect(page.locator("tbody tr")).toHaveCount(2);
   });
 
+  test("a stats sheet with both teams dropped on an empty one offers this team's players, not the visitors listed first (code review, Dec 30)", async ({
+    page,
+  }) => {
+    const id = await openTeam(page, "team-box-score");
+    await withDb((db) => db.query("delete from roster_players where roster_id = $1", [id]));
+    await page.reload();
+    const table = (names: string[], team?: number) => ({
+      name: "Rushing",
+      scope: "season",
+      columns: ["YDS"],
+      ...(team ? { team } : {}),
+      rows: names.map((name, i) => {
+        const [first, last] = name.split(" ");
+        return { number: String(i + 3), first, last, date: null, opponent: null, values: ["12"] };
+      }),
+    });
+    await page.route("**/api/uploads/read", (route) =>
+      route.fulfill({
+        json: {
+          files: [
+            {
+              index: 0,
+              ok: true,
+              source: "pdf",
+              kinds: ["stats"],
+              team: { school: "Corliss", mascot: "Comets", level: null, sport: "Football", sportCode: "football", season: "2026-27", color: null },
+              otherTeams: [{ school: "Lakeview", mascot: "Lakers", level: null, color: null }],
+              players: [],
+              stats: [
+                table(["Renata Voss", "Dana Bell", "Ines Moreau", "Tess Quill", "Uma Reyes"]),
+                table(["Owen Harrow", "Marcus Okafor", "Isaac Long", "Paul Whitlock", "Ravi Tanaka"], 1),
+              ],
+              schedule: [],
+            },
+          ],
+          problems: [],
+        },
+      }),
+    );
+    await dropRoster(page);
+    const offered = page.getByRole("list", { name: "Players in the stats" });
+    await expect(offered).toContainText("Owen Harrow");
+    await expect(offered).not.toContainText("Renata Voss");
+    await page.getByRole("button", { name: "Use these players" }).click();
+    await expect(page.getByRole("button", { name: /Harrow/ }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Voss")).toHaveCount(0);
+  });
+
   test("reads a real (made-up) roster PDF onto the team", async ({ page }) => {
     test.skip(process.env.UPLOAD_E2E_LIVE !== "1", "Set UPLOAD_E2E_LIVE=1 to read for real (spends a few cents through OpenRouter).");
     test.setTimeout(120_000);

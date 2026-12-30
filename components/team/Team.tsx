@@ -6,7 +6,7 @@ import { namesOf, playerLabels, readWithEngine, secondsSince, type ReadFileResul
 import type { PlayerPatch, PlayerRow } from "@/lib/players";
 import type { Storyline } from "@/lib/storylines/types";
 import type { TeamNotes } from "@/lib/teamNotes";
-import { teamsIn } from "@/lib/readTeams";
+import { startsFrom } from "@/lib/readTeams";
 import type { RosterChanges } from "@/lib/teamUpdate";
 import { notSent, OFFLINE, unreadNotes, whyNone, worthAgain } from "@/lib/uploadWhy";
 import type { PlayerActions } from "./PlayersGrid";
@@ -46,12 +46,15 @@ async function send(
  */
 export function Team({
   teamId,
+  team,
   title,
   players,
   notes: initialNotes,
   stories,
 }: {
   teamId: string;
+  /** Whose files these should be. */
+  team: { school: string; sport: string };
   title: string;
   players: PlayerRow[];
   notes: TeamNotes;
@@ -101,8 +104,11 @@ export function Team({
       read.current = { files: found, notes: unreadNotes(sent.files, names), startedAt };
       if (!has) {
         // The first players of an empty team: from its roster, or from its stats if the person says so.
-        const [first] = teamsIn(found.map((answer) => ({ index: answer.index, answer })));
-        return { ok: true, ask: first?.from === "stats" ? { kind: "stats", players: playerLabels(first.players) } : null };
+        const start = startsFrom(
+          team,
+          found.map((answer) => ({ index: answer.index, answer })),
+        );
+        return { ok: true, ask: start?.from === "stats" ? { kind: "stats", players: playerLabels(start.players) } : null };
       }
       if (!found.some((file) => file.kinds.includes("roster") && file.players.length > 0)) return { ok: true, ask: null };
       const look = await send(`${base}/upload`, "POST", { files: found, mode: "look" }, false);

@@ -1,6 +1,6 @@
 import { hasRoster, withRoster } from "./rosterFromStats";
 import { plain, statRowIsPlayer } from "./samePlayer";
-import { couldBeSameTeam } from "./sameTeam";
+import { couldBeSameTeam, sameSchool } from "./sameTeam";
 import type { ReadFile } from "./upload/problems";
 import type { Player, TeamInfo } from "./upload/types";
 
@@ -164,11 +164,18 @@ export const teamsIn = (read: readonly ReadFile[]): ReadTeam[] => sortTeams(read
 
 const LEVEL_NAME = { varsity: "varsity", jv: "JV", freshman: "freshman", other: null } as const;
 
-/** A line for each team or file in an upload that this team can't use. */
-export function notUsedNotes(mine: TeamInfo | null, others: readonly TeamInfo[]): string[] {
-  const notes = others.map((team) => {
+/** A line for each file in an upload that this team can't use: whose it is, or what it is when it doesn't say. */
+export function notUsedNotes(mine: TeamInfo | null, others: readonly ReadFile[]): string[] {
+  const notes = others.map((file) => {
+    const { team } = file.answer;
     const label = teamLabel(team);
     if (!label || (mine && couldBeSameTeam(mine, team))) {
+      const otherSport = team.sportCode !== null && (mine === null || (mine.sportCode !== null && mine.sportCode !== team.sportCode));
+      if (!label && otherSport) return `Nothing about ${(team.sport ?? team.sportCode!).toLowerCase()} was used here: that's another team.`;
+      if (!hasRoster(file)) {
+        const what = hasStats(file) ? "a stats sheet" : file.answer.schedule.length > 0 ? "a schedule" : (file.answer.looksLike ?? "another page");
+        return `There was ${what} too. It wasn't used${label ? "" : ": it doesn't say which team it's for"}.`;
+      }
       const which = (team.level && team.level !== mine?.level && LEVEL_NAME[team.level]) || (team.season !== mine?.season && team.season) || null;
       return which ? `The ${which} roster wasn't used here.` : "There was a second roster too. Only the first one was used.";
     }
@@ -179,3 +186,20 @@ export function notUsedNotes(mine: TeamInfo | null, others: readonly TeamInfo[])
 
 /** "Quillfeather Prep Herons", or null for a team its file never names. */
 export const teamLabel = (team: Pick<TeamInfo, "school" | "mascot">): string | null => [team.school, team.mascot].filter(Boolean).join(" ") || null;
+
+/** Is this file about another team: another school, or another sport. */
+export function aboutAnotherTeam(file: ReadFile, team: { school: string; sport: string }): boolean {
+  const { school, sportCode } = file.answer.team;
+  return (school !== null && !sameSchool(school, team.school)) || (sportCode !== null && sportCode !== team.sport);
+}
+
+/** The players a team with none would start from, and whether they're a roster's or a stats sheet's: its own half of a box score, never the other school's. */
+export function startsFrom(
+  team: { school: string; sport: string },
+  read: readonly ReadFile[],
+): { from: "roster" | "stats"; players: readonly Player[] } | null {
+  const mine = joinRosters(splitTeams(read).filter((file) => !aboutAnotherTeam(file, team)));
+  const { files, made } = withRoster(mine);
+  const roster = files.find(hasRoster);
+  return roster ? { from: made ? "stats" : "roster", players: roster.answer.players } : null;
+}

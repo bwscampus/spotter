@@ -1,4 +1,4 @@
-import { joinRosters, notUsedNotes, splitTeams } from "./readTeams";
+import { aboutAnotherTeam, joinRosters, notUsedNotes, splitTeams } from "./readTeams";
 import { fromStatsNotes, hasRoster, withRoster } from "./rosterFromStats";
 import { currentSeason } from "./firstBoard";
 import {
@@ -17,7 +17,7 @@ import {
 } from "./firstTeam";
 import { cleanCards, cleanExtra, type PlayerExtra, type TeamCard } from "./yourBoard/contents";
 import { highSchoolFact } from "./upload/normalize";
-import { plain, sameSchool, type ReadFile } from "./upload/problems";
+import { plain, type ReadFile } from "./upload/problems";
 import type { Player, StatRow } from "./upload/types";
 
 // =============================================================================
@@ -101,12 +101,6 @@ export interface TeamUpdatePlan {
 export type TeamUpdateResult = { ok: true; plan: TeamUpdatePlan } | { ok: false; code: "nothing_usable" | "other_team" | "no_roster" };
 
 const MAX_NOTES_PER_KIND = 4;
-
-/** Is this file about another team: another school, or another sport. */
-function aboutAnotherTeam(file: ReadFile, team: { school: string; sport: string }): boolean {
-  const { school, sportCode } = file.answer.team;
-  return (school !== null && !sameSchool(school, team.school)) || (sportCode !== null && sportCode !== team.sport);
-}
 
 /** The player as the upload engine's matching sees them. */
 const asPlayer = (player: SavedPlayer): Player => ({
@@ -306,12 +300,7 @@ export function planTeamUpdate(
       }
       if (added === 0) notes.push("Everyone in that roster was already on the team. Their details were updated.");
     }
-    notes.push(
-      ...notUsedNotes(
-        rosterFile.answer.team,
-        rosters.slice(1).map((file) => file.answer.team),
-      ),
-    );
+    notes.push(...notUsedNotes(rosterFile.answer.team, rosters.slice(1)));
     const unsure = read.filter((player) => player.unsure).length;
     if (unsure > 0) notes.push(unsure === 1 ? "One name was hard to read: check its spelling." : `${unsure} names were hard to read: check their spelling.`);
   }
@@ -362,12 +351,7 @@ export function planTeamUpdate(
   if (gamesLeftOut > 0)
     notes.push(`${gamesLeftOut === 1 ? "One game wasn't" : `${gamesLeftOut} games weren't`} saved to the schedule: the file didn't give a date.`);
 
-  notes.push(
-    ...notUsedNotes(
-      null,
-      otherTeam.map((file) => file.answer.team),
-    ),
-  );
+  notes.push(...notUsedNotes(null, otherTeam));
   notes.push(...missedNotes(usable));
 
   const statsChanged = newLines.size > 0;
