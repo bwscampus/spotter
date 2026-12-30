@@ -5,7 +5,7 @@ import type { RailStory } from "@/lib/storylines/types";
 import { leadNote, noteParts, noteWords, type Mark } from "@/lib/yourBoard/contents";
 import type { Info } from "@/lib/yourBoard/info";
 import type { BioPart, Face, Look } from "@/lib/yourBoard/layout";
-import { chipStat, isOneLine, noteWidth, WIDE_TABLE, type InfoPart, type Item } from "@/lib/yourBoard/plan";
+import { chipStat, isOneLine, noteWidth, shortSpot, WIDE_TABLE, type InfoPart, type Item } from "@/lib/yourBoard/plan";
 import { apart, numbersFor, openNumbers, restStats, SAYS_ITSELF, secondStats, statParts, telling, type Stat } from "@/lib/yourBoard/stats";
 import { chipText, nameRoom } from "../prep/numbers";
 import { StoryText } from "../prep/pieces";
@@ -43,7 +43,7 @@ const shortHands = ({ bats, throws }: LivePlayer) => (bats && throws ? `${bats}/
 function bioOf(item: TileItem, parts: readonly BioPart[], full = false): string[] {
   const { player, position } = item.placed;
   const value: Record<BioPart, string | null | undefined> = {
-    position,
+    position: full ? position : shortSpot(position),
     year: player.grade,
     height: player.height,
     weight: player.weight,
@@ -81,7 +81,7 @@ export function restNotes(item: TileItem, stories: readonly RailStory[], sport: 
 /** Words in a line, commas between them. What doesn't fit drops off whole, with its comma, never cut in the middle. */
 function Run({ parts, by = ",", className, wide }: { parts: readonly string[]; by?: string; className: string; wide?: number | null }) {
   return (
-    <span className={className} style={wide ? { flex: `0 0 ${wide}px` } : undefined}>
+    <span className={className} style={wide ? { flex: `0 1 ${wide}px` } : undefined}>
       <span className="yb-run">
         {parts.map((part, i) => (
           <span key={i} data-by={by}>
@@ -176,12 +176,12 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
   const inline = dress.say === "name" && !stacked;
   const row = face.shape === "row";
   // Over a last name there's room for where they play, and which way they bat; the rest goes under it.
-  const spot = above && row && bio.length && bio[0] === item.placed.position ? bio[0] : null;
+  const spot = above && row && bio.length && bio[0] === shortSpot(item.placed.position) ? bio[0] : null;
   const both = spot && bio.length === 2 && face.bio.at(-1) === "hands" ? bio[1] : null;
   const rest = both ? [] : spot ? bio.slice(1) : bio;
   const given = player.first ? <span className="yb-given">{player.first}</span> : null;
   return (
-    <span className="yb-who">
+    <span className="yb-who" data-long={player.last.length > 9 ? "" : undefined}>
       {above && !alone ? (
         <span className="yb-first">
           {player.first ? <span>{player.first}</span> : null}
@@ -394,11 +394,13 @@ function RowFace({
       {look.number === "block" && face.bar ? null : <Jersey item={item} look={look} />}
       <Name item={item} look={look} bio={face.bar ? [] : bio} />
       {face.at === "beside" && !barred ? cells : null}
-      <span className="yb-tail">
-        {under && !barred ? cells : null}
-        {second && under ? <SecondRun second={second} stats={stats} face={face} player={item.placed.player} /> : null}
-        <Notes notes={notes} />
-      </span>
+      {dress.bare && !barred ? null : (
+        <span className="yb-tail">
+          {under && !barred ? cells : null}
+          {second && under ? <SecondRun second={second} stats={stats} face={face} player={item.placed.player} /> : null}
+          <Notes notes={notes} />
+        </span>
+      )}
     </span>
   );
   if (!face.bar)
@@ -531,7 +533,10 @@ function Stats({ table }: { table: StatTable }) {
 // Team info
 // -----------------------------------------------------------------------------
 
-const LEADS: Partial<Record<Info["kind"], string>> = { coach: "Coach", last: "Last game", next: "Next game", starters: "Starters" };
+const LEADS: Partial<Record<Info["kind"], string>> = { coach: "Coach", last: "Last game", next: "Next game", upcoming: "Next two games", starters: "Starters" };
+
+/** One game under "Next two games" would be wrong: those say what they have ("After that"). */
+const leadOf = (info: Info) => (info.kind === "upcoming" ? info.title : (LEADS[info.kind] ?? info.title));
 
 /** `colors`: a square of whose row it is, when a table has both teams'. */
 function InfoBody({ info, colors }: { info: Info; colors?: readonly string[] }) {
@@ -637,7 +642,7 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
               {infos.map((info, i) => (
                 <Fragment key={info.key}>
                   {i ? " " : ""}
-                  {infos.length > 1 && info.kind !== "coach" ? `${LEADS[info.kind]}: ` : ""}
+                  {infos.length > 1 && info.kind !== "coach" ? `${leadOf(info)}: ` : ""}
                   <Note text={info.lines[0].replace(/[.]$/, "")} />
                   {infos.length > 1 ? "." : ""}
                 </Fragment>
@@ -647,7 +652,7 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
             <Fragment key={team.side}>
               {infos.map((info) => (
                 <p key={info.key} data-check="fact">
-                  <b>{LEADS[info.kind] ?? info.title}</b> <Note text={info.lines[0]} />
+                  <b>{leadOf(info)}</b> <Note text={info.lines[0]} />
                 </p>
               ))}
             </Fragment>
@@ -673,8 +678,11 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
 /** "Coach Dan Prewitt, 6th year": a box's words on one line, after its heading. */
 export const InfoLine = ({ info }: { info: Info }) => (
   <span data-check="fact">
-    <b>{LEADS[info.kind] ?? info.title}</b>{" "}
-    {[...info.lines.map((line, i) => <Note key={i} text={line} />), ...info.pairs.map(([label, value]) => `${label} ${value}`)].map((part, i) => (
+    <b>{leadOf(info)}</b>{" "}
+    {[
+      ...(info.kind === "upcoming" ? [info.lines.join("; ")] : info.lines).map((line, i) => <Note key={i} text={line} />),
+      ...info.pairs.map(([label, value]) => `${label} ${value}`),
+    ].map((part, i) => (
       <Fragment key={i}>
         {i ? ". " : ""}
         {part}

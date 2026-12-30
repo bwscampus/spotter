@@ -44,6 +44,7 @@ export const PARTS = [
   "results",
   "last",
   "next",
+  "upcoming",
   "schedule",
   "leaders",
   "starters",
@@ -99,6 +100,10 @@ export type BoardFacts = {
   look: Partial<Look>;
   /** When the announcer asked for more storylines room (Jed, Dec 28: "just give general stuff"). */
   storySize?: StorySize;
+  /** Each team's storylines down its own side though the teams are stacked: the top team's on the left. The rest of that shared column goes under the right one's. */
+  rails?: true;
+  /** Exactly these parts: nothing else the teams have is added (layout.ts). */
+  only?: true;
 };
 
 const FACT: Partial<Record<PartKind, Fact>> = {
@@ -109,6 +114,7 @@ const FACT: Partial<Record<PartKind, Fact>> = {
   results: "results",
   last: "last",
   next: "next",
+  upcoming: "upcoming",
   schedule: "schedule",
   leaders: "leaders",
   starters: "starters",
@@ -234,7 +240,7 @@ function joinFacts(cols: Area[]): Area[] {
   const blocks = cols.map((col) => ("block" in col && col.block.is === "facts" ? col.block : null));
   if (!blocks.every((b) => b !== null)) return cols;
   const shows = [...new Set(blocks.flatMap((b) => b.shows))];
-  const small = shows.every((s) => ["coach", "last", "next", "starters"].includes(s));
+  const small = shows.every((s) => ["coach", "last", "next", "upcoming", "starters"].includes(s));
   const [first] = blocks;
   return [area({ ...first, shows, as: small ? "line" : shows.length === 1 && shows[0] === "stats" ? "chips" : "cards" })];
 }
@@ -404,6 +410,8 @@ export function cleanFacts(raw: unknown): BoardFacts | null {
     player: cleanFace(r.player),
     look: cleanLook(r.look),
     storySize: oneOf(r.storySize, STORY_SIZES) ?? "usual",
+    ...(r.rails === true ? { rails: true as const } : {}),
+    ...(r.only === true ? { only: true as const } : {}),
   };
 }
 
@@ -482,7 +490,10 @@ export function compose(facts: BoardFacts): BoardLayout | null {
   const middle = column("middle", facts.teams === "beside" ? MIDDLE : 1);
   let page: Area = facts.teams === "beside" ? line([a, ...middle, b]) : stack(order[0] === "a" ? [a, ...middle, b] : [b, ...middle, a]);
   // A rail of storylines is one down each side, each team's on its own, and what was under them goes along: how the two compare, then the rest.
-  if ((told === "left" || told === "right") && facts.teams !== "stacked") {
+  if (facts.rails && (told === "left" || told === "right")) {
+    const rail = STORY_RAIL + 0.04;
+    page = line([stories(order[0], rail), { ...page, size: 2 }, stack([stories(order[1]), ...sharedColumn(rest(told), "both", false)], rail)]);
+  } else if ((told === "left" || told === "right") && facts.teams !== "stacked") {
     const under = rest(told);
     const [first, last] = [under.filter((kind) => kind === "matchup"), under.filter((kind) => kind !== "matchup")];
     page = line([
@@ -499,7 +510,7 @@ export function compose(facts: BoardFacts): BoardLayout | null {
   }
   const [top, bottom] = [band("top"), band("bottom")];
   if (top.length || bottom.length) page = stack([...top, page, ...bottom]);
-  const layout = cleanLayout({ v: 2, sport: facts.sport, page, look: facts.look });
+  const layout = cleanLayout({ v: 2, sport: facts.sport, page, look: facts.look, only: facts.only });
   const by = WIDER[facts.storySize ?? "usual"];
   return layout && by !== 1 ? cleanLayout({ ...layout, page: widen(layout.page, by) }) : layout;
 }
@@ -562,6 +573,7 @@ export function layoutSummary(layout: BoardLayout): string[] {
     results: "results",
     last: "the last game",
     next: "the next game",
+    upcoming: "the next two games",
     schedule: "the schedule",
     leaders: "leaders",
     notes: "team notes",

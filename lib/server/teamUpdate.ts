@@ -1,4 +1,5 @@
 import type { TeamCard } from "@/lib/yourBoard/contents";
+import type { ScheduleRow } from "@/lib/firstTeam";
 import type { PlayerRow } from "@/lib/players";
 import type { TeamNotes } from "@/lib/teamNotes";
 import { planTeamUpdate, type UpdateMode } from "@/lib/teamUpdate";
@@ -62,7 +63,12 @@ export async function updateTeamFromFiles(
       );
       if (!team) throw new Stop({ ok: false, code: "not_found", message: null });
 
-      const planned = planTeamUpdate(team, await savedPlayers(ownerId, teamId, client), files, mode, unread);
+      const { rows: schedule } = await client.query<ScheduleRow>(
+        `select to_char(game_date, 'YYYY-MM-DD') as game_date, opponent, site, team_score, opponent_score, is_league
+           from schedule_games where owner_id = $1 and team_id = $2 order by game_date`,
+        [ownerId, teamId],
+      );
+      const planned = planTeamUpdate({ ...team, schedule }, await savedPlayers(ownerId, teamId, client), files, mode, unread);
       if (!planned.ok) throw new Stop({ ok: false, code: planned.code, message: null });
       const { plan } = planned;
 

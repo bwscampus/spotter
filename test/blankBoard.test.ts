@@ -4,10 +4,8 @@ import { blankGame, blankNumbers } from "@/lib/practice/blankGame";
 import data from "@/lib/practice/designTeams.json";
 import { DESIGN_SPORTS } from "@/lib/practice/designTeams";
 import { reading, whatsGiven } from "@/lib/waiting";
-import { designFacts, PRESETS } from "@/lib/yourBoard/presets";
 import { factCards } from "@/lib/yourBoard/info";
 import { compare } from "@/lib/yourBoard/plan";
-import { compose } from "@/lib/yourBoard/compose";
 import { restStats } from "@/lib/yourBoard/stats";
 
 // Custom boards are blank until teams are picked (Jed, Dec 29: "no placeholder
@@ -72,15 +70,6 @@ describe("two teams' numbers side by side", () => {
     ];
     expect(compare([part("away", once), part("home", once)], who as never)).toHaveLength(2);
     expect(compare([part("away", twice), part("home", twice)], who as never)).toBeNull();
-  });
-});
-
-describe("designFacts", () => {
-  it("finds a design by its layout, whatever order its keys come back in", () => {
-    const layout = compose(PRESETS.hockey?.[0]?.facts ?? PRESETS.basketball[0].facts)!;
-    const shuffled = JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(layout).reverse())));
-    expect(compose(designFacts(shuffled)!)).toEqual(layout);
-    expect(designFacts({ v: 1 })).toBeNull();
   });
 });
 

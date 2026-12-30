@@ -4,7 +4,8 @@ import { useLayoutEffect, useRef } from "react";
 import { boardFor } from "@/components/live/layouts";
 import { fullName, type LiveTeam } from "@/lib/live/board";
 import { mineFor } from "@/lib/live/layouts";
-import { BOARD_PAPER, layoutSheets, PARTNER_PAPER, partnerColumns, type PrintGame, type PrintKind } from "@/lib/print/sheets";
+import { isFlipped } from "@/lib/live/prep/order";
+import { asLeft, BOARD_PAPER, layoutSheets, PARTNER_PAPER, partnerColumns, type PrintGame, type PrintKind } from "@/lib/print/sheets";
 import { cn } from "@/lib/utils";
 import { BoardPages } from "./BoardPages";
 import { Footer, FooterShown, GameLine, INK, RULE, Sheet, SLATE } from "./Sheet";
@@ -48,7 +49,14 @@ function halves<T>(list: readonly T[], parts: number): T[][] {
 
 function PartnerPage({ game }: { game: PrintGame }) {
   return (
-    <Sheet width={PARTNER_PAPER.width} height={PARTNER_PAPER.height} max={13} fitKey={`partner-${game.away.id}-${game.home.id}`} top={<GameLine game={game} />}>
+    <Sheet
+      width={PARTNER_PAPER.width}
+      height={PARTNER_PAPER.height}
+      max={13}
+      min={5}
+      fitKey={`partner-${game.away.id}-${game.home.id}`}
+      top={<GameLine game={game} />}
+    >
       <div className="grid grid-cols-2 gap-[0.3in]">
         {partnerColumns(game).map(({ team, players, stories }) => (
           <div key={team.side} data-print-team={team.side} className="min-w-0">
@@ -131,7 +139,7 @@ function LayoutPages({ game }: { game: PrintGame }) {
       </div>
       <div ref={i === 0 ? room : undefined} className="relative overflow-hidden" style={{ width: `${widthPx}px`, height: `${heightPx}px` }}>
         <div data-paper data-live-board className="flex flex-col" style={{ width: `${LAYOUT_WIDTH_PX}px`, height: `${heightPx / scale}px`, zoom: scale }}>
-          <Board away={teams.away} home={teams.home} stories={game.stories} />
+          <Board away={teams.away} home={teams.home} stories={game.stories} orders={game.orders} flip={isFlipped(game.orders)} />
         </div>
       </div>
       <p className="mt-auto h-[0.25in] pt-[0.1in] text-right text-[7.5pt]" style={{ color: SLATE }}>
@@ -142,7 +150,8 @@ function LayoutPages({ game }: { game: PrintGame }) {
 }
 
 /** The pages for what's being printed, in order. */
-export function PrintSheets({ game, kind, footer = true }: { game: PrintGame; kind: PrintKind; footer?: boolean }) {
+export function PrintSheets({ game: saved, kind, footer = true }: { game: PrintGame; kind: PrintKind; footer?: boolean }) {
+  const game = asLeft(saved);
   return (
     <FooterShown value={footer}>
       {kind === "partner" ? <PartnerPage game={game} /> : mineFor(game.layout, game.boards) ? <LayoutPages game={game} /> : <BoardPages game={game} />}

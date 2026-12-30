@@ -14,7 +14,6 @@ import { templateSummary, type BoardTemplate } from "@/lib/live/template";
 import { PRACTICE_BOARD } from "@/lib/practice/liveTeams";
 import { LineInput } from "@/components/ds/LineInput";
 import { READING_BOARD } from "@/lib/waiting";
-import { PRESETS } from "@/lib/yourBoard/presets";
 import { sampleTabs, sampleUser } from "../sample";
 import { SHEET } from "../sheet-board/SheetDemo";
 import { BoardsList } from "@/components/myBoard/BoardsList";
@@ -84,9 +83,9 @@ export function MyBoardDemo() {
             onDelete={() => undefined}
             onUpload={() => setView("drop")}
             boards={[
-              { id: "1", name: "Girls hoops sheet", template: SHEET, opensWith: true, facts: PRESETS.basketball[0].facts },
-              { id: "2", name: "Playoff boxes", template: LOOKS["1"], opensWith: false, facts: PRESETS.basketball[0].facts },
-              { id: "3", name: "Big notes board", template: LOOKS["2"], opensWith: false, facts: PRESETS.basketball[0].facts },
+              { id: "1", name: "Girls hoops sheet", template: SHEET, opensWith: true },
+              { id: "2", name: "Playoff boxes", template: LOOKS["1"], opensWith: false },
+              { id: "3", name: "Big notes board", template: LOOKS["2"], opensWith: false },
             ]}
           />
         ) : view === "preview" ? (

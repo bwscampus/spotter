@@ -1,6 +1,6 @@
 import type { LiveTeam } from "@/lib/live/board";
-import { matchup, type MatchupRow } from "@/lib/live/prep/info";
-import { leaders } from "@/lib/live/prep/stats";
+import { comingUp, lastFive, matchup, nextTwo, played, type MatchupRow } from "@/lib/live/prep/info";
+import { leaders, SOME_GAMES } from "@/lib/live/prep/stats";
 import type { Unit } from "@/lib/live/prep/sections";
 import { noteWords, TITLES, type CardKind, type TeamCard } from "./contents";
 import type { Fact } from "./layout";
@@ -29,16 +29,10 @@ const site = (at: string) => (at === "at" ? "at " : "");
 
 const LONG: Record<string, string> = { PPG: "Points a game", GF: "Goals a game", GA: "Goals allowed", Allowed: "Allowed", Runs: "Runs a game" };
 
-const played = (team: LiveTeam) => team.results.filter((g) => g.result && !g.today);
-/** The first game after today's, or after the last one played. */
-function nextGame(team: LiveTeam) {
-  const today = team.results.findIndex((g) => g.today);
-  const from = today >= 0 ? today + 1 : team.results.findLastIndex((g) => g.result) + 1;
-  return team.results.slice(from).find((g) => !g.result) ?? null;
-}
+const gameWords = (game: LiveTeam["results"][number]) => `${site(game.site)}${game.opponent}, ${game.date}`;
 export const nextLine = (team: LiveTeam): string | null => {
-  const game = nextGame(team);
-  return game ? `${site(game.site)}${game.opponent}, ${game.date}` : null;
+  const [game] = comingUp(team);
+  return game ? gameWords(game) : null;
 };
 
 const saved = (team: LiveTeam, unit: Unit | null, kinds: readonly CardKind[]) =>
@@ -109,11 +103,17 @@ export function factCards(team: LiveTeam, fact: Exclude<Fact, "rest">, sport: st
       return cards.length ? cards : pairs.length ? [info("stats", TITLES.stats, { pairs })] : [];
     }
     case "quarters":
-      return own("quarters");
+      // The whole season's before conference games only.
+      return own("quarters").sort((a, b) => Number(SOME_GAMES.test(a.title)) - Number(SOME_GAMES.test(b.title)));
     case "results": {
-      const games = played(team).slice(-9);
-      return games.length
-        ? [info("results", "Results", { pairs: games.map((g): [string, string] => [`${site(g.site)}${g.opponent}${g.league ? "*" : ""}`, g.result!]) })]
+      // Five for every team, newest first, as on our own boards (Jed, Dec 30); a click opens the rest.
+      const games = lastFive(team);
+      return played(team).length
+        ? [
+            info("results", "Results", {
+              pairs: games.map((g): [string, string] => [`${site(g.site)}${g.opponent}${g.league ? "*" : ""}`, g.result ?? "No score"]),
+            }),
+          ]
         : [];
     }
     case "schedule":
@@ -128,6 +128,10 @@ export function factCards(team: LiveTeam, fact: Exclude<Fact, "rest">, sport: st
       const cards = own("next");
       const line = nextLine(team);
       return cards.length ? cards : line ? [info("next", TITLES.next, { lines: [line] })] : [];
+    }
+    case "upcoming": {
+      const games = nextTwo(team);
+      return games.length ? [info("upcoming", games.length > 1 ? "Next two games" : TITLES.next, { lines: games.map(gameWords) })] : [];
     }
     case "leaders": {
       const pairs = team.leaders ?? leaders(team.players, sport);
@@ -147,26 +151,69 @@ export function factCards(team: LiveTeam, fact: Exclude<Fact, "rest">, sport: st
   }
 }
 
+/** The kinds a team's whole schedule opens from (Jed, Dec 30). */
+export const GAMES: ReadonlySet<string> = new Set<Exclude<Fact, "rest">>(["results", "last", "next", "upcoming", "schedule"]);
+
 /** Every kind, in the order the rest of them fill what room there is. */
-const EVERY: readonly Exclude<Fact, "rest">[] = ["coach", "stats", "quarters", "notes", "staff", "last", "next", "other", "schedule", "results", "leaders"];
+export const EVERY: readonly Exclude<Fact, "rest">[] = [
+  "coach",
+  "stats",
+  "quarters",
+  "notes",
+  "staff",
+  "last",
+  "next",
+  "other",
+  "schedule",
+  "results",
+  "leaders",
+];
+
+/** Assistants, trainers and sports information, whatever the box was filed under: a staff list, not a note that mentions a coach. */
+const STAFF_BOX = /\b(coach|coaches|coaching|staff|trainers?)\b/i;
+/** "Coaches' poll" and "Coach's notes" are about the team. */
+const NOT_STAFF = /\b(poll|rankings?|notes?|quotes?|awards?|corner|says|record|of the (week|month|year))\b/i;
+const ROLE =
+  /\b(head|assistant|associate|graduate|volunteer|strength)\b.{0,20}\bcoach|\b(athletic trainer|athletic director|sports information|director of)\b/i;
+const aboutPeople = (card: Info) => {
+  if (STAFF_BOX.test(card.title) && !NOT_STAFF.test(card.title)) return true;
+  const rows = [...(card.table?.rows.map((row) => row.join(" ")) ?? []), ...card.pairs.map((pair) => pair.join(" ")), ...card.lines];
+  return rows.length > 1 && rows.filter((row) => ROLE.test(row)).length * 2 >= rows.length;
+};
+const list = (card: Info) => card.table !== null || card.pairs.length > 0;
 
 /**
- * The boxes for a block, none of them already `used` by another. "rest" is
- * whatever's left; what we worked out ourselves (results, leaders) only comes
- * when it's asked for or there's nothing else, so a full board stays its own.
+ * The boxes for a block, none of them already `used` by another, and nothing a
+ * team's bar or another box says again (Jed, Dec 29: "it also duplicated things
+ * randomly"). "rest" is whatever's left; what we worked out ourselves (results,
+ * leaders) only comes when it's asked for or there's nothing else, so a full
+ * board stays its own.
  */
 export function infoFor(team: LiveTeam, shows: readonly Fact[], sport: string, unit: Unit | null, used: Set<string>): Info[] {
   const out: Info[] = [];
-  const add = (kind: Exclude<Fact, "rest">) => {
+  const coach = team.coach ? noteWords(team.coach).split(",")[0].trim().toLowerCase() : null;
+  // The team's bar has the coach, so a box about them has only what the bar doesn't say, and never a staff list.
+  const inBar = used.has("coach");
+  const nextKeys = () => ["next", ...factCards(team, "next", sport, unit).map((card) => card.key)];
+  const add = (kind: Exclude<Fact, "rest">, asked: boolean) => {
+    if (kind === "coach" && inBar && !asked) return;
+    let score = false;
     for (const made of factCards(team, kind, sport, unit)) {
-      // The coach's name and years, when the team's bar has them already.
-      const card = kind === "coach" && used.has("coach") ? { ...made, lines: made.lines.filter((l) => noteWords(l) !== team.coach) } : made;
+      if (kind !== "coach" && kind !== "staff" && aboutPeople(made)) continue;
+      // The whole season's score by period, not conference games' again under it.
+      if (kind === "quarters" && score && SOME_GAMES.test(made.title)) continue;
+      score ||= !SOME_GAMES.test(made.title);
+      if (kind === "coach" && inBar && list(made)) continue;
+      let card = kind === "coach" && inBar ? { ...made, lines: made.lines.filter((l) => !coach || !noteWords(l).toLowerCase().includes(coach)) } : made;
+      // The next game is already on the board: what's left is the one after it.
+      if (kind === "upcoming" && nextKeys().some((key) => used.has(key))) card = { ...card, title: "After that", lines: card.lines.slice(1) };
+      if (kind === "next" && used.has("upcoming")) continue;
       if (!filled(card) || used.has(card.key)) continue;
       used.add(card.key);
       out.push({ ...card, kind });
     }
   };
-  for (const fact of shows) if (fact !== "rest") add(fact);
-  if (shows.includes("rest")) for (const fact of EVERY) if (fact !== "results" && fact !== "leaders") add(fact);
+  for (const fact of shows) if (fact !== "rest") add(fact, true);
+  if (shows.includes("rest")) for (const fact of EVERY) if (!["results", "leaders", "staff"].includes(fact)) add(fact, false);
   return out;
 }

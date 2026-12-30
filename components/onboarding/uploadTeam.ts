@@ -3,21 +3,24 @@
 import { useRef } from "react";
 import { currentSeason, type FirstBoard } from "@/lib/firstBoard";
 import type { FileResult } from "@/lib/upload/types";
+import { withRoster } from "@/lib/rosterFromStats";
 import type { RosterActions } from "./RosterForm";
 
 export type ReadFileResult = Extract<FileResult, { ok: true }>;
 
 export const READ_FAILED = "That didn't come through. Try again in a moment.";
-const NO_ROSTER = "We couldn't find a roster in that file. A PDF, a photo of the roster or a spreadsheet works best.";
+const NO_ROSTER = "We couldn't find a roster in that file. A PDF, a photo, a spreadsheet or a Word file of the roster works best.";
 
 /** Why nothing usable came back, in one plain line; `otherwise` when no file says why. */
 export function whyNoRoster(files: FileResult[], otherwise = NO_ROSTER): string {
   const codes = files.flatMap((file) => (file.ok ? [] : [file.code]));
   if (codes.length === files.length && codes.length > 0) {
-    if (codes.every((code) => code === "unsupported_type")) return "We can't read that kind of file. Try a PDF, a photo, a spreadsheet or a CSV.";
+    if (codes.every((code) => code === "unsupported_type")) return "We can't read that kind of file. Try a PDF, a photo, a spreadsheet or a Word (.docx) file.";
     if (codes.every((code) => code === "file_too_large")) return "That file is over 20 MB. Try a smaller copy, or a photo of the roster.";
     if (codes.every((code) => code.startsWith("ai_"))) return "Reading files isn't working right now. Try again in a moment.";
   }
+  if (files.some((file) => file.ok && file.schedule.length > 0) && files.every((file) => !file.ok || file.stats.length === 0))
+    return "That's a schedule, so it doesn't have the players. Drop the team's roster or stats, and the schedule can go with it.";
   return otherwise;
 }
 
@@ -60,7 +63,9 @@ export function useUploadTeam(): Pick<RosterActions, "read" | "build"> & { teamI
       if (!sent.ok) return sent;
       const body = sent;
       const found = body.files.filter((file): file is ReadFileResult => file.ok);
-      const rosterFile = found.find((file) => file.kinds.includes("roster") && file.players.length > 0);
+      const rosterFile = withRoster(found.map((answer) => ({ index: answer.index, answer })))
+        .files.map(({ answer }) => answer as ReadFileResult)
+        .find((file) => file.kinds.includes("roster") && file.players.length > 0);
       if (!rosterFile) return { ok: false, message: whyNoRoster(body.files) };
       read.current = { files: found, unread: body.files.length - found.length, startedAt };
       const team = rosterFile.team;

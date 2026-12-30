@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { imagePart, pdfPart, textPart, type ContentPart } from "@/lib/ai/openrouter";
 import { decodeText } from "./detect";
 import type { SourceType } from "./types";
+import { wordText } from "./word";
 
 // =============================================================================
 // Turns one file into what the model reads, all in memory (TECH_RULES 3):
@@ -11,7 +12,8 @@ import type { SourceType } from "./types";
 // table's meaning is in its columns (LEGACY_NOTES: stats PDFs always went as
 // the document). Photos are turned upright and shrunk, since Claude takes
 // images up to about 5 MB and reads them no better past 2000 px. A
-// spreadsheet becomes "a | b | c" rows, sheet by sheet, every cell as text.
+// spreadsheet becomes "a | b | c" rows, sheet by sheet, every cell as text,
+// and so do a Word file's tables, with its paragraphs as lines.
 // =============================================================================
 
 /** Longest side of an image sent to the model. */
@@ -56,6 +58,8 @@ export async function prepare(bytes: Uint8Array, type: SourceType): Promise<Cont
       }
       case "xlsx":
         return capped(await spreadsheetText(asBuffer(bytes)));
+      case "docx":
+        return capped(wordText(bytes));
       case "csv":
       case "text": {
         const text = decodeText(bytes);

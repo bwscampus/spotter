@@ -23,6 +23,8 @@
 // - Tiles may move or resize, instantly (rule 2): nothing here animates.
 // =============================================================================
 
+import { closeSchedules } from "./schedule";
+
 /** How many tiles stay open at once (Jed, Dec 3). */
 export const MAX_OPEN = 3;
 
@@ -42,6 +44,8 @@ export interface BoardWriter {
   openPlayer(playerId: string, options?: OpenOptions): boolean;
   /** Closes a player's open tile, wherever it is. False when none is open. */
   closePlayer(playerId: string, how?: CloseHow): boolean;
+  /** Puts back a player the board closed to make room for one who was then taken off, as the oldest: not a new open, so nobody is told. */
+  reopen(playerId: string): void;
   close(tileKey: string, how?: CloseHow): void;
   /** Moves an open player to another of their places, as open as they were: not a new open, so nobody is told and the order holds. */
   moveTo(tileKey: string, otherKey: string): void;
@@ -132,10 +136,11 @@ export function createBoardWriter(
 
   const openTile = (tile: HTMLElement, opts: OpenOptions = {}, how: OpenHow = "call") => {
     order = order.filter((t) => t.isConnected && t.hasAttribute("data-open"));
-    if (order.includes(tile)) return;
-    // A player drawn in two places opens in one.
-    const same = order.find((t) => t.dataset.player === tile.dataset.player);
-    if (same) return;
+    // A player drawn in two places opens in one. Already open: nothing changes but what was over them (a schedule).
+    if (order.some((t) => t === tile || t.dataset.player === tile.dataset.player)) {
+      closeSchedules(root.closest("[data-live-board]"));
+      return;
+    }
     while (order.length >= MAX_OPEN) {
       const oldest = order.shift()!;
       show(oldest, false);
@@ -172,6 +177,13 @@ export function createBoardWriter(
     for (const tile of open) closed(tile, "board");
   };
 
+  const tileOf = (id: string): HTMLElement | undefined => {
+    // Never inside an arrangement the board has hidden (football's other possession).
+    const tiles = [...root.querySelectorAll<HTMLElement>(`[data-player="${esc(id)}"]`)].filter((t) => !t.parentElement?.closest("[hidden]"));
+    // The first place the board actually shows them, else a chip drawn hidden past its box's room (it shows when open).
+    return tiles.find((t) => (typeof t.checkVisibility === "function" ? t.checkVisibility() : true)) ?? tiles[0];
+  };
+
   const onClick = (event: MouseEvent) => {
     const target = event.target as Element | null;
     // A name somewhere else on the board (a roster list by number, the field) opens that player's own tile.
@@ -197,10 +209,7 @@ export function createBoardWriter(
       if (tile) openTile(tile, opts, opts?.from ? "partner" : "call");
     },
     openPlayer(id, opts) {
-      // Never inside an arrangement the board has hidden (football's other possession).
-      const tiles = [...root.querySelectorAll<HTMLElement>(`[data-player="${esc(id)}"]`)].filter((t) => !t.parentElement?.closest("[hidden]"));
-      // The first place the board actually shows them, else a chip drawn hidden past its box's room (it shows when open).
-      const tile = tiles.find((t) => (typeof t.checkVisibility === "function" ? t.checkVisibility() : true)) ?? tiles[0];
+      const tile = tileOf(id);
       if (!tile) return false;
       openTile(tile, opts, opts?.from ? "partner" : "call");
       return true;
@@ -210,6 +219,15 @@ export function createBoardWriter(
       if (!tile) return false;
       closeTile(tile, how);
       return true;
+    },
+    reopen(id) {
+      order = order.filter((t) => t.isConnected && t.hasAttribute("data-open"));
+      if (order.length >= MAX_OPEN || order.some((t) => t.dataset.player === id)) return;
+      const tile = tileOf(id);
+      if (!tile) return;
+      order.unshift(tile);
+      show(tile, true);
+      settle();
     },
     close(key, how = "board") {
       const tile = root.querySelector<HTMLElement>(tileSelector(key));

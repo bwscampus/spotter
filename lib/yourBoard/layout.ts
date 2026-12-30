@@ -18,8 +18,23 @@ import { MARKS, type Mark } from "./contents";
 export type Team = "a" | "b";
 export type Whose = Team | "both";
 
-export const FACTS = ["coach", "staff", "stats", "quarters", "results", "last", "next", "leaders", "starters", "notes", "schedule", "other", "rest"] as const;
-/** One kind of team info. "rest": whatever else the team has that no other block shows. */
+export const FACTS = [
+  "coach",
+  "staff",
+  "stats",
+  "quarters",
+  "results",
+  "last",
+  "next",
+  "upcoming",
+  "leaders",
+  "starters",
+  "notes",
+  "schedule",
+  "other",
+  "rest",
+] as const;
+/** One kind of team info. "upcoming": the next two games. "rest": whatever else the team has that no other block shows. */
 export type Fact = (typeof FACTS)[number];
 
 export const BIO = ["position", "year", "height", "weight", "home", "from", "hands"] as const;
@@ -111,7 +126,8 @@ export type Look = {
 export const INKS = ["ink-red", "ink-blue", "ink-green", "ink-orange", "ink-purple"] as const;
 export type Ink = (typeof INKS)[number];
 
-export type BoardLayout = { v: 2; sport: string; page: Area; look: Look };
+/** `only`: exactly these boxes, as the announcer put them. Nothing they took off, or never asked for, is put back. `spares`: empty spots among the players still take team stats and results, as before the change. */
+export type BoardLayout = { v: 2; sport: string; page: Area; look: Look; only?: true; spares?: true };
 
 // -----------------------------------------------------------------------------
 // Reading one back (the saved row, the save action): anything that isn't one of
@@ -121,7 +137,7 @@ export type BoardLayout = { v: 2; sport: string; page: Area; look: Look };
 
 /** What the column holds, as JSON (0062 checks a little over it). */
 export const MAX_LAYOUT_BYTES = 16_000;
-const MAX_DEPTH = 7;
+const MAX_DEPTH = 12;
 const MAX_BLOCKS = 48;
 export const MAX_STATS = 16;
 export const MAX_ACROSS = 6;
@@ -300,7 +316,14 @@ export function cleanLayout(raw: unknown): BoardLayout | null {
   if (!page) return null;
   const all = blocksOf(page);
   if (!(["a", "b"] as const).every((team) => all.some((b) => (b.is === "players" || b.is === "bench") && b.of === team))) return null;
-  const layout: BoardLayout = { v: 2, sport: r.sport as string, page: complete(page), look: cleanLook(r.look) };
+  const only = r.only === true;
+  const layout: BoardLayout = {
+    v: 2,
+    sport: r.sport as string,
+    page: complete(page, only),
+    look: cleanLook(r.look),
+    ...(only ? { only, ...(r.spares === true ? { spares: true } : {}) } : {}),
+  };
   return JSON.stringify(layout).length <= MAX_LAYOUT_BYTES ? layout : null;
 }
 
@@ -333,12 +356,13 @@ function beside(area: Area, team: Team, block: Block, where: "above" | "below"):
  * end of their team, storylines (one rail for each team, down its own side, when there's no place
  * for them) and, under those, whatever team info no other block shows.
  */
-function complete(page: Area): Area {
+function complete(page: Area, only: boolean): Area {
   let out = page;
   for (const team of ["a", "b"] as const) {
     if (!blocksOf(out).some((b) => b.is === "bench" && b.of === team)) out = beside(out, team, { is: "bench", of: team, title: null }, "below");
     if (!blocksOf(out).some((b) => b.is === "team" && b.of === team)) out = beside(out, team, { is: "team", of: team, shows: ["record", "league"] }, "above");
   }
+  if (only) return out;
   const told = blocksOf(out).flatMap((b) => (b.is === "stories" ? [b.of] : []));
   const rest = (of: Whose): Area => alone({ is: "facts", of, shows: ["rest"], as: "cards" });
   if (!told.includes("both") && !(told.includes("a") && told.includes("b"))) {

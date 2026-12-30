@@ -7,11 +7,11 @@ import { Working } from "@/components/ds/Working";
 import type { BoardTeams } from "@/lib/server/repo/live";
 import { READING_BOARD } from "@/lib/waiting";
 import { sportLabel } from "@/lib/rosters/types";
-import { compose, type BoardFacts } from "@/lib/yourBoard/compose";
-import { BoardPreview, type SavedTeam, type Try } from "./BoardPreview";
+import type { SavedBoard } from "@/lib/live/template";
+import { BoardPreview, type SavedTeam } from "./BoardPreview";
 import { BoardsList, type MyBoardItem } from "./BoardsList";
 import { Designs } from "./Designs";
-import { readBoard } from "./readBoard";
+import { changeBoard, readBoard } from "./readBoard";
 
 // Your boards (SPEC, Upload your own template; Jed, Dec 7: several, each with a
 // name; Dec 6: "StatCast should use team colors no matter what"). One file goes
@@ -21,9 +21,9 @@ import { readBoard } from "./readBoard";
 
 export type BoardsAnswer = { ok: true; boards: MyBoardItem[] } | { ok: false; message: string };
 export type BoardActions = {
-  keep: (name: string, facts: BoardFacts) => Promise<BoardsAnswer>;
+  keep: (name: string, layout: SavedBoard["template"]) => Promise<BoardsAnswer>;
   /** Saves changes to a board that's already saved. */
-  change: (id: string, name: string, facts: BoardFacts) => Promise<BoardsAnswer>;
+  change: (id: string, name: string, layout: SavedBoard["template"]) => Promise<BoardsAnswer>;
   /** Two saved teams as a board draws them, or null when they didn't load. */
   teams: (sport: string, awayId: string, homeId: string) => Promise<BoardTeams | null>;
   openWith: (id: string) => Promise<BoardsAnswer>;
@@ -43,7 +43,7 @@ export function suggestedName(sport: string, taken: readonly string[]): string {
   }
 }
 
-type View = { kind: "list" } | { kind: "drop"; error?: string } | { kind: "reading" } | { kind: "preview"; file: File | null; tries: Try[] };
+type View = { kind: "list" } | { kind: "drop"; error?: string } | { kind: "reading" } | { kind: "preview"; file: File | null; first: SavedBoard["template"] };
 
 /** The list and the upload keep the site's usual width; the preview takes the whole screen. */
 const PAGE = "mx-auto max-w-[1056px] pt-block";
@@ -70,7 +70,7 @@ export function MyBoard({
   const [error, setError] = useState<string | null>(null);
 
   /** The first try, from a file or a design of ours. */
-  const open = (file: File | null, { facts, layout, asked, notDone }: Try) => {
+  const open = (file: File | null, layout: SavedBoard["template"]) => {
     setName(
       suggestedName(
         layout.sport,
@@ -78,20 +78,15 @@ export function MyBoard({
       ),
     );
     setError(null);
-    setView({ kind: "preview", file, tries: [{ facts, layout, asked, notDone }] });
+    setView({ kind: "preview", file, first: layout });
     window.scrollTo(0, 0);
   };
-  const use = (facts: BoardFacts) => {
-    const layout = compose(facts);
-    if (layout) open(null, { facts, layout, asked: [], notDone: [] });
-  };
-
   const edit = (board: MyBoardItem) => {
     setEditing(board);
     setError(null);
     window.scrollTo(0, 0);
     setName(board.name);
-    setView({ kind: "preview", file: null, tries: [{ facts: board.facts, layout: board.template, asked: [], notDone: [] }] });
+    setView({ kind: "preview", file: null, first: board.template });
   };
   /** Back to the list, or to the upload box when there's no list. */
   const leave = () => {
@@ -108,7 +103,7 @@ export function MyBoard({
     }
     setView({ kind: "reading" });
     const answer = await readBoard(files[0]);
-    if (answer.ok) open(files[0], { ...answer, asked: [] });
+    if (answer.ok) open(files[0], answer.layout);
     else setView({ kind: "drop", error: answer.message });
   };
 
@@ -151,11 +146,11 @@ export function MyBoard({
   }
 
   if (view.kind === "preview") {
-    const { file, tries } = view;
+    const { file, first } = view;
     return (
       <div className="pt-6">
         <BoardPreview
-          tries={tries}
+          first={first}
           from={file ? "file" : editing ? "board" : "design"}
           editing={editing !== null}
           teams={teams}
@@ -164,12 +159,11 @@ export function MyBoard({
           saving={saving}
           error={error}
           onName={setName}
-          onRedo={(facts, changes) => readBoard(file, { facts, changes })}
-          onTry={(next) => setView({ kind: "preview", file, tries: [...tries, next] })}
-          onSave={async (facts) => {
+          onRedo={(layout, changes) => changeBoard(file, layout, changes)}
+          onSave={async (layout) => {
             const save = () => {
-              if (!editing) return facts ? actions.keep(name, facts) : Promise.reject();
-              return facts ? actions.change(editing.id, name, facts) : actions.rename(editing.id, name);
+              if (!editing) return layout ? actions.keep(name, layout) : Promise.reject();
+              return layout ? actions.change(editing.id, name, layout) : actions.rename(editing.id, name);
             };
             if (await change(save)) {
               setEditing(null);
@@ -214,7 +208,7 @@ export function MyBoard({
           </>
         )}
       </div>
-      {view.kind === "reading" ? null : <Designs onUse={use} />}
+      {view.kind === "reading" ? null : <Designs onUse={(layout) => open(null, layout)} />}
     </div>
   );
 }

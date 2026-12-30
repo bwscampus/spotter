@@ -68,7 +68,7 @@ function initialView(state: string | null): RosterView {
   if (state === "ask-color") return { kind: "ask", draft: { ...FULL, color: null } };
   if (state === "board") return { kind: "board", board: BOARD };
   if (state === "failed")
-    return { kind: "failed", message: "We couldn't find a roster in that file. A PDF, a photo of the roster or a spreadsheet works best." };
+    return { kind: "failed", message: "We couldn't find a roster in that file. A PDF, a photo, a spreadsheet or a Word file of the roster works best." };
   return { kind: "drop" };
 }
 
@@ -97,7 +97,7 @@ export function RosterDemo() {
           await wait(2200);
           const names = files.map((file) => file.name.toLowerCase()).join(" ") + (text ?? "");
           if (names.includes("fail"))
-            return { ok: false, message: "We couldn't find a roster in that file. A PDF, a photo of the roster or a spreadsheet works best." };
+            return { ok: false, message: "We couldn't find a roster in that file. A PDF, a photo, a spreadsheet or a Word file of the roster works best." };
           return { ok: true, draft: names.includes("noname") ? UNNAMED : FULL };
         },
         build: async (team) => {

@@ -69,7 +69,8 @@ describe("the approved layouts", () => {
     const blocks = blocksOf(layout.page);
     expect(blocks.some((b) => b.is === "stories")).toBe(true);
     for (const of of ["a", "b"]) for (const is of ["team", "bench"]) expect(blocks.filter((b) => b.is === is && "of" in b && b.of === of)).toHaveLength(1);
-    expect(blocks.some((b) => b.is === "facts" && b.shows.includes("rest"))).toBe(true);
+    // A design that says exactly what's on it has no box for the rest.
+    expect(blocks.some((b) => b.is === "facts" && b.shows.includes("rest"))).toBe(!layout.only);
   });
 
   it.each(layouts)("$preset.id: every player once, on the page, at both laptop sizes, with either offense up", ({ layout }) => {

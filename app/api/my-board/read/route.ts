@@ -3,14 +3,16 @@ import { requireVerifiedUser } from "@/lib/server/auth";
 import { NO_STORE, forbidden, isSameOrigin } from "@/lib/server/request";
 import { beginUsage, finishUsage } from "@/lib/server/usage";
 import { readUploadForm } from "@/lib/upload/multipart";
-import { cleanRedo, readBoard, type BoardCode, type BoardRedo } from "@/lib/upload/boardRead";
+import { cleanEdit, editBoard, type BoardEdit } from "@/lib/upload/boardEdit";
+import { readBoard, type BoardCode } from "@/lib/upload/boardRead";
 
 // =============================================================================
 // Upload your own board (SPEC; Jed, Dec 28): POST multipart with one `file`, a
 // photo or PDF of an old board. Answers what it looks like (BoardFacts,
 // lib/yourBoard/compose.ts) for the page to draw; nothing is saved until Save
-// board. A redo sends the last answer and the announcer's changes as JSON in
-// `text`, with the same file again, or none for a design of ours. The file is
+// board. A change sends the layout and what the announcer asked for as JSON in
+// `text`, with the same file when the tab still has it, and is answered with the
+// new layout (lib/upload/boardEdit.ts). The file is
 // read in memory and dropped, its name never read (TECH_RULES 3). It spends
 // money like the upload engine, so the same gates and the same spend guard
 // (route "upload": DECISIONS, Dec 6). Logs carry codes only (TECH_RULES 4).
@@ -51,14 +53,13 @@ export async function POST(request: Request) {
   const form = await readUploadForm(request);
   if (form.kind === "too_large") return fail(413, "file_too_large");
   if (form.kind !== "ok" || form.files.length > 1) return fail(400, "unreadable");
-  let redo: BoardRedo | undefined;
+  let asked: BoardEdit | null = null;
   if (form.text !== null) {
-    const asked = cleanRedo(parse(form.text));
+    asked = cleanEdit(parse(form.text));
     if (!asked) return fail(400, "unreadable");
-    redo = asked;
   }
   const file = form.files.at(0);
-  if (!file && !redo) return fail(400, "unreadable");
+  if (!file && !asked) return fail(400, "unreadable");
   if (file?.tooLarge) return fail(413, "file_too_large");
 
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
@@ -73,14 +74,18 @@ export async function POST(request: Request) {
   let ok = false;
   let totals = { inputTokens: 0, outputTokens: 0, cachedTokens: 0, costUsd: 0 };
   try {
-    const read = await readBoard({ bytes: file?.bytes ?? null, redo }, { client: createOpenRouterClient(apiKey) });
+    const client = createOpenRouterClient(apiKey);
+    const read = asked ? await editBoard({ ...asked, bytes: file?.bytes ?? null }, { client }) : await readBoard({ bytes: file!.bytes }, { client });
     totals = read.totals;
     if (!read.result.ok) {
       console.info(`[StatCast] Board read: ${read.result.code}.`);
-      return fail(422, read.result.code);
+      return asked && read.result.code === "bad_answer"
+        ? fail(422, "bad_answer", "Those changes didn't come through. Try again, or say them another way.")
+        : fail(422, read.result.code);
     }
     ok = true;
-    return Response.json({ facts: read.result.facts, notDone: read.result.notDone }, { headers: NO_STORE });
+    const { result } = read;
+    return Response.json("layout" in result ? { layout: result.layout, notDone: result.notDone } : { facts: result.facts }, { headers: NO_STORE });
   } catch {
     console.error("[StatCast] Board read failed unexpectedly.");
     return fail(500, "ai_failed");

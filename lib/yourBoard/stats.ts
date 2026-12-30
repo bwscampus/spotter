@@ -168,6 +168,18 @@ export function statOf(player: Source, label: string, kind: StatKind | null, spo
   return null;
 }
 
+const TRIED: readonly [RegExp, readonly string[]][] = [
+  [/^FG%$/, ["FG-FGA", "FGM-FGA", "FG"]],
+  [/^3(P|PT|FG)%$/, ["3FG-FGA", "3P-3PA", "3PM-3PA", "3PT", "3P", "3FG"]],
+  [/^FT%$/, ["FT-FTA", "FTM-FTA", "FT"]],
+];
+/** Sheets print .000 for someone who never took a shot: that isn't a percentage. */
+function neverTried(player: Source, label: string, value: string, sport: string): boolean {
+  if (sport !== "basketball" || /[1-9]/.test(value)) return false;
+  const shots = TRIED.find(([percent]) => percent.test(tidy(label)))?.[1];
+  return shots !== undefined && /^0-0$/.test(find(linesOf(player), shots) ?? "");
+}
+
 /** Numbers the built-in board works out from what was saved (a completion pair, a shooting percentage from makes and tries). */
 function fromTable(player: Source, key: string, kind: StatKind | null, sport: string): string | null {
   const names = namesOf(key);
@@ -225,7 +237,7 @@ export function restStats(placed: Pick<Placed, "player" | "kind">, face: Pick<Fa
   const pick = (labels: readonly string[]) =>
     labels.flatMap((label): Stat[] => {
       const value = statOf(player, label, kind, sport);
-      return value === null ? [] : [{ label, value }];
+      return value === null || neverTried(player, label, value, sport) ? [] : [{ label, value }];
     });
   stats = pick(face.stats);
   // No labels (a blank template, only boxes to write in), or one number out of eight: the board's columns are for another position.

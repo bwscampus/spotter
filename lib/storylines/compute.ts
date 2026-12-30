@@ -1,5 +1,6 @@
 import type { GameLine } from "@/lib/firstTeam";
 import { statItems, type ScheduleSource } from "@/lib/live/board";
+import { readSeason } from "@/lib/live/prep/stats";
 import { splitStoryline } from "./split";
 import { STORY_KINDS, type StorySide, type Storyline, type StoryText } from "./types";
 import { countWord, day, fit, hash, num, plain, possessive, source, support } from "./words";
@@ -86,8 +87,20 @@ const ASSISTS = (marks: number[]): Rule => ({ id: "assists", noun: "assists", to
 
 const RULES: Record<string, readonly Rule[]> = {
   basketball: [
-    { id: "points", noun: "points", total: ["PTS", "POINTS", "TP"], perGame: ["PPG", "PTS/G", "AVG"], marks: thousands(500, 3000, 500) },
-    { id: "rebounds", noun: "rebounds", total: ["REB", "TOT", "TRB", "REBOUNDS"], perGame: ["RPG", "REB/G"], marks: [500, 750, 1000, 1500] },
+    {
+      id: "points",
+      noun: "points",
+      total: ["PTS", "POINTS", "TP"],
+      perGame: ["PPG", "PTS/G", "PTS AVG", "TP AVG", "POINTS AVG"],
+      marks: thousands(500, 3000, 500),
+    },
+    {
+      id: "rebounds",
+      noun: "rebounds",
+      total: ["REB", "TOT", "TRB", "REBOUNDS"],
+      perGame: ["RPG", "REB/G", "REB AVG", "TOT AVG", "TRB AVG"],
+      marks: [500, 750, 1000, 1500],
+    },
     { id: "assists", noun: "assists", total: ["AST", "A", "ASSISTS"], perGame: ["APG", "AST/G"], marks: [250, 500, 750, 1000] },
     { id: "steals", noun: "steals", total: ["STL", "ST", "STEALS"], perGame: ["SPG", "STL/G"], marks: [100, 200, 300] },
     { id: "blocks", noun: "blocks", total: ["BLK", "BS", "BLOCKS"], perGame: ["BPG", "BLK/G"], marks: [100, 200, 300] },
@@ -133,9 +146,6 @@ function value(text: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** A line's table name ("Rushing"), or null. */
-const tableOf = (line: string) => line.match(/^([A-Za-z][A-Za-z /&-]{0,30}):/)?.[1] ?? null;
-
 /**
  * A line's cells as printed, games played included (the tile's parser,
  * statCells, leaves that out): "PPG 19.0" or "19.0 PPG".
@@ -152,27 +162,39 @@ export function cellsOf(line: string): { label: string; value: string }[] {
   });
 }
 
-/** The first value of one of these labels in the lines (only lines from the rule's table, when it has one). */
-function find(lines: readonly string[], labels: readonly string[], table?: RegExp): number | null {
-  const wanted = new Set(labels);
-  for (const line of lines) {
-    if (table && !table.test(tableOf(line) ?? "")) continue;
-    for (const cell of cellsOf(line)) {
-      if (!wanted.has(cell.label.toUpperCase())) continue;
-      const n = value(cell.value);
-      if (n !== null) return n;
+/** The first value of one of these labels in the lines, as it's printed (only lines from the rule's table, when it has one). */
+function printed(lines: readonly string[], labels: readonly string[], table?: RegExp): string | null {
+  // The whole season's line before "Conference Games Only", and each AVG by the column it averages: a college
+  // sheet prints one after minutes, one after rebounds and one after points (Jed, Dec 29: 25.8 minutes read as points).
+  for (const { table: name, cells } of readSeason(lines)) {
+    if (table && !table.test(name ?? "")) continue;
+    for (const label of labels) {
+      const text = cells.get(label) ?? "";
+      if (value(text) !== null) return text;
     }
   }
   return null;
 }
 
+const find = (lines: readonly string[], labels: readonly string[], table?: RegExp): number | null => value(printed(lines, labels, table) ?? "");
+
 /** A player's figure in a rule: the per-game average when the stat is averaged, else the total. */
 function figure(lines: readonly string[], rule: Rule, sport: string): { total: number | null; perGame: number | null } {
-  const total = find(lines, rule.total, rule.table);
+  let total = find(lines, rule.total, rule.table);
   let perGame = rule.perGame ? find(lines, rule.perGame, rule.table) : null;
+  // Nobody has 19.4 points in total: a sheet that prints averages under "PTS", where 20.0 is one too.
+  if (sport === "basketball" && total !== null && /\.\d/.test(printed(lines, rule.total, rule.table) ?? "")) {
+    perGame ??= total;
+    total = null;
+  }
   if (perGame === null && total !== null) {
     const games = find(lines, GAMES(sport));
     if (games) perGame = total / games;
+  }
+  // The sheet's average and its total have to agree, or neither is said.
+  if (sport === "basketball" && perGame !== null && total !== null) {
+    const games = find(lines, GAMES(sport));
+    if (games && total > perGame && Math.abs(total / games - perGame) > 0.15) return { total: null, perGame: null };
   }
   return { total, perGame };
 }
@@ -408,10 +430,7 @@ function teamHigh(team: StoryTeam, played: readonly Played[], timeZone?: string 
   if (played.length < MIN_GAMES_FOR_HIGH) return null;
   const best = played.reduce((top, game) => (game.team_score > top.team_score ? game : top));
   const average = played.reduce((sum, game) => sum + game.team_score, 0) / played.length;
-  const headline = fit(
-    `${whose(team)} season high: ${best.team_score} ${where(best)} ${best.opponent}`,
-    `${whose(team)} season high: ${best.team_score}`,
-  );
+  const headline = fit(`${whose(team)} season high: ${best.team_score} ${where(best)} ${best.opponent}`, `${whose(team)} season high: ${best.team_score}`);
   if (!headline) return null;
   return forTeam(team, {
     key: `high:${team.side}:${best.game_date}`,
@@ -427,7 +446,10 @@ function teamHigh(team: StoryTeam, played: readonly Played[], timeZone?: string 
 // -----------------------------------------------------------------------------
 
 const STOP = new Set(["the", "high", "school", "hs", "academy", "prep", "college", "of", "at"]);
-const nameWords = (text: string) => plain(text).split(" ").filter((word) => word && !STOP.has(word));
+const nameWords = (text: string) =>
+  plain(text)
+    .split(" ")
+    .filter((word) => word && !STOP.has(word));
 
 /** Does an opponent as printed name this team ("Kettle Creek", "Kettle Creek Comets", "Kettle Creek HS")? */
 export function namesTeam(opponent: string, team: Pick<StoryTeam, "school" | "mascot">): boolean {
@@ -455,7 +477,13 @@ const turned = (game: ScheduleSource): ScheduleSource => ({
 });
 
 /** Both sides' telling of one fact about the two. */
-function both(input: StoryInput, key: string, kind: "meeting" | "shared", tell: (us: StoryTeam, them: StoryTeam) => StoryText | null, from: string): Made | null {
+function both(
+  input: StoryInput,
+  key: string,
+  kind: "meeting" | "shared",
+  tell: (us: StoryTeam, them: StoryTeam) => StoryText | null,
+  from: string,
+): Made | null {
   const home = tell(input.home, input.away);
   const away = tell(input.away, input.home);
   if (!home || !away) return null;
@@ -546,17 +574,9 @@ function shared(input: StoryInput): Made[] {
           `Both teams played ${pair.opponent}`,
           `A shared opponent: ${pair.opponent}`,
         );
-        return headline
-          ? { headline, support: support(`${nameOf(us)} ${gameLine(ours)}. ${nameOf(them)} ${gameLine(theirs)}`) }
-          : null;
+        return headline ? { headline, support: support(`${nameOf(us)} ${gameLine(ours)}. ${nameOf(them)} ${gameLine(theirs)}`) } : null;
       };
-      const made = both(
-        input,
-        `shared:${nameWords(pair.opponent).join("-")}`,
-        "shared",
-        tell,
-        `${nameOf(home)} and ${nameOf(away)} schedules`,
-      );
+      const made = both(input, `shared:${nameWords(pair.opponent).join("-")}`, "shared", tell, `${nameOf(home)} and ${nameOf(away)} schedules`);
       return made ? [made] : [];
     });
 }
@@ -590,22 +610,24 @@ function uploaded(team: StoryTeam, timeZone?: string | null): Made[] {
 // All of them
 // -----------------------------------------------------------------------------
 
+/** What one team's uploads give on their own, whoever they play. `date`: the games before it have been played. */
+function ownRows(team: StoryTeam, sport: string, date: string, timeZone?: string | null): Made[] {
+  const played = playedBefore(team.schedule, date);
+  return [
+    ...milestones(team, sport, timeZone),
+    ...leaders(team, sport, timeZone),
+    ...uploaded(team, timeZone),
+    ...playerHighs(team, sport, timeZone),
+    ...[streak(team, played, timeZone), form(team, played, timeZone), teamHigh(team, played, timeZone)].filter((made) => made !== null),
+  ];
+}
+
 /**
- * Every storyline for the game, in the list's own order (Jed's answer:
- * milestones, streaks, the team's own, leaders, meetings and shared
- * opponents, form, highs), home before away within each kind.
+ * In the list's own order (Jed's answer: milestones, streaks, the team's own,
+ * leaders, meetings and shared opponents, form, highs), home before away
+ * within each kind.
  */
-export function computeStorylines(input: StoryInput): Storyline[] {
-  const { sport, home, away, date, timeZone } = input;
-  const rows: Made[] = [];
-  for (const team of [home, away]) {
-    const played = playedBefore(team.schedule, date);
-    rows.push(...milestones(team, sport, timeZone), ...leaders(team, sport, timeZone), ...uploaded(team, timeZone), ...playerHighs(team, sport, timeZone));
-    for (const made of [streak(team, played, timeZone), form(team, played, timeZone), teamHigh(team, played, timeZone)]) if (made) rows.push(made);
-  }
-  const meeting = meetings(input);
-  if (meeting) rows.push(meeting);
-  rows.push(...shared(input));
+function inTurn(rows: readonly Made[]): Storyline[] {
   const rank = (row: Made) => STORY_KINDS.indexOf(row.kind) * 2 + (row.side === "away" ? 1 : 0);
   // One row per key: the same fact found twice is told once.
   const seen = new Set<string>();
@@ -614,4 +636,23 @@ export function computeStorylines(input: StoryInput): Storyline[] {
     .sort((a, b) => rank(a.row) - rank(b.row) || a.i - b.i)
     .map(({ row }) => row)
     .filter((row) => !seen.has(row.key) && Boolean(seen.add(row.key)));
+}
+
+/** Every storyline for the game. */
+export function computeStorylines(input: StoryInput): Storyline[] {
+  const { sport, home, away, date, timeZone } = input;
+  const meeting = meetings(input);
+  return inTurn([...[home, away].flatMap((team) => ownRows(team, sport, date, timeZone)), ...(meeting ? [meeting] : []), ...shared(input)]);
+}
+
+/** Later than any game: with nothing scheduled, every game with a score has been played. */
+const NO_GAME = "9999-12-31";
+
+/**
+ * A team's storylines on its own page, with no game scheduled (Jed, Dec 30):
+ * the ones its stats and schedule give, as Create Game will offer them. Its
+ * own typed lines aren't repeated: they're right above, to edit.
+ */
+export function teamStorylines(team: StoryTeam, sport: string): Storyline[] {
+  return inTurn(ownRows(team, sport, NO_GAME)).filter((row) => row.kind !== "uploaded");
 }

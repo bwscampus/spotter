@@ -384,10 +384,11 @@
   }
   .yb-matchup thead th {
     width: auto;
-    padding-left: 8px;
+    padding-left: 5px;
   }
   .yb-matchup tbody th {
     max-width: 0;
+    font-size: 13px;
   }
 }
 .yb-matchup tbody :is(th, td) {
@@ -422,8 +423,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.yb-info [data-all] {
-  display: none;
+.yb-info :is([data-all], [data-schedule]) {
   flex: none;
   margin-right: -4px;
   padding: 0 4px;
@@ -431,8 +431,20 @@
   text-decoration: underline;
   text-transform: none;
 }
-.yb-info:is([data-more], [data-all-open]) [data-all] {
-  display: block;
+.yb-info:not([data-more], [data-all-open]) [data-all] {
+  display: none;
+}
+.yb-info [data-schedule] {
+  margin-left: auto;
+}
+/* A game in a line or in the team's bar opens the whole schedule too. */
+:is(.yb-oneline, .yb-team) [data-schedule] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.yb-team [data-schedule]:focus-visible {
+  outline-color: currentColor;
 }
 /* Shown whole, over what's beside it */
 .yb-info[data-all-open] {
@@ -552,7 +564,7 @@
   font-size: 13px;
   line-height: 18px;
 }
-.yb-oneline > span {
+.yb-oneline > :is(span, button) {
   min-width: 0;
 }
 .yb-chips {
@@ -898,6 +910,8 @@
   flex: none;
   font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 24px) / 0.95 var(--barlow);
   text-transform: uppercase;
+  /* A long name at the smallest size closes up a little before it loses its last letter. */
+  letter-spacing: clamp(-0.7px, calc((100cqw - var(--by, 0px)) / var(--len) - var(--nw) * 13px), 0px);
 }
 .yb-given {
   flex: 0 1 auto;
@@ -940,6 +954,13 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 16px;
+}
+/* Nothing comes first, so even the first word goes to the line below, out of sight, when it won't fit whole. */
+.yb-aside::before {
+  content: "\200b";
+  width: 0;
+  height: 16px;
+  margin-right: -5px;
 }
 /* The whole name in one style: JADEN MOREAU */
 .yb[data-first="with"] .yb-name :is(.yb-given, .yb-last) {
@@ -996,6 +1017,23 @@
 .yb-face[data-stacked] .yb-stats {
   grid-column: 2;
   grid-row: 1 / span 2;
+}
+
+/* A long last name in a narrow box gets the whole width, under the number and the first name. */
+@container (max-width: 108px) {
+  .yb-face[data-shape="box"]:not([data-stacked], [data-below]) .yb-top:has(> .yb-no):has(> .yb-who[data-long] > .yb-first) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 5px;
+  }
+  .yb-face[data-shape="box"]:not([data-stacked], [data-below]) .yb-top:has(> .yb-no) > .yb-who[data-long]:has(> .yb-first) {
+    display: contents;
+    container-type: normal;
+  }
+  .yb-face[data-shape="box"]:not([data-stacked], [data-below]) .yb-top:has(> .yb-no) > .yb-who[data-long]:has(> .yb-first) > .yb-name {
+    --by: 16px;
+    grid-column: 1 / -1;
+  }
 }
 
 /* Wide letters in a narrow box draw in before they're cut. */
@@ -1408,6 +1446,13 @@
 }
 .yb-row > .yb-no {
   width: 40px;
+}
+/* A bench line: the room goes to its numbers. */
+.yb-row[data-form="line"]:not(:has(.yb-tail)) {
+  gap: 6px;
+}
+.yb-row[data-form="line"]:not(:has(.yb-tail)) > .yb-no {
+  width: 34px;
 }
 .yb-row > .yb-who {
   flex: 0 0 var(--who, 27%);

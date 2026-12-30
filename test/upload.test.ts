@@ -153,8 +153,8 @@ describe("what a file is, from its bytes", () => {
     expect(detectType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0]))).toBe("jpeg");
   });
 
-  it("anything else isn't taken: a Word file, a plain zip, binary", () => {
-    const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode("word/document.xml")]);
+  it("anything else isn't taken: a PowerPoint, a plain zip, binary", () => {
+    const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode("ppt/presentation.xml")]);
     expect(detectType(zip)).toBeNull();
     expect(detectType(new Uint8Array([0x00, 0x01, 0x02, 0xff]))).toBeNull();
     expect(detectType(new Uint8Array([0x41, 0x01, 0x02, 0x42]))).toBeNull();

@@ -25,6 +25,7 @@ const VOICE_PATH = [
   "lib/afterPaint.ts",
   "components/live/boardWriter.ts",
   "components/live/lightStories.ts",
+  "components/live/schedule.ts",
   "components/live/prep/arrange.ts",
   "components/live/yours/arrange.ts",
   "lib/live/prep/place.ts",

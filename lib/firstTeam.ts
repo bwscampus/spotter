@@ -5,7 +5,8 @@ import { SPORTS, type SportCode } from "./onboarding";
 import { MAX_STAT_LINE_CHARS, MAX_STAT_LINES } from "./players";
 import { cleanColor, MAX_TEAM_STORYLINES } from "./teamNotes";
 import { highSchoolFact, normalizeAnswer, type FileAnswer } from "./upload/normalize";
-import { findProblems, statRowIsPlayer, type ReadFile } from "./upload/problems";
+import { findProblems, sameSchool, statRowIsPlayer, type ReadFile } from "./upload/problems";
+import { fromStatsNotes, withRoster } from "./rosterFromStats";
 import type { Player, ScheduleGame, StatRow, StatTable } from "./upload/types";
 
 // =============================================================================
@@ -179,9 +180,11 @@ export type PlanResult = { ok: true; plan: FirstTeamPlan } | { ok: false; code: 
 /**
  * The first team from what was read. The roster is the first file that has
  * one (a team is one school and one sport: BUILD_PROGRESS). Files about
- * another team aren't used. `unread` is how many files couldn't be read.
+ * another team aren't used. With no roster, the stats' own players start the
+ * team. `unread` is how many files couldn't be read.
  */
-export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], unread = 0): PlanResult {
+export function planFirstTeam(choice: TeamChoice, read: readonly ReadFile[], unread = 0): PlanResult {
+  const { files, made } = withRoster(read);
   const problems = findProblems(files);
   const otherTeam = new Set(problems.flatMap((problem) => (problem.code === "different_team" ? problem.files : [])));
   const usable = files.filter((file) => !otherTeam.has(file.index));
@@ -221,10 +224,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
     ...extras.get(i),
   }));
 
-  const scheduleFile = usable.find((file) => file.answer.schedule.length > 0);
-  const games = scheduleFile?.answer.schedule ?? [];
-  const schedule = games.flatMap((game) => scheduleRow(game, choice.season)).slice(0, MAX_SCHEDULE_GAMES);
-  const gamesLeftOut = Math.min(games.length, MAX_SCHEDULE_GAMES) - schedule.length;
+  const { schedule, gamesLeftOut } = scheduleFrom(usable, () => choice.season);
 
   const board: FirstBoard = {
     name: choice.name,
@@ -243,6 +243,7 @@ export function planFirstTeam(choice: TeamChoice, files: readonly ReadFile[], un
       flag: flags[i],
     })),
     notes: [
+      ...(made ? fromStatsNotes(roster.players) : []),
       ...boardNotes({ problems, rosterFile, notOnRoster, otherTeamFiles: otherTeam.size, unread, gamesLeftOut }),
       ...missedNotes(usable),
       ...(rosters.length > 1
@@ -379,6 +380,107 @@ export function scheduleRow(game: ScheduleGame, season: string): ScheduleRow[] {
       is_league: game.league === true,
     },
   ];
+}
+
+/** The season a date is in, by the year it starts: a season runs August through July. */
+const seasonOf = (date: string) => Number(date.slice(0, 4)) - (Number(date.slice(5, 7)) >= 8 ? 0 : 1);
+
+/**
+ * Whether a list of games played is this schedule's own season: most of the schedule's games in that stretch are on
+ * it. An old sheet with no year on its dates reads as this year's, and its scores would go on games not played yet.
+ */
+function sameGames(all: readonly ScheduleRow[], played: readonly ScheduleRow[]): boolean {
+  const days = new Set(played.map((game) => game.game_date));
+  const sorted = [...days].sort();
+  const during = all.filter((game) => game.game_date >= sorted[0] && game.game_date <= sorted[sorted.length - 1]);
+  return during.length === 0 || during.filter((game) => days.has(game.game_date)).length * 2 >= during.length;
+}
+
+/** Two lists of one team's games as one: the first's games and names, with what only the second says filled in. `newer`: the second's scores are the ones to believe. */
+function joinGames(all: readonly ScheduleRow[], more: readonly ScheduleRow[], newer: boolean): ScheduleRow[] {
+  const out = all.map((game) => ({ ...game }));
+  const used = new Set<number>();
+  const free = (date: string) => out.flatMap((g, i) => (i < all.length && g.game_date === date && !used.has(i) ? [i] : []));
+  const placed = new Map<ScheduleRow, number>();
+  // Names first: with two games on a day, one name that's written another way can't take the other game's place.
+  for (const game of more) {
+    const at = free(game.game_date).find((i) => sameSchool(out[i].opponent, game.opponent));
+    if (at === undefined) continue;
+    placed.set(game, at);
+    used.add(at);
+  }
+  for (const game of more) {
+    // One school's name is written many ways ("SAINT VINCENT", "Buffalo St."), so a day's one game is the same game under any name.
+    const sameDay = placed.has(game) ? [] : free(game.game_date);
+    // Which of them it is can't be told: a score on the wrong opponent is worse than none.
+    if (sameDay.length && (sameDay.length > 1 || more.filter((g) => g.game_date === game.game_date && !placed.has(g)).length > 1)) continue;
+    // A game that was moved: the same opponent within ten days, not played on the day it was set for.
+    const moved = out.findIndex(
+      (g, i) =>
+        i < all.length &&
+        !used.has(i) &&
+        g.team_score === null &&
+        game.team_score !== null &&
+        Math.abs(Date.parse(g.game_date) - Date.parse(game.game_date)) <= 10 * 86_400_000 &&
+        sameSchool(g.opponent, game.opponent),
+    );
+    const at = placed.get(game) ?? sameDay[0] ?? (moved < 0 ? undefined : moved);
+    if (at === undefined) {
+      out.push(game);
+      continue;
+    }
+    placed.set(game, at);
+    used.add(at);
+    const had = out[at];
+    const scored = had.team_score !== null && !(newer && game.team_score !== null);
+    out[at] = {
+      ...had,
+      game_date: had.team_score !== null || game.team_score === null ? had.game_date : game.game_date,
+      team_score: scored ? had.team_score : game.team_score,
+      opponent_score: scored ? had.opponent_score : game.opponent_score,
+      is_league: had.is_league || game.is_league,
+    };
+  }
+  return out.sort((a, b) => a.game_date.localeCompare(b.game_date));
+}
+
+/**
+ * The games in the files, as one schedule. A stats sheet lists the games already played, so on its own it never
+ * stands in for the season (Jed, Dec 29: the next games were lost): it adds to the schedule file it came with, or to
+ * the one already saved.
+ */
+export function scheduleFrom(
+  files: readonly ReadFile[],
+  seasonFor: (file: ReadFile) => string,
+  saved: readonly ScheduleRow[] = [],
+): { schedule: ScheduleRow[]; gamesLeftOut: number } {
+  let gamesLeftOut = 0;
+  // One printout can have the stats and the whole season: with games still to come on it, it's the schedule.
+  const toCome = (rows: readonly ScheduleRow[]) => {
+    const last = rows.reduce((day, row) => (row.team_score !== null && row.game_date > day ? row.game_date : day), "");
+    return rows.filter((row) => row.team_score === null && row.game_date > last).length > 1;
+  };
+  const read = files.flatMap((file) => {
+    const games = file.answer.schedule.slice(0, MAX_SCHEDULE_GAMES);
+    const rows = games.flatMap((game) => scheduleRow(game, seasonFor(file)));
+    gamesLeftOut += games.length - rows.length;
+    return rows.length ? [{ rows, whole: !file.answer.kinds.includes("stats") || toCome(rows) }] : [];
+  });
+  if (!read.length) return { schedule: [], gamesLeftOut };
+  const season = Math.max(...read.flatMap(({ rows }) => rows.map((row) => seasonOf(row.game_date))));
+  // Last season's games never go in with this season's.
+  const lists = read.filter(({ rows }) => rows.some((row) => seasonOf(row.game_date) === season));
+  // Last season's stats say nothing about this season's games.
+  const whole = lists.some((list) => list.whole);
+  if (!whole && saved.some((row) => seasonOf(row.game_date) > season)) return { schedule: [], gamesLeftOut };
+  const kept = whole ? [] : saved.filter((row) => seasonOf(row.game_date) === season);
+  const [first, ...others] = [...(kept.length ? [{ rows: [...kept], whole: true }] : []), ...lists].sort(
+    (a, b) => Number(b.whole) - Number(a.whole) || b.rows.length - a.rows.length,
+  );
+  const joined = others
+    .filter((list) => list.whole || !first.whole || sameGames(first.rows, list.rows))
+    .reduce((all, { rows }) => joinGames(all, rows, kept.length > 0), first.rows);
+  return { schedule: joined.slice(0, MAX_SCHEDULE_GAMES), gamesLeftOut };
 }
 
 /**

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { compose } from "../lib/yourBoard/compose";
+import { blocksOf } from "../lib/yourBoard/layout";
 import { PRESETS } from "../lib/yourBoard/presets";
 import { seedPractice } from "../scripts/seedPractice.mjs";
 import { NO_DATABASE, hasDatabase, sideScroll, signIn, smallText, testEmail, openTile } from "./helpers";
@@ -17,8 +18,8 @@ test.use({ timezoneId: ZONE, viewport: { width: 1280, height: 800 } });
 /** What the reader answers for the uploaded board: one of our own designs' looks. */
 const FACTS = PRESETS.basketball[0].facts;
 const LAYOUT = compose(FACTS)!;
-/** The same board after a redo, with another design's look. */
-const REDONE = PRESETS.basketball[1].facts;
+/** The same board after a redo: another design. */
+const REDONE = compose(PRESETS.basketball.find((design) => design.id === "bb2")!.facts)!;
 
 /** A tiny PNG: the page sends it, the stub answers. */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -77,7 +78,7 @@ test.describe("Upload your own board", () => {
     // A board: drawn blank, with no made-up team on it (Jed, Dec 29).
     await page.unroute("**/api/my-board/read");
     const sent: string[] = [];
-    let answer: { status?: number; json: object } = { json: { facts: FACTS, notDone: [] } };
+    let answer: { status?: number; json: object } = { json: { facts: FACTS } };
     await page.route("**/api/my-board/read", (route) => {
       sent.push(route.request().postDataBuffer()?.toString("latin1") ?? "");
       return route.fulfill(answer);
@@ -127,27 +128,24 @@ test.describe("Upload your own board", () => {
     await page.keyboard.press("Enter");
     const notes = page.getByRole("list", { name: "Your notes" });
     await expect(notes.getByRole("listitem")).toHaveCount(2);
-    await expect(page.getByText("5 redos left for this file.")).toBeVisible();
     answer = { status: 502, json: { error: "That didn't come through. Try again in a moment." } };
     await page.getByRole("button", { name: "Redo my board" }).click();
     await expect(page.getByRole("main").getByRole("alert")).toHaveText("That didn't come through. Try again in a moment.");
     await expect(notes.getByRole("listitem")).toHaveCount(2);
 
     // It works: the file goes again with the last answer and the notes, never a player's name.
-    answer = { json: { facts: REDONE, notDone: ["The names can't be made bigger."] } };
+    answer = { json: { layout: REDONE, notDone: ["The names can't be made bigger."] } };
     await page.getByRole("button", { name: "Redo my board" }).click();
     await expect(page.getByText("This is the board with your changes.")).toBeVisible();
     await expect(page.getByText("The names can't be made bigger.")).toBeVisible();
     const redo = sent.at(-1)!;
     expect(redo).toContain('name="file"');
-    expect(redo).toMatch(/"about":"A player's box \([^)]*\)","text":"Points first"/);
-    expect(redo).toContain('"about":null,"text":"Three across"');
+    expect(redo).toMatch(/"box":\d+,"about":"A player's box \([^)]*\)","text":"Points first"/);
+    expect(redo).toContain('"box":null,"about":null,"text":"Three across"');
 
-    // Back to the first try, which is the one that's saved.
-    await page
-      .getByRole("tab", { name: "First try" })
-      .or(page.getByRole("button", { name: "First try" }))
-      .click();
+    // Undone: the board as it was read, which is the one that's saved.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
 
     // Named and saved, it's in Your boards, and its sport's games open with it.
     await expect(page.getByLabel("Name this board")).toHaveValue("Basketball board");
@@ -174,7 +172,43 @@ test.describe("Upload your own board", () => {
     expect(sent.at(-1)).not.toContain('name="file"');
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
-    expect(await saved()).toMatchObject([{ id: first.id, name: "Playoff boxes", spec: compose(REDONE), layouts: { basketball: `mine:${first.id}` } }]);
+    expect(await saved()).toMatchObject([{ id: first.id, name: "Playoff boxes", spec: REDONE, layouts: { basketball: `mine:${first.id}` } }]);
+
+    // Moved, taken off, added and swapped right on the board, with nothing sent anywhere (Jed, Dec 29: "Edit board doesn't
+    // really work and it needs to"), and what's saved is what's on the screen.
+    await page.unroute("**/api/my-board/read");
+    await page.getByRole("button", { name: "Edit Playoff boxes" }).click();
+    const boxes = page.locator("main [data-yb]");
+    const order = async () => (await saved())[0].spec;
+    await page
+      .getByRole("button", { name: /^Comment on Away team storylines/ })
+      .first()
+      .click();
+    const controls = page.getByRole("group", { name: /^Change Away team storylines/ });
+    await controls.getByRole("button", { name: /^Move/ }).first().click();
+    await expect(controls).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Comment on Matchup" }).click();
+    await page.getByRole("group", { name: "Change Matchup" }).getByRole("button", { name: "Remove" }).click();
+    await expect(boxes.filter({ hasText: "Matchup" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Swap the teams" }).click();
+    await expect(page.locator("main [data-is=team]").first()).toContainText("Home team");
+    await page.getByRole("combobox", { name: "Add a box" }).selectOption({ label: "Next two games" });
+    await expect(boxes.filter({ hasText: "Next two games" }).first()).toBeVisible();
+    expect(await smallText(page)).toEqual([]);
+    expect(await sideScroll(page)).toBe(0);
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
+    const kept = blocksOf((await order()).page);
+    expect(kept.some((block) => block.is === "matchup")).toBe(false);
+    expect(kept.find((block) => block.is === "team")).toMatchObject({ of: "b" });
+    expect(kept.some((block) => block.is === "facts" && block.shows.includes("upcoming"))).toBe(true);
+    // Opened again, it's still the board they made.
+    await page.getByRole("button", { name: "Edit Playoff boxes" }).click();
+    await expect(page.locator("main [data-is=team]").first()).toContainText("Home team");
+    await expect(boxes.filter({ hasText: "Matchup" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.route("**/api/my-board/read", (route) => route.fulfill({ json: { facts: FACTS } }));
 
     // A second one, then back to the first; renamed; the second deleted.
     await page.getByRole("button", { name: "Upload a board" }).click();
@@ -242,7 +276,7 @@ test.describe("Upload your own board", () => {
     let sent = "";
     await page.route("**/api/my-board/read", (route) => {
       sent = route.request().postDataBuffer()?.toString("latin1") ?? "";
-      return route.fulfill({ json: { facts: REDONE, notDone: [] } });
+      return route.fulfill({ json: { layout: REDONE, notDone: [] } });
     });
     await page.goto("/my-board");
     for (const name of ["Boxes", "Sheet", "Uploaded last night"]) {
@@ -283,7 +317,7 @@ test.describe("Upload your own board", () => {
     expect(sent).toMatch(/"about":"A player's box/);
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Your boards" })).toBeVisible();
-    expect(await spec("Boxes")).toEqual(compose(REDONE));
+    expect(await spec("Boxes")).toEqual(REDONE);
   });
 
   test("with no old board, one of our designs starts it", async ({ page }) => {
