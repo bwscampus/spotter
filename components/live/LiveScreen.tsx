@@ -358,6 +358,30 @@ function Live({
   }, [game.id, testing]);
 
   // ---------------------------------------------------------------------------
+  // Light gray (Jed, Dec 8 and Jan 1): what was clicked, and what was said out
+  // loud. One list, in memory, kept in this browser on a click or after paint;
+  // a test board keeps it for this visit only. What to listen for is made when
+  // the board is drawn and when its info changes, never on the voice path.
+  // ---------------------------------------------------------------------------
+  const grays = useRef(createGrays());
+  const checks = useRef<CheckOff | null>(null);
+  const listener = useRef(createListener());
+  const toHear = useRef<Listening | null>(null);
+  const keepGrays = () => {
+    if (!testing) writeGrays(game.id, grays.current.saved());
+  };
+  // "Gray out what I say" (Jed, Jan 1): on until it's turned off, remembered on this laptop.
+  const [grayOn, setGrayOn] = useState(() => (typeof window === "undefined" ? true : readGraySwitch()));
+  const graying = useRef(grayOn);
+  useEffect(() => {
+    graying.current = grayOn;
+  }, [grayOn]);
+  const onGray = () => {
+    writeGraySwitch(!grayOn);
+    setGrayOn(!grayOn);
+  };
+
+  // ---------------------------------------------------------------------------
   // The booth (Jed, Dec 6): a name either of you says opens on both boards.
   // This laptop's own opens are queued on the voice path and sent after
   // paint; the other laptops' opens arrive on the link and open here with
@@ -484,19 +508,6 @@ function Live({
     };
   }, [arrange, drawn]);
 
-  // ---------------------------------------------------------------------------
-  // Light gray (Jed, Dec 8 and Jan 1): what was clicked, and what was said out
-  // loud. One list, in memory, kept in this browser on a click or after paint;
-  // a test board keeps it for this visit only. What to listen for is made when
-  // the board is drawn and when its info changes, never on the voice path.
-  // ---------------------------------------------------------------------------
-  const grays = useRef(createGrays());
-  const checks = useRef<CheckOff | null>(null);
-  const listener = useRef(createListener());
-  const toHear = useRef<Listening | null>(null);
-  const keepGrays = () => {
-    if (!testing) writeGrays(game.id, grays.current.saved());
-  };
   const grayIt = useEffectEvent((key: string, gray: boolean) => {
     if (!gray) listener.current.broughtBack(key, Date.now());
     keepGrays();
@@ -536,16 +547,6 @@ function Live({
       checks.current = null;
     };
   }, [arrange, drawn, game, rail]);
-  // "Gray out what I say" (Jed, Jan 1): on until it's turned off, remembered on this laptop.
-  const [grayOn, setGrayOn] = useState(() => (typeof window === "undefined" ? true : readGraySwitch()));
-  const graying = useRef(grayOn);
-  useEffect(() => {
-    graying.current = grayOn;
-  }, [grayOn]);
-  const onGray = () => {
-    writeGraySwitch(!grayOn);
-    setGrayOn(!grayOn);
-  };
   /**
    * What was just said goes gray, here and on the partner's board. Only ever run after paint, so a tile opens as fast as it did
    * without it. Matching is synchronous, and the words stay in the listener's memory.

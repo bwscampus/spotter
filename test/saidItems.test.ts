@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { FAKE_SPORTS } from "@/app/dev/styleguide/fakeGames";
@@ -20,12 +20,10 @@ describe.each(FAKE_SPORTS.map((sport) => [sport]))("the names of what's on the b
 
   it.each(["boxes", "rows"] as const)("in %s, every open tile's stat and fact, team stat and leader is one voice can gray", (view) => {
     document.body.innerHTML = `<div data-live-board>${renderToStaticMarkup(
-      createElement(BesideStories, {
-        away: game.away,
-        home: game.home,
-        rail: game.rail,
-        sport,
-        children: createElement(Board, {
+      createElement(
+        BesideStories,
+        { away: game.away, home: game.home, rail: game.rail, sport } as ComponentProps<typeof BesideStories>,
+        createElement(Board, {
           away: game.away,
           home: game.home,
           stories: game.stories,
@@ -36,7 +34,7 @@ describe.each(FAKE_SPORTS.map((sport) => [sport]))("the names of what's on the b
           flip: false,
           onOrder: () => undefined,
         }),
-      }),
+      ),
     )}</div>`;
     const root = document.querySelector<HTMLElement>("[data-live-board]")!;
     const shown = attachCheckOff(root, { sport, grays: createGrays() }).items();
