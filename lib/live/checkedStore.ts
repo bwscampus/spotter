@@ -30,7 +30,8 @@ function read(): Stored {
   }
 }
 
-const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((id): id is string => typeof id === "string" && ID.test(id)).slice(-MAX_IDS) : []);
+const ids = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((id): id is string => typeof id === "string" && ID.test(id)).slice(-MAX_IDS) : [];
 
 /** This game's lists, or null when nothing was kept. */
 export function readGrays(gameId: string): Saved | null {

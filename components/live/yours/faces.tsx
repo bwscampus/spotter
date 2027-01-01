@@ -642,7 +642,9 @@ const isLine = (info: Info) => info.lines.length === 1 && !info.pairs.length && 
 /** Both teams' lines in one box, a team's first line under its name, turn about, so the start of the box has both. */
 function Turns({ parts, sport }: { parts: readonly InfoPart[]; sport: string }) {
   const lines = parts.map(({ team, infos }) =>
-    infos.flatMap((info) => info.lines.map((line) => ({ line, item: itemOf(info, team, sport).line(line) }))).map((said, i) => ({ ...said, team, first: i === 0 })),
+    infos
+      .flatMap((info) => info.lines.map((line) => ({ line, item: itemOf(info, team, sport).line(line) })))
+      .map((said, i) => ({ ...said, team, first: i === 0 })),
   );
   const turns = Array.from({ length: Math.max(...lines.map((l) => l.length)) }, (_, i) => lines.flatMap((l) => l[i] ?? [])).flat();
   return turns.map(({ team, line, item, first }, i) => (
