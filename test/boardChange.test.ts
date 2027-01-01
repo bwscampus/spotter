@@ -16,6 +16,8 @@ const boards = ALL_PRESETS.map(({ id, facts }) => [id, compose(facts)!] as const
 const blocks = (layout: BoardLayout) => blocksOf(layout.page);
 const said = (list: readonly Block[]) => list.map((block) => JSON.stringify(block)).sort();
 const numberOf = (layout: BoardLayout, find: (block: Block) => boolean) => blocks(layout).findIndex(find) + 1;
+/** Whether each name bar has the next two games. */
+const bars = (layout: BoardLayout) => blocks(layout).flatMap((b) => (b.is === "team" ? [b.shows.includes("next")] : []));
 /** The layout with nothing done to it but being opened. */
 const opened = (layout: BoardLayout) => edit(layout, []).layout;
 
@@ -99,7 +101,7 @@ describe("changing a board", () => {
     const ops: Op[] = [
       { do: "move", box: at((b) => b.is === "matchup"), to: at((b) => b.is === "facts" && b.of === "both"), where: "below" },
       { do: "remove", box: at((b) => b.is === "facts" && b.of === "both"), only: [] },
-      { do: "set", box: at((b) => b.is === "facts" && b.of === "a"), setting: "shows", values: ["upcoming"] },
+      { do: "add", what: "upcoming", whose: "both", to: 0, where: "above" },
       { do: "teams", how: "swap" },
     ];
     const { layout, refused } = edit(STACKED, ops);
@@ -108,16 +110,68 @@ describe("changing a board", () => {
       "stories b",
       "team b",
       "players b",
-      "facts b upcoming",
       "bench b",
       "team a",
       "players a",
-      "facts a upcoming",
       "bench a",
       "stories a",
       "matchup",
     ]);
+    expect(bars(layout)).toEqual([true, true]);
     expect(cleanLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
+  });
+
+  describe("the next two games are in the name bar, never a box (Jed, Dec 30)", () => {
+    const bar = numberOf(STACKED, (b) => b.is === "team");
+    const off: Op = { do: "set", box: bar, setting: "shows", values: ["record", "coach"] };
+
+    it("moves them up from a board saved with a box for them, and the box goes", () => {
+      expect(bars(STACKED)).toEqual([true, true]);
+      expect(blocks(STACKED).filter((b) => b.is === "facts")).toEqual([{ is: "facts", of: "both", shows: ["rest"], as: "cards" }]);
+    });
+
+    it("keeps what else was in the box with them", () => {
+      const raw = JSON.parse(JSON.stringify(STACKED).replace('["rest"]', '["last","upcoming","coach"]'));
+      expect(blocks(cleanLayout(raw)!).find((b) => b.is === "facts")).toMatchObject({ shows: ["last", "coach", "rest"] });
+    });
+
+    it("takes them off the bar, for good, and puts them back", () => {
+      const { layout, refused } = edit(STACKED, [off]);
+      expect(refused).toEqual([]);
+      expect(bars(layout)).toEqual([false, false]);
+      expect(bars(cleanLayout(JSON.parse(JSON.stringify(layout)))!)).toEqual([false, false]);
+      // Nothing else the team has went with them.
+      const rest = blocks(layout).find((b) => b.is === "facts");
+      expect(rest?.is === "facts" && rest.shows).toEqual(expect.arrayContaining(["stats", "last", "notes"]));
+      expect(addable(layout)).toContain("upcoming");
+      const again = edit(layout, adding(layout, "upcoming"));
+      expect(again.refused).toEqual([]);
+      expect(bars(again.layout)).toEqual([true, true]);
+      expect(blocks(again.layout)).toHaveLength(blocks(layout).length);
+    });
+
+    it("come off together with something else that was asked for", () => {
+      const box = numberOf(STACKED, (b) => b.is === "facts");
+      const { layout, refused } = edit(STACKED, [{ do: "remove", box, only: ["upcoming", "last"] }]);
+      expect(refused).toEqual([]);
+      expect(bars(layout)).toEqual([false, false]);
+      const rest = blocks(layout).find((b) => b.is === "facts");
+      expect(rest?.is === "facts" && rest.shows).not.toContain("last");
+      expect(rest?.is === "facts" && rest.shows).toContain("stats");
+    });
+
+    it("aren't said to have failed when they were there already", () => {
+      const changes = [{ box: null, about: null, text: "Show the next two games" }];
+      const add = { change: 1, do: "add", what: "upcoming", whose: "both", to: 0, where: "above" };
+      expect(applyAnswer({ layout: STACKED, changes }, { steps: [add] })).toEqual({ layout: STACKED, notDone: [] });
+      // Anything else that changes nothing still says so.
+      expect(applyAnswer({ layout: STACKED, changes }, { steps: [] }).notDone).toHaveLength(1);
+    });
+
+    it("aren't offered when they're there already", () => {
+      expect(addable(STACKED)).not.toContain("upcoming");
+      expect(edit(STACKED, adding(STACKED, "upcoming"))).toMatchObject({ refused: [], layout: opened(STACKED) });
+    });
   });
 
   it("takes one kind out of the box of everything else, and leaves the rest of it", () => {
@@ -173,7 +227,6 @@ describe("changing a board", () => {
       const { layout: next, refused } = edit(layout, adding(layout, what));
       expect(refused, what).toEqual([]);
       expect(addable(next), what).not.toContain(what);
-      if (what === "upcoming") expect(blocks(next).some((b) => b.is === "facts" && b.shows.includes("next"))).toBe(false);
     }
   });
 

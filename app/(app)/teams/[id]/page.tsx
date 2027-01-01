@@ -22,9 +22,10 @@ async function TeamForViewer({ params }: { params: PageProps<"/teams/[id]">["par
   return (
     <Team
       teamId={team.id}
+      team={{ school: team.school, sport: team.sport }}
       title={[teamName(team), team.season].filter(Boolean).join(" ")}
       players={players}
-      notes={{ color: team.color, coach: team.coach, storylines: team.storylines }}
+      notes={{ color: team.color, coach: team.coach, storylines: team.storylines, cards: team.cards }}
       stories={stories}
     />
   );
@@ -32,12 +33,13 @@ async function TeamForViewer({ params }: { params: PageProps<"/teams/[id]">["par
 
 /**
  * A team's own page (SPEC, "Individual Team Section"): no sub-header, the
- * team's name and year, one upload row, and the player grid. Wider than the
- * other pages so the grid's stats and storylines have room.
+ * team's name and year, one upload row and the player grid, with the color,
+ * coach and storylines on their right. Wider than the other pages so the grid's
+ * stats and storylines have room.
  */
 export default function TeamRoute({ params }: PageProps<"/teams/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-[1280px] flex-1 px-gutter pt-block pb-block">
+    <main className="mx-auto w-full max-w-[1440px] flex-1 px-gutter pt-block pb-block">
       <Suspense fallback={null}>
         <TeamForViewer params={params} />
       </Suspense>

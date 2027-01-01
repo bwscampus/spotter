@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { SignIn } from "@/components/auth/SignIn";
 import type { SignInVariant } from "@/components/auth/SignInForm";
 import { authClient } from "@/lib/auth/client";
@@ -29,6 +30,7 @@ export function JoinScreen({
   signedInAs: string | null;
   join: () => Promise<{ ok: true; goTo: string } | { ok: false }>;
 }) {
+  const router = useRouter();
   return (
     <JoinPanel
       invite={invite}
@@ -43,6 +45,8 @@ export function JoinScreen({
               join: async () => {
                 const result = await join();
                 if (result.ok) window.location.assign(result.goTo);
+                // The link may have changed since the page opened (replaced, full, over): ask again, so the page says which.
+                else router.refresh();
                 return { ok: result.ok };
               },
               signOut: () => {

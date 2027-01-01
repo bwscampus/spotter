@@ -80,7 +80,7 @@ export function BoardsList({
           {error}
         </p>
       ) : null}
-      <ul className="mt-block grid grid-cols-2 gap-x-6 gap-y-10">
+      <ul className="mt-block grid grid-cols-2 gap-x-6 gap-y-10 max-md:grid-cols-1">
         {boards.map((board) => (
           <Item key={board.id} board={board} busy={busy} onEdit={onEdit} onUse={onUse} onRename={onRename} onDelete={onDelete} />
         ))}
@@ -110,7 +110,7 @@ function Item({
   return (
     <li className={board.opensWith ? "col-span-2" : undefined}>
       <div className="flex items-baseline gap-4">
-        <h2 className="truncate text-title font-medium">{board.name}</h2>
+        <h2 className="min-w-0 text-title font-medium wrap-break-word">{board.name}</h2>
         <span className="whitespace-nowrap text-slate">{board.opensWith ? `Your ${sport.toLowerCase()} games open with this` : sport}</span>
       </div>
       <BoardPicture template={board.template} label={`${board.name}, blank`} className="mt-2" />

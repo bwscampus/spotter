@@ -8,7 +8,7 @@ import { isFlipped } from "@/lib/live/prep/order";
 import { asLeft, BOARD_PAPER, layoutSheets, PARTNER_PAPER, partnerColumns, type PrintGame, type PrintKind } from "@/lib/print/sheets";
 import { cn } from "@/lib/utils";
 import { BoardPages } from "./BoardPages";
-import { Footer, FooterShown, GameLine, INK, RULE, Sheet, SLATE } from "./Sheet";
+import { Footer, FooterShown, GameLine, INK, LAID_OUT, RULE, Sheet, SLATE } from "./Sheet";
 
 // =============================================================================
 // The printed pages (SPEC, Print and Sharing; Jed, Dec 22), drawn at their real
@@ -84,7 +84,10 @@ function PartnerPage({ game }: { game: PrintGame }) {
             {stories.length > 0 ? (
               <>
                 <h3 className="mt-[1em] text-[1.1em] font-semibold">Storylines</h3>
-                <ul className={cn("mt-[0.3em] space-y-[0.4em]", players.length > LONG_ROSTER && "columns-2 gap-x-[0.15in]")}>
+                <ul
+                  data-columns={players.length > LONG_ROSTER ? "li" : undefined}
+                  className={cn("mt-[0.3em] space-y-[0.4em]", players.length > LONG_ROSTER && "columns-2 gap-x-[0.15in]")}
+                >
                   {stories.map((story, i) => (
                     <li key={i} className="break-inside-avoid border-l-[0.2em] pl-[0.5em] leading-[1.3]" style={{ borderColor: team.color }}>
                       {story}
@@ -131,14 +134,19 @@ function LayoutPages({ game }: { game: PrintGame }) {
     <section
       key={i}
       data-sheet
-      className="relative flex shrink-0 flex-col overflow-hidden bg-white [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
+      className="relative flex shrink-0 flex-col overflow-hidden bg-white [break-inside:avoid] [contain:size_layout_paint] [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
       style={{ width: `${paper.width}in`, height: `${paper.height}in`, padding: "0.4in 0.4in 0.3in", color: INK }}
     >
       <div className="flex h-[0.3in] items-baseline justify-between gap-6 text-[9pt]" style={{ color: SLATE }}>
         <GameLine game={game} />
       </div>
       <div ref={i === 0 ? room : undefined} className="relative overflow-hidden" style={{ width: `${widthPx}px`, height: `${heightPx}px` }}>
-        <div data-paper data-live-board className="flex flex-col" style={{ width: `${LAYOUT_WIDTH_PX}px`, height: `${heightPx / scale}px`, zoom: scale }}>
+        <div
+          data-paper
+          data-live-board
+          className="absolute top-0 left-0 flex origin-top-left flex-col"
+          style={{ width: `${LAYOUT_WIDTH_PX}px`, height: `${heightPx / scale}px`, zoom: scale * LAID_OUT, transform: `scale(${1 / LAID_OUT})` }}
+        >
           <Board away={teams.away} home={teams.home} stories={game.stories} orders={game.orders} flip={isFlipped(game.orders)} />
         </div>
       </div>

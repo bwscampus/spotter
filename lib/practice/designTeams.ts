@@ -87,6 +87,15 @@ function season(sport: DesignSport, side: Side): ScheduleSource[] {
             opponent_score: null,
             is_league: false,
           },
+          // A name bar has the next two (Jed, Dec 30).
+          {
+            game_date: day(today, 1 + every),
+            opponent: EARLIER.find((name) => name !== next.replace("@", ""))!,
+            site: next.startsWith("@") ? ("H" as const) : ("A" as const),
+            team_score: null,
+            opponent_score: null,
+            is_league: false,
+          },
         ]
       : []),
   ];

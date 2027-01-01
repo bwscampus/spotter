@@ -7,7 +7,8 @@ import { IconButton } from "./Rows";
 
 // Editing in place (SPEC, team page: "editable with just a click, undo redo
 // arrows above it"). A cell shows its value; a click turns it into lines to
-// type on (never boxes), Enter or clicking away saves, Escape puts it back.
+// type on (never boxes), Enter or clicking away saves, Escape puts it back. One
+// that can't be saved stays open, with what was typed and why.
 
 export type CellField = {
   key: string;
@@ -25,7 +26,8 @@ const line =
 /**
  * A cell you click to edit. `children` is how it reads; `fields` are what it
  * edits (a name cell edits first, last and position at once). `onSave` gets
- * every field's text, only when something changed.
+ * every field's text, only when something changed, and answers why it didn't
+ * save: at once when the text itself is the trouble, or once the save fails.
  */
 export function EditableCell({
   label,
@@ -33,50 +35,66 @@ export function EditableCell({
   onSave,
   children,
   startEditing = false,
-  oneLine = false,
   onClose,
   className,
 }: {
   label: string;
   fields: CellField[];
-  onSave: (values: Record<string, string>) => void;
+  onSave: (values: Record<string, string>) => string | null | Promise<string | null>;
   children: ReactNode;
   startEditing?: boolean;
-  /** Reads as one line, cut off at the cell's edge with an ellipsis; the click shows it all. */
-  oneLine?: boolean;
   /** Editing ended, saved or not. */
   onClose?: () => void;
   className?: string;
 }) {
   const [editing, setEditing] = useState(startEditing);
   const [values, setValues] = useState<Record<string, string>>(() => (startEditing ? Object.fromEntries(fields.map((field) => [field.key, field.value])) : {}));
+  const [problem, setProblem] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const shown = useRef<HTMLButtonElement>(null);
+  // Enter and Escape leave the keyboard where it was; a click elsewhere takes it there.
+  const comeBack = useRef(false);
   const id = useId();
 
   const open = () => {
     setValues(Object.fromEntries(fields.map((field) => [field.key, field.value])));
+    setProblem(null);
     setEditing(true);
   };
   useEffect(() => {
-    if (editing) box.current?.querySelector<HTMLElement>("input, textarea")?.focus();
+    // A cell that reopens because its save failed doesn't take the keyboard from what's being typed now.
+    const busy = document.activeElement?.closest("input, textarea");
+    if (editing && !busy) box.current?.querySelector<HTMLElement>("input, textarea")?.focus();
+    if (!editing && comeBack.current) shown.current?.focus();
+    comeBack.current = false;
   }, [editing]);
 
-  const save = () => {
+  const close = () => {
+    setProblem(null);
     setEditing(false);
     onClose?.();
-    if (fields.some((field) => (values[field.key] ?? "") !== field.value)) onSave(values);
   };
-  const cancel = () => {
+  const save = () => {
+    if (!fields.some((field) => (values[field.key] ?? "") !== field.value)) return close();
+    const saved = onSave(values);
+    if (typeof saved === "string") return setProblem(saved);
+    setProblem(null);
     setEditing(false);
-    onClose?.();
+    void Promise.resolve(saved).then((why) => {
+      if (why === null) return onClose?.();
+      setProblem(why);
+      setEditing(true);
+    });
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>, multiline?: boolean) => {
     if (event.key === "Escape") {
       event.preventDefault();
-      cancel();
+      comeBack.current = true;
+      close();
     } else if (event.key === "Enter" && (!multiline || event.metaKey || event.ctrlKey)) {
       event.preventDefault();
+      comeBack.current = true;
       save();
     }
   };
@@ -88,12 +106,12 @@ export function EditableCell({
   if (!editing) {
     return (
       <button
+        ref={shown}
         type="button"
         onClick={open}
         aria-label={`Edit ${label}`}
         className={cn(
-          "-mx-2 block min-h-12 w-[calc(100%+1rem)] rounded-md px-2 py-2 text-left transition-colors hover:bg-ink/[0.04] focus-visible:bg-ink/[0.04]",
-          oneLine && "truncate",
+          "-mx-2 block min-h-12 w-[calc(100%+1rem)] rounded-md px-2 py-2 text-left wrap-break-word transition-colors hover:bg-ink/[0.04] focus-visible:bg-ink/[0.04]",
           className,
         )}
       >
@@ -111,7 +129,7 @@ export function EditableCell({
           "aria-label": field.label,
           placeholder: field.placeholder ?? field.label,
           value: values[field.key] ?? "",
-          "aria-describedby": field.hint ? `${fieldId}-hint` : undefined,
+          "aria-describedby": [field.hint && `${fieldId}-hint`, problem && `${id}-problem`].filter(Boolean).join(" ") || undefined,
         };
         return (
           <div key={field.key}>
@@ -134,6 +152,11 @@ export function EditableCell({
           </div>
         );
       })}
+      {problem ? (
+        <p role="alert" id={`${id}-problem`} className="text-danger">
+          {problem}
+        </p>
+      ) : null}
     </div>
   );
 }

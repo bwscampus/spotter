@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { homeData } from "@/lib/server/repo/home";
+import { activityData, homeData } from "@/lib/server/repo/home";
 
 // Home against a real Postgres (0048): the next games, the first-game
 // checklist ticked only by what the account really did, and the times of its
@@ -75,7 +75,7 @@ describe("homeData", () => {
     const data = await homeData(owner, Date.now(), db);
     expect(data.checklist).toEqual({ roster: false, game: false, invite: false });
     expect(data.upcoming).toEqual([]);
-    expect(data.activity).toEqual({ gamesCreated: [], gamesCalled: [], tilesShown: [], teamsCreated: [] });
+    expect(await activityData(owner, db)).toEqual({ gamesCreated: [], gamesCalled: [], tilesShown: [], teamsCreated: [] });
   });
 
   it("ticks what was done, lists the upcoming games soonest first, and times the activity", async () => {
@@ -94,8 +94,9 @@ describe("homeData", () => {
     expect(data.name).toBe("Dana Reyes");
     expect(data.upcoming.map((g) => g.id)).toEqual([sooner, later]);
     expect(data.checklist).toEqual({ roster: true, game: true, invite: true });
-    expect(data.activity.gamesCreated).toHaveLength(3);
-    expect(data.activity.teamsCreated).toHaveLength(2);
+    const activity = await activityData(owner, db);
+    expect(activity.gamesCreated).toHaveLength(3);
+    expect(activity.teamsCreated).toHaveLength(2);
   });
 
   it("drops the checklist once a game has been called, and counts its tiles", async () => {
@@ -107,8 +108,9 @@ describe("homeData", () => {
     );
     const data = await homeData(owner, Date.now(), db);
     expect(data.checklist).toBeNull();
-    expect(data.activity.gamesCalled).toHaveLength(1);
-    expect(data.activity.tilesShown.map((e) => e.count)).toEqual([48]);
+    const activity = await activityData(owner, db);
+    expect(activity.gamesCalled).toHaveLength(1);
+    expect(activity.tilesShown.map((e) => e.count)).toEqual([48]);
   });
 
   it("never counts another account's games or teams, or a booth partner's copy", async () => {
@@ -123,7 +125,30 @@ describe("homeData", () => {
     const data = await homeData(owner, Date.now(), db);
     expect(data.upcoming).toEqual([]);
     expect(data.checklist).toEqual({ roster: false, game: false, invite: false });
-    expect(data.activity.gamesCreated).toEqual([]);
-    expect(data.activity.gamesCalled).toEqual([]);
+    const activity = await activityData(owner, db);
+    expect(activity.gamesCreated).toEqual([]);
+    expect(activity.gamesCalled).toEqual([]);
+  });
+
+  it("keeps tonight's game after its start time, and shows a live one apart from the rest (Jed, Dec 30)", async () => {
+    const owner = await newUser("tonight");
+    const home = await newTeam(owner, "Harbor Point");
+    const away = await newTeam(owner, "Linden Grove");
+    const now = Date.now();
+    const late = await draft(owner, home, away, new Date(now - HOUR));
+    const on = await draft(owner, away, home, new Date(now - 2 * HOUR));
+    await db.query("update called_games set status = 'live', started_at = now(), home_school = 'A', away_school = 'B' where id = $1", [on]);
+    const data = await homeData(owner, now, db);
+    expect(data.live.map((g) => g.id)).toEqual([on]);
+    expect(data.upcoming.map((g) => g.id)).toEqual([late]);
+  });
+
+  it("ticks Roster uploaded only for a team that's there: skipping that step isn't one (Jed, Dec 30)", async () => {
+    const owner = await newUser("skipped");
+    // What Skip does: the step is behind them, with no team made.
+    await db.query("update users set first_roster_at = now() where id = $1", [owner]);
+    expect((await homeData(owner, Date.now(), db)).checklist).toEqual({ roster: false, game: false, invite: false });
+    await newTeam(owner, "Harbor Point");
+    expect((await homeData(owner, Date.now(), db)).checklist).toEqual({ roster: true, game: false, invite: false });
   });
 });

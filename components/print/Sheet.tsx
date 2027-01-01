@@ -20,6 +20,12 @@ const MIN_PT = 5.5;
 const STEP = 0.25;
 
 /**
+ * The page is laid out this many times its size and brought back down whole. Chrome rounds where a line of type sits to
+ * a whole pixel, which at 5 points is enough to put a table's own line through its numbers.
+ */
+export const LAID_OUT = 4;
+
+/**
  * Finds the biggest type its content fits its box at, from `max` points down to `min` in quarter points, and leaves it
  * in data-fit-pt. Halving, not stepping: each try lays the whole page out again, and 110 players took dozens of them.
  */
@@ -43,6 +49,35 @@ export function fitType(box: HTMLElement, max: number, min = MIN_PT) {
   box.dataset.fitPt = String(pt);
 }
 
+/**
+ * Pins every block of the page's columns where the columns put it. Safari prints CSS columns as one, so a page fitted
+ * in two ran its last players off the bottom of the paper. `data-columns` on the box names its blocks (a selector).
+ * Everything is a share of the box, so the page's zoom doesn't matter.
+ */
+function holdColumns(page: HTMLElement) {
+  for (const box of page.querySelectorAll<HTMLElement>("[data-columns]")) {
+    const edge = box.getBoundingClientRect();
+    if (!edge.width || !edge.height) continue;
+    const blocks = [...box.querySelectorAll<HTMLElement>(box.dataset.columns!)].map((block) => ({ block, at: whereItIs(block) }));
+    const { width, height } = getComputedStyle(box);
+    box.style.cssText += `; position: relative; columns: auto; box-sizing: border-box; width: ${width}; height: ${height}`;
+    for (const { block, at } of blocks)
+      block.style.cssText += `; position: absolute; box-sizing: border-box; margin: 0; left: ${((at.left - edge.left) / edge.width) * 100}%; top: ${((at.top - edge.top) / edge.height) * 100}%; width: ${(at.width / edge.width) * 100}%; height: ${(at.height / edge.height) * 100}%`;
+  }
+}
+
+/** Where a block is. One pushed to the next column can count an empty piece of the column it left: only the piece it's in matters. */
+function whereItIs(block: HTMLElement): DOMRect {
+  return [...block.getClientRects()].reduce((most, piece) => (piece.height > most.height ? piece : most), new DOMRect());
+}
+
+/** Lets the columns flow again, to be measured again. */
+function freeColumns(page: HTMLElement) {
+  const held = ["position", "columns", "box-sizing", "margin", "left", "top", "width", "height"];
+  for (const box of page.querySelectorAll<HTMLElement>("[data-columns]"))
+    for (const el of [box, ...box.querySelectorAll<HTMLElement>(box.dataset.columns!)]) for (const name of held) el.style.removeProperty(name);
+}
+
 export function Sheet({
   width,
   height,
@@ -64,10 +99,17 @@ export function Sheet({
   useLayoutEffect(() => {
     const box = content.current;
     if (!box) return;
-    fitType(box, max, min);
+    const fit = () => {
+      freeColumns(box);
+      fitType(box, max, min);
+      holdColumns(box);
+    };
+    fit();
     // The fonts may land after the first measure, and the names' own (Barlow Condensed) after `ready` too.
     let live = true;
-    const refit = () => live && fitType(box, max, min);
+    const refit = () => {
+      if (live) fit();
+    };
     void document.fonts?.ready.then(refit);
     document.fonts?.addEventListener("loadingdone", refit);
     return () => {
@@ -78,14 +120,22 @@ export function Sheet({
   return (
     <section
       data-sheet
-      className="relative flex shrink-0 flex-col overflow-hidden bg-white [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
+      // Its size never depends on what's in it, and the print window never cuts it across two sheets of paper.
+      className="relative flex shrink-0 flex-col overflow-hidden bg-white [break-inside:avoid] [contain:size_layout_paint] [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
       style={{ width: `${width}in`, height: `${height}in`, padding: "0.4in 0.4in 0.3in", color: INK }}
     >
       <div className="flex items-baseline justify-between gap-6 pb-[0.12in] text-[9pt]" style={{ color: SLATE }}>
         {top}
       </div>
-      <div ref={content} data-sheet-content className="min-h-0 flex-1 overflow-hidden leading-[1.25]">
-        {children}
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={content}
+          data-sheet-content
+          className="absolute top-0 left-0 origin-top-left overflow-hidden leading-[1.25]"
+          style={{ width: `${LAID_OUT * 100}%`, height: `${LAID_OUT * 100}%`, zoom: LAID_OUT, transform: `scale(${1 / LAID_OUT})` }}
+        >
+          {children}
+        </div>
       </div>
       <p className="pt-[0.1in] text-right text-[7.5pt]" style={{ color: SLATE }}>
         <Footer />

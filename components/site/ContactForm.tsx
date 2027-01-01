@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ds/Button";
 import { ChoicePill } from "@/components/ds/ChoicePill";
 import { LineArea, LineInput } from "@/components/ds/LineInput";
-import { CONTACT_ERRORS, CONTACT_LIMITS, CONTACT_TOPICS, readContact, type ContactField, type ContactTopic } from "@/lib/contact";
+import { CONTACT_LIMITS, CONTACT_TOPICS, EMAIL_ERROR, messageError, readContact, type ContactField, type ContactTopic } from "@/lib/contact";
 
 // The Contact form (Claude's call, Dec 6): a topic, your email, the message,
 // Send. Fields are checked when Send is pressed, never on every keystroke.
@@ -14,6 +14,7 @@ type Outcome = { kind: "idle" } | { kind: "sending" } | { kind: "sent"; email: s
 export function ContactForm({ replyTime }: { replyTime: string }) {
   const [topic, setTopic] = useState<ContactTopic>("help");
   const [bad, setBad] = useState<ContactField[]>([]);
+  const [message, setMessage] = useState("");
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
   const done = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -63,7 +64,14 @@ export function ContactForm({ replyTime }: { replyTime: string }) {
         <p className="mt-2 text-slate">
           We&apos;ll reply to {outcome.email}, {replyTime}.
         </p>
-        <Button variant="quiet" className="mt-4 -ml-3" onClick={() => setOutcome({ kind: "idle" })}>
+        <Button
+          variant="quiet"
+          className="mt-4 -ml-3"
+          onClick={() => {
+            setMessage("");
+            setOutcome({ kind: "idle" });
+          }}
+        >
           Send another
         </Button>
       </div>
@@ -90,15 +98,16 @@ export function ContactForm({ replyTime }: { replyTime: string }) {
           label="Your email"
           autoComplete="email"
           maxLength={CONTACT_LIMITS.email}
-          error={bad.includes("email") ? CONTACT_ERRORS.email : undefined}
+          error={bad.includes("email") ? EMAIL_ERROR : undefined}
         />
       </div>
       <LineArea
         name="message"
         label="Message"
-        maxLength={CONTACT_LIMITS.message}
+        value={message}
+        onChange={(event) => setMessage(event.target.value)}
         hint="For a file that didn't read right, say the team and the kind of file. Don't attach it."
-        error={bad.includes("message") ? CONTACT_ERRORS.message : undefined}
+        error={bad.includes("message") ? messageError(message) : undefined}
       />
       {/* Not for people: a script that fills every box gives itself away here. Hidden from screen readers and the keyboard too. */}
       <div aria-hidden="true" className="hidden">

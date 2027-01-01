@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { silentWav } from "@/lib/deepgram/silentWav";
 
-const ascii = (bytes: Uint8Array, start: number, length: number) =>
-  String.fromCharCode(...bytes.subarray(start, start + length));
+const ascii = (bytes: Uint8Array, start: number, length: number) => String.fromCharCode(...bytes.subarray(start, start + length));
 
-const uint32 = (bytes: Uint8Array, offset: number) =>
-  new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(offset, true);
+const uint32 = (bytes: Uint8Array, offset: number) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(offset, true);
 
-const uint16 = (bytes: Uint8Array, offset: number) =>
-  new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint16(offset, true);
+const uint16 = (bytes: Uint8Array, offset: number) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint16(offset, true);
 
 describe("silentWav", () => {
   const wav = silentWav();

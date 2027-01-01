@@ -1,7 +1,9 @@
+import { MAX_CARDS, type TeamCard } from "./yourBoard/contents";
+
 // =============================================================================
-// A team's own color, storylines and coach line (Jed, Dec 3 and 29; 0050): picked up from
-// uploads, edited on the team's page, shown on the live screen only when they
-// exist. Up to 8 short headlines (BUILD_PROGRESS, answer 11), 120 characters
+// A team's own color, storylines and coach line (Jed, Dec 3 and 29; 0050), and the
+// boxes its files had (0062): picked up from uploads, edited on the team's page
+// (a box can only be removed), shown on the live screen only when they exist. Up to 8 short headlines (BUILD_PROGRESS, answer 11), 120 characters
 // each. What the browser sends is checked here before it's saved.
 // =============================================================================
 
@@ -15,9 +17,14 @@ export interface TeamNotes {
   color: string | null;
   coach: string | null;
   storylines: string[];
+  /** The headed boxes its files had: team stats, score by quarter, the coach's record (0062). Read from uploads, never typed. */
+  cards: TeamCard[];
 }
 
-export type TeamNotesPatch = Partial<TeamNotes>;
+export type TeamNotesPatch = Partial<Pick<TeamNotes, "color" | "coach" | "storylines">> & {
+  /** One of `cards` to take off: its place in the list, and its title, so a list that changed meanwhile loses nothing else. */
+  removeCard?: { at: number; title: string };
+};
 
 /** "#rrggbb" in lowercase, or null for anything else. */
 export const cleanColor = (value: unknown): string | null => (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null);
@@ -49,6 +56,11 @@ export function cleanTeamNotesPatch(input: unknown): TeamNotesPatch | null {
     const lines = (raw.storylines as string[]).map(tidy).filter(Boolean);
     if (lines.length > MAX_TEAM_STORYLINES || lines.some((line) => line.length > MAX_STORYLINE_CHARS)) return null;
     patch.storylines = lines;
+  }
+  if ("removeCard" in raw) {
+    const { at, title } = (raw.removeCard ?? {}) as Record<string, unknown>;
+    if (!Number.isInteger(at) || (at as number) < 0 || (at as number) >= MAX_CARDS || typeof title !== "string") return null;
+    patch.removeCard = { at: at as number, title };
   }
   return Object.keys(patch).length ? patch : null;
 }

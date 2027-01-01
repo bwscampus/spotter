@@ -5,7 +5,7 @@ import type { RailStory } from "@/lib/storylines/types";
 import { leadNote, noteParts, noteWords, type Mark } from "@/lib/yourBoard/contents";
 import type { Info } from "@/lib/yourBoard/info";
 import type { BioPart, Face, Look } from "@/lib/yourBoard/layout";
-import { chipStat, isOneLine, noteWidth, shortSpot, WIDE_TABLE, type InfoPart, type Item } from "@/lib/yourBoard/plan";
+import { chipStat, isBelow, isOneLine, isWideTable, noteWidth, shortSpot, type InfoPart, type Item } from "@/lib/yourBoard/plan";
 import { apart, numbersFor, openNumbers, restStats, SAYS_ITSELF, secondStats, statParts, telling, type Stat } from "@/lib/yourBoard/stats";
 import { chipText, nameRoom } from "../prep/numbers";
 import { StoryText } from "../prep/pieces";
@@ -151,7 +151,12 @@ function Cells({
   );
 }
 
-const Say = ({ player }: { player: LivePlayer }) => (player.respelling ? <em className="yb-say">{player.respelling}</em> : null);
+const Say = ({ player }: { player: LivePlayer }) =>
+  player.respelling ? (
+    <em className="yb-say" style={vars({ "--says": player.respelling.length })}>
+      {player.respelling}
+    </em>
+  ) : null;
 
 /** The number, with the position under it on boards that keep them together. */
 function Jersey({ item, look }: { item: TileItem; look: Look }) {
@@ -175,13 +180,18 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
   const above = look.first === "above" && !oneLine;
   const inline = dress.say === "name" && !stacked;
   const row = face.shape === "row";
+  const room = nameRoom(player.last);
   // Over a last name there's room for where they play, and which way they bat; the rest goes under it.
   const spot = above && row && bio.length && bio[0] === shortSpot(item.placed.position) ? bio[0] : null;
   const both = spot && bio.length === 2 && face.bio.at(-1) === "hands" ? bio[1] : null;
   const rest = both ? [] : spot ? bio.slice(1) : bio;
   const given = player.first ? <span className="yb-given">{player.first}</span> : null;
+  // What's beside a name goes whole or not at all. A wide table's row has nothing under the name, so all of it is there.
+  const wide = isWideTable(face, item.columns);
+  const says = inline && !above && !alone;
+  const others = oneLine || wide ? rest : [];
   return (
-    <span className="yb-who" data-long={player.last.length > 9 ? "" : undefined}>
+    <span className="yb-who" data-long={room > 12 ? "very" : room > 10 ? "more" : room > 8.5 ? "" : undefined}>
       {above && !alone ? (
         <span className="yb-first">
           {player.first ? <span>{player.first}</span> : null}
@@ -194,21 +204,22 @@ function Name({ item, look, bio, below = false }: { item: TileItem; look: Look; 
         {(look.first === "before" || look.first === "with" || (oneLine && look.first === "above")) && !alone ? given : null}
         <span className="yb-last">{player.last}</span>
         {look.first === "after" && !alone ? given : null}
-        {above || alone || !inline || oneLine ? null : <Say player={player} />}
-        {oneLine && ((inline && player.respelling) || rest.length) ? (
+        {(says && player.respelling) || others.length ? (
           <span className="yb-aside">
-            {inline ? <Say player={player} /> : null}
-            {rest.map((part, i) => (
+            {says ? <Say player={player} /> : null}
+            {others.map((part, i) => (
               <span key={i}>{part}</span>
             ))}
           </span>
         ) : null}
       </span>
-      {oneLine || alone || !(row || below) || (inline && !rest.length) ? null : (
+      {oneLine || wide || alone || !(row || below) || (inline && !rest.length) ? null : (
         <span className="yb-sub">
           {inline ? null : <Say player={player} />}
           {rest.map((part, i) => (
-            <span key={i}>{part}</span>
+            <span key={i} data-long={part.length > 14 || undefined}>
+              {part}
+            </span>
           ))}
         </span>
       )}
@@ -249,7 +260,7 @@ export function RestFace({ item, stories, sport, look }: { item: TileItem; stori
   const chip = group && group.block && !alone ? chipStat(placed, face, sport) : null;
   const cells = <Cells item={item} stats={stats} second={second} look={look} sport={sport} />;
   // A whole name in big type goes over the number, with the bio beside it.
-  const below = look.first === "with" && look.number !== "cell" && face.shape === "box";
+  const below = isBelow(face, look, stacked);
   return (
     <button type="button" data-face="rest" aria-label={`Open ${player.first} ${player.last}`} className="yb-rest" draggable={false}>
       <span className="yb-chip">
@@ -261,7 +272,14 @@ export function RestFace({ item, stories, sport, look }: { item: TileItem; stori
       {face.shape === "row" ? (
         <RowFace item={item} look={look} sport={sport} stats={stats} second={second} cells={cells} bio={bio} notes={notes} />
       ) : (
-        <span className="yb-face" data-shape={face.shape} data-at={face.at} data-stacked={stacked ? "" : undefined} data-below={below ? "" : undefined}>
+        <span
+          className="yb-face"
+          data-shape={face.shape}
+          data-at={face.at}
+          data-stacked={stacked ? "" : undefined}
+          data-below={below ? "" : undefined}
+          data-strip={dress.strip ? "" : undefined}
+        >
           {look.number === "cell" && !alone ? <Jersey item={item} look={look} /> : null}
           <span className="yb-main">
             {face.bar ? <Bar item={item} sport={sport} bio={bio} stats={stats} /> : null}
@@ -296,9 +314,16 @@ const Beside = ({ player, stats }: { player: LivePlayer; stats: readonly Stat[] 
   </span>
 );
 
+/** "Career 112 · 1,640 · 12": as many whole numbers as there's room for. */
 const SecondLine = ({ second }: { second: NonNullable<ReturnType<typeof secondStats>> }) => (
   <span className="yb-second">
-    <small>{second.name}</small> {second.values.filter(Boolean).join(" · ")}
+    <span className="yb-run">
+      {second.values.filter(Boolean).map((value, i) => (
+        <span key={i} data-by={i ? "·" : ""}>
+          {i ? null : <small>{second.name}</small>} {value}
+        </span>
+      ))}
+    </span>
   </span>
 );
 
@@ -371,7 +396,7 @@ function RowFace({
         </span>
       );
     };
-    const wide = columns.length >= WIDE_TABLE && face.at !== "before";
+    const wide = isWideTable(face, columns);
     return (
       <span className="yb-face" data-shape="row" data-under={wide || undefined}>
         <span className="yb-row" data-table="" style={{ gridTemplateColumns: template }}>
@@ -692,15 +717,15 @@ export const InfoLine = ({ info }: { info: Info }) => (
 );
 
 const AT: Record<string, [number, number]> = {
-  LF: [15, 15],
+  LF: [15, 19],
   CF: [50, 7],
-  RF: [85, 15],
+  RF: [85, 19],
   SS: [30, 41],
   "2B": [70, 41],
   "3B": [14, 65],
   "1B": [86, 65],
   C: [50, 92],
-  P: [50, 61],
+  P: [50, 53],
   DH: [86, 92],
 };
 
@@ -714,7 +739,13 @@ export function Field({ spots, pitcher, team }: { spots: { spot: string; player:
       </svg>
       {on.map(({ spot, player }) =>
         AT[spot] ? (
-          <button key={spot} type="button" data-opens={`${team.side}:${player.id}`} style={{ left: `${AT[spot][0]}%`, top: `${AT[spot][1]}%` }}>
+          <button
+            key={spot}
+            type="button"
+            data-opens={`${team.side}:${player.id}`}
+            data-long={nameRoom(player.last) > 9 || undefined}
+            style={{ ...vars({ "--x": AT[spot][0] }), left: `${AT[spot][0]}%`, top: `${AT[spot][1]}%` }}
+          >
             <b>{player.jersey}</b> {player.last}
           </button>
         ) : null,

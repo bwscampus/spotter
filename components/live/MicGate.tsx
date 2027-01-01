@@ -37,6 +37,20 @@ export function isDeniedError(error: string | null | undefined): boolean {
   return Boolean(error && /permission denied/i.test(error));
 }
 
+/** True when the mic picked last time isn't there: another headset today, or none. */
+export function isMissingError(error: string | null | undefined): boolean {
+  return Boolean(error && /selected input device is not available/i.test(error));
+}
+
+/** The mic hook's own words with what to do next (it's pinned, and says "under Audio" for a list that's in the … menu). `menu`: this board has one. */
+export function micErrorLine(error: string | null, menu: boolean): string | null {
+  const or = menu ? ", or pick another mic in the … menu." : ".";
+  if (error && /another app may be holding it/i.test(error))
+    return `The mic wouldn't open. Another app may be using it: close that app and turn the mic on again${or}`;
+  if (error && /^The microphone could not be opened/i.test(error)) return `The mic wouldn't open. Turn it on again${or}`;
+  return error;
+}
+
 /** The help's browser from the User-Agent: Edge and Safari as themselves, everything else gets Chrome's steps. */
 export function helpBrowserOf(userAgent: string): HelpBrowser {
   if (/\b(Edg|EdgA|EdgiOS)\//.test(userAgent)) return "edge";
@@ -59,7 +73,14 @@ export function gateFor(permission: MicPermission, askedBefore: boolean): MicGat
 
 const noSubscribe = () => () => undefined;
 
-type MicLike = { status: "off" | "starting" | "on" | "error"; error: string | null; toggle: () => void };
+type MicLike = {
+  status: "off" | "starting" | "on" | "error";
+  error: string | null;
+  toggle: () => void;
+  /** Opens the same mic again, or the computer's own when that one is gone. */
+  restart: () => void;
+  activeLabel: string | null;
+};
 
 /**
  * The gate for one board: reads the permission (and follows it, so fixing it
@@ -67,7 +88,7 @@ type MicLike = { status: "off" | "starting" | "on" | "error"; error: string | nu
  * the board shows without permission, and turns the mic on only from a tap
  * (Safari needs the tap for the mic's audio). Nothing here is on the voice path.
  */
-export function useMicGate(mic: MicLike, { openAtStart = true }: { openAtStart?: boolean } = {}) {
+export function useMicGate(mic: MicLike, { openAtStart = true, menu = true }: { openAtStart?: boolean; menu?: boolean } = {}) {
   const [permission, setPermission] = useState<MicPermission>("unknown");
   const [gate, setGate] = useState<MicGateState | null>(null);
   const asked = useRef(false);
@@ -129,6 +150,17 @@ export function useMicGate(mic: MicLike, { openAtStart = true }: { openAtStart?:
     if (denied) setGate("blocked");
   }
 
+  // The mic picked last time isn't plugged in: the computer's own is opened instead, and the bar says so.
+  const missing = mic.status === "error" && isMissingError(mic.error);
+  const { restart } = mic;
+  useEffect(() => {
+    if (missing) restart();
+  }, [missing, restart]);
+  // Said until the mic is turned off or another is picked. Set while drawing, like `denied` above.
+  const [other, setOther] = useState<"no" | "opening" | "on">("no");
+  const nowOther = missing ? "opening" : other === "opening" && mic.status === "starting" ? "opening" : other !== "no" && mic.status === "on" ? "on" : "no";
+  if (nowOther !== other) setOther(nowOther);
+
   const on = mic.status === "on" || mic.status === "starting";
   /** The top bar's Turn on mic / Turn off mic. */
   const onMic = () => {
@@ -149,7 +181,9 @@ export function useMicGate(mic: MicLike, { openAtStart = true }: { openAtStart?:
     host,
     onMic,
     /** The bottom bar's error: the blocked line in place of the hook's long one. */
-    error: mic.status !== "error" ? null : denied ? MIC_BLOCKED_LINE : mic.error,
+    error: mic.status !== "error" || missing ? null : denied ? MIC_BLOCKED_LINE : micErrorLine(mic.error, menu),
+    /** A mic other than the one picked is on. */
+    note: other === "on" ? `The mic you picked isn't plugged in. Using ${mic.activeLabel ?? "another one"}.` : null,
     panel: gate ? { state: gate, browser, host, onTurnOn: turnOn, onTryAgain: turnOn, onClose: () => setGate(null) } : null,
   };
 }

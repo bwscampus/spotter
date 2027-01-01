@@ -9,7 +9,7 @@ async function FromLink({ searchParams }: { searchParams: PageProps<"/unsubscrib
   const params = await searchParams;
   const token = Array.isArray(params.t) ? params.t[0] : params.t;
   const named = token ? readUnsubscribeToken(token) : null;
-  return <Unsubscribe token={named ? (token as string) : ""} kind={named?.kind ?? null} />;
+  return <Unsubscribe token={named ? (token as string) : ""} kind={named?.kind ?? null} on={params.on === "1"} />;
 }
 
 /** Where an email's "Turn off …" link lands, signed out (Jed, Dec 6: one click turns that kind of email off). */

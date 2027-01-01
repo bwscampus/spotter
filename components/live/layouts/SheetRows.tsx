@@ -23,6 +23,8 @@ import { SHEET_FONTS } from "./sheetFonts";
 const MAX_STAT_COLUMNS = 4;
 
 /** The longest sound-it-out last name that fits a row on one line. */
+/** TUNING, in letters: a surname longer than this may need two lines. */
+const TWO_LINES = 15;
 const LONG_NAME = 13;
 
 const face = (font: SheetFont): CSSProperties => ({ fontFamily: SHEET_FONTS[font] });
@@ -57,7 +59,7 @@ export function SheetRows({
     <section className="flex min-h-0 flex-col text-ink" aria-label={fullName(team)}>
       <div className="relative shrink-0">
         <h2
-          className={cn("truncate pb-0.5 pl-1 text-[26px] leading-tight", sheet.fonts.title === "archivo-black" ? "font-normal" : "font-bold")}
+          className={cn("pb-0.5 pl-1 text-[26px] leading-tight", sheet.fonts.title === "archivo-black" ? "font-normal" : "font-bold")}
           style={{ ...face(sheet.fonts.title), paddingRight: hasStats ? `${(cells[statsAt].width / total(cells)) * 100}%` : undefined }}
         >
           {fullName(team)}
@@ -65,11 +67,11 @@ export function SheetRows({
         {hasStats ? (
           <div className="absolute inset-x-0 bottom-0 grid" style={grid}>
             <span
-              className="grid text-center text-body leading-tight"
+              className="grid items-end text-center text-[14px] leading-tight"
               style={{ gridColumn: statsAt + 1, gridTemplateColumns: `repeat(${labels.length || 1},minmax(0,1fr))` }}
             >
               {labels.map((label) => (
-                <span key={label} className="truncate">
+                <span key={label} className="[overflow-wrap:anywhere]">
                   {label}
                 </span>
               ))}
@@ -168,11 +170,15 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
         <span className={cn(ruled, "[container-type:size] font-bold", !wraps && "whitespace-nowrap")} style={face(sheet.fonts.name)}>
           {/* Two lines, or one when the rows are short (tiles open, a long roster). */}
           <span className="flex h-full flex-col justify-center pl-1 [@container_(max-height:33px)]:flex-row [@container_(max-height:33px)]:items-center [@container_(max-height:33px)]:justify-start [@container_(max-height:33px)]:gap-1">
-            {wraps ? null : <span className="text-body leading-[16px] font-medium [@container_(max-height:33px)]:hidden">{name.first}</span>}
+            {/* The longest surnames take the first name's line too; it's on the open row. */}
+            {wraps || (!open && name.last.length > TWO_LINES) ? null : (
+              <span className="text-body leading-[16px] font-medium [@container_(max-height:33px)]:hidden">{name.first}</span>
+            )}
             <span
               className={cn(
-                wraps ? "leading-[17px] [@container_(max-height:33px)]:truncate" : "[overflow-x:clip] text-ellipsis",
-                open ? "leading-tight" : !wraps && "leading-[19px]",
+                wraps && "leading-[17px] [@container_(max-height:33px)]:text-[13px]! [@container_(max-height:33px)]:leading-[14px]",
+                open ? "leading-tight" : !wraps && (name.last.length > TWO_LINES ? "leading-[1.1]" : "leading-[19px]"),
+                !wraps && "[overflow-wrap:anywhere] whitespace-normal",
               )}
               style={{ fontSize: wraps ? "18px" : fitted(name.last, open ? 28 : 20) }}
             >
@@ -184,14 +190,17 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
     }
     case "notes":
       return (
-        <span className={cn(ruled, "border-r px-1 pt-0.5 [container-type:size]", heavy && "border-r-[3px]")} style={face(sheet.fonts.notes)}>
+        // Whole notes only: one there's no height for wraps into a hidden second column, and is on the open row.
+        <span
+          className={cn(
+            ruled,
+            "flex flex-col flex-wrap content-start gap-x-3 border-r px-1 pt-0.5 before:h-0 before:w-full before:shrink-0 [&>span]:w-full [&>span]:shrink-0",
+            heavy && "border-r-[3px]",
+          )}
+          style={face(sheet.fonts.notes)}
+        >
           {name.respelled ? (
-            <span
-              className={cn(
-                "block pb-px text-body leading-[17px] font-bold",
-                !open && "line-clamp-2 [@container_(max-height:33px)]:block [@container_(max-height:33px)]:truncate",
-              )}
-            >
+            <span className={cn("block pb-px font-bold", open ? "text-body leading-[17px]" : "text-[14px] leading-[15px]")}>
               {player.first} {player.last}
             </span>
           ) : null}
@@ -199,10 +208,7 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
             <span
               key={i}
               data-check={open ? "fact" : undefined}
-              className={cn(
-                "block pb-px text-body leading-[17px]",
-                !open && "line-clamp-2 [@container_(max-height:33px)]:block [@container_(max-height:33px)]:truncate",
-              )}
+              className={cn("block pb-px", open ? "text-body leading-[17px]" : "text-[14px] leading-[15px]")}
             >
               {fact}
             </span>
@@ -220,7 +226,7 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
               className={cn(
                 "grid place-items-center overflow-hidden font-medium tabular-nums",
                 (i > 0 || look.blank) && "border-l border-ink",
-                open ? "text-[22px]" : "text-body",
+                open ? "text-[20px]" : "text-body",
               )}
             >
               {stats[i]?.value ?? ""}
@@ -239,9 +245,9 @@ function Cell({ cell, first, team, player, look, open }: { cell: SheetCell; firs
   }
 }
 
-/** As large as its cell's width allows (the name cell is a size container), never under 18px. */
+/** As large as its cell's width allows (the name cell is a size container): a long name is smaller, never cut (Jed, Dec 30). */
 function fitted(text: string, max: number): string {
-  return `clamp(18px, calc((100cqw - 10px) / ${(Math.max(text.length, 1) * 0.7).toFixed(2)}), ${max}px)`;
+  return `clamp(13px, calc((100cqw - 10px) / ${(Math.max(text.length, 1) * 0.7).toFixed(2)}), ${max}px)`;
 }
 
 const GRADES: Record<string, string> = { "9": "Fr.", "10": "So.", "11": "Jr.", "12": "Sr." };

@@ -1,11 +1,11 @@
-import { byNumber, type LivePlayer, type LiveTeam } from "@/lib/live/board";
+import { byNumber, nameRoom, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import type { MatchupRow } from "@/lib/live/prep/info";
 import type { BoardOrder, TeamOrders } from "@/lib/live/prep/order";
 import { inOrder, startingSections, stillOn, type Placed, type Unit } from "@/lib/live/prep/sections";
 import { boardOf, type RailStory } from "@/lib/storylines/types";
 import { noteParts, noteWords } from "./contents";
-import { BAND_H, type PlayersZone, type Tall, type Zone } from "./fit";
-import { infoFor, matchupRows, nextGameOf, type Info } from "./info";
+import { BAND_H, TUCK_W, type PlayersZone, type Tall, type Zone } from "./fit";
+import { infoFor, matchupRows, type Info } from "./info";
 import { blocksOf, fillBlank, type Area, type Block, type BoardLayout, type Face, type Fact, type Look, type Team } from "./layout";
 import { SAYS_ITSELF, labelsOf, playingTime, restStats, statParts, telling, type Stat } from "./stats";
 import { groupsFor, says, spotFits, type Group } from "./who";
@@ -102,6 +102,8 @@ export type Dress = {
   cells: string | null;
   /** In a row, the share of it the name gets, as a percent. */
   who: number;
+  /** A number's own cell goes across the top of the box, where one beside the name would leave it no room. */
+  strip: boolean;
 };
 
 /** The numbers a face makes room for: what its players have, not what the board had columns for. */
@@ -116,6 +118,9 @@ const NARROW = 0.88;
 const NUMBER_W = 50;
 /** A box this narrow stacks the number, first and last names beside a list of stats. */
 const STACKED_W = 215;
+/** A box this narrow has its number cell across the top, STRIP_H tall (yours.css). A list of stats beside the name takes as much again. */
+const STRIP_W = 162;
+const STRIP_H = 25;
 /** How wide a line of stats is: 13.5px bold, each with its comma. */
 const lineWidth = (stats: readonly Stat[]) => statParts(stats).reduce((w, part) => w + words13(part) * 1.03 + 8, 0);
 /** One line rows say everything beside the name: "MOREAU Jaylen 6-2 Sr. mor-OH". */
@@ -182,20 +187,23 @@ function dressGroup(group: Pick<Group, "players">, face: Face, look: Look, sport
         ) + 8;
   const box = (wide * NARROW) / across;
   const stacked = face.shape === "box" && face.form === "list" && face.at === "beside" && wide / across < STACKED_W;
+  const strip = look.number === "cell" && face.shape === "box" && (stacked || box <= STRIP_W + (face.at === "beside" ? 86 : 0));
+  const cell = look.number === "cell" && !strip;
   const need = line
     ? most((p) => last(p) + given(p) + say(p)) + bio
     : over
       ? most((p) => Math.max(last(p), given(p) + say(p) + (face.bio.includes("position") ? 30 : 0)))
-      : most((p) => Math.max(last(p) + given(p), say(p)));
+      : most((p) => (table ? last(p) + given(p) + say(p) : Math.max(last(p) + given(p), say(p))));
   // Stats in a line: on two when one won't hold them, and in a row all as wide as the longest, so what follows lines up.
   const says = face.form === "line" && !face.bar && face.shape !== "name" ? most((p) => lineWidth(shownOf(p, group, face, sport))) : 0;
   // On one line the numbers come before the class and height: the name keeps its own width and gives up the rest.
   const left = line && says ? Math.max(need - bio, wide * NARROW - NUMBER_W - 30 - says) : Infinity;
-  const share = who ?? Math.round(Math.min(line ? 44 : 36, Math.max(14, ((Math.min(need, left) + 10) / wide) * 100)) * 10) / 10;
+  const share =
+    who ?? Math.round(Math.min(line || (table && !over && most(say) > 0) ? 44 : 36, Math.max(14, ((Math.min(need, left) + 10) / wide) * 100)) * 10) / 10;
 
   const beside = face.at === "beside";
   const tail = wide * NARROW * (1 - share / 100) - NUMBER_W - 18;
-  const full = face.shape === "row" ? tail : box - 16 - (look.number === "cell" ? 56 : 0);
+  const full = face.shape === "row" ? tail : box - 16 - (cell ? 56 : 0);
   const lines = !beside && says > full ? 2 : 1;
   const short = new Set(lines === 2 ? all.filter((p) => lineWidth(shownOf(p, group, face, sport)) <= full).map((p) => p.id) : []);
   const lineAt = says && beside ? Math.round(Math.min(says + 4, face.shape === "row" ? wide * (line ? 0.6 : 0.4) : box * 0.5)) : null;
@@ -206,17 +214,19 @@ function dressGroup(group: Pick<Group, "players">, face: Face, look: Look, sport
   // Beside the name there's what the number and the stats leave.
   const room =
     face.shape === "row"
-      ? table
+      ? table && isWideTable(face, labels)
         ? Infinity
-        : (wide * NARROW * share) / 100
-      : box - (look.number === "cell" ? 74 : 54) - (beside ? (lineAt ?? (face.form === "list" ? 86 : 0)) : 0);
+        : table && face.at === "before"
+          ? (wide * NARROW - 60 - 40 * (labels?.length ?? 0)) / 2.25
+          : (wide * NARROW * share) / 100
+      : box - (cell ? 74 : strip ? 16 : 54) - (beside ? (lineAt ?? (face.form === "list" ? 86 : 0)) : 0);
   const extra = face.shape === "row" && over && face.bio.includes("position") ? 24 : 0;
   const under = new Set(
     line || face.shape === "name"
       ? []
       : all.filter((p) => p.respelling && (stacked || (over ? given(p) : last(p) + given(p)) + say(p) + extra > room)).map((p) => p.id),
   );
-  return { under, short, stacked, labels, cells, who: share, lines, line: lineAt, bare };
+  return { under, short, stacked, labels, cells, who: share, lines, line: lineAt, bare, strip };
 }
 const shownOf = (player: LivePlayer, group: Pick<Group, "players">, face: Face, sport: string) =>
   telling(
@@ -240,6 +250,12 @@ export type Size = {
   base: number;
   extra: number;
   top: number | null;
+  /** A box's stats that wrap: how many rows of them are counted in `base`, and how tall one is. */
+  wraps?: { rows: number; tall: number };
+  /** Px of their pronunciation's line that the number has. */
+  beside?: number;
+  /** How much taller their name makes a box as narrow as TUCK_W, where it goes under the number. */
+  tuck?: number;
   /** How wide their notes are in a place `w` wide: `share` of it, `less` some px. */
   notes: { share: number; less: number };
 };
@@ -252,9 +268,9 @@ export function sizeOf(
   stats: number,
   across: number,
   /** `under`: someone in the group has their pronunciation on its own line. */
-  { under: said, stacked, lines, line, who }: { under: boolean; stacked: boolean; lines: 1 | 2; line: number | null; who: number } = UNSIZED,
+  { under: said, stacked, lines, line, who, strip }: Pick<Dress, "lines" | "line" | "who" | "strip"> & { under: boolean; stacked: boolean } = UNSIZED,
 ): Size {
-  const inBox = { share: 1, less: 16 + (look.number === "cell" ? 56 : 0) };
+  const inBox = { share: 1, less: 16 + (look.number === "cell" && !strip ? 56 : 0) };
   if (face.shape === "name") return { least: 28, want: across >= 5 ? 48 : 34, wide: across >= 5 ? 74 : 92, base: 28, extra: 0, top: null, notes: inBox };
   const over = look.first === "above" && !isOneLine(face, look);
   const name = over ? 38 : 26;
@@ -265,7 +281,7 @@ export function sizeOf(
     const top = bar + 2 + name;
     if (face.form === "columns") {
       const tall = Math.max(name, face.second ? 36 : 27) + 2;
-      return stats >= WIDE_TABLE
+      return stats >= WIDE_TABLE && face.at !== "before"
         ? { least: tall, want: tall + NOTE_H * Math.min(2, notes) + 2, wide: 300, base: tall + 1, extra: 0, top: null, notes: { share: 1, less: 60 } }
         : {
             least: tall,
@@ -294,11 +310,11 @@ export function sizeOf(
       notes: { share: 1 - who / 100, less: NUMBER_W + 18 + (used ? used + 9 : 0) },
     };
   }
-  const cell = look.number === "cell" ? 58 : 0;
+  const cell = look.number === "cell" && !strip ? 58 : 0;
   const beside = face.at === "beside" && stats > 0;
   // The whole name on one line, then the number with the bio beside it.
-  const below = look.first === "with" && look.number !== "cell";
-  const head = stacked ? 27 + name : below ? 26 + 37 : name;
+  const below = isBelow(face, look, stacked);
+  const head = stacked ? 27 + name : below ? 26 + 37 : Math.max(name, NUMBER_H[look.number] ?? 0);
   const numbers = !stats
     ? 0
     : face.form === "grid"
@@ -308,26 +324,75 @@ export function sizeOf(
         : face.form === "list"
           ? stats * 19
           : 37 * (stats > 7 ? 2 : 1);
-  const top = bar + (beside ? Math.max(head, numbers) : head + numbers) + (below ? 0 : under);
+  const top = (strip ? STRIP_H : 0) + bar + (beside ? Math.max(head, numbers) : head + numbers) + (below ? 0 : under);
   const extra = (face.bio.length && !face.bar && !under && !below ? NOTE_H : 0) + (face.second ? 18 : 0);
   const least = top + 10;
   const wide = Math.max(cell + 104, stacked ? 150 : beside ? 172 : face.form === "strip" ? Math.min(stats, 7) * 32 + 16 : 118);
-  return { least, want: least + extra + Math.min(6, notes * 1.6) * NOTE_H, wide, base: least, extra, top: null, notes: inBox };
+  return {
+    least,
+    want: least + extra + Math.min(6, notes * 1.6) * NOTE_H,
+    wide,
+    base: least,
+    extra,
+    top: null,
+    beside: below ? 44 : 0,
+    ...(stats && !beside && face.form === "line" ? { wraps: { rows: lines, tall: 18 } } : {}),
+    ...(stats && !beside && face.form === "strip" ? { wraps: { rows: stats > 7 ? 2 : 1, tall: 37 } } : {}),
+    notes: inBox,
+  };
 }
-const UNSIZED = { under: false, stacked: false, lines: 1, line: null, who: 30 } as const;
+const UNSIZED: NonNullable<Parameters<typeof sizeOf>[4]> = { under: false, stacked: false, lines: 1, line: null, who: 30, strip: false };
 
 /** With this many columns, a table's notes go on a line under the numbers. */
 export const WIDE_TABLE = 6;
+export const isWideTable = (face: Face, columns: readonly string[] | null) => columns !== null && columns.length >= WIDE_TABLE && face.at !== "before";
 
-/** What fits in a player's box at rest, from its height alone, so nothing has to be measured: lines of notes, whether the bio stays, and lines of bio under a row's name. */
-export function dress(size: Size, height: number): { lines: number; lean: boolean; sub: number } {
-  const lean = height < size.least + size.extra - 0.5;
+/** A whole name in big type goes over the number, with the bio beside it. Not with a list of stats beside them. */
+export const isBelow = (face: Face, look: Look, stacked: boolean) =>
+  look.first === "with" && look.number !== "cell" && face.shape === "box" && face.at !== "beside" && !stacked;
+
+/** What fits in a player's box at rest, from its height (and whether it's narrow enough for a long name to go under the number), so nothing has to be measured: lines of notes, whether the bio stays, and lines of bio under a row's name. */
+export function dress(size: Size, tall: number, said = 1, width = Infinity): { room: number; lines: number; lean: boolean; sub: number; say: number } {
+  const height = tall - (width <= TUCK_W ? (size.tuck ?? 0) : 0);
+  // A pronunciation on two lines, when there's the height for both; else it waits for the open player, whole.
+  const say = said === 1 || height >= size.least + (said - 1) * NOTE_H - 0.5 ? said : 0;
+  const more = (say - 1) * NOTE_H;
+  const lean = height < size.least + more + size.extra - 0.5;
+  const room = height - size.base - more - (lean ? 0 : size.extra);
   return {
+    say,
     lean,
-    lines: Math.max(0, Math.floor((height - size.base - (lean ? 0 : size.extra) + 0.5) / NOTE_H)),
+    room,
+    lines: Math.max(0, Math.floor((room + 0.5) / NOTE_H)),
     sub: size.top === null ? 2 : Math.max(0, Math.floor((height - size.top + 0.5) / NOTE_H)),
   };
 }
+
+/** How much taller a long last name makes a narrow box, on a line or two of its own under the number (yours.css, TUCK_W). */
+function tuckOf(player: LivePlayer, face: Face, look: Look, stacked: boolean): number {
+  const room = nameRoom(player.last);
+  if (face.shape !== "box" || look.first !== "above" || look.number === "cell" || stacked || isOneLine(face, look) || !player.first || room <= 8.5) return 0;
+  return (NUMBER_H[look.number] ?? 30) + (room > 12 ? 25 : 20) - Math.max(38, NUMBER_H[look.number] ?? 0);
+}
+
+/** How many lines a pronunciation takes on a line of its own in a box `width` wide, broken at its hyphens (yours.css, .yb-say). */
+export function sayLines(size: Size, width: number, says: string): number {
+  if (!says || size.top !== null) return 1;
+  const room = (width * size.notes.share - size.notes.less - (size.beside ?? 0)) / SAY_W;
+  let [lines, left] = [1, room];
+  for (const part of says.split(/(?<=[- ])/)) {
+    if (part.length > left && left < room) [lines, left] = [lines + 1, room];
+    left -= part.length;
+  }
+  // Half a pronunciation says it wrong: one that needs a third line waits for the open player, whole.
+  return lines > 2 ? Infinity : lines;
+}
+/** A letter of it at its smallest, in the narrow face. */
+const SAY_W = 6.5;
+
+/** A number drawn taller than the name beside it, and a table's column for one drawn wider than its figures (yours.css). */
+const NUMBER_H: Partial<Record<Look["number"], number>> = { block: 36, circle: 36, box: 39 };
+const NUMBER_COL: Partial<Record<Look["number"], number>> = { block: 46, cell: 54, box: 40 };
 
 /** A table's columns, as wide as what's in them, so its heading and every row line up. */
 export function templateOf(group: Pick<Group, "players">, columns: readonly string[], face: Face, look: Look, sport: string, who: number): string {
@@ -338,7 +403,7 @@ export function templateOf(group: Pick<Group, "players">, columns: readonly stri
       return `minmax(0, ${Math.round(Math.max(words13(label), second * 2, ...values.map((v) => figures(v, 19))) + 5)}px)`;
     })
     .join(" ");
-  const number = look.number === "block" ? 46 : 38;
+  const number = NUMBER_COL[look.number] ?? 38;
   if (face.at === "before") return `${stats} ${number}px minmax(0, 1fr) minmax(0, 1.25fr)`;
   return columns.length < WIDE_TABLE ? `${number}px minmax(0, ${who}%) ${stats} minmax(0, 1fr)` : `${number}px minmax(0, 1fr) ${stats}`;
 }
@@ -351,6 +416,9 @@ export function chipWidth(player: LivePlayer, stat: string | null): number {
   const wide = (player.last.match(/[mwMW]/g)?.length ?? 0) * 3.2;
   return Math.round(28 + (player.jersey.length > 2 ? 8 : 0) + player.last.length * 8 + wide + (stat ? stat.length * 6.6 + 8 : 0) + 10);
 }
+
+/** The least a second string's number and name take in the heading of their spot, in its narrow face. */
+export const behindWidth = (player: LivePlayer): number => Math.round(27 + (player.jersey.length > 2 ? 7 : 0) + nameRoom(player.last) * 6.2);
 
 /** The one number that says how much a backup does ("41 car"), else what they play. */
 export function chipStat(placed: Placed, face: Face, sport: string): string | null {
@@ -403,7 +471,6 @@ export function planBoard(
   for (const block of blocks) {
     if (block.is !== "team") continue;
     if (block.shows.includes("coach")) used[block.of].add("coach");
-    if (block.shows.includes("next")) used[block.of].add(nextGameOf(who[block.of].team)?.key ?? "next");
   }
   const compared = blocks.some((b) => b.is === "matchup") ? matchupRows(teams.away, teams.home, { away: unitOf("away"), home: unitOf("home") }) : null;
   if (compared) for (const key of ["a", "b"] as const) for (const card of ["stats", ...compared.spent[who[key].team.side]]) used[key].add(card);
@@ -459,20 +526,22 @@ export function planBoard(
     const face: Face =
       said.shape === "box" && said.form === "grid" && !gridFits(group, said, sport, (room * NARROW) / across) ? { ...said, form: "list" } : said;
     const spots0 = bench ? null : block.spots;
-    const below = look.first === "with" && look.number !== "cell";
     const down = !bench && block.flow === "down";
     const { under, short, stacked, ...dressed } = dressGroup(group, face, look, sport, spots0 && down ? 2 : across, room, shares.get(shareOf(face, room)));
+    const below = isBelow(face, look, stacked);
     const columns = table ? dressed.labels : null;
     const n = dressed.labels?.length ?? shownStats(group, face, sport);
-    const size0 = sizeOf(face, look, n, across, { under: under.size > 0, stacked, lines: dressed.lines, line: dressed.line, who: dressed.who });
+    const size0 = sizeOf(face, look, n, across, { under: under.size > 0, stacked, ...dressed });
     const { want, wide } = size0;
     const listed = Boolean(spots0) && down;
     const least = listed ? 25 : size0.least;
     // The line kept for pronunciations is a line of notes for someone without one.
-    const sizeFor = ({ player: { id } }: Placed): Size => {
+    const sizeFor = ({ player }: Placed): Size => {
+      const { id } = player;
       const free =
         (under.size > 0 && size0.top === null && !under.has(id) && !(face.bio.length && !face.bar) && !below ? NOTE_H : 0) + (short.has(id) ? 18 : 0);
-      return free ? { ...size0, base: size0.base - free } : size0;
+      const tuck = listed ? 0 : tuckOf(player, face, look, stacked);
+      return free || tuck ? { ...size0, base: size0.base - free, ...(tuck ? { tuck } : {}) } : size0;
     };
     const template = columns ? templateOf(group, columns, face, look, sport, dressed.who) : null;
     const id = (placed: Placed) => `${side}:${placed.player.id}`;
@@ -510,6 +579,7 @@ export function planBoard(
       spots && !(quiet && !behind.some(Boolean))
         ? starting.map((_, i) => add({ is: "spot", id: `spot:${side}:${group.key}:${i}`, side, label: spots[i], second: Boolean(behind[i]), listed }))
         : [];
+    const tucks = Object.fromEntries(group.players.flatMap((p) => (sizeFor(p).tuck ? [[id(p), sizeFor(p).tuck!]] : [])));
     const zone: PlayersZone = {
       z: "players",
       id: `${of}:${group.key}`,
@@ -529,6 +599,7 @@ export function planBoard(
       least,
       want: listed ? 30 : want,
       noted: size0.base + size0.extra,
+      ...(Object.keys(tucks).length ? { tucks } : {}),
       wide: listed ? 210 : wide,
       gap: listed ? -1 : gap,
       spots: spots
@@ -536,6 +607,7 @@ export function planBoard(
             labels,
             behind: starting.map((_, i) => (behind[i] ? id(behind[i]!) : null)),
             wide: spots.map((spot) => (spot.length < 3 ? 26 : spot.length < 4 ? 32 : 38)),
+            names: starting.map((_, i) => (behind[i] ? behindWidth(behind[i]!.player) : 0)),
           }
         : null,
       chips: Object.fromEntries(group.players.map((p) => [id(p), chipWidth(p.player, bench || face.shape === "name" ? null : chipStat(p, face, sport))])),
@@ -767,7 +839,7 @@ function holesIn(block: Extract<Block, { is: "players" }>, group: Group): number
   return (across - (Math.min(block.top, most) % across)) % across;
 }
 
-const UNDRESSED: Dress = { say: "name", labels: null, cells: null, who: 30, lines: 1, line: null };
+const UNDRESSED: Dress = { say: "name", labels: null, cells: null, who: 30, lines: 1, line: null, strip: false };
 const PLAIN: Face = { shape: "box", stats: [], form: "strip", at: "under", second: null, bio: [], bar: false, slim: false, notes: 2, last: false, blanks: [] };
 
 /** The spots' second string: whoever is next there, never a guard over a tackle's spot. */
@@ -806,13 +878,9 @@ const letters = (info: Info) =>
   info.lines.reduce((n, line) => n + noteWords(line).length + 10, 0) +
   info.pairs.reduce((n, [a, b]) => n + a.length + b.length + 8, 0) +
   (info.table?.rows.length ?? 0) * 36;
-const SMALL: Partial<Record<Info["kind"], string>> = { coach: "coach", last: "last game", next: "next game", upcoming: "next two games", starters: "starters" };
+const SMALL: Partial<Record<Info["kind"], string>> = { coach: "coach", last: "last game", starters: "starters" };
 const isFew = (info: Info) =>
-  Boolean(SMALL[info.kind]) &&
-  !info.table &&
-  !info.pairs.length &&
-  (info.lines.length === 1 || info.kind === "upcoming") &&
-  noteWords(info.lines.join(" ")).length <= 90;
+  Boolean(SMALL[info.kind]) && !info.table && !info.pairs.length && info.lines.length === 1 && noteWords(info.lines.join(" ")).length <= 90;
 /**
  * Team info as the boxes it's drawn in. Both teams' coaches are one box, and so
  * are the lines that are only a few words each: "Coach, last game, next game".

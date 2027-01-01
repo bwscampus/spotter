@@ -6,13 +6,15 @@ import { BottomBar, TopBar } from "@/components/ds/Chrome";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { ProfileButton } from "@/components/ds/ProfileButton";
 import { NavTabs } from "@/components/ds/Tabs";
-import { CreateGame, type TeamPlayer } from "@/components/game/CreateGame";
+import { CreateGame, type CreateGameActions, type TeamPlayer } from "@/components/game/CreateGame";
 import type { GameTeam } from "@/lib/createGame";
 import { sampleTabs, sampleUser } from "../sample";
 
 // Create Game with made-up teams and players: nothing is read or saved. Every
-// name is made up. ?state= picked | schedule | neutral | sports | none opens on
-// that view; without it the page starts empty.
+// name is made up. ?state= one | picked | edit | neutral | sports | none | new
+// opens on that view ("one": the other team still missing; "new": an account
+// with no teams; "edit": a scheduled game being changed); without it the page
+// starts empty. Any file dropped is read as the same made-up team.
 
 const team = (id: string, school: string, mascot: string, sport: string, color: string): GameTeam => ({ id, school, mascot, sport, season: "2026-27", color });
 
@@ -56,20 +58,47 @@ const PLAYERS: Record<string, TeamPlayer[]> = {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function CreateGameDemo() {
+const GULLS = team("gulls", "Seaview", "Gulls", "basketball", "#0b6e4f");
+/** A made-up upload: whatever is dropped is the Seaview Gulls. */
+export const SAMPLE_UPLOAD: CreateGameActions["addTeam"] = {
+  read: async () => {
+    await wait(1200);
+    const draft = { name: GULLS.school, mascot: GULLS.mascot, sport: "basketball" as const, season: "2026-27", color: GULLS.color };
+    return { ok: true, teams: [{ label: "Seaview Gulls", from: "roster", players: ["#4 Owen Harrow"], draft }] };
+  },
+  build: async () => {
+    await wait(600);
+    return { ok: true, board: { name: GULLS.school, mascot: GULLS.mascot ?? "", sport: "basketball", season: "2026-27", players: [], notes: [] } };
+  },
+  teams: () => [GULLS],
+  forget: () => undefined,
+};
+
+/** Tomorrow at 7:00 PM, where the browser is. */
+function tomorrowEvening(now: number): string {
+  const at = new Date(now + 24 * 60 * 60 * 1000);
+  at.setHours(19, 0, 0, 0);
+  return at.toISOString();
+}
+
+export function CreateGameDemo({ now }: { now: number }) {
   const router = useRouter();
   const state = useSearchParams().get("state");
   const [mariners, lions, friars, lakers] = SAMPLE_TEAMS;
   const initial =
-    state === "picked" || state === "schedule"
-      ? { home: mariners, away: lions, scheduling: state === "schedule" }
-      : state === "neutral"
-        ? { home: mariners, away: lions, neutral: true }
-        : state === "sports"
-          ? { home: mariners, away: lakers }
-          : state === "none"
-            ? { home: friars, away: mariners }
-            : undefined;
+    state === "picked"
+      ? { home: mariners, away: lions }
+      : state === "edit"
+        ? { home: mariners, away: lions, editing: { startsAt: tomorrowEvening(now), picks: [], storylines: null } }
+        : state === "one"
+          ? { home: mariners }
+          : state === "neutral"
+            ? { home: mariners, away: lions, neutral: true }
+            : state === "sports"
+              ? { home: mariners, away: lakers }
+              : state === "none"
+                ? { home: friars, away: mariners }
+                : undefined;
 
   return (
     <div className="bg-booth flex min-h-screen flex-col">
@@ -86,14 +115,14 @@ export function CreateGameDemo() {
         <MotionRoot>
           <CreateGame
             key={state ?? "empty"}
-            teams={SAMPLE_TEAMS}
+            teams={state === "new" ? [] : SAMPLE_TEAMS}
             initial={initial}
             actions={{
               playersFor: async (id) => {
                 await wait(150);
                 return PLAYERS[id] ?? [];
               },
-              uploadHref: () => "/dev/styleguide/teams?state=create",
+              addTeam: SAMPLE_UPLOAD,
               schedule: async ({ startsAt }) => {
                 await wait(600);
                 router.push(`/dev/styleguide/games?scheduled=${encodeURIComponent(startsAt.toISOString())}`);

@@ -117,7 +117,10 @@ describe("DeepgramStream", () => {
           new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason))),
       );
       const answered = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ accessToken: `token-${++tokens}` }) }));
-      vi.stubGlobal("fetch", vi.fn((url: string, init: { signal?: AbortSignal }) => (hung.mock.calls.length === 0 ? hung(url, init) : answered())));
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string, init: { signal?: AbortSignal }) => (hung.mock.calls.length === 0 ? hung(url, init) : answered())),
+      );
 
       stream.start();
       expect(hung).toHaveBeenCalledTimes(1);

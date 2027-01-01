@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { applyMode, rememberedMode, type DisplayMode } from "@/lib/displayMode";
 import { SIGN_IN_PATH } from "@/lib/nav";
+import { OFFLINE } from "@/lib/uploadWhy";
 import { ProfileWindow, type AboutYouPatch, type ProfileActions, type ProfileData } from "./ProfileWindow";
 
 /** Every key StatCast keeps in this browser (game logs, counts, mic choice, display mode). */
@@ -38,7 +39,7 @@ export function Profile({ initials, mode }: { initials: string; mode: DisplayMod
   const [data, setData] = useState<ProfileData | null>(null);
   const [failed, setFailed] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [signOutFailed, setSignOutFailed] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState<string>();
   // The whole of Profile as it should be, so a change to one part sends the rest as it is.
   const about = useRef<Required<AboutYouPatch> | null>(null);
   // Saves go out one after another, so a later one never carries older values, and a page refresh after a
@@ -123,12 +124,13 @@ export function Profile({ initials, mode }: { initials: string; mode: DisplayMod
     },
     signOut: async () => {
       setSigningOut(true);
-      setSignOutFailed(false);
-      const { error } = await authClient.signOut();
-      if (error) {
+      setSignOutFailed(undefined);
+      // Offline it throws instead of answering.
+      const answer = await authClient.signOut().catch(() => null);
+      if (!answer || answer.error) {
         // Still signed in: say so instead of bouncing off the Sign-In screen.
         setSigningOut(false);
-        setSignOutFailed(true);
+        setSignOutFailed(navigator.onLine ? "Sign out didn't go through. Try again." : OFFLINE);
         return;
       }
       router.replace(SIGN_IN_PATH);
@@ -143,7 +145,7 @@ export function Profile({ initials, mode }: { initials: string; mode: DisplayMod
       failed={failed}
       actions={actions}
       signingOut={signingOut}
-      signOutProblem={signOutFailed ? "Sign out didn't go through. Try again." : undefined}
+      signOutProblem={signOutFailed}
       onOpenChange={(open) => {
         if (open) {
           setData(null);

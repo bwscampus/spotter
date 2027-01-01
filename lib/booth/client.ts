@@ -1,9 +1,11 @@
+import { inSentence } from "./names";
 import { readBoothMessage, type BoothMessage } from "./wire";
 
 // =============================================================================
 // This laptop's live connection to its booth (SPEC, Booth Partner Invite).
-// One EventSource down (app/api/booth/[gameId]/events) and a POST up for the
-// tiles this laptop opened (../opens), sent together after paint. It never
+// One EventSource down (app/api/booth/[gameId]/events), and two POSTs up: the
+// tiles this laptop opened (../opens), sent together after paint, and whether
+// its mic is on (../mic). It never
 // touches a tile itself: the live screen opens what it hears.
 //
 // A dropped connection only means the other laptops' opens stop arriving for
@@ -47,6 +49,8 @@ const CLOSED = 2;
 export interface BoothLink {
   /** Tells the other laptops about tiles this one opened. Sent together, once per tick. */
   send(playerIds: readonly string[]): void;
+  /** Tells them whether this laptop's mic is on: when it changes, and again whenever the connection opens. */
+  mic(on: boolean): void;
   /** Stops listening and sending, for good. */
   close(): void;
 }
@@ -59,27 +63,33 @@ export function openBoothLink(gameId: string, onMessage: (message: BoothMessage)
   let stopped = false;
   let queued: string[] = [];
   let flushing: unknown = null;
+  let micOn = false;
+  let opened = false;
+  const sayMic = () => void deps.post(`${base}/mic`, JSON.stringify({ on: micOn })).catch(() => undefined);
 
   const connect = () => {
     if (stopped) return;
-    const opened = deps.open(`${base}/events`);
-    source = opened;
-    opened.onopen = () => {
+    const stream = deps.open(`${base}/events`);
+    source = stream;
+    stream.onopen = () => {
       failures = 0;
+      opened = true;
+      // The server may be a new one, or remember a mic from before a reload.
+      sayMic();
     };
-    opened.onmessage = (event) => {
+    stream.onmessage = (event) => {
       const message = readBoothMessage(event.data);
       if (!message) return;
       // Over: nothing more will come, and the browser mustn't reopen it.
       if (message.type === "ended" || message.type === "removed") {
         stopped = true;
-        opened.close();
+        stream.close();
       }
       onMessage(message);
     };
-    opened.onerror = () => {
-      if (stopped || opened.readyState !== CLOSED) return;
-      opened.close();
+    stream.onerror = () => {
+      if (stopped || stream.readyState !== CLOSED) return;
+      stream.close();
       const wait = RECONNECT_MS[Math.min(failures, RECONNECT_MS.length - 1)];
       failures += 1;
       timer = deps.setTimer(connect, wait);
@@ -100,6 +110,12 @@ export function openBoothLink(gameId: string, onMessage: (message: BoothMessage)
         void deps.post(`${base}/opens`, JSON.stringify({ playerIds: ids })).catch(() => undefined);
       }, 0);
     },
+    mic(on) {
+      if (stopped || on === micOn) return;
+      micOn = on;
+      // Not connected yet: the connection says it as it opens.
+      if (opened) sayMic();
+    },
     close() {
       stopped = true;
       if (timer !== null) deps.clearTimer(timer);
@@ -109,16 +125,39 @@ export function openBoothLink(gameId: string, onMessage: (message: BoothMessage)
   };
 }
 
+/** Who else has a board open, by name, and how many of them have their mic on (two people can share a name). */
+export type Here = Map<string, { count: number; on: number }>;
+
+/** `here` after a message about who's in the booth. Any other message changes nothing. */
+export function nowHere(here: Here, message: BoothMessage): Here {
+  const next: Here = message.type === "hello" ? new Map() : new Map(here);
+  const change = (name: string, count: number, on: number) => {
+    const was = next.get(name) ?? { count: 0, on: 0 };
+    const now = Math.max(0, was.count + count);
+    if (now === 0) next.delete(name);
+    else next.set(name, { count: now, on: Math.min(now, Math.max(0, was.on + on)) });
+  };
+  if (message.type === "hello") {
+    for (const name of message.here) change(name, 1, 0);
+    for (const name of message.on) change(name, 0, 1);
+  } else if (message.type === "joined") change(message.name, 1, 0);
+  else if (message.type === "left") change(message.name, -1, 0);
+  else if (message.type === "mic") change(message.name, 0, message.on ? 1 : -1);
+  return next;
+}
+
+/** One person in the bottom bar: "Sam Ortiz joined, mic on". `on`: their mic. */
+export type BoothLine = { line: string; on: boolean };
+
 /**
- * The bottom bar's booth line from who else has a board open (Jed, Dec 6):
- * "Sam Ortiz joined: both mics on", "With Dana Reyes: both mics on" on a
- * partner's board once the host is here, or undefined when nobody is.
+ * The bottom bar's booth lines, one a person, each with what their mic is
+ * really doing (Jed, Dec 6 and 30): "Sam Ortiz joined, mic on", and "With Dana
+ * Reyes, mic off" for the host on a partner's board. Empty when nobody's here.
  */
-export function hereLine(here: ReadonlyMap<string, number>, host?: string): { line: string; on: true } | undefined {
-  const names = [...here.keys()];
-  if (names.length === 0) return undefined;
-  if (host && here.has(host)) return { line: `With ${host}: both mics on`, on: true };
-  return { line: `${names.join(" and ")} joined: both mics on`, on: true };
+export function boothLines(here: Here, host?: string): BoothLine[] {
+  const people = [...here].map(([name, { on }]) => ({ name, on: on > 0 }));
+  people.sort((a, b) => Number(b.name === host) - Number(a.name === host));
+  return people.map(({ name, on }) => ({ line: `${name === host ? `With ${inSentence(name)}` : `${name} joined`}, mic ${on ? "on" : "off"}`, on }));
 }
 
 /** How a tile's mark names who opened it: "Sam", or "your partner" when they gave no name. */

@@ -1,11 +1,11 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { whyNoRoster } from "@/components/onboarding/uploadTeam";
 import { cleanReadFiles, planFirstTeam } from "@/lib/firstTeam";
 import { planTeamUpdate } from "@/lib/teamUpdate";
 import { detectType } from "@/lib/upload/detect";
 import { prepare } from "@/lib/upload/prepare";
 import type { FileResult } from "@/lib/upload/types";
+import { whyNone } from "@/lib/uploadWhy";
 import { wordText } from "@/lib/upload/word";
 
 // Dec 29: an announcer's rosters were Word files and the only PDF with the players in it was the stats, and StatCast
@@ -65,7 +65,9 @@ const stats = (names = NAMES, scope = "season"): FileResult => ({
   ok: true,
   source: "pdf",
   kinds: ["stats"],
+  looksLike: null,
   team: team as never,
+  otherTeams: [],
   players: [],
   stats: [
     {
@@ -105,10 +107,9 @@ describe("stats with no roster", () => {
       ["33", "Xavier", "Blankenship"],
     ]);
     expect(planned.plan.players[2].season_lines).toEqual(["GP 9, PTS 90, AVG 10.0"]);
-    expect(planned.plan.board.notes.slice(0, 2)).toEqual([
-      expect.stringContaining("The players came from the stats"),
-      expect.stringContaining("Check number 00"),
-    ]);
+    // It prints a 0 as well, so its 00 is a real 00 and isn't asked about (test/readTeams.test.ts).
+    expect(planned.plan.board.notes[0]).toContain("The players came from the stats");
+    expect(planned.plan.board.notes.join()).not.toContain("Check number 00");
   });
 
   it("start a saved team that has no players, and never touch one that has a roster of its own in the upload", () => {
@@ -150,6 +151,6 @@ describe("stats with no roster", () => {
       stats: [],
       schedule: [{ date: "2026-12-30", opponent: "Kettle Creek", score: null, site: "home", league: false }],
     } as FileResult;
-    expect(whyNoRoster([schedule])).toContain("That's a schedule");
+    expect(whyNone([schedule], ["schedule.pdf"], "roster")).toContain("This looks like a schedule");
   });
 });

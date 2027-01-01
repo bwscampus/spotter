@@ -9,7 +9,7 @@ import { MAX_FILE_TEXT_CHARS, prepare, spreadsheetText } from "@/lib/upload/prep
 import { findProblems, sameSchool, sameSport } from "@/lib/upload/problems";
 import { readUpload } from "@/lib/upload/read";
 import { UPLOAD_SCHEMA } from "@/lib/upload/schema";
-import { MAX_FILE_BYTES } from "@/lib/upload/types";
+import { MAX_FILE_BYTES } from "@/lib/uploadLimits";
 
 // The upload engine (Phase 3) with a fake OpenRouter: what's sent, how each
 // file type is read, the checks, and that nothing touches the disk or the log.
@@ -347,6 +347,22 @@ describe("the team", () => {
 
 describe("problems", () => {
   const codes = (problems: ReturnType<typeof findProblems>) => problems.map((problem) => problem.code);
+
+  it("a number has a digit in it: TBD and a dash are no number, and a # or a star around one goes", () => {
+    const player = (number: string) => ({
+      number,
+      first: "Ann",
+      last: "Bell",
+      position: "",
+      grade: "",
+      height: "",
+      weight: "",
+      pronunciation: "",
+      highSchool: "",
+    });
+    const read = answer({ kinds: ["roster"], players: ["TBD", "-", "N/A", "#12", "7*", "00", "4/14"].map(player) });
+    expect(read.players.map(({ number }) => number)).toEqual([null, null, null, "12", "7", "00", "4/14"]);
+  });
 
   it("flags a number used twice, but 0 and 00 are different numbers", () => {
     const problems = findProblems([

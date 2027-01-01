@@ -6,8 +6,9 @@ import { LiveScreen } from "@/components/live/LiveScreen";
 import { mineKey } from "@/lib/live/layouts";
 import type { BoardTemplate } from "@/lib/live/template";
 import { compose } from "@/lib/yourBoard/compose";
+import type { Look } from "@/lib/yourBoard/layout";
 import { PRESETS } from "@/lib/yourBoard/presets";
-import { crowded, FAKE_DATA, FAKE_SPORTS, fakeGame, OPENED } from "../fakeGames";
+import { crowded, FAKE_DATA, FAKE_SPORTS, fakeGame, longNames, OPENED } from "../fakeGames";
 
 const yes = async () => true;
 const no = async () => false;
@@ -20,11 +21,13 @@ const stay = async () => ({ ok: false as const, message: "This is a sample game.
  *   &save=no (a dragged order fails to save)
  *   &size=60 (a roster this big: the extra players are backups)
  *   &long=1 (storylines as long as they can be)
+ *   &names=long (schools, opponents, surnames and a coach with long names), or longest
  *   &data=some|none (one team, or both, with little more than a roster)
  *   &rows=1 (the board of a sport without a prep board: number rows, as soccer has)
  *   &names=1 (it listens, and two of the away team share a last name, the first one picked; the line about their coach is pinned)
  *   &own=1 (someone with a board of their own who never chose: the picker)
  *   &yours=0 (an uploaded board, one of the sport's sample ones by its place in the list)
+ *   &look=cell,plain,none (with &yours: its numbers, last names and first names the way another board writes them)
  */
 export function PrepDemo() {
   const query = useSearchParams();
@@ -40,7 +43,8 @@ export function PrepDemo() {
     return () => window.clearTimeout(timer);
   }, [open, sport]);
   const data = FAKE_DATA.find((d) => d === query.get("data")) ?? "full";
-  const game = crowded(fakeGame(sport, view, data), Number(query.get("size")) || 0);
+  const asked = crowded(fakeGame(sport, view, data), Number(query.get("size")) || 0);
+  const game = query.get("names")?.startsWith("long") ? longNames(asked, query.get("names") === "longest") : asked;
   if (query.get("rows") === "1") Object.assign(game, { sport: "soccer", layout: "a", builtIn: "a" });
   if (query.get("long") === "1")
     game.rail = game.rail.map((story) => ({ ...story, headline: `${story.headline} ${LONG}`.slice(0, 120), support: LONG.repeat(3).slice(0, 120) }));
@@ -60,7 +64,9 @@ export function PrepDemo() {
     game.rail = game.rail.map((story) => (story === about ? { ...story, headline: game.away.storylines[0], support: "" } : story));
   }
   const design = PRESETS[sport][Number(query.get("yours") ?? NaN)];
-  const uploaded = design ? compose(design.facts) : null;
+  const drawn = design ? compose(design.facts) : null;
+  const [number, name, first] = (query.get("look")?.split(",") ?? []) as [Look["number"]?, Look["name"]?, Look["first"]?];
+  const uploaded = drawn && number && name && first ? { ...drawn, look: { ...drawn.look, number, name, first } } : drawn;
   const own =
     query.get("own") === "1"
       ? { layout: null, boards: [{ id: MINE, name: "My old board", template: ownTemplate(sport) }] }

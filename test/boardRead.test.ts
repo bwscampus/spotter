@@ -291,6 +291,18 @@ describe("POST /api/my-board/read", () => {
     expect(usage.finish).toHaveBeenCalledTimes(3);
   });
 
+  it("says how to get a Word or Excel board in, and where a roster goes instead", async () => {
+    for (const name of ["hs-basketball-roster.doc", "hs-football-roster.xlsx", "hs-football-roster.csv"]) {
+      const response = await post([["file", new Blob([fixture(name)])]]);
+      expect(response.status, name).toBe(422);
+      expect((await response.json()).error, name).toMatch(/save it as a PDF|photo of it/i);
+    }
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ ...ANSWER, is_board: false }) } }], usage: { cost: 0.02 } }),
+    );
+    expect((await (await post([["file", png()]])).json()).error).toMatch(/roster or stats.*Teams/);
+  });
+
   it("refuses another site, a signed-out visitor, nothing to read, two files and a broken redo, before spending anything", async () => {
     expect((await post([["file", png()]], "cross-site")).status).toBe(403);
     expect((await post([])).status).toBe(400);

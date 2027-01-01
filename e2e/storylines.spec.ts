@@ -49,6 +49,10 @@ test.describe("Storylines", () => {
 
     await page.goto(`/games/new?home=${teams.falcons}&away=${teams.comets}`);
     const section = page.getByRole("region", { name: "Storylines" });
+    // One line until it's opened (Jed, Dec 30).
+    await expect(section.getByRole("heading", { name: "13 storylines on the board" })).toBeVisible({ timeout: 15_000 });
+    await expect(section.getByText("Pruitt is 12 points from 1,000")).toHaveCount(0);
+    await section.getByRole("button", { name: "Review" }).click();
     // Each team has its own list, its top 12 pinned from the start (Jed, Dec 27).
     const [comets, falcons] = ["Comets", "Falcons"].map((name) => section.getByRole("region", { name: `${name} storylines` }));
     await expect(comets.getByText("7 of 12 pinned")).toBeVisible({ timeout: 15_000 });
@@ -81,10 +85,12 @@ test.describe("Storylines", () => {
     await expect(comets.getByText("8 of 12 pinned")).toBeVisible();
 
     // Start game: straight to the live screen, with no board of their own to pick.
-    await page.getByRole("button", { name: "Start game" }).click();
-    await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/);
+    await page.getByRole("button", { name: "Start game now" }).click();
+    await expect(page).toHaveURL(/\/games\/[0-9a-f-]+\/live$/, { timeout: 15_000 });
     const gameId = page.url().match(/games\/([0-9a-f-]+)\/live/)![1];
 
+    // The live screen shows nothing until its game has loaded, and the first visit to it builds the page too.
+    await expect(page.locator("[data-story]").first()).toBeVisible({ timeout: 30_000 });
     // Exactly the pinned headlines, each team's on its own board, in the announcer's order.
     await expect
       .poll(() => shown(page))
@@ -130,5 +136,77 @@ test.describe("Storylines", () => {
     // Back on the live screen after a reload: the same storylines (worked out again, choices kept).
     await page.reload();
     await expect.poll(() => shown(page)).toContain("Comets coach in his 20th season.");
+  });
+
+  test("a storyline typed but not added is kept by Done, by editing another, and by Schedule; one that's too long says so", async ({ page }) => {
+    test.setTimeout(90_000);
+    const email = await signIn(page, testEmail("storylines-typed"));
+    const { teams } = await seed(email);
+    await page.goto(`/games/new?home=${teams.falcons}&away=${teams.comets}`);
+    const section = page.getByRole("region", { name: "Storylines" });
+    const headline = section.getByRole("textbox", { name: "Headline" });
+    await section.getByRole("button", { name: "Review" }).click();
+
+    await section.getByRole("button", { name: "Add your own" }).click();
+    await headline.fill("Gym renamed this week");
+    await section.getByRole("button", { name: "Done" }).click();
+    await expect(section.getByRole("heading", { name: "14 storylines on the board" })).toBeVisible();
+    await section.getByRole("button", { name: "Review" }).click();
+
+    await page.getByRole("button", { name: "Edit “Won 9 straight at home”" }).click();
+    await headline.fill("Nine in a row at home");
+    await page.getByRole("button", { name: "Edit “Gym renamed this week”" }).click();
+    await expect(row(page, "Nine in a row at home")).toBeVisible();
+    await section.getByRole("button", { name: "Cancel" }).click();
+
+    // Leaving asks first, now that there's something to lose.
+    const asked: string[] = [];
+    page.on("dialog", (dialog) => {
+      asked.push(dialog.message());
+      void dialog.dismiss();
+    });
+    await page.getByRole("link", { name: "Teams", exact: true }).click();
+    await expect.poll(() => asked).toEqual(["This game isn't saved, and neither are your storylines. Leave anyway?"]);
+
+    await section.getByRole("button", { name: "Add your own" }).click();
+    await headline.fill("Both of these teams have not lost since the middle of November");
+    const soon = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    await page.getByLabel("Date").fill(soon);
+    await page.getByLabel("Start time").fill("19:00");
+    await page.getByRole("button", { name: "Schedule game" }).click();
+    await expect(page.getByText("One of your storylines isn't finished. Fix it or cancel it first.")).toBeVisible();
+    await headline.fill("Neither has lost since November");
+    await page.getByRole("button", { name: "Schedule game" }).click();
+    await expect(page).toHaveURL(/\/games\?scheduled=/, { timeout: 15_000 });
+
+    await page
+      .getByRole("link", { name: /^Edit / })
+      .last()
+      .click();
+    await section.getByRole("button", { name: "Review" }).click();
+    for (const kept of ["Gym renamed this week", "Nine in a row at home", "Neither has lost since November"]) await expect(row(page, kept)).toBeVisible();
+  });
+
+  test("a storyline half typed when a team's line is cleared is still there when the team is picked again (code review, Dec 30)", async ({ page }) => {
+    test.setTimeout(60_000);
+    const email = await signIn(page, testEmail("storylines-repick"));
+    const { teams } = await seed(email);
+    await page.goto(`/games/new?home=${teams.falcons}&away=${teams.comets}`);
+    const section = page.getByRole("region", { name: "Storylines" });
+    await section.getByRole("button", { name: "Review" }).click();
+    await section.getByRole("button", { name: "Add your own" }).click();
+    const long = "Both of these teams have not lost since the middle of November";
+    await section.getByRole("textbox", { name: "Headline" }).fill(long);
+    const away = page.getByRole("combobox", { name: "Away" });
+    const name = await away.inputValue();
+    await away.fill(name.slice(0, 5));
+    await expect(section).toBeHidden();
+    await page.getByRole("option", { name }).click();
+    await expect(section.getByRole("textbox", { name: "Headline" })).toHaveValue(long);
+    await page.getByRole("button", { name: "Start game now" }).click();
+    await expect(page.getByText("One of your storylines isn't finished. Fix it or cancel it first.")).toBeVisible();
+    await section.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: "Start game now" }).click();
+    await expect(page).toHaveURL(/\/live/, { timeout: 15_000 });
   });
 });

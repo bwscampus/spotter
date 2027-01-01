@@ -52,7 +52,7 @@ describe("the account", () => {
   it("starts in Light with every email switch on", async () => {
     const id = await newUser("defaults");
     expect(await accountSettings(id, db)).toEqual({ mode: "light", reminderEmails: true });
-    const account = await getAccount(id, Date.now(), db);
+    const account = await getAccount(id, db);
     expect(account).toMatchObject({ name: "", sports: [], roles: [], mode: "light", reminderEmails: true, recapEmails: true, tipsEmails: true });
     expect(account?.activity.gamesCreated).toEqual([]);
   });
@@ -67,7 +67,7 @@ describe("the account", () => {
       await updateAccount(id, { aboutYou: { name: "Dana Reyes", sports: ["basketball", "other"], otherSports: ["Wrestling"], roles: ["play_by_play"] } }, db),
     ).toBe(true);
 
-    expect(await getAccount(id, Date.now(), db)).toMatchObject({
+    expect(await getAccount(id, db)).toMatchObject({
       name: "Dana Reyes",
       sports: ["basketball", "other"],
       otherSports: ["Wrestling"],
@@ -84,7 +84,7 @@ describe("the account", () => {
     const id = await newUser("keep");
     await updateAccount(id, { aboutYou: { name: "Dana Reyes", sports: [], otherSports: [], roles: [] } }, db);
     await updateAccount(id, { aboutYou: { name: null, sports: ["football"], otherSports: [], roles: [] } }, db);
-    expect(await getAccount(id, Date.now(), db)).toMatchObject({ name: "Dana Reyes", sports: ["football"] });
+    expect(await getAccount(id, db)).toMatchObject({ name: "Dana Reyes", sports: ["football"] });
   });
 
   it("refuses a mode that isn't Light or Night booth", async () => {

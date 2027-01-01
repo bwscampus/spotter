@@ -24,6 +24,7 @@ export const UPLOAD_SCHEMA_NAME = "upload_read";
 
 export const UPLOAD_SCHEMA = closed({
   kinds: { type: "array", items: { type: "string", enum: ["roster", "stats", "schedule"] } },
+  looks_like: text,
   team: closed({
     school: text,
     mascot: text,
@@ -35,9 +36,11 @@ export const UPLOAD_SCHEMA = closed({
     coach: text,
     storylines: { type: "array", items: text },
   }),
+  other_teams: { type: "array", items: closed({ school: text, mascot: text, level: maybeEnum(["varsity", "jv", "freshman", "other"]), color: text }) },
   players: {
     type: "array",
     items: closed({
+      team: { type: "integer" },
       number: maybeText,
       first: text,
       last: text,
@@ -53,6 +56,7 @@ export const UPLOAD_SCHEMA = closed({
   stats: {
     type: "array",
     items: closed({
+      team: { type: "integer" },
       name: text,
       scope: { type: "string", enum: ["season", "career", "game"] },
       columns: { type: "array", items: text },

@@ -22,6 +22,10 @@ export interface TeamRow {
   stats: Part;
   schedule: Part;
   gamesCalled: number;
+  /** Scheduled games it's in: each is short a team once this one is deleted. */
+  gamesScheduled: number;
+  /** One of its games is live, so it can't be deleted until that ends. */
+  live: boolean;
   /** ISO time of the team's last change. */
   updatedAt: string;
 }
@@ -30,6 +34,16 @@ export interface TeamRow {
 export const STALE_AFTER_DAYS = 8;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** What's said while a deleted team can still be put back. */
+export function deletedLine(team: Pick<TeamRow, "school" | "mascot" | "gamesScheduled">): string {
+  const n = team.gamesScheduled;
+  const games = n === 0 ? "" : ` Its ${n === 1 ? "scheduled game" : `${n} scheduled games`} will need another team.`;
+  return `${teamName(team)} deleted.${games}`;
+}
+
+/** Why a team in a live game stays. */
+export const liveTeamLine = (team: Pick<TeamRow, "school" | "mascot">) => `${teamName(team)} is in a live game. End the game first, then delete the team.`;
 
 /** "Los Angeles Rams": the school and the mascot. */
 export function teamName(team: Pick<TeamRow, "school" | "mascot">): string {

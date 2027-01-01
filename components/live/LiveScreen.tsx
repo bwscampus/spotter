@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, buttonClass } from "@/components/ds/Button";
 import { afterPaint } from "@/lib/afterPaint";
-import { hereLine, markName, openBoothLink, type BoothLink } from "@/lib/booth/client";
+import { boothLines, markName, nowHere, openBoothLink, type BoothLine, type BoothLink, type Here } from "@/lib/booth/client";
 import type { BoothMessage } from "@/lib/booth/wire";
 import { useMicrophone } from "@/lib/audio/useMicrophone";
 import { useWakeLock } from "@/lib/audio/useWakeLock";
@@ -23,19 +23,22 @@ import { GAME_LINKS } from "@/lib/gameLinks";
 import { MY_BOARD_PATH } from "@/lib/nav";
 import { clearCheckpoint, readCheckpoint, writeCheckpoint } from "@/lib/recap/checkpoint";
 import { createTally, type TallySnapshot } from "@/lib/recap/tally";
-import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, type Waiting, withPick } from "@/lib/live/voice";
+import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, takeBack, type Waiting, withPick, wrongHearing } from "@/lib/live/voice";
 import { SPORTS } from "@/lib/onboarding";
 import type { LiveGame } from "@/lib/server/repo/live";
 import { cn } from "@/lib/utils";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import { BoothNotice, type BoothNoticeKind } from "./BoothNotice";
 import { createBoardWriter, type BoardWriter, type CloseHow, type OpenHow } from "./boardWriter";
 import { bordered, MoreMenu, TopBar, TranscriptBar } from "./Frame";
 import { attachCheckOff } from "./checkOff";
+import { writeWords } from "./heard";
 import { APART_MS, attachRemove, type Removed } from "./remove";
 import { closeSchedules } from "./schedule";
 import { Undo, type UndoItem } from "./Undo";
 import { lightStories } from "./lightStories";
 import { createNotice } from "./notice";
+import { useTrouble } from "./useTrouble";
 import { LayoutPicker } from "./LayoutPicker";
 import { MicGatePanel, useMicGate } from "./MicGate";
 import { boardFor } from "./layouts";
@@ -307,6 +310,8 @@ function Live({
   const shown = useRef<string[]>([]);
   /** Players the voice step opened, and who opened with them (a shared name), while their tiles stay open: for the × presses and keys. */
   const namesakes = useRef(new Map<string, string[]>());
+  /** The hearing that put a player back up after three others had pushed them off, for a key close to log as wrong. */
+  const reopened = useRef(new Map<string, LogRow>());
   const xPresses = useRef(new Map<string, number>());
   /** Number-only first guesses waiting for the settled words, and the closes waiting on them (lib/live/voice.ts). */
   const waiting = useRef<Omit<Waiting, "final">>(SETTLED);
@@ -315,6 +320,7 @@ function Live({
     shown.current = [];
     waiting.current = SETTLED;
     namesakes.current.clear();
+    reopened.current.clear();
   }, [game, voice]);
 
   // ---------------------------------------------------------------------------
@@ -357,8 +363,8 @@ function Live({
   const link = useRef<BoothLink | null>(null);
   const outgoing = useRef<string[]>([]);
   const shareOpen = useRef<(id: string, how: OpenHow) => void>(() => undefined);
-  // Who else has their board open, by name (two people can share one): opens are sent only while someone's here.
-  const here = useRef(new Map<string, number>());
+  // Who else has their board open: opens are sent only while someone's here.
+  const here = useRef<Here>(new Map());
   const sendOpens = () => {
     const ids = outgoing.current;
     outgoing.current = [];
@@ -381,7 +387,7 @@ function Live({
       if (outgoing.current.length === 1) afterPaint(() => sendOpens());
     };
   });
-  const [boothLine, setBoothLine] = useState<{ line: string; on: boolean } | null>(null);
+  const [boothLine, setBoothLine] = useState<BoothLine[]>([]);
   const [boothNotice, setBoothNotice] = useState<BoothNoticeKind | null>(null);
   const onBooth = useEffectEvent((message: BoothMessage) => {
     switch (message.type) {
@@ -389,20 +395,13 @@ function Live({
         writer.current?.openPlayer(message.playerId, { from: markName(message.by) });
         return;
       case "hello":
-        here.current = new Map();
-        for (const name of message.here) here.current.set(name, (here.current.get(name) ?? 0) + 1);
-        setBoothLine(hereLine(here.current, partner?.host) ?? null);
-        return;
       case "joined":
-        here.current.set(message.name, (here.current.get(message.name) ?? 0) + 1);
-        setBoothLine(hereLine(here.current, partner?.host) ?? null);
-        return;
-      case "left": {
-        const count = (here.current.get(message.name) ?? 1) - 1;
-        if (count > 0) here.current.set(message.name, count);
-        else here.current.delete(message.name);
-        // Someone still here keeps the line on; the last one out says who left.
-        setBoothLine(hereLine(here.current, partner?.host) ?? { line: `${message.name} left`, on: false });
+      case "left":
+      case "mic": {
+        here.current = nowHere(here.current, message);
+        const lines = boothLines(here.current, partner?.host);
+        // Someone still here keeps the line; the last one out says who left.
+        setBoothLine(lines.length === 0 && message.type === "left" ? [{ line: `${message.name} left`, on: false }] : lines);
         return;
       }
       case "ended":
@@ -410,7 +409,7 @@ function Live({
         if (!partner) return;
         link.current = null;
         here.current = new Map();
-        setBoothLine(null);
+        setBoothLine([]);
         setBoothNotice(message.type);
         return;
     }
@@ -425,6 +424,11 @@ function Live({
       if (link.current === made) link.current = null;
     };
   }, [boothRole, game.id]);
+  // The others' boards say what this mic is really doing (Jed, Dec 30).
+  const micOn = mic.status === "on";
+  useEffect(() => {
+    link.current?.mic(micOn);
+  }, [micOn, boothRole, game.id]);
   /** The partner closes their board: the mic goes off and they go to Games. */
   const exitBoard = () => {
     link.current?.close();
@@ -519,8 +523,12 @@ function Live({
     if (outcome.rows.some((row) => row.type === "repeat")) closeSchedules(document.querySelector("[data-live-board]"));
     for (const id of next.close) board.closePlayer(id, "board");
     for (const opening of next.open) {
+      if (opening.again && board.openPlayers().includes(opening.id)) continue;
       // On football's other tab, they open on the one that's up: a misheard name never flips the board (Jed, Dec 23).
-      if (board.openPlayer(opening.id, { scoring: opening.scoring })) namesakes.current.set(opening.id, onBoard(opening.namesakes));
+      if (!board.openPlayer(opening.id, { scoring: opening.scoring })) continue;
+      namesakes.current.set(opening.id, onBoard(opening.namesakes));
+      if (opening.again) reopened.current.set(opening.id, opening.again);
+      else reopened.current.delete(opening.id);
     }
   };
 
@@ -533,7 +541,7 @@ function Live({
     const line = `${heardFinal.current} ${text}`.trim().slice(-HEARD_CHARS);
     if (results.is_final && text) heardFinal.current = line;
     const heard = document.querySelector<HTMLElement>("[data-live-board] [data-heard]");
-    if (heard) heard.textContent = line;
+    if (heard) writeWords(heard, line);
   };
 
   // Only ever run after paint: the browser's log, and the game's count of names said and held back.
@@ -570,6 +578,7 @@ function Live({
     onResults: (results, _receivedAt, connectionId) => onResults(results, connectionId),
   });
   const listening = mic.status === "on" && connection.status === "open";
+  const trouble = useTrouble(mic.status === "on", connection);
 
   // "Not hearing anything" (SPEC: 75 seconds): checked once a second, off the voice path.
   useEffect(() => {
@@ -595,9 +604,14 @@ function Live({
     if (!board) return;
     const decided = keyClose(board.openPlayers(), slot, shown.current, namesakes.current);
     if (!decided) return;
+    const alone = namesakes.current.get(decided.id)?.length === 0;
     board.closeAt(slot, "key");
-    if (decided.wrong === null) return;
-    const outcome = voice.engine.markSlotWrong(decided.wrong);
+    if (decided.wrong === null) {
+      const heardAgain = reopened.current.get(decided.id);
+      if (heardAgain && alone) afterPaint(() => logRows([wrongHearing(heardAgain)]));
+      return;
+    }
+    const outcome = takeBack(voice, decided.wrong);
     // Not settled words: a number still waiting keeps waiting.
     apply(outcome, [], false);
     afterPaint(() => logRows(outcome.rows));
@@ -684,7 +698,7 @@ function Live({
       }
       setEndError(result.message);
     } catch {
-      setEndError("The game didn't end. Check your connection and try again.");
+      setEndError(await whyNotSaved("The game didn't end. Check your connection and try again."));
     }
     setEndingNow(false);
   };
@@ -749,8 +763,10 @@ function Live({
         </main>
       </BesideStories>
       <TranscriptBar
-        error={mic.status === "error" ? micGate.error : mic.status === "on" && connection.status === "failed" ? connection.reason : null}
+        error={mic.status === "error" ? micGate.error : null}
+        trouble={trouble}
         warning={lost.length ? orderLostLine(lost) : null}
+        micNote={micGate.note}
         micOn={mic.status === "on"}
         maySleep={maySleep}
         partner={boothLine}
@@ -759,6 +775,13 @@ function Live({
       <Undo open={undoOpen} item={removed.at(-1) ?? null} more={removed.length - 1} onUndo={undo} onClose={closeUndo} />
       {menu ? (
         <MoreMenu
+          teams={[boardTeams.away, boardTeams.home]}
+          onFind={(id) => {
+            // The tile first, then the menu's own redraw.
+            const opened = writer.current?.openPlayer(id, { byHand: true }) ?? false;
+            if (opened) closeMenu();
+            return opened;
+          }}
           devices={mic.devices}
           labelsHidden={mic.labelsHidden}
           deviceId={mic.deviceId}

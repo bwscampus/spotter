@@ -1,6 +1,8 @@
 // =============================================================================
 // Home's welcome line (SPEC, Home Screen: "A rotating message (Welcome Back,
-// [User First Name] etc.)"; Jed, Dec 2: a new line each visit).
+// [User First Name] etc.)"; Jed, Dec 2: a new line each visit). Until the
+// account's first game is called it is one plain greeting (Jed, Dec 30): "Your
+// boards are ready" isn't true of an account with none.
 // =============================================================================
 
 const LINES = [
@@ -24,6 +26,12 @@ export function welcomeLine(name: string | null | undefined, index: number): str
   const first = firstName(name);
   if (!first) return "Welcome back.";
   return LINES[((index % LINES.length) + LINES.length) % LINES.length](first);
+}
+
+/** The greeting until a first game is called: "Welcome, Dana." */
+export function newWelcomeLine(name: string | null | undefined): string {
+  const first = firstName(name);
+  return first ? `Welcome, ${first}.` : "Welcome.";
 }
 
 /** A line other than the last one shown, so each visit reads different. */

@@ -22,7 +22,7 @@ export async function GET() {
   if (!gate.ok) return gate.response;
   try {
     const now = Date.now();
-    const account = await getAccount(gate.user.id, now);
+    const account = await getAccount(gate.user.id);
     if (!account) return fail(404, "not_found", "Your account wasn't found.");
     return Response.json({ ok: true, account: { ...account, now } }, { headers: NO_STORE });
   } catch (error) {

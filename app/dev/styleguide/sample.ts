@@ -24,5 +24,6 @@ export const sampleMetrics = [
 export const sampleTabs = [
   { label: "Home", href: "/dev/styleguide/home" },
   { label: "Teams", href: "/dev/styleguide/teams" },
-  { label: "Games", href: "/dev/styleguide/home#games" },
+  { label: "Games", href: "/dev/styleguide/games" },
+  { label: "Boards", href: "/dev/styleguide/my-board" },
 ];

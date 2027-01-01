@@ -26,11 +26,7 @@ export function JoinDemo({ state: asked }: { state: string | null }) {
   const signedIn = state === "signed-in" || state === "phone-in";
   return (
     <PageFrame
-      header={
-        signedIn ? (
-          <TopBar tabs={<NavTabs items={sampleTabs} current="Games" label="Main" />} actions={<ProfileButton initials="SO" />} />
-        ) : undefined
-      }
+      header={signedIn ? <TopBar tabs={<NavTabs items={sampleTabs} current="Games" label="Main" />} actions={<ProfileButton initials="SO" />} /> : undefined}
     >
       <JoinPanel
         key={state}

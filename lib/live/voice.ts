@@ -123,7 +123,7 @@ export function hear(voice: Pick<Voice, "engine" | "idOfSlot">, results: Deepgra
   let { display } = outcome;
   const rows: LogRow[] = [];
   for (const row of outcome.rows) {
-    if (row.type !== "match" || row.cue || row.score >= 1 || !onlyGameWords(row.word)) {
+    if (row.type !== "match" || !mistaken(row)) {
       rows.push(row);
       continue;
     }
@@ -141,6 +141,35 @@ export function hear(voice: Pick<Voice, "engine" | "idOfSlot">, results: Deepgra
   return { display, rows };
 }
 
+/**
+ * The announcer closed this slot's tile with a key. The matcher takes back one
+ * hearing at a time, and puts up the next when the name was said again since
+ * ("Nguyen ... Nguyen", then Esc): every one goes, or the tile would close and
+ * open again at once. Logged as the one wrong match it is.
+ */
+export function takeBack(voice: Pick<Voice, "engine" | "idOfSlot">, slot: number, wallTime?: number): SpotOutcome {
+  const first = voice.engine.markSlotWrong(slot, wallTime);
+  let display = first.display;
+  let next = first.rows.find((row) => row.type === "match");
+  while (next) {
+    const ids = (next.slots ?? []).map((key) => voice.idOfSlot.get(key));
+    const at = (display?.players ?? []).findIndex((p) => ids.includes(p.rosterId ?? ""));
+    if (at < 0) break;
+    const more = voice.engine.markSlotWrong(at, wallTime);
+    display = more.display ?? display;
+    next = more.rows.find((row) => row.type === "match");
+  }
+  return { ...first, display, rows: first.rows.filter((row) => row.type !== "match") };
+}
+
+/** The log's row for a tile that a repeat opened and the announcer closed with a key: the matcher no longer had that player up, so it has nothing to take back. */
+export const wrongHearing = (row: LogRow, wallTime = Date.now()): LogRow => ({
+  ...row,
+  at: new Date(wallTime).toISOString(),
+  type: "wrong",
+  reason: "announcer_said_wrong",
+});
+
 /** One tile the step opens. */
 export interface Opening {
   id: string;
@@ -148,6 +177,8 @@ export interface Opening {
   scoring: boolean;
   /** Others the same words opened with this player (a shared last name), for the × presses. */
   namesakes: string[];
+  /** Said again a moment later, in this row: opens only a tile that isn't up any more. */
+  again?: LogRow;
 }
 
 export interface Step {
@@ -190,6 +221,9 @@ const heardAName = (row: LogRow) =>
 /** A number alone ("number thirteen", "Comets thirteen"), with no name heard: a first guess of it waits (Jed, Dec 3). */
 const byNumberOnly = (row: LogRow) => (row.cue === "explicit" || row.cue === "team") && !heardAName(row);
 
+/** A game word taken for a name it's near ("quarter" for Carter). */
+const mistaken = (row: LogRow) => !row.cue && row.score < 1 && onlyGameWords(row.word);
+
 /** Where in the words the row's name (or the number that cued it) was said: its first word, the last time it appears. */
 function whereSaid(words: readonly DeepgramWord[], row: LogRow): number {
   const said = words.map((w) => normalizeWord(w.word));
@@ -209,8 +243,9 @@ function whereSaid(words: readonly DeepgramWord[], row: LogRow): number {
  * alone; `waiting` is what the last step held back. Synchronous, and reads
  * nothing but its arguments.
  *
- * - A match opens its players. Said again after its tile is up, nothing
- *   changes (the writer leaves an open tile as it is).
+ * - A match opens its players. Said again while its tile is up, nothing
+ *   changes (the writer leaves an open tile as it is); said again after it's
+ *   gone, it opens.
  * - When one name opens two or more players and the game has a pick among
  *   them, only the pick opens. With no pick, they all open (Jed, Dec 3).
  * - A player the matcher no longer has up (a fourth pushed them off, or a
@@ -240,23 +275,24 @@ export function step(
   for (const h of waiting.held) if (now.includes(h.id)) (waiting.final ? open : held).set(h.id, h);
   for (const row of outcome.rows) {
     let ids = (row.slots ?? []).map((slot) => voice.idOfSlot.get(slot)).filter((id): id is string => Boolean(id) && now.includes(id!));
-    // A repeat changes nothing, except that a held player's name heard again opens them: names never wait.
-    if (row.type === "repeat") {
-      if (!heardAName(row)) continue;
-      ids = ids.filter((id) => held.has(id));
-      for (const id of ids) {
-        open.set(id, held.get(id)!);
-        held.delete(id);
-      }
-      continue;
-    }
-    if (row.type !== "match") continue;
+    // Said again within the matcher's 4 seconds. A held player's name heard again opens them: names never wait.
+    // Anyone else's tile may be down since, pushed off by three more names or closed by hand, and opens again.
+    const again = row.type === "repeat";
+    if (again) {
+      if (heardAName(row))
+        for (const id of ids.filter((id) => held.has(id))) {
+          open.set(id, held.get(id)!);
+          held.delete(id);
+        }
+      if ((!waiting.final && byNumberOnly(row)) || mistaken(row)) continue;
+      ids = (row.slots ?? []).map((slot) => voice.idOfSlot.get(slot)).filter((id): id is string => Boolean(id) && !open.has(id!));
+    } else if (row.type !== "match") continue;
     if (ids.length > 1 && ids.some((id) => picks.has(id))) ids = ids.filter((id) => picks.has(id));
     const at = whereSaid(words, row);
     const scoring = at > 0 && scoringBefore(texts, at, voice.sport);
     const wait = !waiting.final && byNumberOnly(row);
     for (const id of ids) {
-      const opening = { id, scoring, namesakes: ids.filter((other) => other !== id) };
+      const opening: Opening = { id, scoring, namesakes: ids.filter((other) => other !== id), ...(again ? { again: row } : {}) };
       if (wait && !open.has(id) && !upBefore.has(id)) held.set(id, opening);
       else {
         held.delete(id);

@@ -7,8 +7,10 @@ import { GoogleMark } from "@/components/ds/GoogleMark";
 import { LineInput } from "@/components/ds/LineInput";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { APP_NAME } from "@/lib/brand";
+import { cleanEmail, EMAIL_ERROR, looksLikeEmail } from "@/lib/email/address";
 import { SIGN_IN_LINK_MINUTES } from "@/lib/email/signInEmail";
 import { presets } from "@/lib/motion/presets";
+import { OFFLINE } from "@/lib/uploadWhy";
 import { useHydrated } from "@/lib/useHydrated";
 
 export type SignInActions = {
@@ -18,16 +20,15 @@ export type SignInActions = {
   sendLink: (email: string) => Promise<{ ok: boolean; tooMany?: boolean }>;
 };
 
-// A browser's own check, the same one the server's schema makes, so the person
-// hears about a typo before anything is sent.
-const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-
 /** The Sign-In screen (SPEC, Sign-In Screen): Google, or a link by email, then "Check your email". */
 /** Which Sign-In screen: a laptop's, or a phone's, which sends StatCast on to the laptop (Jed, Dec 2). */
 export type SignInVariant = "laptop" | "phone";
 
 /** Another page that signs people in (the Join page) gives its own heading and line. */
 export type SignInIntro = { heading: string; lead: string };
+
+/** No wifi is the one reason they can fix; signed out is no news here. */
+const notSent = (otherwise: string) => (navigator.onLine ? otherwise : OFFLINE);
 
 export function SignInForm({
   actions,
@@ -55,15 +56,19 @@ export function SignInForm({
     const result = await actions.sendLink(address);
     setBusy(null);
     if (result.ok) return true;
-    setProblem(result.tooMany ? "That's a lot of links in a short time. Wait a few minutes, then try again." : "The link didn't send. Try again in a moment.");
+    setProblem(
+      result.tooMany ? "That's a lot of links in a short time. Wait a few minutes, then try again." : notSent("The link didn't send. Try again in a moment."),
+    );
     return false;
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const address = email.trim();
+    const address = cleanEmail(email);
     if (!looksLikeEmail(address)) {
-      setError("Enter an email address, like name@example.com.");
+      // A line left from an earlier try would say something else went wrong.
+      setProblem(undefined);
+      setError(EMAIL_ERROR);
       return;
     }
     setError(undefined);
@@ -76,7 +81,7 @@ export function SignInForm({
     const result = await actions.google();
     if (!result.ok) {
       setBusy(null);
-      setProblem("Google sign-in didn't start. Try again.");
+      setProblem(notSent("Google sign-in didn't start. Try again, or use your email."));
     }
   }
 

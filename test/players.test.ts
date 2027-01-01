@@ -47,8 +47,24 @@ describe("an edit", () => {
     });
   });
 
+  it("reads a number however it's typed, and says so when a name went in its box", () => {
+    for (const typed of ["No. 7", "no 7", "Number 7", "#7*", "7"])
+      expect(cleanPlayerEdit({ jersey: typed }), typed).toEqual({ ok: true, patch: { jersey: "7" } });
+    for (const kept of ["00", "0", "3a"]) expect(cleanPlayerEdit({ jersey: kept })).toEqual({ ok: true, patch: { jersey: kept } });
+    for (const not of ["Ana", "TBD", "?"]) {
+      expect(cleanPlayerEdit({ jersey: not }), not).toEqual({ ok: false, message: "That isn't a number. Leave it empty if they don't have one yet." });
+    }
+  });
+
   it("never leaves a player without a last name", () => {
     expect(cleanPlayerEdit({ last: "   " })).toEqual({ ok: false, message: "A player needs a name." });
+    expect(cleanPlayerEdit({ first: " ", last: "" })).toEqual({ ok: false, message: "A player needs a name." });
+  });
+
+  it("keeps a player who goes by one name, in whichever box it was typed, and a number typed with its #", () => {
+    expect(cleanPlayerEdit({ first: "Pelé", last: "" })).toEqual({ ok: true, patch: { first: null, last: "Pelé" } });
+    expect(cleanNewPlayer({ jersey: "# 22", first: "Pelé", last: "" })).toMatchObject({ ok: true, player: { jersey: "22", first: null, last: "Pelé" } });
+    expect(cleanPlayerEdit({ jersey: "#" })).toEqual({ ok: true, patch: { jersey: null } });
   });
 
   it("takes stats and storylines one per line, drops blank lines, and keeps to the card's limits", () => {

@@ -3,7 +3,7 @@ import type { DisplayMode } from "@/lib/displayMode";
 import type { CleanAboutYou, RoleCode, SportCode } from "@/lib/onboarding";
 import { CHARGING, canStart, mayHideFooter, type Plan, type StartDecision } from "@/lib/plans";
 import { query, queryOne, type Queryable } from "../db";
-import { homeData } from "./home";
+import { activityData } from "./home";
 
 // =============================================================================
 // The profile window (SPEC, Top-Right Corner Profile; Jed, Dec 2): the
@@ -47,7 +47,7 @@ type Row = {
   games: number;
 };
 
-export async function getAccount(userId: string, now: number, client?: Queryable): Promise<Account | null> {
+export async function getAccount(userId: string, client?: Queryable): Promise<Account | null> {
   const row = await queryOne<Row>(
     `select name, email, sports, other_sports, announcer_roles, display_mode, reminder_emails, recap_emails, tips_emails, free_forever, founding_announcer,
             (select count(*)::int from rosters r where r.owner_id = users.id) as teams,
@@ -57,7 +57,7 @@ export async function getAccount(userId: string, now: number, client?: Queryable
     client,
   );
   if (!row) return null;
-  const { activity } = await homeData(userId, now, client);
+  const activity = await activityData(userId, client);
   return {
     name: row.name ?? "",
     email: row.email,

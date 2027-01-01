@@ -6,14 +6,25 @@
 export type NavLink = { label: string; href: string };
 
 /** Signed-in Home. The landing page will own `/`. */
+/** The landing page: where the name goes for a visitor. */
+export const FRONT_PATH = "/";
 export const HOME_PATH = "/home";
 
-/** The header's three tabs, in order. */
+/** Your boards (SPEC; Jed, Dec 7). `?back=` is the page to go back to. */
+export const MY_BOARD_PATH = "/my-board";
+/** The same page, straight to its upload box. */
+export const UPLOAD_BOARD_PATH = `${MY_BOARD_PATH}?upload=1`;
+
+/** The header's four tabs, in order. Boards is one press from anywhere (Jed, Dec 30: it took four). */
 export const APP_TABS: readonly NavLink[] = [
   { label: "Home", href: HOME_PATH },
   { label: "Teams", href: "/teams" },
   { label: "Games", href: "/games" },
+  { label: "Boards", href: MY_BOARD_PATH },
 ];
+
+/** Teams with its drop box open: Home's "Add a team" (Jed, Dec 30: one name for it everywhere). */
+export const ADD_TEAM_PATH = "/teams?create=team";
 
 /** The Create Game screen (SPEC, Create Game; Dec 2). Under Games, so the Games tab is the one underlined. */
 export const CREATE_GAME_PATH = "/games/new";
@@ -41,16 +52,15 @@ export const SIGN_IN_PATH = "/sign-in";
  */
 export const SIGNED_IN_PATHS: readonly string[] = ["/home", "/teams", "/games", "/my-board"];
 
-/** Your boards (SPEC; Jed, Dec 7). `?back=` is the page to go back to. */
-export const MY_BOARD_PATH = "/my-board";
-/** The same page, straight to its upload box. */
-export const UPLOAD_BOARD_PATH = `${MY_BOARD_PATH}?upload=1`;
-
 /** The Games tab. */
 export const GAMES_PATH = "/games";
 
 /** The phone's page after signing in: the laptop email, Copy link, a reminder (Jed, Dec 2). */
 export const CONTINUE_ON_LAPTOP_PATH = "/continue-on-laptop";
+/** Home's "Send to my laptop" on a phone (Jed, Dec 30): the same page, asking for a fresh email. */
+export const SEND_TO_LAPTOP_PATH = `${CONTINUE_ON_LAPTOP_PATH}?again=1`;
+/** That page for `next`, without asking for another email. */
+export const continueOnLaptopHref = (next: string) => `${CONTINUE_ON_LAPTOP_PATH}?next=${encodeURIComponent(next)}`;
 
 /**
  * Onboarding screen 1 (SPEC, User Onboarding): name, sports, kind of
@@ -98,6 +108,9 @@ export const ADMIN_CODES_PATH = "/admin/codes";
 
 /** "Use Chrome or Edge", which Firefox and other laptop browsers see instead of sign-in and the app. */
 export const USE_CHROME_PATH = "/use-chrome";
+
+/** What a signed-in page shows while the database can't say who is asking (proxy.ts). */
+export const CANT_CHECK_PATH = "/cant-check";
 
 export function needsSignIn(pathname: string): boolean {
   return pathname === CONTINUE_ON_LAPTOP_PATH || isWelcomePath(pathname) || SIGNED_IN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

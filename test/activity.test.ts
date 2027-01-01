@@ -29,7 +29,16 @@ describe("metricLine", () => {
   });
 
   it("counts an entry's own count (tiles shown in a game)", () => {
-    expect(metricLine([{ at: daysAgo(2), count: 48 }, { at: daysAgo(1), count: 52 }], "1w", now).total).toBe(100);
+    expect(
+      metricLine(
+        [
+          { at: daysAgo(2), count: 48 },
+          { at: daysAgo(1), count: 52 },
+        ],
+        "1w",
+        now,
+      ).total,
+    ).toBe(100);
   });
 
   it("is flat zero with nothing in the period", () => {

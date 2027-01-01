@@ -169,10 +169,20 @@ describe("the games the job reads", () => {
 
   it("reads a scheduled game that's live, so the day's first game is known", async () => {
     const owner = await newUser("live-first");
-    const id = await scheduled(owner, "2030-01-11T03:00:00Z");
+    const startsAt = new Date(Date.now() - 30 * 60 * 1000);
+    const id = await scheduled(owner, startsAt.toISOString());
     expect(await startScheduledGame(owner, id, db)).toEqual({ outcome: "live", id });
-    const { games } = await gamesAround(new Date("2030-01-11T03:30:00Z"), db);
-    expect(games.find((game) => game.id === id)).toMatchObject({ status: "live", spot: false });
+    const { games } = await gamesAround(new Date(), db);
+    expect(games.find((game) => game.id === id)).toMatchObject({ status: "live", spot: false, startsAt });
+  });
+
+  it("goes by the day a game was called when it was started on another day, so its recap isn't sent months late", async () => {
+    const owner = await newUser("live-early");
+    const id = await scheduled(owner, "2030-01-11T03:00:00Z");
+    await startScheduledGame(owner, id, db);
+    const around = async (at: Date) => (await gamesAround(at, db)).games.some((game) => game.id === id);
+    expect(await around(new Date())).toBe(true);
+    expect(await around(new Date("2030-01-11T03:30:00Z"))).toBe(false);
   });
 });
 

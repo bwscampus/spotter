@@ -6,7 +6,10 @@ import { Button } from "@/components/ds/Button";
 import { LineInput } from "@/components/ds/LineInput";
 import { MotionRoot } from "@/components/ds/MotionRoot";
 import { EmailPreview } from "@/components/email/EmailPreview";
+import { inSentence, keepLabel } from "@/lib/booth/names";
+import { cleanEmail, EMAIL_ERROR, looksLikeEmail } from "@/lib/email/address";
 import { presets } from "@/lib/motion/presets";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // =============================================================================
 // The Invite page (SPEC, Booth Partner Invite; Jed, Dec 6): one link for the
@@ -51,8 +54,6 @@ export interface InviteActions {
 /** What the styleguide opens the page with. */
 export type InviteOpen = { email?: string; sent?: string; removing?: string; newLink?: boolean };
 
-const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-
 export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteView; actions: InviteActions; openAtStart?: InviteOpen }) {
   const [link, setLink] = useState(view.link);
   const [email, setEmail] = useState(actions.email);
@@ -81,17 +82,22 @@ export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteV
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const to = address.trim();
+    const to = cleanEmail(address);
     if (!looksLikeEmail(to)) {
-      setError("Enter an email address, like name@example.com.");
+      setError(EMAIL_ERROR);
       return;
     }
     setError(undefined);
     setBusy("send");
-    const result = await actions.send(to);
+    const result = await actions.send(to).catch(() => ({ ok: false, tooMany: false }));
+    const why = result.ok
+      ? undefined
+      : result.tooMany
+        ? "That's a lot of invites in a short time. Wait a while, then try again."
+        : await whyNotSaved("The email didn't send. Try again in a moment.");
     setBusy(null);
-    if (!result.ok) {
-      setError(result.tooMany ? "That's a lot of invites in a short time. Wait a while, then try again." : "The email didn't send. Try again in a moment.");
+    if (why) {
+      setError(why);
       return;
     }
     setSentTo(to);
@@ -101,16 +107,18 @@ export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteV
 
   async function remove(id: string) {
     setBusy(`remove:${id}`);
-    const ok = await actions.remove(id);
+    const ok = await actions.remove(id).catch(() => false);
+    const why = ok ? null : await whyNotSaved("That didn't save. Try again.");
     setBusy(null);
     setRemoving(null);
     if (ok) setPartners((list) => list.filter((p) => p.id !== id));
-    else setNote("That didn't save. Try again.");
+    setNote(why);
   }
 
   async function renew() {
     setBusy("renew");
-    const next = await actions.newLink();
+    const next = await actions.newLink().catch(() => null);
+    const why = next ? null : await whyNotSaved("That didn't save. Try again.");
     setBusy(null);
     setRenewing(false);
     if (next) {
@@ -118,7 +126,7 @@ export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteV
       setEmail(next.email);
       setCopied(null);
       setNote("New link made. The old one no longer works.");
-    } else setNote("That didn't save. Try again.");
+    } else setNote(why);
   }
 
   return (
@@ -251,13 +259,13 @@ export function InvitePanel({ view, actions, openAtStart = {} }: { view: InviteV
                     {!view.ended && removing === partner.id ? (
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                         <p className="w-full text-slate">
-                          Remove {partner.name}? Their board stops getting your tiles, and the link won&rsquo;t let them back in.
+                          Remove {inSentence(partner.name)}? Their board stops getting your tiles, and the link won&rsquo;t let them back in.
                         </p>
                         <Button working={busy === `remove:${partner.id}`} onClick={() => remove(partner.id)}>
                           Remove
                         </Button>
                         <Button variant="quiet" onClick={() => setRemoving(null)}>
-                          Keep {partner.name.split(" ")[0]}
+                          {keepLabel(partner.name)}
                         </Button>
                       </div>
                     ) : null}

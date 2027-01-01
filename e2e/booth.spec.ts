@@ -37,7 +37,7 @@ async function boardOpens(page: Page) {
 }
 
 /** A new account follows the link: signs in by email from the Join page, gives a name, joins, and lands on their board. */
-async function joinAs(browser: Browser, link: string, name: string): Promise<{ page: Page; email: string }> {
+async function joinAs(browser: Browser, link: string, name: string, { slowWifi = false } = {}): Promise<{ page: Page; email: string }> {
   const page = await (await browser.newContext({ timezoneId: ZONE, viewport: { width: 1280, height: 800 } })).newPage();
   const email = testEmail(name.split(" ")[0].toLowerCase());
   await page.goto(link);
@@ -57,11 +57,28 @@ async function joinAs(browser: Browser, link: string, name: string): Promise<{ p
   await continueButton.click();
   await expect(page).toHaveURL(/\/join\//, { timeout: 30_000 });
   await expect(page.getByText(`Signed in as ${name}.`)).toBeVisible();
+  if (slowWifi) {
+    // The page is there to read before its code has arrived. A press that early used to go nowhere.
+    await page.route("**/_next/static/**", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      await route.continue().catch(() => undefined);
+    });
+    await page.reload({ waitUntil: "commit" });
+  }
   await page.getByRole("button", { name: "Join the game" }).click();
+  await page.unroute("**/_next/static/**");
   await expect(page).toHaveURL(/\/games\/booth\/[0-9a-f-]+\/live$/, { timeout: 30_000 });
   await boardOpens(page);
   return { page, email };
 }
+
+/** What a board sends when its mic goes on or off. The mic itself needs the speech service, which a test account doesn't call. */
+const sayMic = (page: Page, on: boolean) =>
+  page.evaluate(async (on) => {
+    const id = location.pathname.split("/")[2];
+    const res = await fetch(`/api/booth/${id}/mic`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }) });
+    if (!res.ok) throw new Error(String(res.status));
+  }, on);
 
 test.describe("Booth partner", () => {
   test.skip(!hasDatabase(), NO_DATABASE);
@@ -99,8 +116,13 @@ test.describe("Booth partner", () => {
     await expect(host.getByText("Sam Ortiz")).toBeVisible();
     await host.goto(`/games/${gameId}/live`);
     await boardOpens(host);
-    await expect(host.getByText("Sam Ortiz joined: both mics on")).toBeVisible({ timeout: 15_000 });
-    await expect(sam.page.getByText("With Dana Reyes: both mics on")).toBeVisible({ timeout: 15_000 });
+    // Each says what the other's mic is really doing (Jed, Dec 30): off, until it's turned on.
+    await expect(host.getByText("Sam Ortiz joined, mic off")).toBeVisible({ timeout: 15_000 });
+    await expect(sam.page.getByText("With Dana Reyes, mic off")).toBeVisible({ timeout: 15_000 });
+    await sayMic(host, true);
+    await expect(sam.page.getByText("With Dana Reyes, mic on")).toBeVisible({ timeout: 15_000 });
+    await sayMic(host, false);
+    await expect(sam.page.getByText("With Dana Reyes, mic off")).toBeVisible({ timeout: 15_000 });
     // The partner's board leaves rather than ends; the host's game is still live.
     await expect(sam.page.getByRole("button", { name: "Leave game" })).toBeVisible();
 
@@ -132,12 +154,12 @@ test.describe("Booth partner", () => {
     await expect(sam.page.getByRole("heading", { name: "You were removed from this game" })).toBeVisible();
 
     // A second partner; the host ends the game; Continue keeps their board, alone.
-    const lee = await joinAs(browser, link, "Lee Park");
+    const lee = await joinAs(browser, link, "Lee Park", { slowWifi: true });
     await host.goto(`/games/${gameId}/live`);
     await boardOpens(host);
     await host.getByRole("button", { name: "End game" }).click();
     await host.getByRole("dialog", { name: "End this game?" }).getByRole("button", { name: "End game" }).click();
-    await expect(host).toHaveURL(/\/recap$/);
+    await expect(host).toHaveURL(/\/recap$/, { timeout: 15_000 });
     const ended = lee.page.getByRole("alertdialog");
     await expect(ended).toContainText("Dana Reyes ended the game.", { timeout: 15_000 });
     await ended.getByRole("button", { name: "Continue" }).click();

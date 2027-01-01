@@ -8,6 +8,7 @@ import { LineInput } from "@/components/ds/LineInput";
 import { presets } from "@/lib/motion/presets";
 import { PRONUNCIATION_EXAMPLE, PRONUNCIATION_HINT } from "@/lib/players";
 import { MISSED_SHOWN, playerName, reasonLine, type MissedRow, type RecapPlayer } from "@/lib/recap/view";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // "Missed or unsure" (SPEC, Post-Game Screen; Jed, Dec 5): the players the
 // board missed, most missed first, five at a time. Fix pronunciation opens in
@@ -113,15 +114,16 @@ function Fix({
 }) {
   const [typed, setTyped] = useState(player.pronunciation ?? "");
   const [busy, setBusy] = useState<"teach" | "type" | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string>();
 
   async function run(kind: "teach" | "type", save: () => Promise<boolean>) {
     setBusy(kind);
-    setFailed(false);
+    setFailed(undefined);
     const ok = await save();
+    const why = ok ? undefined : await whyNotSaved(NOT_SAVED);
     setBusy(null);
     if (ok) onDone();
-    else setFailed(true);
+    else setFailed(why);
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -143,7 +145,7 @@ function Fix({
           label={heard ? "Or type how you say it" : `How you say ${player.last}`}
           placeholder={PRONUNCIATION_EXAMPLE}
           hint={PRONUNCIATION_HINT}
-          error={failed ? NOT_SAVED : undefined}
+          error={failed}
           value={typed}
           maxLength={60}
           onChange={(event) => setTyped(event.target.value)}

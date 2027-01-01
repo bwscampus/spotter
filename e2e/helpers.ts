@@ -23,7 +23,37 @@ export async function smallText(page: Page): Promise<string[]> {
 
 /** How far the page scrolls sideways (0 or less: not at all). */
 export async function sideScroll(page: Page): Promise<number> {
-  return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  // clientWidth, not innerWidth: a phone zooms out to fit what's too wide, and innerWidth grows with it.
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}
+
+/** Words drawn over other words inside `selector`: "Badgers | Yes" for each pair. */
+export async function textOnText(page: Page, selector: string): Promise<string[]> {
+  return page.locator(selector).evaluateAll((roots) =>
+    roots.flatMap((root) => {
+      const words: { text: string; box: DOMRect }[] = [];
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const node = walk.currentNode;
+        const text = node.textContent?.trim();
+        if (!text || node.parentElement?.closest(".sr-only")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const box of range.getClientRects()) if (box.width > 1) words.push({ text, box });
+      }
+      return words.flatMap((a, i) =>
+        words
+          .slice(i + 1)
+          .filter(
+            (b) =>
+              a.text !== b.text &&
+              Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 2 &&
+              Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 6,
+          )
+          .map((b) => `${a.text} | ${b.text}`),
+      );
+    }),
+  );
 }
 
 /** Sign-in tests need the app's database (CLAUDE.md, Local database). */
@@ -160,13 +190,23 @@ export async function openTile(page: Page, name: string): Promise<void> {
 export async function fakeDeepgram(page: Page) {
   let socket: WebSocketRoute | null = null;
   let at = 0;
-  await page.route("**/api/deepgram/token", (route) => route.fulfill({ json: { accessToken: "e2e" } }));
+  let refusal: { status: number; json: unknown } | null = null;
+  await page.route("**/api/deepgram/token", (route) => route.fulfill(refusal ?? { json: { accessToken: "e2e" } }));
   await page.routeWebSocket(/^wss:\/\/api\.deepgram\.com\//, (ws) => {
     socket = ws;
     at = 0;
   });
   return {
     open: () => socket !== null,
+    /** Every token asked for from now on is refused this way; null answers them again. */
+    refuse: (how: { status: number; json: unknown } | null) => {
+      refusal = how;
+    },
+    /** Deepgram hangs up. */
+    drop: async () => {
+      await socket?.close({ code: 1011 });
+      socket = null;
+    },
     say: (transcript: string) => {
       if (!socket) throw new Error("The page hasn't opened its Deepgram socket.");
       const start = at;
@@ -188,3 +228,57 @@ export function upcomingPractice<T extends { matchup: { game_date: string } }>(d
   const label = new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric" }).format(when);
   return { data: { ...data, matchup: { ...data.matchup, game_date: date } }, label };
 }
+
+/**
+ * Text only partly shown inside `selector`: a box that hides what overflows it
+ * has an edge crossing the letters, or it runs off the window. Text hidden
+ * whole isn't counted: a board leaves out whole items when a box is full.
+ */
+export const cutWords = (page: Page, selector: string): Promise<string[]> =>
+  page.evaluate((selector) => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.querySelector(selector)!, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node.parentElement;
+      if (!node.textContent?.trim() || !el || el.closest(".sr-only, [hidden], svg")) continue;
+      const style = getComputedStyle(el);
+      if (style.visibility === "hidden" || style.display === "none") continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const lines = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
+      const shown = lines.map((r) => ({ left: r.left, right: Math.min(r.right, innerWidth), top: r.top, bottom: r.bottom }));
+      for (let box: Element | null = el; box && box !== document.documentElement; box = box.parentElement) {
+        const { overflowX, overflowY } = getComputedStyle(box);
+        if (overflowX === "visible" && overflowY === "visible") continue;
+        const edge = box.getBoundingClientRect();
+        for (const r of shown) {
+          r.left = Math.max(r.left, edge.left);
+          r.right = Math.min(r.right, edge.right);
+          r.top = Math.max(r.top, edge.top);
+          r.bottom = Math.min(r.bottom, edge.bottom);
+        }
+      }
+      const gone = shown.map((r) => r.right - r.left <= 1.5 || r.bottom - r.top <= 2.5);
+      if (gone.every(Boolean)) continue;
+      const cut = shown.some((r, i) => gone[i] || lines[i].width - (r.right - r.left) > 1 || lines[i].height - (r.bottom - r.top) > lines[i].height * 0.3);
+      if (cut) out.push(node.textContent.trim().slice(0, 80));
+    }
+    return out;
+  }, selector);
+
+/**
+ * Boxes placed against a table row, by their own text. Safari ignores
+ * `position: relative` on a row, so there they stretch over the whole window
+ * and take every click on it. Place them against a cell instead.
+ */
+export const placedOnRows = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll("tr *")) {
+      if (![null, "::before", "::after"].some((part) => getComputedStyle(el, part).position === "absolute")) continue;
+      let box: Element | null = getComputedStyle(el).position === "absolute" ? el.parentElement : el;
+      while (box && getComputedStyle(box).position === "static") box = box.parentElement;
+      if (box && getComputedStyle(box).display.startsWith("table-row")) out.push((el.textContent ?? "").trim().slice(0, 60));
+    }
+    return out;
+  });

@@ -266,6 +266,13 @@ test.describe("a new account", () => {
     deepgram.say("pruitt brings it up");
     await expect(status).toHaveAccessibleName("1 of 3 names");
     deepgram.say("back to pruitt");
+    // Listening stops: the bar says so, and that Skip is there. Then it's back by itself.
+    const bar = page.getByRole("contentinfo", { name: "What the mic hears" });
+    deepgram.refuse({ status: 502, json: { code: "unavailable", error: "HTTP 500" } });
+    await deepgram.drop();
+    await expect(bar).toContainText("The connection dropped. Trying again on its own. Skip goes on without it.");
+    deepgram.refuse(null);
+    await expect(bar).not.toContainText("The connection dropped", { timeout: 15_000 });
     // Two Carters open together: one name said.
     deepgram.say("carter with the rebound");
     await expect(page.getByRole("button", { name: "Close Isaiah Carter" })).toBeVisible();

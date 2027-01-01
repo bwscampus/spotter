@@ -6,22 +6,23 @@ import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import { ButtonLink, buttonClass } from "@/components/ds/Button";
 import { MotionRoot } from "@/components/ds/MotionRoot";
-import { When, useTimeZone } from "@/components/games/GamesList";
-import type { Activity } from "@/lib/activity";
-import { ActivityCharts } from "./ActivityCharts";
 import { FoundingNotice } from "@/components/founding/FoundingNotice";
+import { GameButtons, LiveNow } from "@/components/games/GameButtons";
+import { When, useTimeZone } from "@/components/games/GamesList";
 import { GAME_LINKS } from "@/lib/gameLinks";
 import { matchup, whenLabel, type GameRow } from "@/lib/games";
 import { presets } from "@/lib/motion/presets";
 import { cn } from "@/lib/utils";
-import { nextWelcomeIndex, welcomeLine } from "@/lib/welcome";
+import { newWelcomeLine, nextWelcomeIndex, welcomeLine } from "@/lib/welcome";
 
 // =============================================================================
-// Home (SPEC, Home Screen "Home" and the first-game checklist; Jed, Dec 2),
-// top to bottom: the next three scheduled games with their three buttons, a
-// welcome line that changes each visit, Create a team / Create a game / View
-// games, the first-game checklist until a game has been called, and quiet
-// activity charts with a period picker, or one friendly line with no data.
+// Home (SPEC, Home Screen "Home" and the first-game checklist; Jed, Dec 2 and
+// 30), top to bottom: a live game with Resume, the next three scheduled games
+// with the buttons they have on Games, a welcome line that changes each visit,
+// Add a team / View games, and the first-game checklist until a game has been
+// called. Create a game shows only while there's no game: the header has it.
+// A phone can't build or call a game, so there the one blue button is Send to
+// my laptop.
 // =============================================================================
 
 export interface Checklist {
@@ -31,9 +32,10 @@ export interface Checklist {
 }
 
 export interface HomeLinks {
-  createTeam: string;
+  addTeam: string;
   createGame: string;
   games: string;
+  sendToLaptop: string;
 }
 
 // The welcome line is picked once per page load in the browser, never on the
@@ -62,19 +64,20 @@ const subscribeNever = () => () => {};
 
 export function HomePage({
   name,
+  live = [],
   upcoming,
   checklist,
-  activity,
   links,
   now,
   founding = false,
 }: {
   name: string | null;
-  /** The next scheduled games, soonest first (at most three are shown). */
+  /** Games started and not ended, newest first (at most three are shown). */
+  live?: GameRow[];
+  /** The next scheduled games, soonest first, a late one included (at most three are shown). */
   upcoming: GameRow[];
   /** Null once a game has been called: the checklist is done with. */
   checklist: Checklist | null;
-  activity: Activity;
   links: HomeLinks;
   /** The time the page was drawn, the same on the server and in the browser. */
   now: number;
@@ -100,6 +103,16 @@ export function HomePage({
 
       {founding ? <FoundingNotice /> : null}
 
+      {/* A phone can't build or call a game, so its one blue button sends it to a laptop. A plain link: every press loads the page and asks for its email. */}
+      <div className="mb-block laptop:hidden">
+        <p className="mb-3">Games are called on a laptop, in Chrome or Edge.</p>
+        <a href={links.sendToLaptop} className={buttonClass("primary", "w-full")}>
+          Send to my laptop
+        </a>
+      </div>
+
+      <LiveNow games={live.slice(0, 3)} links={GAME_LINKS} className="mb-section" />
+
       {games.length > 0 ? (
         <section aria-labelledby="upcoming" className="mb-section">
           <h2 id="upcoming" className="text-title font-light">
@@ -107,7 +120,7 @@ export function HomePage({
           </h2>
           <ul className="mt-4 border-t border-rule">
             {games.map((game) => (
-              <li key={game.id} className="group relative grid grid-cols-[9rem_1fr] gap-x-6 border-b border-rule py-3">
+              <li key={game.id} className="group relative grid grid-cols-[9rem_1fr] gap-x-6 border-b border-rule py-3 max-md:grid-cols-1">
                 <When label={timeZone ? whenLabel(game, timeZone) : null} />
                 <div>
                   {/* The link covers the row, so a click opens the game to change it; the buttons sit above it. */}
@@ -117,17 +130,7 @@ export function HomePage({
                   >
                     {matchup(game)}
                   </Link>
-                  <div className="relative z-10 mt-2 flex flex-wrap gap-2">
-                    <Link href={GAME_LINKS.testBoard(game)} className={buttonClass("glass", "min-h-11 px-5")}>
-                      Test board
-                    </Link>
-                    <Link href={GAME_LINKS.invite(game)} className={buttonClass("glass", "min-h-11 px-5")}>
-                      Invite
-                    </Link>
-                    <Link href={GAME_LINKS.start(game)} className={buttonClass("primary", "min-h-11 px-5")}>
-                      Start game
-                    </Link>
-                  </div>
+                  <GameButtons game={game} links={GAME_LINKS} now={now} timeZone={timeZone} className="mt-2" />
                 </div>
               </li>
             ))}
@@ -141,19 +144,24 @@ export function HomePage({
       <section className="text-center">
         {/* The space is kept before the browser picks a line, so nothing moves. */}
         <div className="min-h-[1.2em] text-hero font-light">
-          {welcome !== null ? (
+          {checklist ? (
+            // Until a first game is called: one plain greeting, true of an account with nothing in it yet (Jed, Dec 30).
+            <p className="text-balance">{newWelcomeLine(name)}</p>
+          ) : welcome !== null ? (
             <motion.p key={welcome} variants={presets.fade} initial="hidden" animate="shown" className="text-balance">
               {welcomeLine(name, welcome)}
             </motion.p>
           ) : null}
         </div>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <ButtonLink variant="glass" href={links.createTeam}>
-            Create a team
+          <ButtonLink variant="glass" href={links.addTeam} className="phone:hidden">
+            Add a team
           </ButtonLink>
-          <ButtonLink variant="glass" href={links.createGame}>
-            Create a game
-          </ButtonLink>
+          {games.length + live.length === 0 ? (
+            <ButtonLink variant="glass" href={links.createGame} className="phone:hidden">
+              Create a game
+            </ButtonLink>
+          ) : null}
           <ButtonLink variant="glass" href={links.games}>
             View games
           </ButtonLink>
@@ -161,35 +169,37 @@ export function HomePage({
       </section>
 
       {checklist ? (
-        <section aria-labelledby="first-game" className="mx-auto mt-section max-w-[34rem]">
+        <section aria-labelledby="first-game" className="mx-auto mt-section max-w-[34rem] phone:hidden">
           <h2 id="first-game" className="text-title font-light">
             Your first game
           </h2>
           <ul className="mt-4">
             <Step done label="Account created" />
-            <Step done={checklist.roster} label="Roster uploaded" href={links.createTeam} />
-            <Step done={checklist.game} label="Create your first game" href={links.createGame} />
-            <Step done={checklist.invite} label="Invite a booth partner" href={next ? GAME_LINKS.invite(next) : links.games} />
+            <Step done={checklist.roster} label={checklist.roster ? "Roster uploaded" : "Add a team"} href={links.addTeam} />
+            <Step done={checklist.game} label="Schedule your first game" href={links.createGame} />
+            {/* An invite is for a game, so it waits for one (Jed, Dec 30). */}
+            <Step
+              done={checklist.invite}
+              label="Invite a booth partner"
+              href={next ? GAME_LINKS.invite(next) : checklist.game ? links.games : undefined}
+              waiting="Once you have a game"
+            />
           </ul>
         </section>
       ) : null}
-
-      <div className="mt-section">
-        <ActivityCharts activity={activity} now={now} />
-      </div>
     </MotionRoot>
   );
 }
 
-/** One checklist item: a quiet azure tick when done; a link to go do it when not. */
-function Step({ done, label, href }: { done: boolean; label: string; href?: string }) {
+/** One checklist item: a quiet azure tick when done; a link to go do it when not. `waiting`: why there's no link yet. */
+function Step({ done, label, href, waiting }: { done: boolean; label: string; href?: string; waiting?: string }) {
   return (
     <li className="flex min-h-12 items-center gap-3">
       {done ? <Check aria-hidden="true" className="size-5 shrink-0 text-azure" /> : <Circle aria-hidden="true" className="size-5 shrink-0 text-edge" />}
       {done || !href ? (
         <span className={cn(done ? "text-slate" : "text-ink")}>
           {label}
-          {done ? <span className="sr-only"> (done)</span> : null}
+          {done ? <span className="sr-only"> (done)</span> : waiting ? <span className="block text-slate">{waiting}</span> : null}
         </span>
       ) : (
         <Link href={href} className="text-ink underline-offset-4 hover:text-azure hover:underline">

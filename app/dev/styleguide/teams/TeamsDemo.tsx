@@ -11,7 +11,7 @@ import type { TeamRow } from "@/lib/teams";
 import { sampleTabs, sampleUser } from "../sample";
 
 // The Teams tab with made-up teams: nothing is read or deleted. ?state=empty
-// shows the page before there's a team; ?state=create opens Create team's drop box.
+// shows the page before there's a team; ?state=create opens Add a team's drop box.
 const DAY = 24 * 60 * 60 * 1000;
 
 function sampleTeams(now: number): TeamRow[] {
@@ -38,6 +38,8 @@ function sampleTeams(now: number): TeamRow[] {
     stats: part(stats),
     schedule: part(schedule),
     gamesCalled,
+    gamesScheduled: id === "b" ? 1 : 0,
+    live: false,
     updatedAt: ago(Math.min(...[roster, stats, schedule].filter((d): d is number => d !== null))),
   });
   return [

@@ -23,7 +23,7 @@ export function Designs({ onUse }: { onUse: (layout: BoardLayout) => void }) {
       <div className="mt-4">
         <LineTabs options={SPORTS.map((s) => s.name)} value={sport.name} onChange={(name) => setSport(SPORTS.find((s) => s.name === name)!)} label="Sport" />
       </div>
-      <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-10">
+      <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-10 max-md:grid-cols-1">
         {PRESETS[sport.code].map((design) => {
           const layout = compose(design.facts);
           return layout ? (

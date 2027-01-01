@@ -1,12 +1,16 @@
 "use client";
 
 import { ArrowLeftRight, Maximize, Minimize } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ds/Button";
+import { SearchLine } from "@/components/ds/LineInput";
 import type { InputDevice, MicGraph, MicStatus } from "@/lib/audio/useMicrophone";
-import { fullName, type LiveTeam } from "@/lib/live/board";
+import type { BoothLine } from "@/lib/booth/client";
+import { fullName, teamNames, type LiveTeam } from "@/lib/live/board";
+import { findPlayers, type FoundPlayer } from "@/lib/live/findPlayer";
 import type { LayoutKey, LayoutOption } from "@/lib/live/layouts";
 import type { View } from "@/lib/live/prep/place";
+import type { Trouble } from "@/lib/live/trouble";
 import { cn } from "@/lib/utils";
 
 // =============================================================================
@@ -15,6 +19,8 @@ import { cn } from "@/lib/utils";
 // mic, the sound level, the listening light, the matchup, Boxes | Rows, Full
 // screen, "…", End game) and the transcript along the bottom. The storylines
 // are ./prep/StoryBoards.tsx. No glass, no blur, no animation: flat surfaces and rules.
+// Nothing here is cut off (Jed, Dec 30): the matchup takes two lines, then the
+// schools' initials, and a bar with too much to say grows a line.
 // =============================================================================
 
 export const TRANSCRIPT_OFF = "Turn on the mic, and the names it hears open their tiles.";
@@ -76,7 +82,7 @@ export function TopBar({
 }) {
   const on = mic.status === "on" || mic.status === "starting";
   return (
-    <header className="flex h-14 items-center gap-3 border-b border-rule bg-surface px-3">
+    <header className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule bg-surface px-3">
       <button
         type="button"
         onClick={onMic}
@@ -91,33 +97,48 @@ export function TopBar({
         {listening ? "Listening" : "Not listening"}
       </span>
       {ball && onBall ? (
-        <div
+        <Fitted
           role="group"
           aria-label={`${fullName(away)} ${neutral ? "vs." : "at"} ${fullName(home)}: who has the ball`}
-          className="mx-auto flex h-full min-w-0 items-stretch"
+          className="flex items-stretch justify-center self-stretch text-body leading-[1.15]"
         >
-          {(flipped ? [home, away] : [away, home]).map((team) => (
-            <button
-              key={team.side}
-              type="button"
-              aria-pressed={ball === team.side}
-              aria-keyshortcuts="Tab"
-              onClick={() => onBall(team.side)}
-              style={ball === team.side ? { borderColor: team.color, color: team.textColor } : undefined}
-              className={cn(
-                "min-w-0 truncate border-b-4 px-3 pt-1 text-body font-medium",
-                ball === team.side ? "bg-page" : "border-transparent text-slate hover:bg-page hover:text-ink",
-              )}
-            >
-              {team.school || team.mascot} ball
-            </button>
+          <span className="mr-1 self-center text-slate">Ball:</span>
+          {(flipped ? [home, away] : [away, home]).map((team, i) => (
+            <Fragment key={team.side}>
+              {i ? <span className="self-center">{neutral ? "vs." : "at"}</span> : null}
+              <button
+                type="button"
+                aria-pressed={ball === team.side}
+                aria-label={`${fullName(team)} ball`}
+                aria-keyshortcuts="Tab"
+                onClick={() => onBall(team.side)}
+                style={ball === team.side ? { borderColor: team.color, color: team.textColor } : undefined}
+                className={cn(
+                  "min-w-0 border-b-4 px-2 pt-1 font-medium text-balance",
+                  ball === team.side ? "bg-page" : "border-transparent text-slate hover:bg-page hover:text-ink",
+                )}
+              >
+                <Name team={team} />
+              </button>
+            </Fragment>
           ))}
-          <kbd className="ml-2 self-center border border-edge px-1.5 font-sans text-body text-slate">Tab</kbd>
-        </div>
+          <kbd className="ml-1 self-center border border-edge px-1.5 font-sans text-body text-slate">Tab</kbd>
+        </Fitted>
       ) : (
-        <p className="mx-auto min-w-0 truncate text-lead">
-          <Name team={away} short={Boolean(onFlip)} /> {neutral ? "vs." : "at"} <Name team={home} short={Boolean(onFlip)} />
-        </p>
+        <Fitted
+          role="heading"
+          aria-level={1}
+          aria-label={`${fullName(away)} ${neutral ? "vs." : "at"} ${fullName(home)}`}
+          className="text-center text-lead leading-[1.15] text-balance"
+        >
+          <span style={{ color: away.textColor }} className="font-medium">
+            <Name team={away} />
+          </span>{" "}
+          {neutral ? "vs." : "at"}{" "}
+          <span style={{ color: home.textColor }} className="font-medium">
+            <Name team={home} />
+          </span>
+        </Fitted>
       )}
       {view && onView ? (
         <div role="group" aria-label="Board view" className="flex shrink-0 border border-edge">
@@ -155,7 +176,7 @@ export function TopBar({
         ref={menuButton}
         type="button"
         onClick={onMenu}
-        aria-label="More: audio, refresh info, board layout"
+        aria-label="More: find a player, audio, refresh info, board layout"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         className={buttonClass("quiet", cn(bordered, "text-title leading-none", menuOpen && "bg-page"))}
@@ -170,13 +191,44 @@ export function TopBar({
   );
 }
 
-/** A team in the matchup. `short`: on a small laptop the school alone, so neither name is cut; both are in full over their players. */
-const Name = ({ team, short }: { team: LiveTeam; short: boolean }) => (
-  <span style={{ color: team.textColor }} className="font-medium">
-    {team.school || team.mascot}
-    {team.school && team.mascot ? <span className={cn(short && "max-[1439px]:hidden")}> {team.mascot}</span> : null}
-  </span>
-);
+/** A team's name, whole or shortened: which one shows is Fitted's data-short. */
+function Name({ team }: { team: LiveTeam }) {
+  const names = teamNames(team);
+  const at = (step: number) => names[Math.min(step, names.length - 1)];
+  return (
+    <>
+      <span className="group-data-[short]/fitted:hidden">{at(0)}</span>
+      <span className="hidden group-data-[short=1]/fitted:inline">{at(1)}</span>
+      <span className="hidden group-data-[short=2]/fitted:inline">{at(2)}</span>
+    </>
+  );
+}
+
+/** The middle of the top bar: the teams, on one line or two. When two can't hold their names, both go shorter together. */
+function Fitted({ className, children, ...rest }: React.ComponentProps<"div">) {
+  const box = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const over = () => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+    const fit = () => {
+      el.removeAttribute("data-short");
+      for (const step of ["1", "2"]) if (over()) el.setAttribute("data-short", step);
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    // Our own letters can be wider than the stand-in's.
+    void document.fonts?.ready.then(fit);
+    return () => watch.disconnect();
+  }, [children]);
+  return (
+    <div ref={box} {...rest} className={cn("group/fitted max-h-[3.25rem] min-w-[15rem] flex-1", className)}>
+      {children}
+    </div>
+  );
+}
 
 const BARS = 10;
 /** Quietest level that lights the first bar, and the loudest (dBFS). */
@@ -244,61 +296,139 @@ function LevelMeter({ graph }: { graph: MicGraph | null }) {
  */
 export function TranscriptBar({
   error,
+  trouble = null,
   micOn = false,
   maySleep = false,
-  partner = null,
+  partner = [],
   note = null,
+  micNote = null,
   warning = null,
 }: {
   error: string | null;
+  /** The mic is on and its words aren't getting through (./useTrouble.ts): said in place of the words heard. */
+  trouble?: Trouble | null;
   micOn?: boolean;
   maySleep?: boolean;
-  /** "Sam Ortiz joined: both mics on" or "Sam Ortiz left" (Jed, Dec 6): still, at the right end. */
-  partner?: { line: string; on: boolean } | null;
+  /** Each person in the booth with what their mic is doing, "Sam Ortiz joined, mic on", or "Sam Ortiz left" (Jed, Dec 6 and 30): still, at the right end. */
+  partner?: readonly BoothLine[];
   /** A still line at the right end: the test board's "Test board: nothing is counted" (Jed, Dec 6). */
   note?: string | null;
+  /** Which mic is on, when it isn't the one that was picked. */
+  micNote?: string | null;
   /** Something that didn't save, beside the heard words so they stay readable. */
   warning?: string | null;
 }) {
   return (
-    <footer className="flex h-11 items-center gap-3 border-t border-rule bg-surface px-3" aria-label="What the mic hears">
+    <footer
+      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-t border-rule bg-surface px-3 py-1 text-body leading-snug"
+      aria-label="What the mic hears"
+    >
       {error ? (
-        <p role="alert" className="min-w-0 truncate text-body text-danger">
+        <p role="alert" className="text-danger">
           {error}
+        </p>
+      ) : trouble ? (
+        <p role={trouble.alert ? "alert" : "status"} className={cn("min-w-[16rem] flex-1", trouble.alert ? "text-danger" : "text-ink")}>
+          {trouble.text}
         </p>
       ) : micOn ? (
         <>
-          {/* Clipped from the left, so the newest words stay in view. */}
+          {/* The newest words, whole ones only (./heard.ts). */}
           <p
             data-heard
-            className="flex min-w-0 flex-1 justify-end overflow-hidden text-body whitespace-nowrap text-ink [&_mark]:bg-azure-100 [&_mark]:px-1 [&_mark]:font-medium [&_mark]:text-ink"
+            className="flex min-w-[16rem] flex-1 justify-end overflow-hidden whitespace-nowrap text-ink [&_mark]:bg-azure-100 [&_mark]:px-1 [&_mark]:font-medium [&_mark]:text-ink"
           />
-          <p data-not-hearing hidden role="status" className="min-w-0 flex-1 truncate text-body text-ink">
+          <p data-not-hearing hidden role="status" className="flex-1 text-ink">
             {NOT_HEARING}
           </p>
         </>
       ) : (
-        <p className="min-w-0 truncate text-body text-slate">{TRANSCRIPT_OFF}</p>
+        <p className="text-slate">{TRANSCRIPT_OFF}</p>
       )}
       {warning ? (
-        <p role="alert" className="ml-auto max-w-[60%] shrink-0 truncate text-body text-danger">
+        <p role="alert" className="ml-auto text-danger">
           {warning}
         </p>
       ) : null}
-      {maySleep ? <p className="ml-auto min-w-0 shrink truncate text-body text-ink">{SCREEN_MAY_SLEEP}</p> : null}
-      {partner ? (
-        <p role="status" className="ml-auto flex shrink-0 items-center gap-2 border-l border-rule pl-3 text-body font-medium whitespace-nowrap">
-          <span className={cn("size-3 rounded-full border-2", partner.on ? "border-signal bg-signal" : "border-edge bg-surface")} aria-hidden />
-          {partner.line}
+      {micNote ? (
+        <p role="status" className="ml-auto text-ink">
+          {micNote}
         </p>
       ) : null}
-      {note ? <p className="ml-auto shrink-0 border border-ink px-2 text-body font-medium whitespace-nowrap">{note}</p> : null}
+      {maySleep ? <p className="ml-auto text-ink">{SCREEN_MAY_SLEEP}</p> : null}
+      {partner.map(({ line, on }, i) => (
+        <p key={line} role="status" className={cn("flex items-center gap-2 border-l border-rule pl-3 font-medium", i === 0 && "ml-auto")}>
+          {/* The dot is their mic: filled while it's on. */}
+          <span className={cn("size-3 shrink-0 rounded-full border-2", on ? "border-signal bg-signal" : "border-edge bg-surface")} aria-hidden />
+          {line}
+        </p>
+      ))}
+      {note ? <p className="ml-auto border border-ink px-2 font-medium">{note}</p> : null}
     </footer>
   );
 }
 
-/** The "…" menu: audio (which mic), refresh info, and the board for this game. A plain panel, no glass. */
+const menuItem = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-body hover:bg-page focus-visible:bg-page focus-visible:outline-none";
+
+/**
+ * Find a player (SPEC: "saying or searching one opens"): a number or a name,
+ * and a press or Enter opens them, with or without the mic. The way by hand to
+ * an offensive lineman, who isn't on football's board.
+ */
+function FindPlayer({ teams, onOpen }: { teams: readonly LiveTeam[]; onOpen: (id: string) => boolean }) {
+  const [typed, setTyped] = useState("");
+  const [missing, setMissing] = useState<string | null>(null);
+  const found = findPlayers(teams, typed);
+  const open = (player: FoundPlayer) => {
+    if (!onOpen(player.id)) setMissing(`${player.name} isn't on this board.`);
+  };
+  return (
+    <form
+      role="search"
+      className="px-4 pb-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (found[0]) open(found[0]);
+      }}
+    >
+      <SearchLine
+        label="Find a player"
+        placeholder="Find a player by name or number"
+        autoFocus
+        autoComplete="off"
+        value={typed}
+        onChange={(event) => {
+          setTyped(event.target.value);
+          setMissing(null);
+        }}
+      />
+      {typed.trim() ? (
+        <ul aria-label="Players found" className="-mx-4 pt-1">
+          {found.map((player) => (
+            <li key={player.id}>
+              <button type="button" className={menuItem} onClick={() => open(player)}>
+                <span className="w-9 shrink-0 text-right font-medium tabular-nums">{player.jersey}</span>
+                <span className="min-w-0 py-1 leading-snug wrap-break-word">
+                  {player.name} <span className="text-slate">{player.team}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {missing || (typed.trim() && found.length === 0) ? (
+        <p role="status" className="pt-2 text-body text-slate">
+          {missing ?? "Nobody on either team has that name or number."}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+/** The "…" menu: find a player, audio (which mic), refresh info, and the board for this game. A plain panel, no glass. */
 export function MoreMenu({
+  teams,
+  onFind,
   devices,
   labelsHidden,
   deviceId,
@@ -313,6 +443,10 @@ export function MoreMenu({
   onClose,
   anchor,
 }: {
+  /** Both teams as the board has them, for Find a player. */
+  teams: readonly LiveTeam[];
+  /** Opens a player by hand. False when this board doesn't draw them. */
+  onFind: (id: string) => boolean;
   devices: InputDevice[];
   labelsHidden: boolean;
   deviceId: string;
@@ -331,7 +465,6 @@ export function MoreMenu({
 }) {
   const panel = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    panel.current?.querySelector<HTMLElement>("[role^=menuitem]")?.focus();
     const away = (event: PointerEvent) => {
       const target = event.target as Node;
       if (!panel.current?.contains(target) && !anchor.current?.contains(target)) onClose();
@@ -350,90 +483,93 @@ export function MoreMenu({
     };
   }, [onClose, anchor]);
 
-  const item = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-body hover:bg-page focus-visible:bg-page focus-visible:outline-none";
+  const item = menuItem;
   // The browser's own default when nothing was picked.
   const current = deviceId || "default";
   return (
-    <div ref={panel} role="menu" aria-label="More" className="absolute top-14 right-[8.5rem] z-10 w-[22rem] border border-edge bg-surface py-2">
-      <p className="px-4 pb-1 text-body text-slate">Audio</p>
-      {devices.length === 0 || labelsHidden ? (
-        <p className="px-4 pb-1 text-body">Turn on the mic to see your microphones.</p>
-      ) : (
-        devices.map((d) => (
-          <button
-            key={d.deviceId}
-            type="button"
-            role="menuitemradio"
-            aria-checked={d.deviceId === current}
-            className={item}
-            onClick={() => {
-              onDevice(d.deviceId);
-              onClose();
-            }}
-          >
-            <span className="w-5 font-medium">{d.deviceId === current ? "✓" : ""}</span>
-            <span className="truncate">{d.label}</span>
-          </button>
-        ))
-      )}
-      <div className="my-2 border-t border-rule" />
-      <button
-        type="button"
-        role="menuitem"
-        className={item}
-        onClick={() => {
-          onRefresh();
-          onClose();
-        }}
-      >
-        <span className="w-5" />
-        Refresh info
-      </button>
-      {removed && onPutBack ? (
+    <div ref={panel} className="absolute top-14 right-[8.5rem] z-10 max-h-[calc(100dvh-4rem)] w-[22rem] overflow-y-auto border border-edge bg-surface py-2">
+      <FindPlayer teams={teams} onOpen={onFind} />
+      <div role="menu" aria-label="More">
+        <p className="px-4 pb-1 text-body text-slate">Audio</p>
+        {devices.length === 0 || labelsHidden ? (
+          <p className="px-4 pb-1 text-body">Turn on the mic to see your microphones.</p>
+        ) : (
+          devices.map((d) => (
+            <button
+              key={d.deviceId}
+              type="button"
+              role="menuitemradio"
+              aria-checked={d.deviceId === current}
+              className={item}
+              onClick={() => {
+                onDevice(d.deviceId);
+                onClose();
+              }}
+            >
+              <span className="w-5 shrink-0 font-medium">{d.deviceId === current ? "✓" : ""}</span>
+              <span className="min-w-0 py-1 leading-snug wrap-break-word">{d.label}</span>
+            </button>
+          ))
+        )}
+        <div className="my-2 border-t border-rule" />
         <button
           type="button"
           role="menuitem"
           className={item}
           onClick={() => {
-            onPutBack();
+            onRefresh();
             onClose();
           }}
         >
           <span className="w-5" />
-          Put back {removed} removed
+          Refresh info
         </button>
-      ) : null}
-      {layouts.length > 1 ? (
-        <>
-          <div className="my-2 border-t border-rule" />
-          <p className="px-4 pb-1 text-body text-slate">Board for this game</p>
-          {layouts.map((l) => (
-            <button
-              key={l.key}
-              type="button"
-              role="menuitemradio"
-              aria-checked={l.key === layout}
-              className={item}
-              onClick={() => {
-                onLayout(l.key);
-                onClose();
-              }}
-            >
-              <span className="w-5 font-medium">{l.key === layout ? "✓" : ""}</span>
-              {l.name}
-            </button>
-          ))}
-        </>
-      ) : null}
-      {myBoard ? (
-        <>
-          <div className="my-2 border-t border-rule" />
-          <a role="menuitem" href={myBoard} className={cn(item, "text-ink hover:no-underline")}>
+        {removed && onPutBack ? (
+          <button
+            type="button"
+            role="menuitem"
+            className={item}
+            onClick={() => {
+              onPutBack();
+              onClose();
+            }}
+          >
             <span className="w-5" />
-            Upload your own board
-          </a>
-        </>
-      ) : null}
+            Put back {removed} removed
+          </button>
+        ) : null}
+        {layouts.length > 1 ? (
+          <>
+            <div className="my-2 border-t border-rule" />
+            <p className="px-4 pb-1 text-body text-slate">Board for this game</p>
+            {layouts.map((l) => (
+              <button
+                key={l.key}
+                type="button"
+                role="menuitemradio"
+                aria-checked={l.key === layout}
+                className={item}
+                onClick={() => {
+                  onLayout(l.key);
+                  onClose();
+                }}
+              >
+                <span className="w-5 font-medium">{l.key === layout ? "✓" : ""}</span>
+                {l.name}
+              </button>
+            ))}
+          </>
+        ) : null}
+        {myBoard ? (
+          <>
+            <div className="my-2 border-t border-rule" />
+            <a role="menuitem" href={myBoard} className={cn(item, "text-ink hover:no-underline")}>
+              <span className="w-5" />
+              Upload your own board
+            </a>
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }

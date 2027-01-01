@@ -55,6 +55,13 @@ test.describe("Contact", () => {
     await expect(page.getByRole("status")).toHaveCount(0);
 
     await page.getByLabel("Your email").fill(from);
+    // Too long: said, and every word of it kept.
+    const long = "The roster didn't read right. ".repeat(140);
+    await page.getByLabel("Message").fill(long);
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByText(/^That's \d+ characters too long to send here/)).toBeVisible();
+    await expect(page.getByLabel("Message")).toHaveValue(long);
+
     await page.getByLabel("Message").fill("The roster for the Kettle Creek Comets read one number wrong.");
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.getByText("Sent. Thanks for writing.")).toBeVisible();
@@ -76,7 +83,7 @@ test.describe("accounts, events and /admin", () => {
     const email = await signIn(page, testEmail("admin"));
     // Streamed, as every signed-in page here: the not-found page, the same as for any other address.
     await page.goto("/admin");
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Admin" })).toHaveCount(0);
 
     // Only the database owner may set is_admin (0055), as Jed's own account is set on testrun2. Locally DATABASE_URL is the owner.
@@ -132,6 +139,7 @@ test.describe("accounts, events and /admin", () => {
     await expect(confirm).toBeDisabled();
     await dialog.getByLabel("Type DELETE to confirm").fill("delete");
     await expect(confirm).toBeDisabled();
+    await expect(dialog.getByText("In capital letters: DELETE.")).toBeVisible();
     await dialog.getByLabel("Type DELETE to confirm").fill("DELETE");
     await confirm.click();
 

@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ds/Button";
 import { BottomBar, TopBar } from "@/components/ds/Chrome";
 import { ProfileButton } from "@/components/ds/ProfileButton";
 import { NavTabs } from "@/components/ds/Tabs";
-import { TeamPage, type UploadView } from "@/components/team/TeamPage";
+import { TeamPage, type UploadQuestion, type UploadView } from "@/components/team/TeamPage";
 import type { PlayerRow } from "@/lib/players";
 import { sampleTabs, sampleUser } from "../sample";
 import { TeamInfo } from "@/components/team/TeamInfo";
@@ -51,6 +51,11 @@ const PLAYERS: PlayerRow[] = [
   p("44", "Theo", "Marchand", "LB", "Jr.", "5'11\"", "200", ["Defense: TKL 47"]),
 ];
 
+const ASK: UploadQuestion = {
+  kind: "roster",
+  changes: { removed: ["#7 Wesley Harrow"], changed: ["Marcus Okafor: number 0 to 10", "Rafael Quintanilla: class Jr. to Sr."], season: null },
+};
+
 const ok = async () => {
   await wait(250);
   return { ok: true as const };
@@ -58,9 +63,10 @@ const ok = async () => {
 
 export function TeamDemo() {
   const state = useSearchParams().get("state");
-  const view: UploadView = state === "reading" ? { kind: "reading", step: "read", given: "pdf" } : state === "ask" ? { kind: "ask" } : { kind: "idle" };
+  const view: UploadView =
+    state === "reading" ? { kind: "reading", step: "read", given: "pdf" } : state === "ask" ? { kind: "ask", about: ASK } : { kind: "idle" };
   const notes =
-    state === "notes" ? ["#40 Jordyn Achebe is in the stats but not on the roster.", "One file looks like it's for another team, so it wasn't used."] : [];
+    state === "notes" ? ["#40 Jordyn Achebe is in the stats but not on the roster.", "Nothing about Seaview Gulls was used here: that's another team."] : [];
   return (
     <div className="bg-booth flex min-h-screen flex-col">
       <TopBar
@@ -84,6 +90,36 @@ export function TeamDemo() {
                 initial={{
                   color: null,
                   coach: "Renata Vasquez",
+                  cards: [
+                    {
+                      kind: "quarters",
+                      title: "Score by quarter",
+                      side: null,
+                      lines: [],
+                      table: {
+                        cols: ["", "1st", "2nd", "3rd", "4th"],
+                        rows: [
+                          ["Lakeview", "71", "96", "58", "80"],
+                          ["Opponents", "35", "49", "44", "38"],
+                        ],
+                      },
+                    },
+                    {
+                      kind: "stats",
+                      title: "Team stats",
+                      side: null,
+                      lines: [],
+                      table: {
+                        cols: [],
+                        rows: [
+                          ["Total yards", "398.4"],
+                          ["Rushing", "214.0"],
+                          ["Third down", "44%"],
+                        ],
+                      },
+                    },
+                    { kind: "notes", title: "Team notes", side: null, lines: ["Scored first in 8 of 9 games"], table: null },
+                  ],
                   storylines: ["Won 9 straight at home dating to last season", "Okafor has thrown a TD in every game", "First playoff berth since 2019"],
                 }}
                 stories={[
@@ -92,7 +128,10 @@ export function TeamDemo() {
                   { key: "leader", headline: "Okafor leads the Lakers with 1,410 passing yards", support: "Next best: Bell, 96" },
                   { key: "high", headline: "Lakers' season high: 45 vs. Cedar Falls", support: "Sep 18 vs. Cedar Falls, 45-10. They average 29.3" },
                 ]}
-                save={async (patch) => ({ ok: true, notes: { color: patch.color ?? null, coach: patch.coach ?? null, storylines: patch.storylines ?? [] } })}
+                save={async (patch) => ({
+                  ok: true,
+                  notes: { cards: [], color: patch.color ?? null, coach: patch.coach ?? null, storylines: patch.storylines ?? [] },
+                })}
               />
             ) : undefined
           }
@@ -107,11 +146,11 @@ export function TeamDemo() {
           upload={{
             read: async () => {
               await wait(1500);
-              return { ok: true, roster: true };
+              return { ok: true, ask: ASK };
             },
             apply: async () => {
               await wait(800);
-              return { ok: true, players: PLAYERS, notes: ["2 players from the old roster weren't in the new one, so they were removed."] };
+              return { ok: true, players: PLAYERS, notes: ["Not in the new roster, so taken off: #7 Wesley Harrow."] };
             },
           }}
         />

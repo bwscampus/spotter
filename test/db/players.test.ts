@@ -4,7 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cleanReadFiles } from "@/lib/firstTeam";
 import { addPlayer, deletePlayer, listPlayers, updatePlayer } from "@/lib/server/repo/players";
-import { updateTeamFromFiles } from "@/lib/server/teamUpdate";
+import { lookAtRoster, updateTeamFromFiles } from "@/lib/server/teamUpdate";
 
 // The team page against a real Postgres: one-cell edits, adds and deletes
 // reach only the owner's own players and date the team; an upload as a new
@@ -185,7 +185,6 @@ describe("an upload on the team page", () => {
         { number: "22", first: "Isaiah", last: "Ferreira" },
       ]),
       "replace",
-      0,
       inTransaction,
     );
     if (!result.ok) throw new Error(result.code);
@@ -193,7 +192,7 @@ describe("an upload on the team page", () => {
       ["Okafor", "oh-KAH-for", ["Three-year starter"]],
       ["Ferreira", null, []],
     ]);
-    expect(result.notes).toContain("One player from the old roster wasn't in the new one, so they were removed.");
+    expect(result.notes).toContain("Not in the new roster, so taken off: #7 Owen Harrow.");
     const {
       rows: [dates],
     } = await db.query(
@@ -203,10 +202,20 @@ describe("an upload on the team page", () => {
     expect(dates).toEqual({ roster: true, schedule: true, games: 1 });
   });
 
+  it("says who a new roster would take off without saving anything, and only for the team's own account", async () => {
+    const me = await newUser("look");
+    const { team } = await newTeam(me);
+    const files = rosterFile([{ number: "0", first: "Marcus", last: "Okafor" }]);
+    const look = await lookAtRoster(me, team, files, inTransaction);
+    expect(look.ok && look.changes.removed).toEqual(["#7 Owen Harrow"]);
+    expect((await listPlayers(me, team, db)).map((p) => p.last)).toEqual(["Okafor", "Harrow"]);
+    expect(await lookAtRoster(await newUser("look2"), team, files, inTransaction)).toMatchObject({ ok: false, code: "not_found" });
+  });
+
   it("as an add-on keeps everyone and adds the new players", async () => {
     const me = await newUser("add");
     const { team } = await newTeam(me);
-    const result = await updateTeamFromFiles(me, team, rosterFile([{ number: "44", first: "Theo", last: "Marchand" }]), "add", 0, inTransaction);
+    const result = await updateTeamFromFiles(me, team, rosterFile([{ number: "44", first: "Theo", last: "Marchand" }]), "add", inTransaction);
     if (!result.ok) throw new Error(result.code);
     expect(result.players.map((p) => p.last)).toEqual(["Okafor", "Harrow", "Marchand"]);
     expect(result.players[0].pronunciation).toBe("oh-KAH-for");
@@ -233,13 +242,13 @@ describe("an upload on the team page", () => {
       ],
       cards: file.answer.cards,
     };
-    expect((await updateTeamFromFiles(me, team, [file], "replace", 0, inTransaction)).ok).toBe(true);
+    expect((await updateTeamFromFiles(me, team, [file], "replace", inTransaction)).ok).toBe(true);
     expect(await read()).toEqual(kept);
     const again = rosterFile([
       { number: "0", first: "Marcus", last: "Okafor" },
       { number: "7", first: "Owen", last: "Harrow" },
     ]);
-    expect((await updateTeamFromFiles(me, team, again, "replace", 0, inTransaction)).ok).toBe(true);
+    expect((await updateTeamFromFiles(me, team, again, "replace", inTransaction)).ok).toBe(true);
     expect(await read()).toEqual(kept);
   });
 
@@ -247,7 +256,7 @@ describe("an upload on the team page", () => {
     const me = await newUser("me3");
     const other = await newUser("other3");
     const theirs = await newTeam(other);
-    expect(await updateTeamFromFiles(me, theirs.team, rosterFile([{ number: "1", first: "A", last: "B" }]), "replace", 0, inTransaction)).toMatchObject({
+    expect(await updateTeamFromFiles(me, theirs.team, rosterFile([{ number: "1", first: "A", last: "B" }]), "replace", inTransaction)).toMatchObject({
       ok: false,
       code: "not_found",
     });

@@ -9,12 +9,20 @@ pg.types.setTypeParser(1082, (value) => value);
 
 let pool: Pool | null = null;
 
+/**
+ * The database dropped a connection: a restart, a failover. The pool opens a
+ * new one next time. Unheard, the error would be the process's own, and the
+ * whole connection would go in the log (TECH_RULES 4: codes only).
+ */
+const lost = (error: Error) => console.error(`[StatCast] A database connection was lost (${(error as { code?: string }).code ?? "closed"}).`);
+
 /** Lazily created connection pool. */
 export function getPool(): Pool {
   if (pool) return pool;
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set.");
   pool = new Pool({ connectionString, max: 5, ssl: sslFor(connectionString) });
+  pool.on("error", lost);
   return pool;
 }
 
@@ -41,15 +49,19 @@ export async function queryOne<T extends QueryResultRow = QueryResultRow>(
 
 export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await getPool().connect();
+  client.on("error", lost);
+  let broken = false;
   try {
     await client.query("begin");
     const result = await fn(client);
     await client.query("commit");
     return result;
   } catch (err) {
-    await client.query("rollback");
+    // A connection that can't roll back is gone: what went wrong first is what's thrown, and nobody gets it again.
+    await client.query("rollback").catch(() => (broken = true));
     throw err;
   } finally {
-    client.release();
+    client.off("error", lost);
+    client.release(broken);
   }
 }

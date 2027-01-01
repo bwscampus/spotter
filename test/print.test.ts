@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { compared, quarters } from "@/lib/live/prep/compare";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -37,7 +38,11 @@ describe("the board on paper", () => {
           const list = [...sheet.querySelectorAll("ol[data-print-stories] > li")].map(text);
           expect(list).toHaveLength(told.length);
           told.forEach((story, n) => expect(list[n]).toContain(story.headline));
-          expect(text(sheet.querySelector(".pb-matchup"))).toContain("Record");
+          // The two teams compared, and the score by quarter when a file had it (Jed, Dec 30).
+          const { rows } = compared(printed.away, printed.home, sport);
+          expect(rows.length).toBeGreaterThan(1);
+          for (const row of rows) expect(text(sheet.querySelector(".pb-matchup"))).toContain(`${row.label}${row.away}${row.home}`);
+          expect(sheet.querySelectorAll("[data-quarters]")).toHaveLength(quarters(printed.away, printed.home, sport).length);
           const ids = new Set([...sheet.querySelectorAll("[data-print-player]")].map((el) => el.getAttribute("data-print-player")));
           expect([...ids].sort()).toEqual(team.players.map((p) => p.id).sort());
           // Nothing to fill in, and no picture of a number.

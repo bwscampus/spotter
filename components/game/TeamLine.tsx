@@ -1,18 +1,18 @@
 "use client";
 
-import { TriangleAlert, Upload } from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
-import { useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { presets } from "@/lib/motion/presets";
-import { suggestTeams, teamName, type GameTeam } from "@/lib/createGame";
+import { noMatch, suggestTeams, teamName, type GameTeam } from "@/lib/createGame";
 import { teamDetail } from "@/lib/teams";
 import { cn } from "@/lib/utils";
 
 // =============================================================================
 // One of Create Game's two team lines (SPEC: "a search bar (bar-not box)").
-// Typing shows the account's teams under the line, and "Upload a new team" is
-// always the last suggestion. Once the other line has a team, only teams of
+// Typing shows the account's teams under the line, and "Add a team" is always
+// the last suggestion: it opens the drop box under the lines (Jed, Dec 30: on
+// this page, not a trip to Teams and back). Once the other line has a team, only teams of
 // its sport are offered until something is typed (Jed, Dec 2). An ARIA
 // combobox: arrows move, Enter picks, Escape closes.
 // =============================================================================
@@ -22,8 +22,9 @@ export function TeamLine({
   teams,
   team,
   other,
+  otherLabel,
   warning,
-  uploadHref,
+  onAdd,
   onPick,
 }: {
   label: string;
@@ -32,19 +33,26 @@ export function TeamLine({
   team: GameTeam | null;
   /** The team in the other line, which decides the sport offered first. */
   other: GameTeam | null;
+  /** What the other line is called: Home, Away, Team 1 or Team 2. */
+  otherLabel: string;
   /** A different sport from the other line's, or null. */
   warning: string | null;
-  /** Where "Upload a new team" goes: Teams with the drop box open, then back here. */
-  uploadHref: string;
+  /** "Add a team": the drop box for this line. */
+  onAdd: () => void;
   onPick: (team: GameTeam | null) => void;
 }) {
   const id = useId();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const list = useRef<HTMLUListElement>(null);
+  // The list keeps its place while the arrow keys move through it, so the highlighted team is always in sight.
+  useEffect(() => {
+    if (open) list.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
 
   const shown = suggestTeams(teams, query, other);
-  // One more row than teams: Upload a new team, always last.
+  // One more row than teams: Add a team, always last.
   const count = shown.length + 1;
   const optionId = (index: number) => `${id}-option-${index}`;
   const value = team && !open ? teamName(team) : query;
@@ -55,6 +63,24 @@ export function TeamLine({
     setOpen(false);
   };
 
+  /** Leaving with a name typed and nothing picked: the one team it fits goes in, and otherwise the line says what to do. */
+  const leave = () => {
+    setOpen(false);
+    if (!team && query.trim() && shown.length === 1) pick(shown[0]);
+  };
+  const unpicked =
+    team || open || !query.trim()
+      ? null
+      : shown.length > 0
+        ? `${shown.length} teams match “${query.trim()}”. Pick one from the list.`
+        : noMatch(query, other, otherLabel, "Check the spelling, or pick Add a team in the list.");
+
+  const add = () => {
+    setQuery("");
+    setOpen(false);
+    onAdd();
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -63,7 +89,7 @@ export function TeamLine({
     } else if (event.key === "Enter" && open) {
       event.preventDefault();
       if (active < shown.length) pick(shown[active]);
-      else document.getElementById(optionId(active))?.click();
+      else add();
     } else if (event.key === "Escape" && open) {
       event.preventDefault();
       setOpen(false);
@@ -82,17 +108,16 @@ export function TeamLine({
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
         aria-activedescendant={open ? optionId(active) : undefined}
-        aria-describedby={warning ? `${id}-warning` : team ? `${id}-detail` : undefined}
+        aria-describedby={warning || unpicked ? `${id}-warning` : team ? `${id}-detail` : undefined}
         autoComplete="off"
         placeholder="Search your teams"
         className="w-full border-0 border-b border-edge bg-transparent py-3 text-title font-light text-ink placeholder:text-body placeholder:text-slate focus:border-azure focus:shadow-[0_1px_0_0_var(--sc-azure)] focus-visible:outline-none"
         value={value}
         onFocus={() => {
-          setQuery("");
           setActive(0);
           setOpen(true);
         }}
-        onBlur={() => setOpen(false)}
+        onBlur={leave}
         onChange={(event) => {
           setQuery(event.target.value);
           setActive(0);
@@ -101,10 +126,10 @@ export function TeamLine({
         }}
         onKeyDown={onKeyDown}
       />
-      {warning ? (
-        <p id={`${id}-warning`} className="flex items-start gap-2 text-warning">
+      {warning || unpicked ? (
+        <p id={`${id}-warning`} role={unpicked ? "status" : undefined} className="flex items-start gap-2 text-warning">
           <TriangleAlert aria-hidden="true" className="mt-1 size-5 shrink-0" />
-          {warning}
+          {warning ?? unpicked}
         </p>
       ) : team ? (
         <p id={`${id}-detail`} className="text-slate">
@@ -116,6 +141,7 @@ export function TeamLine({
         {open ? (
           <motion.ul
             key="list"
+            ref={list}
             id={`${id}-list`}
             role="listbox"
             aria-label={`${label} suggestions`}
@@ -135,26 +161,26 @@ export function TeamLine({
                 aria-selected={index === active}
                 onMouseEnter={() => setActive(index)}
                 onClick={() => pick(choice)}
-                className={cn("cursor-pointer px-5 py-3", index === active && "bg-ink/[0.06]")}
+                className={cn("cursor-pointer scroll-mb-20 px-5 py-3", index === active && "bg-ink/[0.06]")}
               >
                 <span className="block text-ink">{teamName(choice)}</span>
                 <span className="block text-slate">{teamDetail(choice)}</span>
               </li>
             ))}
-            {shown.length === 0 && query.trim() ? <li className="px-5 py-3 text-slate">No team matches “{query.trim()}”.</li> : null}
+            {shown.length === 0 && query.trim() ? <li className="px-5 py-3 text-slate">{noMatch(query, other, otherLabel)}</li> : null}
             {/* Pinned to the bottom, so it shows however many teams there are. */}
-            <li role="presentation" className={cn("sticky bottom-0 bg-surface pb-2", shown.length > 0 && "mt-1 border-t border-rule pt-1")}>
-              <Link
-                id={optionId(shown.length)}
-                role="option"
-                aria-selected={active === shown.length}
-                href={uploadHref}
-                onMouseEnter={() => setActive(shown.length)}
-                className={cn("flex items-center gap-3 px-5 py-3 text-azure", active === shown.length && "bg-ink/[0.06]")}
-              >
-                <Upload aria-hidden="true" className="size-5" />
-                Upload a new team
-              </Link>
+            <li
+              id={optionId(shown.length)}
+              role="option"
+              aria-selected={active === shown.length}
+              onMouseEnter={() => setActive(shown.length)}
+              onClick={add}
+              className={cn("sticky bottom-0 cursor-pointer bg-surface pb-2", shown.length > 0 && "mt-1 border-t border-rule pt-1")}
+            >
+              <span className={cn("flex items-center gap-3 px-5 py-3 text-azure", active === shown.length && "bg-ink/[0.06]")}>
+                <Plus aria-hidden="true" className="size-5" />
+                Add a team
+              </span>
             </li>
           </motion.ul>
         ) : null}

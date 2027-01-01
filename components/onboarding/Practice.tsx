@@ -5,12 +5,14 @@ import { Button } from "@/components/ds/Button";
 import { TranscriptBar } from "@/components/live/Frame";
 import { MicGatePanel, useMicGate } from "@/components/live/MicGate";
 import { createBoardWriter, type BoardWriter } from "@/components/live/boardWriter";
+import { writeWords } from "@/components/live/heard";
 import { builtInBoard } from "@/components/live/layouts";
+import { useTrouble } from "@/components/live/useTrouble";
 import { afterPaint } from "@/lib/afterPaint";
 import { useMicrophone } from "@/lib/audio/useMicrophone";
 import type { DeepgramResults } from "@/lib/deepgram/config";
 import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
-import { buildVoice, hear, keyClose, SETTLED, step, type Opening, type Waiting } from "@/lib/live/voice";
+import { buildVoice, hear, keyClose, SETTLED, step, takeBack, type Opening, type Waiting } from "@/lib/live/voice";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { PRACTICE_STEP } from "@/lib/practice/liveTeams";
 import { PracticeBar } from "./PracticeBar";
@@ -33,7 +35,7 @@ export type FinishPractice = (next: string, skipped: boolean, said: number) => P
 
 export function Practice({ next, finish }: { next: string; finish: FinishPractice }) {
   const mic = useMicrophone();
-  const micGate = useMicGate(mic);
+  const micGate = useMicGate(mic, { menu: false });
   const voice = useMemo(() => buildVoice(PRACTICE_STEP.voice), []);
   const shown = useRef<string[]>([]);
   const waiting = useRef<Omit<Waiting, "final">>(SETTLED);
@@ -66,7 +68,9 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
     const board = writer.current;
     if (!board) return [];
     for (const id of decided.close) board.closePlayer(id, "board");
-    const opened = decided.open.filter((opening) => board.openPlayer(opening.id, { scoring: opening.scoring }));
+    const opened = decided.open.filter(
+      (opening) => !(opening.again && board.openPlayers().includes(opening.id)) && board.openPlayer(opening.id, { scoring: opening.scoring }),
+    );
     for (const opening of opened) namesakes.current.set(opening.id, opening.namesakes);
     return opened;
   };
@@ -83,16 +87,17 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
       const line = `${heardFinal.current} ${text}`.trim().slice(-HEARD_CHARS);
       if (results.is_final && text) heardFinal.current = line;
       const heard = document.querySelector<HTMLElement>("[data-practice-board] [data-heard]");
-      if (heard) heard.textContent = line;
+      if (heard) writeWords(heard, line);
     });
   };
-  useDeepgramStream({
+  const connection = useDeepgramStream({
     graph: mic.graph,
     enabled: mic.status === "on",
     keyterms: voice.keyterms,
     boost: mic.source === "room",
     onResults: (results, _receivedAt, connectionId) => onResults(results, connectionId),
   });
+  const trouble = useTrouble(mic.status === "on", connection, "Skip goes on without it.");
 
   // The live board's keys (components/live/LiveScreen.tsx): Esc and X close the newest tile, 2 and 3 the second and third newest.
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
@@ -106,7 +111,7 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
     const decided = keyClose(board.openPlayers(), slot, shown.current, namesakes.current);
     if (!decided) return;
     board.closeAt(slot, "key");
-    if (decided.wrong !== null) apply(voice.engine.markSlotWrong(decided.wrong), [], false);
+    if (decided.wrong !== null) apply(takeBack(voice, decided.wrong), [], false);
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => onKeyDown(event);
@@ -153,7 +158,7 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
       <main ref={boardRoot} className="min-h-0 min-w-0 p-2" aria-label="Practice board">
         <Board away={PRACTICE_STEP.board.away} home={PRACTICE_STEP.board.home} />
       </main>
-      <TranscriptBar error={micGate.error} micOn={mic.status === "on"} />
+      <TranscriptBar error={micGate.error} micNote={micGate.note} trouble={trouble} micOn={mic.status === "on"} />
       {micGate.panel ? <MicGatePanel {...micGate.panel} /> : null}
     </div>
   );

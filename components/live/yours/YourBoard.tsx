@@ -5,10 +5,10 @@ import { flushSync } from "react-dom";
 import { fullName, type LiveTeam } from "@/lib/live/board";
 import { moved, orderKeeping, type Section } from "@/lib/live/prep/sections";
 import { fit } from "@/lib/yourBoard/fit";
-import { GAMES, nextGameOf } from "@/lib/yourBoard/info";
+import { GAMES, nextGames } from "@/lib/yourBoard/info";
 import type { BoardLayout } from "@/lib/yourBoard/layout";
 import { edit } from "@/lib/yourBoard/edit";
-import { cast, dress, groupsOf, guessTall, planBoard, type Drawn, type Item, type Side } from "@/lib/yourBoard/plan";
+import { cast, dress, sayLines, groupsOf, guessTall, planBoard, type Drawn, type Item, type Side } from "@/lib/yourBoard/plan";
 import type { Group } from "@/lib/yourBoard/who";
 import type { BoardProps } from "../parts";
 import { barlow } from "../prep/font";
@@ -243,7 +243,13 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
             <h3 className="yb-band">{item.title}</h3>
             <div>
               {item.players.map((player) => (
-                <button key={player.id} type="button" data-opens={`${item.side}:${player.id}`}>
+                <button
+                  key={player.id}
+                  type="button"
+                  data-opens={`${item.side}:${player.id}`}
+                  data-long={nameRoom(player.last) > 9 || undefined}
+                  style={vars({ "--len": nameRoom(player.last) })}
+                >
                   <b>{player.jersey}</b> <span>{player.last}</span>
                 </button>
               ))}
@@ -283,7 +289,8 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
         const { player } = item.placed;
         const stories = rail.filter((story) => story.playerId === player.id);
         const box = guess.boxes.get(item.id);
-        const { lines, lean, sub } = dress(item.size, box?.h ?? 0);
+        const says = player.respelling && (item.stacked || item.dress.say === "under") ? player.respelling : "";
+        const { lines, lean, sub, say } = dress(item.size, box?.h ?? 0, sayLines(item.size, box?.w ?? 0, says), box?.w);
         const mode = guess.modes.get(item.id);
         return (
           <div
@@ -299,11 +306,13 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
             data-mode={mode === "behind" ? "chip" : mode}
             data-behind={mode === "behind" ? "" : undefined}
             data-lean={lean ? "" : undefined}
+            data-says={says || undefined}
+            data-unsaid={say === 0 ? "" : undefined}
             data-bare={lines === 0 ? "" : undefined}
             className="yb-tile"
             style={{
               ...base.style,
-              ...vars({ "--len": nameRoom(player.last), "--all": nameRoom(`${player.first} ${player.last}`), "--lines": lines, "--sub": sub }),
+              ...vars({ "--len": nameRoom(player.last), "--all": nameRoom(`${player.first} ${player.last}`), "--lines": lines, "--sub": sub, "--say": say }),
             }}
           >
             <RestFace item={item} stories={stories} sport={layout.sport} look={look} />
@@ -361,7 +370,7 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
 function ScheduleButton({ parts }: { parts: Extract<Item, { is: "info" }>["parts"] }) {
   const sides = parts.filter(({ team, infos }) => team.results.length > 0 && infos.some((info) => GAMES.has(info.kind))).map(({ team }) => team.side);
   return sides.length ? (
-    <button type="button" data-schedule={sides.join(" ")} aria-expanded="false" className="yb-schedule">
+    <button type="button" data-schedule={sides.join(" ")} aria-expanded="false" className="yb-schedule" data-paper-hide>
       Schedule
     </button>
   ) : null;
@@ -487,7 +496,14 @@ function useMoves(
 function TeamBar({ item, ...rest }: { item: Extract<Item, { is: "team" }>; style: CSSProperties }) {
   const { team, shows, unit } = item;
   const league = team.numbers.find((n) => n.label === "League")?.value;
-  const right = [shows.includes("coach") ? team.coach : null, shows.includes("next") ? nextGameOf(team)?.text : null];
+  const next = shows.includes("next") ? nextGames(team) : [];
+  const games = next.map((game, i) => (
+    <span key={game}>
+      {i ? " then " : "Next: "}
+      {game}
+      {i < next.length - 1 ? "," : ""}
+    </span>
+  ));
   return (
     <header {...rest} className="yb-team" aria-label={fullName(team)}>
       <h2>
@@ -498,18 +514,14 @@ function TeamBar({ item, ...rest }: { item: Extract<Item, { is: "team" }>; style
       {league && shows.includes("league") ? <span>{league} league</span> : null}
       {shows.includes("streak") && team.streak ? <span>{team.streak}</span> : null}
       <p>
-        {right[0] ? <span>{right[0]}</span> : null}
-        {right[1] ? (
-          <span>
-            {team.results.length ? (
-              <button type="button" data-schedule={team.side} aria-expanded="false">
-                Next: {right[1]}
-              </button>
-            ) : (
-              `Next: ${right[1]}`
-            )}
-          </span>
-        ) : null}
+        {shows.includes("coach") && team.coach ? <span>{team.coach}</span> : null}
+        {games.length === 0 ? null : team.results.length ? (
+          <button type="button" data-schedule={team.side} aria-expanded="false" className="yb-nexts">
+            {games}
+          </button>
+        ) : (
+          <span className="yb-nexts">{games}</span>
+        )}
       </p>
     </header>
   );

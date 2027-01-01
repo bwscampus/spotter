@@ -1,4 +1,5 @@
 import { APP_NAME } from "@/lib/brand";
+import { cleanEmail, looksLikeEmail } from "@/lib/email/address";
 
 // =============================================================================
 // The Contact form (Claude's call, Dec 6; Jed delegated): what it asks, what
@@ -29,23 +30,26 @@ export interface ContactMessage {
   message: string;
 }
 
-/** What to say under a field that isn't right. Each says what to do. */
-export const CONTACT_ERRORS: Record<ContactField, string> = {
-  email: "Add your email so we can write back.",
-  message: "Write a message first.",
-};
+/** What to say under an address that isn't one. */
+export const EMAIL_ERROR = "Add your email, like name@example.com, so we can write back.";
 
-const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+/** What to say under a message that can't go, and undefined for one that can. A long one is never cut: the sender picks what goes. */
+export function messageError(message: string): string | undefined {
+  const over = message.trim().length - CONTACT_LIMITS.message;
+  if (over > 0) return `That's ${over} ${over === 1 ? "character" : "characters"} too long to send here. Shorten it, or email it to us.`;
+  return message.trim() ? undefined : "Write a message first.";
+}
+
 const isTopic = (value: unknown): value is ContactTopic => CONTACT_TOPICS.some((topic) => topic.id === value);
 
 /** Reads the form or the request body: the cleaned message, or which fields to fix. */
 export function readContact(body: unknown): { ok: true; message: ContactMessage } | { ok: false; fields: ContactField[] } {
   const raw = (body ?? {}) as Record<string, unknown>;
   const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-  const email = text(raw.email).toLowerCase();
+  const email = cleanEmail(text(raw.email)).toLowerCase();
   const message = text(raw.message);
   const fields: ContactField[] = [];
-  if (email.length > CONTACT_LIMITS.email || !EMAIL.test(email)) fields.push("email");
+  if (!looksLikeEmail(email)) fields.push("email");
   if (message.length === 0 || message.length > CONTACT_LIMITS.message) fields.push("message");
   if (fields.length > 0) return { ok: false, fields };
   return { ok: true, message: { topic: isTopic(raw.topic) ? raw.topic : "other", name: text(raw.name).slice(0, CONTACT_LIMITS.name), email, message } };

@@ -138,6 +138,12 @@ function capsWidth(name: string): number {
   return em * 1.04 + 0.3;
 }
 
+/** How much room a surname takes, in average letters: W and M are wider, so "Newman" needs more than "Vernon". */
+export function nameRoom(last: string): number {
+  const wide = (letter: RegExp) => last.match(letter)?.length ?? 0;
+  return Math.max(5, last.length + 0.4 * wide(/w/gi) + 0.1 * wide(/m/gi));
+}
+
 /** How large a last name can be in its box (CSS container units), from its letters: big names, never under 18px (16px where Jed allowed it). */
 export function nameSize(name: string, max: number, min = 18): string {
   return `clamp(${min}px, calc(100cqw / ${capsWidth(name).toFixed(2)}), ${max}px)`;
@@ -402,3 +408,19 @@ export function liveTeam(
 
 /** "Ashford Glen Falcons". */
 export const fullName = (team: Pick<LiveTeam, "school" | "mascot">) => [team.school, team.mascot].filter(Boolean).join(" ");
+
+/**
+ * How the top bar names a team, longest first: "Ashford Glen Falcons", then
+ * "Ashford Glen", then "AG Falcons" (Jed, Dec 30: a name may be shortened, never
+ * cut off). Each is there once.
+ */
+export function teamNames(team: Pick<LiveTeam, "school" | "mascot">): string[] {
+  const letters = (team.school ?? "")
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .map((word) => word[0].toUpperCase());
+  const initials = letters.length > 1 ? letters.join("") : team.school;
+  return [...new Set([fullName(team), team.school || team.mascot, [initials, team.mascot].filter(Boolean).join(" ")])].filter((name): name is string =>
+    Boolean(name),
+  );
+}

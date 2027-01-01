@@ -62,15 +62,18 @@
 .yb :is(b, small, i, em) {
   font-style: normal;
 }
-/* How wide a name's letters are, as a share of their size. */
+/* How wide a name's letters are, as a share of their size: the widest of 55 surnames measured (CUOMO, HAMMOND), so none breaks in two. */
 .yb {
   --nw: 0.51;
 }
 .yb[data-name="wide"] {
-  --nw: 0.68;
+  --nw: 0.75;
 }
 .yb[data-name="plain"] {
-  --nw: 0.66;
+  --nw: 0.67;
+}
+.yb[data-name="plain"][data-caps] {
+  --nw: 0.77;
 }
 .yb button:focus-visible {
   outline: 3px solid var(--azure);
@@ -166,9 +169,15 @@
   color: var(--paper);
   font: 800 15px / 21px var(--barlow);
   letter-spacing: 0.02em;
-  text-overflow: ellipsis;
   text-transform: uppercase;
-  white-space: nowrap;
+}
+/* One line of whole words: a word with no room goes under the edge, never half of it (Jed, Dec 30). A box sizes to its heading, however long. */
+.yb-block > .yb-band,
+.yb-list > .yb-band {
+  overflow: visible;
+  height: auto;
+  min-height: 22px;
+  line-height: 20px;
 }
 .yb-band small {
   overflow: hidden;
@@ -184,8 +193,6 @@
 }
 .yb-titled {
   grid-column: span 2;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .yb-spot {
   padding: 1px 2px 0;
@@ -214,28 +221,24 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
-/* A long school keeps its name: the league record, then the record, wrap out of sight. */
+/* What doesn't fit on its line goes on the next one: the heading is as tall as it needs (Jed, Dec 30: nothing cuts words off). */
 .yb-team {
   display: flex;
   flex-wrap: wrap;
-  align-content: flex-start;
+  align-content: center;
   align-items: baseline;
-  gap: 12px;
-  max-height: 32px;
-  overflow: hidden;
-  padding: 5px 10px 0;
+  gap: 2px 12px;
+  min-height: 32px;
+  padding: 3px 10px 2px;
   background: var(--team);
   color: var(--on-team);
   font-size: 14px;
   font-weight: 600;
-  white-space: nowrap;
 }
 .yb-team h2 {
-  overflow: hidden;
   flex: 0 1 auto;
   max-width: 100%;
   font: 800 25px / 1 var(--barlow);
-  text-overflow: ellipsis;
   text-transform: uppercase;
 }
 .yb-team > :not(h2, p) {
@@ -247,21 +250,26 @@
 /* The coach and the next game, at the right */
 .yb-team p {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 14px;
-  overflow: hidden;
+  gap: 0 14px;
 }
-.yb-team p span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* The next two games: the second goes on the next line whole. */
+.yb-nexts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 4px;
+  min-width: 0;
+  text-align: left;
 }
-.yb-team p span:not(:last-child) {
-  flex: none;
+/* On a line of their own they start at the left, under the school. */
+.yb-team p:empty {
+  display: none;
 }
 
 /* Storylines, the matchup and team info */
-/* A team's own storylines (Jed, Dec 27): in its color, so the two are never mixed up. What doesn't fit beside the school drops whole. */
+/* A team's own storylines (Jed, Dec 27): in its color, so the two are never mixed up. */
 .yb-whose {
   display: flex;
   flex-wrap: wrap;
@@ -270,10 +278,7 @@
   color: var(--on-team);
 }
 .yb-whose b {
-  overflow: hidden;
-  max-width: 100%;
   font-weight: 800;
-  text-overflow: ellipsis;
 }
 .yb-whose span {
   font-weight: 600;
@@ -348,10 +353,11 @@
   border-collapse: separate;
   border-spacing: 0;
 }
-/* Whole rows only, when there isn't the height for all of them. */
+/* Whole rows only, when there isn't the height for all of them (arrange.ts, stops). */
 .yb-rows {
-  max-height: calc(34px + round(down, calc(100% - 56px), 21px));
+  max-height: var(--show, none);
   overflow: hidden;
+  padding: 0 4px;
 }
 .yb-matchup {
   table-layout: fixed;
@@ -363,12 +369,9 @@
   border-bottom: 3px solid;
   vertical-align: bottom;
 }
-/* A long school goes on two lines. */
+/* A long school goes on as many lines as it takes. */
 .yb-matchup thead span {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
   font: 800 14px / 14px var(--barlow);
   text-align: right;
   text-transform: uppercase;
@@ -387,7 +390,6 @@
     padding-left: 5px;
   }
   .yb-matchup tbody th {
-    max-width: 0;
     font-size: 13px;
   }
 }
@@ -401,11 +403,30 @@
   text-align: right;
   white-space: nowrap;
 }
+.yb-matchup tbody td {
+  padding-left: 6px;
+}
 .yb-matchup tbody th {
-  overflow: hidden;
   font-weight: 500;
+  line-height: 17px;
   text-align: left;
-  text-overflow: ellipsis;
+  white-space: normal;
+}
+/* A thin rail sets both in the narrow face, so the table is never wider than its box. */
+@container (max-width: 200px) {
+  .yb-matchup thead span {
+    font-size: 13px;
+    letter-spacing: -0.3px;
+  }
+  .yb-matchup thead th {
+    padding: 0 0 2px 3px;
+  }
+  .yb-matchup tbody th {
+    font: 500 14px / 17px var(--barlow);
+  }
+  .yb-matchup tbody td {
+    font: 700 14px / 20px var(--barlow);
+  }
 }
 .yb-info {
   background: var(--paper);
@@ -416,12 +437,9 @@
 }
 .yb-info > .yb-band {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 7px;
-}
-.yb-info > .yb-band span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  gap: 0 7px;
 }
 .yb-info :is([data-all], [data-schedule]) {
   flex: none;
@@ -450,19 +468,21 @@
 .yb-info[data-all-open] {
   z-index: 4;
   height: auto !important;
-  border: 2px solid var(--ink);
+  /* An outline: a border would take its width from what's inside. */
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
   box-shadow: 0 6px 18px rgb(14 17 22 / 0.25);
   transform: translateY(var(--up, 0));
 }
-/* Every line here is 18px, so a short card ends between lines. */
+/* A short card ends between rows (arrange.ts, stops). */
 .yb-parts {
-  max-height: round(down, calc(100% - 22px), 18px);
+  max-height: var(--show, none);
   overflow: hidden;
   padding: 0 4px;
   font-size: 13px;
   line-height: 18px;
 }
-.yb-info[data-all-open] .yb-parts {
+.yb-info[data-all-open] :is(.yb-parts, .yb-rows) {
   max-height: none;
 }
 .yb-info b {
@@ -475,12 +495,8 @@
   margin-right: 5px;
 }
 .yb-parts h4 {
-  height: 18px;
-  overflow: hidden;
   font-size: 13px;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .yb-part {
   container-type: inline-size;
@@ -502,17 +518,16 @@
   flex: 1 1 100%;
   justify-content: space-between;
   gap: 8px;
-  height: 18px;
+  min-width: 0;
   box-shadow: inset 0 -1px 0 var(--line);
-  white-space: nowrap;
 }
 .yb-info dt {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
 }
 .yb-info dd {
-  flex: none;
+  flex: 0 1 auto;
   font-weight: 700;
+  text-align: right;
 }
 @container (min-width: 330px) {
   .yb-info dl > div {
@@ -543,16 +558,72 @@
 /* The names take what the numbers leave. */
 .yb-parts :is(th, td):first-child {
   width: 100%;
-  max-width: 0;
-  overflow: hidden;
   padding-left: 0;
-  text-overflow: ellipsis;
   font-weight: 500;
   text-align: left;
+  white-space: normal;
 }
 .yb-info thead th {
   color: var(--soft);
   font-weight: 600;
+}
+/*
+ * A table wider than its box is never cut off at the side (Jed, Dec 30: "look how things get cut off with leaders. That
+ * can't happen"). arrange.ts goes one step at a time until it fits: 1, the narrow face, with each column as wide as what's
+ * in it; 2, more lines; 3, what a row is on a line of its own, with its numbers or names under it.
+ */
+.yb-info[data-tight] table {
+  table-layout: auto;
+}
+.yb-info[data-tight] .yb-matchup thead :is(td, th) {
+  width: auto;
+}
+.yb-info[data-tight] .yb-matchup :is(thead th, tbody td) {
+  padding-left: 8px;
+}
+/* What each row is stays in the plain face, so the names and numbers stand out from it. */
+.yb-info[data-tight] :is(tbody, .yb-parts thead) :is(th, td):not(:first-child) {
+  font-family: var(--barlow);
+  font-size: 14px;
+}
+.yb-info[data-tight] .yb-matchup tbody th {
+  font-size: 13px;
+}
+.yb-info:is([data-tight="2"], [data-tight="3"]) :is(th, td) {
+  white-space: normal;
+  vertical-align: top;
+}
+.yb-info:is([data-tight="2"], [data-tight="3"]) tbody :is(th, td) {
+  line-height: 17px;
+}
+.yb-info[data-tight="2"] .yb-parts :is(th, td):not(:first-child) {
+  padding-left: 4px;
+}
+.yb-info[data-tight="2"] .yb-parts :is(th, td):first-child {
+  font: 600 14px / 17px var(--barlow);
+}
+.yb-info[data-tight="3"] :is(table, thead, tbody) {
+  display: block;
+}
+.yb-info[data-tight="3"] tr {
+  display: flex;
+  flex-wrap: wrap;
+  height: auto;
+}
+.yb-info[data-tight="3"] tr > * {
+  flex: 1 1 0;
+  height: auto;
+}
+.yb-info[data-tight="3"] tr > :first-child {
+  flex: 0 0 100%;
+  border-bottom: 0;
+}
+.yb-info[data-tight="3"] thead tr > :first-child {
+  display: none;
+}
+.yb-info[data-tight="3"] .yb-matchup tr > :not(:first-child) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .yb-oneline {
   display: flex;
@@ -594,6 +665,7 @@
   height: 186px;
 }
 .yb-field {
+  container-type: inline-size;
   border: 1px solid var(--edge);
 }
 .yb-field svg {
@@ -613,7 +685,11 @@
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
-  transform: translate(-50%, -50%);
+  /* Centered on their spot, but never over the edge: a long name at first or third base moves in. */
+  transform: translate(calc(-1 * clamp(100% - (100 - var(--x)) * 1cqw, 50%, var(--x) * 1cqw)), -50%);
+}
+.yb-field button[data-long] {
+  font: 700 14px / 1.2 var(--barlow);
 }
 .yb-field b,
 .yb-list b {
@@ -625,9 +701,15 @@
   grid-auto-flow: column;
   grid-template: repeat(var(--rows), minmax(0, 27px)) / repeat(var(--across), minmax(0, 1fr));
   column-gap: 8px;
-  height: calc(100% - 22px);
+  flex: 1 1 0;
+  min-height: 0;
+}
+.yb-list {
+  display: flex;
+  flex-direction: column;
 }
 .yb-list > .yb-band {
+  flex: none;
   background: var(--team);
   color: var(--on-team);
 }
@@ -642,12 +724,21 @@
 }
 .yb-list button b {
   flex: none;
-  width: 22px;
+  min-width: 18px;
   color: inherit;
 }
+/* A long name closes up, then goes on a second line at its hyphen or space. */
 .yb-list button span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  --room: calc((100cqw / var(--across) - 34px) / var(--len));
+  min-width: 0;
+  letter-spacing: clamp(-0.6px, calc(var(--room) - 7px), 0px);
+  line-height: 13px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.yb-list button[data-long] span {
+  font: 600 13px / 13px var(--barlow);
+  letter-spacing: clamp(-0.7px, calc(var(--room) - 5.6px), 0px);
 }
 /* A thin column sets its names in the narrow face, so none is cut. */
 .yb-list > div {
@@ -655,7 +746,8 @@
 }
 @container (max-width: 100px) {
   .yb-list button span {
-    font: 600 14px / 1 var(--barlow);
+    font: 600 14px / 13px var(--barlow);
+    letter-spacing: clamp(-0.6px, calc(var(--room) - 5.9px), 0px);
   }
 }
 .yb-list button[data-on] {
@@ -699,8 +791,10 @@
 }
 .yb-chip {
   display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
-  gap: 5px;
+  gap: 0 5px;
   height: 100%;
   padding: 0 5px;
   background: var(--wash);
@@ -718,20 +812,40 @@
   border: 0;
 }
 .yb-tile[data-behind] .yb-chip {
+  flex-wrap: nowrap;
   justify-content: flex-end;
   gap: 4px;
   padding: 0 4px 0 0;
   background: none;
   color: var(--paper);
 }
+/* A bar has one short line. A name too long for it takes two: its first piece goes up beside the spot's own letters (Jed, Dec 30: nothing cuts words off). */
 .yb-tile[data-behind] .yb-chip > span {
-  font: 700 clamp(13px, calc((100cqw - 26px) / (var(--len) * 0.5)), 15px) / 21px var(--barlow);
+  flex: 0 1 auto;
+  align-self: flex-end;
+  min-width: 0;
+  padding: 4px 0;
+  letter-spacing: clamp(-0.6px, calc((100cqw - 26px) / var(--len) - 6.2px), 0px);
+  font: 700 clamp(13px, calc((100cqw - 26px) / (var(--len) * 0.5)), 15px) / 13px var(--barlow);
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.yb-tile[data-behind][data-mode="chip"],
+.yb-tile[data-behind][data-mode="chip"] :is(.yb-rest, .yb-chip) {
+  overflow: visible;
 }
 .yb-tile[data-behind] .yb-chip b {
   color: inherit;
 }
 .yb-tile[data-behind] .yb-chip small {
   display: none;
+}
+/* As tall as the chip, so a number that doesn't fit beside the name drops to a line below it, out of sight. */
+.yb-chip::before {
+  content: "";
+  height: 100%;
+  margin-right: -5px;
 }
 .yb-chip b {
   flex: none;
@@ -741,10 +855,10 @@
   text-align: right;
 }
 .yb-chip > span {
-  overflow: hidden;
+  flex: none;
   font-size: clamp(13px, calc((100cqw - 34px) / (var(--len) * 0.56)), 14px);
   font-weight: 600;
-  text-overflow: ellipsis;
+  letter-spacing: clamp(-0.6px, calc((100cqw - 36px) / var(--len) - 7.3px), 0px);
 }
 .yb-chip small {
   margin-left: auto;
@@ -775,23 +889,36 @@
 .yb-beside > b + span {
   flex: none;
   max-width: 100%;
-  overflow: hidden;
-  font: 800 clamp(13px, calc((100cqw - 10px) / (var(--len) * 0.52)), 18px) / 20px var(--barlow);
-  text-overflow: ellipsis;
+  letter-spacing: clamp(-0.7px, calc((100cqw - 10px) / var(--len) - 6.8px), 0px);
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+  font: 800 clamp(13px, calc((100cqw - 10px) / (var(--len) * 0.52)), 18px) / 18px var(--barlow);
   text-transform: uppercase;
 }
 .yb:is([data-name="condensed"], [data-name="plain"]):not([data-caps]) .yb-beside > b + span {
   text-transform: none;
 }
 .yb-beside > :last-child {
-  flex: none;
-  max-height: round(down, calc(100cqh - 52px), 20px);
+  display: flex;
+  flex: 0 1 auto;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  width: 100%;
+  min-height: 0;
   overflow: hidden;
   margin-top: 4px;
   text-align: center;
 }
+/* Lines that don't fit under the name go off to the side whole, even the first. */
+.yb-beside > :last-child::before {
+  content: "";
+  width: 100%;
+  height: 0;
+}
 .yb-beside > :last-child > span {
-  display: block;
+  flex: none;
+  width: 100%;
   height: 20px;
   line-height: 20px;
 }
@@ -849,7 +976,7 @@
   flex: 1 1 0;
   min-width: 0;
 }
-/* A pronunciation that doesn't fit beside the first name drops whole. */
+/* A pronunciation that doesn't fit beside the first name drops whole, and so does a first name that doesn't fit. */
 .yb-first {
   display: flex;
   flex-wrap: wrap;
@@ -860,13 +987,12 @@
   line-height: 14px;
   white-space: nowrap;
 }
-.yb-first > span:first-child {
-  flex: 0 1 auto;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.yb-first::before {
+  content: "\200b";
+  width: 0;
+  margin-right: -6px;
 }
-.yb-first > :not(:first-child) {
+.yb-first > * {
   flex: none;
 }
 .yb-first > span:not(:first-child) {
@@ -883,6 +1009,9 @@
   font-size: 13px;
   line-height: 17px;
   white-space: nowrap;
+}
+.yb-sub > [data-long] {
+  font: 600 15px / 17px var(--barlow);
 }
 .yb-tile[data-lean] .yb-sub > span {
   display: none;
@@ -904,25 +1033,29 @@
 }
 /* A first name on the same line keeps its room. */
 .yb-name:has(> .yb-given) {
-  --by: calc((var(--all) - var(--len)) * 8px + 5px);
+  --asks: calc((var(--all) - var(--len)) * 8px + 5px);
+  /* Over 0 when both fit with the last name at its smallest; a first name that doesn't is left out whole, not cut. */
+  --spare: calc((100cqw - var(--asks) - var(--len) * var(--nw) * 13px) * 9999);
+  --by: clamp(5px, var(--spare), var(--asks));
 }
+/* A last name too long for its line at the smallest size goes on two, at its hyphen or space if it has one (Jed, Dec 30: nothing is cut). */
 .yb-last {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
   font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 24px) / 0.95 var(--barlow);
   text-transform: uppercase;
   /* A long name at the smallest size closes up a little before it loses its last letter. */
   letter-spacing: clamp(-0.7px, calc((100cqw - var(--by, 0px)) / var(--len) - var(--nw) * 13px), 0px);
 }
 .yb-given {
-  flex: 0 1 auto;
+  flex: none;
   overflow: hidden;
+  max-width: max(0px, var(--spare));
   font-size: 13px;
   font-weight: 600;
-}
-.yb-name .yb-say {
-  flex: 0 1 auto;
-  overflow: hidden;
-  font-size: 13px;
 }
 .yb[data-name="wide"] .yb-last {
   font: 900 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--archivo);
@@ -962,9 +1095,39 @@
   height: 16px;
   margin-right: -5px;
 }
+/* Wide letters won't fit a narrow place at a size anyone can read: the condensed ones do. */
+@container (max-width: 100px) {
+  .yb:is([data-name="wide"], [data-name="plain"]) .yb-face .yb-last {
+    --nw: 0.53;
+    font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: clamp(-0.7px, calc((100cqw - var(--by, 0px)) / var(--len) - var(--nw) * 13px), 0px);
+  }
+}
+/* A long name needs more room than that before its wide letters fit whole: "WOJCIECHOWSKI" never ends in an "I" on its own line. */
+@container (max-width: 122px) {
+  .yb:is([data-name="wide"], [data-name="plain"]):not([data-first="with"]) .yb-face .yb-who:is([data-long="more"], [data-long="very"]) .yb-last {
+    --nw: 0.53;
+    font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: clamp(-0.7px, calc((100cqw - var(--by, 0px)) / var(--len) - var(--nw) * 13px), 0px);
+  }
+}
+@container (max-width: 170px) {
+  .yb:is([data-name="wide"], [data-name="plain"]):not([data-first="with"]) .yb-face .yb-who[data-long="very"] .yb-last {
+    --nw: 0.53;
+    font: 800 clamp(13px, calc((100cqw - var(--by, 0px)) / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: clamp(-0.7px, calc((100cqw - var(--by, 0px)) / var(--len) - var(--nw) * 13px), 0px);
+  }
+}
 /* The whole name in one style: JADEN MOREAU */
+.yb[data-first="with"] .yb-name {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
 .yb[data-first="with"] .yb-name :is(.yb-given, .yb-last) {
-  flex: none;
+  max-width: 100%;
   overflow: visible;
   color: inherit;
   font: 800 clamp(14px, calc((100cqw - 6px) / (var(--all) * var(--nw))), 24px) / 0.95 var(--barlow);
@@ -977,6 +1140,37 @@
 .yb[data-first="with"][data-name="plain"] .yb-name :is(.yb-given, .yb-last) {
   font: 700 clamp(13px, calc((100cqw - 6px) / (var(--all) * var(--nw))), 19px) / 1.2 var(--font-sans, sans-serif);
   text-transform: none;
+}
+/* As above, in a narrow place: the first name over the last, each in the condensed letters. */
+@container (max-width: 100px) {
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-name :is(.yb-given, .yb-last) {
+    font: 800 clamp(13px, calc((100cqw - 2px) / (var(--len) * 0.53)), 15px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: 0;
+  }
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-name .yb-last {
+    letter-spacing: clamp(-0.7px, calc((100cqw - 2px) / var(--len) - 6.9px), 0px);
+  }
+}
+@container (max-width: 122px) {
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-who:is([data-long="more"], [data-long="very"]) .yb-name :is(.yb-given, .yb-last) {
+    font: 800 clamp(13px, calc((100cqw - 2px) / (var(--len) * 0.53)), 15px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: 0;
+  }
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-who:is([data-long="more"], [data-long="very"]) .yb-name .yb-last {
+    letter-spacing: clamp(-0.7px, calc((100cqw - 2px) / var(--len) - 6.9px), 0px);
+  }
+}
+@container (max-width: 170px) {
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-who[data-long="very"] .yb-name :is(.yb-given, .yb-last) {
+    font: 800 clamp(13px, calc((100cqw - 2px) / (var(--len) * 0.53)), 15px) / 1 var(--barlow);
+    font-stretch: normal;
+    letter-spacing: 0;
+  }
+  .yb[data-first="with"]:is([data-name="wide"], [data-name="plain"]) .yb-who[data-long="very"] .yb-name .yb-last {
+    letter-spacing: clamp(-0.7px, calc((100cqw - 2px) / var(--len) - 6.9px), 0px);
+  }
 }
 .yb[data-first="with"][data-tinted] .yb-name :is(.yb-given, .yb-last) {
   color: var(--team-text);
@@ -1000,8 +1194,14 @@
   align-content: safe center;
   height: 34px;
 }
+/* Half a pronunciation says it wrong: with no room for all of it, it waits for the open player. */
+.yb-tile[data-unsaid] :is(.yb-bio, .yb-sub) .yb-say {
+  display: none;
+}
 .yb[data-first="with"] .yb-face[data-below] .yb-name :is(.yb-given, .yb-last) {
   font-size: clamp(13px, calc((100cqw - 24px) / (var(--all) * var(--nw))), 24px);
+  /* One too long for the line goes on two, and both fit in its height. */
+  line-height: 1;
 }
 /* Four or more boxes to a team: the number, first and last names stacked beside a list of stats */
 .yb-face[data-stacked] .yb-top {
@@ -1084,7 +1284,7 @@
   place-items: center;
 }
 /* A narrow box: the number draws in so the name isn't cut. */
-@container (max-width: 104px) {
+@container (max-width: 122px) {
   .yb[data-number="circle"] .yb-face .yb-no {
     width: 28px;
     height: 28px;
@@ -1111,13 +1311,29 @@
   background: var(--ink);
   color: var(--paper);
 }
+/* In a narrow box the cell goes across the top (plan.ts, STRIP_H), so the name and the numbers keep the box's width. */
+.yb-face[data-strip] {
+  flex-direction: column;
+}
+.yb[data-number="cell"] .yb-face[data-strip] > .yb-no {
+  flex-direction: row;
+  align-self: stretch;
+  justify-content: flex-start;
+  gap: 6px;
+  width: auto;
+  height: 25px;
+  padding: 0 7px;
+  border-right: 0;
+  border-bottom: 2px solid var(--team);
+  font-size: 23px;
+}
 
 .yb-bio {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   gap: 0 9px;
-  height: 17px;
+  height: calc(max(1, var(--say, 1)) * 17px);
   overflow: hidden;
   color: var(--soft);
   font-size: 13px;
@@ -1146,8 +1362,9 @@
 }
 .yb-notes {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   flex-flow: column wrap;
+  min-height: 0;
   max-height: calc(var(--lines) * 17px);
   overflow: hidden;
   font-size: 13px;
@@ -1157,13 +1374,14 @@
 .yb-notes > [data-skip] {
   display: none !important;
 }
+.yb-notes::before {
+  content: "";
+  width: 100%;
+  height: 0;
+}
 .yb-notes > span {
-  display: -webkit-box;
   flex: none;
   width: 100%;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--lines);
 }
 .yb-notes b {
   font-weight: 700;
@@ -1179,8 +1397,6 @@
   color: var(--second, inherit);
   font-weight: 600;
   line-height: 18px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .yb-second small {
   color: var(--soft);
@@ -1232,7 +1448,7 @@
 .yb-stats[data-form="strip"]:not([data-set]) {
   display: flex;
   flex-wrap: wrap;
-  height: calc(37px * var(--deep, 1));
+  max-height: calc(37px * var(--deep, 1));
 }
 .yb-stats[data-form="strip"]:not([data-set]) > span {
   flex: 1 1 0;
@@ -1342,31 +1558,35 @@
     gap: 3px;
     padding-right: 1px;
   }
-  /* Wide letters won't fit here at a size anyone can read: the condensed ones do. */
-  .yb[data-name="wide"] .yb-main > .yb-top .yb-last {
-    --nw: 0.5;
-    font: 800 clamp(13px, calc(100cqw / (var(--len) * var(--nw))), 20px) / 1 var(--barlow);
-    font-stretch: normal;
-    letter-spacing: -0.02em;
-  }
 }
+/* On a line of its own a pronunciation is set in the narrow face, as big as fits, and a long one takes a second line at a hyphen. */
 :is(.yb-bio, .yb-sub) .yb-say {
-  overflow: hidden;
   max-width: 100%;
-  text-overflow: ellipsis;
+  font: 600 clamp(13px, calc((100cqw - 17px) / (var(--says) * 0.46)), 15px) / 17px var(--barlow);
+  white-space: normal;
+}
+.yb-sub .yb-say {
+  font-size: clamp(13px, calc((100cqw - 3px) / (var(--says) * 0.46)), 15px);
 }
 .yb-line {
   display: block;
   flex: none;
-  height: 18px;
+  min-height: 18px;
+  max-height: calc(18px * var(--deep, 1));
   overflow: hidden;
   font-size: 13.5px;
   font-weight: 700;
   line-height: 18px;
 }
+/* Under a name on two lines the second line gives way whole, not half. */
 .yb-line2 {
-  height: auto;
-  max-height: 36px;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: calc(18px * var(--deep, 2));
+}
+.yb-line2 > .yb-run {
+  max-height: round(down, 100%, 18px);
+  overflow: hidden;
 }
 .yb-barline {
   flex: 0 1 auto;
@@ -1539,14 +1759,43 @@
   gap: 0 14px;
   max-height: 18px;
 }
+.yb-face[data-under] > .yb-notes::before {
+  content: none;
+}
 .yb-face[data-under] > .yb-notes > span {
   width: auto;
-  flex: 0 1 auto;
-  -webkit-line-clamp: 1;
+  flex: none;
+  white-space: nowrap;
 }
 /* The number with the position under it, in a short row */
 .yb-row[data-table] > .yb-no:has(i) {
   font-size: 21px;
+}
+.yb[data-number] .yb-row[data-table] > .yb-no {
+  width: auto;
+  min-width: 0;
+}
+/* A row one line high: whatever the number is drawn in fits it, with the position beside the number, not under. */
+@container (max-height: 44px) {
+  .yb[data-number="cell"] .yb-face .yb-row .yb-no {
+    min-width: 46px;
+    flex-direction: row;
+    gap: 3px;
+    font-size: 22px;
+  }
+  .yb[data-number="cell"] .yb-row .yb-no > i {
+    padding: 2px 3px 1px;
+    font: 700 13px / 1 var(--barlow);
+  }
+  .yb[data-number="box"] .yb-row .yb-no {
+    padding: 2px 3px 0;
+    font-size: 21px;
+  }
+  .yb[data-number="circle"] .yb-face .yb-row .yb-no {
+    width: 26px;
+    height: 26px;
+    font-size: 17px;
+  }
 }
 @container (max-height: 66px) {
   .yb[data-number="cell"] .yb-face .yb-no:has(i) {
@@ -1733,6 +1982,18 @@
   padding-left: 0;
   font-size: 13px;
   text-align: left;
+}
+/* A narrow box sets the numbers in the narrow face, so the last column is never past its edge. */
+@container (max-width: 380px) {
+  .yb-tables thead :is(th, td) {
+    padding-left: 4px;
+    font-family: var(--barlow);
+    letter-spacing: -0.2px;
+  }
+  .yb-tables tbody :is(th, td) {
+    padding-left: 4px;
+    font-family: var(--barlow);
+  }
 }
 .yb-more {
   display: flex;

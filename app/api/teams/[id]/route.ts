@@ -7,7 +7,8 @@ import { readJsonBody } from "@/lib/usage/body";
 // =============================================================================
 // One of the signed-in account's teams. DELETE: the Teams tab's Delete, sent
 // once its undo line has closed, or as the page is left (fetch keepalive).
-// PATCH: the team page's color, coach line and storylines (Jed, Dec 3 and 29). Another
+// PATCH: the team page's color, coach line and storylines, or one of its boxes removed
+// (Jed, Dec 3, 29 and 30). Another
 // account's team, or one already gone, is 404.
 // =============================================================================
 
@@ -43,7 +44,12 @@ export async function DELETE(request: Request, ctx: RouteContext<"/api/teams/[id
   if (!gate.ok) return gate.response;
   const { id } = await ctx.params;
   try {
-    if (!(await deleteTeam(gate.user.id, id))) {
+    const deleted = await deleteTeam(gate.user.id, id);
+    if (deleted === "live") {
+      const error = "That team is in a live game. End the game first, then delete the team.";
+      return Response.json({ ok: false, code: "live", error }, { status: 409, headers: NO_STORE });
+    }
+    if (!deleted) {
       return Response.json({ ok: false, code: "not_found", error: "That team is already gone." }, { status: 404, headers: NO_STORE });
     }
   } catch (error) {

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Button } from "@/components/ds/Button";
 import { SearchLine } from "@/components/ds/LineInput";
 import { IconButton, SortHeading } from "@/components/ds/Rows";
+import { RowLinkFill, stacked, StackedLabel } from "@/components/ds/stackedTable";
 import { StaleWarning } from "@/components/ds/StaleWarning";
 import {
   DEFAULT_SORT,
@@ -15,6 +16,8 @@ import {
   sortTeams,
   staleDays,
   teamDetail,
+  deletedLine,
+  liveTeamLine,
   teamName,
   updatedLabel,
   type Part,
@@ -23,6 +26,7 @@ import {
   type TeamRow,
 } from "@/lib/teams";
 import { cn } from "@/lib/utils";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 
 // =============================================================================
 // The Teams tab (SPEC, Home Screen, "Teams"; Jed, Dec 1). One row per team,
@@ -37,11 +41,11 @@ export const UNDO_MS = 8000;
 
 const COLUMNS: { key: SortKey; label: string; className: string }[] = [
   { key: "name", label: "Team", className: "" },
-  { key: "roster", label: "Roster", className: "w-[7rem]" },
-  { key: "stats", label: "Stats", className: "w-[7rem]" },
-  { key: "schedule", label: "Schedule", className: "w-[7rem]" },
-  { key: "games", label: "Games called", className: "w-[9rem]" },
-  { key: "updated", label: "Last updated", className: "w-[9.5rem]" },
+  { key: "roster", label: "Roster", className: "lg:w-[7rem]" },
+  { key: "stats", label: "Stats", className: "lg:w-[7rem]" },
+  { key: "schedule", label: "Schedule", className: "lg:w-[7rem]" },
+  { key: "games", label: "Games called", className: "lg:w-[9rem]" },
+  { key: "updated", label: "Last updated", className: "lg:w-[9.5rem]" },
 ];
 
 export function TeamsList({
@@ -56,12 +60,12 @@ export function TeamsList({
   /** The time the page was drawn, the same on the server and in the browser. */
   now: number;
   /** Deletes the team for real, once its undo line has closed (or the page is left). False: it wasn't, so the row comes back. */
-  onDelete: (id: string) => Promise<boolean> | void;
+  onDelete: (id: string) => Promise<boolean | "live"> | void;
   /** What shows when there are no teams at all. */
   empty: ReactNode;
-  /** The drop box Create team opens above the rows (Jed, Dec 2). Given `close`, for its Cancel and once the team is made. */
+  /** The drop box Add a team opens above the rows (Jed, Dec 2). Given `close`, for its Cancel and once the team is made. */
   create?: (close: () => void) => ReactNode;
-  /** Open on the drop box: Create Game's "Upload a new team" lands here. */
+  /** Open on the drop box: Home's "Add a team" lands here. */
   creating?: boolean;
 }) {
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
@@ -91,11 +95,12 @@ export function TeamsList({
     setPending((ids) => ids.filter((x) => x !== id));
     setRemoved((ids) => [...ids, id]);
     void Promise.resolve(deleteRef.current(id)).then((ok) => {
-      if (ok !== false) return;
+      if (ok === true || ok === undefined) return;
       // It wasn't deleted: the row comes back, with a line saying so.
       setRemoved((ids) => ids.filter((x) => x !== id));
       const team = teamsRef.current.find((t) => t.id === id);
-      setNotDeleted(`${team ? teamName(team) : "That team"} wasn't deleted. Try again in a moment.`);
+      if (ok === "live" && team) setNotDeleted(liveTeamLine(team));
+      else void whyNotSaved("Try again in a moment.").then((why) => setNotDeleted(`${team ? teamName(team) : "That team"} wasn't deleted. ${why}`));
     });
   }, []);
 
@@ -127,6 +132,7 @@ export function TeamsList({
   }, [commit]);
 
   const startDelete = (team: TeamRow) => {
+    if (team.live) return setNotDeleted(liveTeamLine(team));
     timers.current.set(
       team.id,
       setTimeout(() => {
@@ -137,7 +143,7 @@ export function TeamsList({
     setPending((ids) => [...ids, team.id]);
     setFocusUndo(team.id);
     setNotDeleted(null);
-    setSaid(`${teamName(team)} deleted.`);
+    setSaid(deletedLine(team));
   };
 
   const undo = (team: TeamRow) => {
@@ -162,7 +168,7 @@ export function TeamsList({
         <div className="mt-block">{empty}</div>
       ) : (
         <>
-          <div className="mt-block flex items-end justify-between gap-8">
+          <div className="mt-block flex items-end justify-between gap-8 max-md:gap-4">
             <SearchLine
               label="Search teams"
               placeholder="Search teams"
@@ -171,17 +177,17 @@ export function TeamsList({
               className="w-full max-w-[28rem]"
             />
             {create ? (
-              <Button variant={open ? "glass" : "primary"} aria-expanded={open} onClick={() => setOpen((was) => !was)}>
+              <Button variant={open ? "glass" : "primary"} className="shrink-0" aria-expanded={open} onClick={() => setOpen((was) => !was)}>
                 <Plus aria-hidden="true" />
-                Create team
+                Add a team
               </Button>
             ) : null}
           </div>
           {create && open ? <div className="mt-10 max-w-[44rem]">{create(() => setOpen(false))}</div> : null}
-          <table className="mt-10 w-full table-fixed border-collapse text-left">
+          <table className={cn("mt-10 w-full table-fixed border-collapse text-left", stacked.table)}>
             <caption className="sr-only">Your teams. Choose a column heading to sort.</caption>
-            <thead>
-              <tr className="border-b border-edge">
+            <thead className={stacked.head}>
+              <tr className={cn("border-b border-edge", stacked.headRow)}>
                 {COLUMNS.map((column) => (
                   <th
                     key={column.key}
@@ -196,12 +202,12 @@ export function TeamsList({
                     />
                   </th>
                 ))}
-                <th scope="col" className="w-14 p-0">
+                <th scope="col" className={cn("w-14 p-0", stacked.headGone)}>
                   <span className="sr-only">Delete</span>
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className={stacked.body}>
               {rows.map((team) =>
                 pending.includes(team.id) ? (
                   <UndoRow key={team.id} team={team} focus={focusUndo === team.id} onFocused={focused} onUndo={() => undo(team)} />
@@ -212,7 +218,8 @@ export function TeamsList({
             </tbody>
           </table>
           {notDeleted ? (
-            <p role="alert" className="mt-6 text-danger">
+            // Below a long list it would be out of sight.
+            <p role="alert" ref={intoView} className="mt-6 text-danger">
               {notDeleted}
             </p>
           ) : null}
@@ -226,12 +233,13 @@ export function TeamsList({
 function Row({ team, now, onDelete }: { team: TeamRow; now: number; onDelete: () => void }) {
   const name = teamName(team);
   const color = readableColor(team.color);
+  const href = `/teams/${team.id}`;
   return (
-    <tr className="group relative border-b border-rule">
-      <td className="py-2 pr-6 align-middle">
-        {/* The link covers the whole row, so a click anywhere opens the team; the warnings and Delete sit above it. */}
+    <tr className={cn("group border-b border-rule", stacked.row)}>
+      <td className={cn("py-2 pr-6 align-middle", stacked.first, stacked.cell)}>
+        {/* A click anywhere on the row opens the team: this link covers its cell and RowLinkFill the others; the warnings and Delete sit above them. */}
         <Link
-          href={`/teams/${team.id}`}
+          href={href}
           style={color ? ({ "--team": color } as CSSProperties) : undefined}
           className={cn(
             "block text-lead transition-colors duration-200 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none",
@@ -243,22 +251,32 @@ function Row({ team, now, onDelete }: { team: TeamRow; now: number; onDelete: ()
         </Link>
         <span className="block text-slate">{teamDetail(team)}</span>
       </td>
-      <PartCell part={team.roster} now={now} />
-      <PartCell part={team.stats} now={now} />
-      <PartCell part={team.schedule} now={now} />
-      <td className="py-2 align-middle tabular-nums">{team.gamesCalled}</td>
-      <td className="py-2 align-middle">{updatedLabel(team.updatedAt, now)}</td>
-      <td className="py-2 text-right align-middle">
+      <PartCell href={href} label="Roster" part={team.roster} now={now} />
+      <PartCell href={href} label="Stats" part={team.stats} now={now} />
+      <PartCell href={href} label="Schedule" part={team.schedule} now={now} />
+      <td className={cn("py-2 align-middle tabular-nums", stacked.rest, stacked.cell)}>
+        <StackedLabel>Games called</StackedLabel>
+        {team.gamesCalled}
+        <RowLinkFill href={href} />
+      </td>
+      <td className={cn("py-2 align-middle", stacked.rest, stacked.cell)}>
+        <StackedLabel>Last updated</StackedLabel>
+        {updatedLabel(team.updatedAt, now)}
+        <RowLinkFill href={href} />
+      </td>
+      <td className={cn("py-2 text-right align-middle", stacked.remove, stacked.cell)}>
         <IconButton icon={Trash2} label={`Delete ${name}`} tone="danger" onClick={onDelete} className="relative z-10" />
+        <RowLinkFill href={href} />
       </td>
     </tr>
   );
 }
 
-function PartCell({ part, now }: { part: Part; now: number }) {
+function PartCell({ href, label, part, now }: { href: string; label: string; part: Part; now: number }) {
   const days = staleDays(part, now);
   return (
-    <td className="py-2 align-middle">
+    <td className={cn("py-2 align-middle", stacked.rest, stacked.cell)}>
+      <StackedLabel>{label}</StackedLabel>
       <span className={cn("inline-flex min-h-12 items-center", part.has ? "text-ink" : "text-slate")}>
         {part.has ? "Yes" : "No"}
         {days !== null ? (
@@ -267,9 +285,12 @@ function PartCell({ part, now }: { part: Part; now: number }) {
           </span>
         ) : null}
       </span>
+      <RowLinkFill href={href} />
     </td>
   );
 }
+
+const intoView = (line: HTMLElement | null) => line?.scrollIntoView({ block: "nearest" });
 
 /** The undo line in a deleted team's place. `focus`: it was just deleted, so Undo takes the keyboard (once). */
 function UndoRow({ team, focus, onFocused, onUndo }: { team: TeamRow; focus: boolean; onFocused: () => void; onUndo: () => void }) {
@@ -282,7 +303,7 @@ function UndoRow({ team, focus, onFocused, onUndo }: { team: TeamRow; focus: boo
   return (
     <tr data-undo={team.id} className="border-b border-rule">
       <td colSpan={COLUMNS.length + 1} className="h-[76px] py-2 align-middle text-slate">
-        {teamName(team)} deleted.
+        {deletedLine(team)}
         <Button ref={ref} variant="quiet" onClick={onUndo} className="ml-1">
           Undo
         </Button>

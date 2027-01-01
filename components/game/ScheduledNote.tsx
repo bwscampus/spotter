@@ -3,12 +3,14 @@
 import { CalendarCheck } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { startLabel } from "@/lib/createGame";
 import { presets } from "@/lib/motion/presets";
 
 /** How long "Scheduled for …" stays on the Games tab after Schedule game (Jed, Dec 2: "popps up briefly"). */
 export const SCHEDULED_NOTE_MS = 4000;
+
+const subscribeNever = () => () => {};
 
 /**
  * The brief line Games shows after Create Game's Schedule: "Scheduled for
@@ -16,6 +18,12 @@ export const SCHEDULED_NOTE_MS = 4000;
  */
 export function ScheduledNote({ startsAt, onGone }: { startsAt: string | null; onGone?: () => void }) {
   const [shown, setShown] = useState(true);
+  // The announcer's own day and hour, which only the browser knows: the server draws nothing.
+  const here = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
   useEffect(() => {
     if (!startsAt) return;
     const timer = setTimeout(() => setShown(false), SCHEDULED_NOTE_MS);
@@ -26,7 +34,7 @@ export function ScheduledNote({ startsAt, onGone }: { startsAt: string | null; o
   return (
     <div className="pointer-events-none fixed inset-x-0 top-24 z-30 flex justify-center">
       <AnimatePresence onExitComplete={onGone}>
-        {valid && shown ? (
+        {here && valid && shown ? (
           <motion.p
             key="scheduled"
             role="status"

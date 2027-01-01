@@ -4,14 +4,16 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { startGame } from "@/app/(app)/games/start/actions";
 import { MotionRoot } from "@/components/ds/MotionRoot";
+import { useUploadTeam } from "@/components/onboarding/uploadTeam";
 import type { GameTeam } from "@/lib/createGame";
 import type { TeamPlayer } from "@/lib/sameNames";
 import { SCHEDULE_ERRORS, localDate } from "@/lib/scheduleGame";
 import { START_ERRORS } from "@/lib/startGame";
+import { whyNotSaved } from "@/lib/whyNotSaved";
 import type { StoryAbout, Storyline, StorylineSetup } from "@/lib/storylines/types";
 import { CreateGame, type CreateGameActions } from "./CreateGame";
 
-/** The address of a game choice: Teams' Create team sends the announcer back here with it, and Start game goes on with it. */
+/** The address of a game choice: where a start that found the announcer signed out comes back to. */
 export function choiceQuery(state: { home: GameTeam | null; away: GameTeam | null; neutral: boolean }): URLSearchParams {
   const params = new URLSearchParams();
   if (state.home) params.set("home", state.home.id);
@@ -36,7 +38,7 @@ export function CreateGameScreen({
   const startHome = initial.home?.id;
   const startAway = initial.away?.id;
   const startNeutral = initial.neutral;
-  const actions = useMemo<CreateGameActions>(
+  const actions = useMemo<Omit<CreateGameActions, "addTeam">>(
     () => ({
       playersFor: async (teamId) => {
         try {
@@ -62,11 +64,6 @@ export function CreateGameScreen({
           return false;
         }
       },
-      uploadHref: (slot, state) => {
-        const params = choiceQuery(state);
-        params.set("create", slot);
-        return `/teams?${params}`;
-      },
       schedule: async ({ home, away, neutral, startsAt, timeZone, picks, storylines }) => {
         let response: Response;
         try {
@@ -84,7 +81,7 @@ export function CreateGameScreen({
             }),
           });
         } catch {
-          return { ok: false, error: SCHEDULE_ERRORS.unreadable };
+          return { ok: false, error: await whyNotSaved(SCHEDULE_ERRORS.unreadable) };
         }
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
         if (!response.ok) return { ok: false, error: body?.error ?? SCHEDULE_ERRORS.unreadable };
@@ -124,12 +121,13 @@ export function CreateGameScreen({
           router.push(result.goTo);
           return { ok: true };
         } catch {
-          return { ok: false, error: START_ERRORS.unreadable };
+          return { ok: false, error: await whyNotSaved(START_ERRORS.unreadable) };
         }
       },
     }),
     [router, editing, startHome, startAway, startNeutral],
   );
+  const addTeam = useUploadTeam();
   return (
     <MotionRoot>
       {/* Fresh on every visit (Next keeps a page's state for back and forward only), and whenever the address picks other teams. */}
@@ -137,7 +135,7 @@ export function CreateGameScreen({
         key={`${router.bfcacheId}:${editing?.id ?? ""}:${initial.home?.id ?? ""}:${initial.away?.id ?? ""}:${initial.neutral}`}
         teams={teams}
         initial={editing ? { ...initial, editing } : initial}
-        actions={actions}
+        actions={{ ...actions, addTeam }}
       />
     </MotionRoot>
   );

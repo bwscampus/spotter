@@ -92,6 +92,15 @@ describe("the uploaded board's placing", () => {
     expect(made.modes.get("wr39")).toBe("chip");
   });
 
+  it("makes a narrow box taller for a long name that goes under its number, and leaves a wide one as it is (Jed, Dec 30)", () => {
+    const heights = (width: number, spare: number) => {
+      const made = fit(stack(players("lib", 1, { across: 1, tucks: { lib0: 17 } }), players("ds", 1, { across: 1 })), room(width, 128 + spare));
+      return [made.zoom, made.boxes.get("lib0")!.h, made.boxes.get("ds0")!.h];
+    };
+    expect(heights(108, 17)).toEqual([1, 57, 40]);
+    expect(heights(200, 0)).toEqual([1, 40, 40]);
+  });
+
   it("gives a backup a full place when there's room", () => {
     expect(fit(page(players("wr", 8, { top: 2 })), room(900, 700)).modes.get("wr7")).toBe("rest");
   });

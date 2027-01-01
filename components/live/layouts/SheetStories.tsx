@@ -46,11 +46,12 @@ export function SheetStories({ team, stories, sheet }: { team: LiveTeam; stories
       className={cn("mt-1.5 shrink-0 border-[3px] bg-surface px-2 py-1", small ? "text-[14px]" : "text-[18px]")}
       style={{ borderColor: team.color, fontFamily: SHEET_FONTS[sheet.fonts.stories], lineHeight: `${small ? 17 : LINE_PX}px` }}
     >
-      <p className="truncate font-bold underline underline-offset-2">{heading(team)}</p>
+      <p className="font-bold underline underline-offset-2">{heading(team)}</p>
       <ul
         data-stories
         {...(small
-          ? { "data-whole": true, className: "columns-2 gap-x-3" }
+          ? // A grid, not CSS columns: Safari prints those as one.
+            { "data-whole": true, className: "grid grid-cols-2 items-start gap-x-3" }
           : {
               className: "flex flex-col flex-wrap content-start overflow-hidden before:h-0 before:w-full before:shrink-0",
               style: { height: `${storyLines(stories.map((s) => s.headline)) * LINE_PX}px` },

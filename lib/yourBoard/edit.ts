@@ -10,6 +10,7 @@ import {
   cleanStats,
   cleanTitle,
   FACTS,
+  inNameBar,
   type Area,
   type Block,
   type BoardLayout,
@@ -32,7 +33,8 @@ import {
 
 export const WHERES = ["above", "below", "left", "right"] as const;
 export type Where = (typeof WHERES)[number];
-export const ADDS = ["storylines", "matchup", ...FACTS.filter((fact) => fact !== "rest" && fact !== "other")] as const;
+/** "upcoming", the next two games, goes in the name bars (Jed, Dec 30); the rest are boxes. */
+export const ADDS = ["storylines", "matchup", ...FACTS.filter((fact) => fact !== "rest" && fact !== "other" && fact !== "next")] as const;
 export type Add = (typeof ADDS)[number];
 export const SETTINGS = [
   "title",
@@ -180,7 +182,7 @@ function setOn(block: Block, setting: Setting, values: readonly string[], sport:
   const [value] = values;
   if (setting === "title") return "title" in block ? { ...block, title: cleanTitle(value) } : null;
   if (setting === "shows") {
-    if (block.is === "team") return { ...block, shows: values as typeof block.shows };
+    if (block.is === "team") return { ...block, shows: [...new Set(values.map((v) => (inNameBar(v) ? "next" : v)))] as typeof block.shows };
     return block.is === "facts" ? { ...block, shows: values as Fact[] } : null;
   }
   if (block.is !== "players") return null;
@@ -237,6 +239,15 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
   const count = ids.id;
   const find = (id: number) => leaves(tree).find((leaf) => leaf.id === id);
 
+  /** Puts the next two games in these teams' name bars, or takes them off. "Everything else" would bring them back, so it's said by name. */
+  const nextIn = (of: Team | "both", on: boolean) => {
+    if (!on) tree = settle(tree);
+    tree = mapLeaves(tree, (l) => {
+      if (l.block.is !== "team" || (of !== "both" && l.block.of !== of) || l.block.shows.includes("next") === on) return l;
+      return { ...l, block: { ...l.block, shows: on ? [...l.block.shows, "next"] : l.block.shows.filter((show) => show !== "next") } };
+    });
+  };
+
   const run = (op: Op): boolean => {
     switch (op.do) {
       case "teams":
@@ -255,6 +266,10 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
         const target = op.to === 0 ? null : find(op.to);
         if (op.to !== 0 && !target) return false;
         const of = op.whose === "both" ? "both" : op.whose === "away" ? "a" : "b";
+        if (op.what === "upcoming") {
+          nextIn(sport === "football" ? of : "both", true);
+          return true;
+        }
         const make = (whose: Team | "both"): Block =>
           op.what === "matchup"
             ? { is: "matchup", title: null }
@@ -264,7 +279,7 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
                   is: "facts",
                   of: whose,
                   shows: [op.what],
-                  as: whose !== "both" && ["coach", "last", "next", "upcoming"].includes(op.what) ? "line" : "cards",
+                  as: whose !== "both" && ["coach", "last"].includes(op.what) ? "line" : "cards",
                 };
         if (op.what === "matchup" && leaves(tree).some((l) => l.block.is === "matchup")) return false;
         // The two teams' storylines never share a box (Jed, Dec 27).
@@ -275,11 +290,8 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
         // The same fact isn't said twice (Jed, Dec 29): it moves out of the box that had it.
         if (op.what !== "matchup" && op.what !== "storylines")
           for (const leaf of leaves(tree))
-            if (leaf.block.is === "facts") {
-              const kinds: Fact[] = op.what === "next" || op.what === "upcoming" ? ["next", "upcoming"] : [op.what];
-              // "Everything else" leaves out what another box names, all by itself.
-              if (leaf.block.shows.some((fact) => kinds.includes(fact))) take(leaf, kinds);
-            }
+            // "Everything else" leaves out what another box names, all by itself.
+            if (leaf.block.is === "facts" && leaf.block.shows.includes(op.what)) take(leaf, [op.what]);
         const twin = target && of !== "both" ? twinOf(tree, target, sport) : null;
         if (op.to !== 0 && !find(op.to)) return false;
         tree = put(tree, { size: 1, block: make(of), id: ++ids.id }, op.to, op.where);
@@ -310,6 +322,14 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
       case "remove": {
         const leaf = find(op.box);
         if (!leaf) return false;
+        // Asked to take the next games off, whichever box they pointed at: they're in the name bar.
+        if (op.only.some(inNameBar)) {
+          const of = "of" in leaf.block && sport === "football" ? leaf.block.of : "both";
+          const had = leaves(tree).some(({ block }) => block.is === "team" && (of === "both" || block.of === of) && block.shows.includes("next"));
+          if (had) nextIn(of, false);
+          const only = op.only.filter((fact) => !inNameBar(fact));
+          return only.length ? run({ ...op, only }) : had;
+        }
         // Nobody on the roster goes missing, and every board says whose it is.
         const kept = (l: Leaf) =>
           l.block.is === "team" ||
@@ -352,6 +372,15 @@ export function edit(layout: BoardLayout, ops: readonly Op[]): Edited {
         const leaf = op.box === 0 ? null : find(op.box);
         if (op.box !== 0 && !leaf) return false;
         const twin = leaf ? twinOf(tree, leaf, sport) : null;
+        if (op.setting === "shows" && leaf?.block.is === "team" && leaf.block.shows.includes("next") && !op.values.some(inNameBar))
+          nextIn(twin ? "both" : leaf.block.of, false);
+        if (op.setting === "shows" && leaf?.block.is === "facts" && op.values.some(inNameBar)) {
+          nextIn(twin ? "both" : leaf.block.of, true);
+          const values = op.values.filter((value) => !inNameBar(value));
+          if (values.length) return run({ ...op, values });
+          for (const l of twin ? [leaf, twin] : [leaf]) tree = without(tree, l.id) ?? tree;
+          return true;
+        }
         const now = (l: Leaf) => (l.block.is === "players" ? JSON.stringify(l.block.face[op.setting as "stats"]) : null);
         const on = leaf
           ? [leaf.id, twin?.id, ...(op.alike && now(leaf) ? leaves(tree).flatMap((l) => (now(l) === now(leaf) ? [l.id] : [])) : [])]
@@ -464,8 +493,9 @@ export function addable(layout: BoardLayout): Add[] {
   return ADDS.filter((what) => {
     if (what === "matchup") return !all.some((block) => block.is === "matchup");
     if (what === "storylines") return !all.some((block) => block.is === "stories");
+    if (what === "upcoming") return all.some((block) => block.is === "team" && !block.shows.includes("next"));
     // "Everything else" already says what the team has.
-    return !shown.includes(what) && !(shown.includes("rest") && !["staff", "results", "leaders", "upcoming"].includes(what));
+    return !shown.includes(what) && !(shown.includes("rest") && !["staff", "results", "leaders"].includes(what));
   });
 }
 
@@ -550,7 +580,7 @@ export function cleanOps(raw: unknown): Op[] {
         return values.length && !only.length ? [] : [{ do: "remove", box, only }];
       }
       case "add": {
-        const what = one(r.what, ADDS);
+        const what = r.what === "next" ? "upcoming" : one(r.what, ADDS);
         return what && where ? [{ do: "add", what, whose: one(r.whose, ["away", "home", "both"] as const) ?? "both", to, where }] : [];
       }
       case "size":

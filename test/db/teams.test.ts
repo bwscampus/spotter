@@ -4,6 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cleanReadFiles, planFirstTeam } from "@/lib/firstTeam";
 import { saveFirstTeam } from "@/lib/server/firstTeam";
+import { listGames, scheduleGame } from "@/lib/server/repo/games";
 import { deleteTeam, getTeam, listTeams, updateTeamNotes } from "@/lib/server/repo/teams";
 
 // The Teams tab against a real Postgres: migration 0045's dates for teams that
@@ -136,6 +137,29 @@ describe("the Teams list", () => {
     expect(teams[0].gamesCalled).toBe(1);
   });
 
+  it("a deleted team's scheduled games keep its name, and the list says beforehand how many there are", async () => {
+    const me = await newUser("scheduled");
+    const [lakeview, harbor] = [await newTeam(me, "Lakeview"), await newTeam(me, "Harbor Point")];
+    const game = await scheduleGame(
+      me,
+      {
+        homeId: lakeview,
+        awayId: harbor,
+        neutral: false,
+        picks: [],
+        storylines: null,
+        startsAt: new Date(Date.now() + 86_400_000),
+        timeZone: "America/Chicago",
+      },
+      db,
+    );
+    const counts = async () => Object.fromEntries((await listTeams(me, db)).map((t) => [t.school, t.gamesScheduled]));
+    expect(await counts()).toEqual({ Lakeview: 1, "Harbor Point": 1 });
+    expect(await deleteTeam(me, harbor, db)).toBe(true);
+    const [row] = await listGames(me, db);
+    expect(row).toMatchObject({ id: game!.id, home: { id: lakeview, name: "Lakeview" }, away: { id: null, name: "Harbor Point" } });
+  });
+
   it("a saved team has its color and each part dated now", async () => {
     const me = await newUser("saved");
     const files = cleanReadFiles([
@@ -185,6 +209,20 @@ describe("Delete", () => {
     expect(await deleteTeam(me, team, db)).toBe(false);
   });
 
+  it("waits while one of the team's games is live, so its board never loses a side", async () => {
+    const me = await newUser("mid-game");
+    const team = await newTeam(me, "Harbor Point");
+    await db.query(
+      "insert into called_games (owner_id, home_roster_id, home_school, away_school, sport, status, started_at) values ($1, $2, 'Harbor Point', 'Lakeview', 'football', 'live', now())",
+      [me, team],
+    );
+    expect((await listTeams(me, db))[0].live).toBe(true);
+    expect(await deleteTeam(me, team, db)).toBe("live");
+    await db.query("update called_games set status = 'ended', ended_at = now() where owner_id = $1", [me]);
+    expect((await listTeams(me, db))[0].live).toBe(false);
+    expect(await deleteTeam(me, team, db)).toBe(true);
+  });
+
   it("never reaches another account's team, which reads as not found", async () => {
     const me = await newUser("me2");
     const other = await newUser("other2");
@@ -205,11 +243,12 @@ describe("a team's coach and storylines (0050), and its color", () => {
       color: null,
       coach: "Wendell Prater",
       storylines: ["Won 9 straight", "First semifinal in school history"],
+      cards: [],
     });
     // Only what the patch names changes.
-    expect(await updateTeamNotes(me, team, { storylines: [] }, db)).toEqual({ color: null, coach: "Wendell Prater", storylines: [] });
-    expect(await updateTeamNotes(me, team, { coach: null }, db)).toEqual({ color: null, coach: null, storylines: [] });
-    expect(await updateTeamNotes(me, team, { color: "#0b6e4f" }, db)).toEqual({ color: "#0b6e4f", coach: null, storylines: [] });
+    expect(await updateTeamNotes(me, team, { storylines: [] }, db)).toEqual({ color: null, coach: "Wendell Prater", storylines: [], cards: [] });
+    expect(await updateTeamNotes(me, team, { coach: null }, db)).toEqual({ color: null, coach: null, storylines: [], cards: [] });
+    expect(await updateTeamNotes(me, team, { color: "#0b6e4f" }, db)).toEqual({ color: "#0b6e4f", coach: null, storylines: [], cards: [] });
     expect(await updateTeamNotes(me, team, { coach: "Ada Finch" }, db)).toMatchObject({ color: "#0b6e4f" });
     expect(await updateTeamNotes(me, team, { color: null }, db)).toMatchObject({ color: null, coach: "Ada Finch" });
   });
@@ -221,6 +260,22 @@ describe("a team's coach and storylines (0050), and its color", () => {
     expect(await updateTeamNotes(me, theirs, { coach: "Nobody" }, db)).toBeNull();
     expect(await getTeam(other, theirs, db)).toMatchObject({ coach: null });
     expect(await updateTeamNotes(me, "not-an-id", { coach: "Nobody" }, db)).toBeNull();
+  });
+
+  it("read back with the boxes the team's files had, which can only be removed (Jed, Dec 30)", async () => {
+    const me = await newUser("notes-boxes");
+    const other = await newUser("notes-boxes-other");
+    const team = await newTeam(me, "Harbor State");
+    const box = (kind: string, title: string) => ({ kind, title, side: null, lines: ["Scored first in 7 of 9"], table: null });
+    await db.query("update rosters set cards = $2 where id = $1", [team, JSON.stringify([box("notes", "Team notes"), box("staff", "Staff")])]);
+    const titles = async () => (await getTeam(me, team, db))!.cards.map((card) => card.title);
+    expect(await titles()).toEqual(["Team notes", "Staff"]);
+    // The list changed since the page was opened: nothing else is lost.
+    await updateTeamNotes(me, team, { removeCard: { at: 0, title: "Staff" } }, db);
+    expect(await titles()).toEqual(["Team notes", "Staff"]);
+    expect(await updateTeamNotes(other, team, { removeCard: { at: 0, title: "Team notes" } }, db)).toBeNull();
+    expect((await updateTeamNotes(me, team, { removeCard: { at: 0, title: "Team notes" } }, db))!.cards.map((card) => card.title)).toEqual(["Staff"]);
+    expect(await titles()).toEqual(["Staff"]);
   });
 
   it("are refused past 8 storylines by the database too", async () => {

@@ -1,28 +1,18 @@
 // =============================================================================
-// The upload engine's limits and what it returns (Phase 3; SPEC, Individual
-// Team Section: Upload). Shared by the route, the reader and the tests. No
-// file names anywhere: files are known by their place in the upload.
+// What the upload engine returns (Phase 3; SPEC, Individual Team Section:
+// Upload). Shared by the route, the reader and the tests; its limits are in
+// lib/uploadLimits.ts. No file names anywhere: files are known by their place
+// in the upload.
 // =============================================================================
-
-/** Jed: "20 MB, 10 files" (BUILD_PROGRESS, Upload limits). */
-export const MAX_FILES = 10;
-export const MAX_FILE_BYTES = 20 * 1024 * 1024;
-/**
- * Every file in one upload together (Jed, Dec 1: "Cap at 90 MB total").
- * Cloudflare refuses a request over 100 MB, and the server has 500 MB of
- * memory for the copies a read makes.
- */
-export const MAX_TOTAL_BYTES = 90 * 1024 * 1024;
-/** Pasted text, in characters. */
-export const MAX_TEXT_CHARS = 50_000;
-/** The whole request: the files at their total, the pasted text (up to 4 bytes a character) and the multipart framing. */
-export const MAX_BODY_BYTES = MAX_TOTAL_BYTES + 4 * MAX_TEXT_CHARS + 64 * 1024;
 
 import type { SportCode } from "@/lib/onboarding";
 import type { PlayerExtra, TeamCard } from "@/lib/yourBoard/contents";
 
 /** What a file turned out to be, from its bytes (never its name). */
-export type SourceType = "pdf" | "jpeg" | "png" | "webp" | "heic" | "xlsx" | "docx" | "csv" | "text";
+export type SourceType = "pdf" | "jpeg" | "png" | "webp" | "heic" | "gif" | "tiff" | "avif" | "xlsx" | "docx" | "doc" | "csv" | "text";
+
+/** A kind of file that isn't taken but can be named, so the person hears what to do instead (lib/uploadWhy.ts). */
+export type RefusedFormat = "xls" | "powerpoint" | "opendocument" | "apple" | "zip" | "bmp" | "email" | "link" | "media";
 
 export type UploadKind = "roster" | "stats" | "schedule";
 export const UPLOAD_KINDS: readonly UploadKind[] = ["roster", "stats", "schedule"];
@@ -46,6 +36,8 @@ export interface Player {
   highSchool: string | null;
   /** The model couldn't read the name clearly. */
   unsure: boolean;
+  /** Which of the file's teams they're on, when it lists more than one: 1 is the first of `otherTeams`. Absent for the file's own team. */
+  team?: number;
 }
 
 export interface StatRow {
@@ -68,6 +60,8 @@ export interface StatTable {
   scope: StatScope;
   columns: string[];
   rows: StatRow[];
+  /** As a player's `team`. */
+  team?: number;
 }
 
 /** What a file says about a player beyond the roster and stats (Jed, Dec 28): matched to the team's players like a stats row. */
@@ -110,6 +104,9 @@ export interface TeamInfo {
   storylines: string[];
 }
 
+/** Another team a file lists players for: the visitors on a game program, the JV under the varsity. */
+export type OtherTeam = Pick<TeamInfo, "school" | "mascot" | "level" | "color">;
+
 /** Every failure has a code (LEGACY_NOTES: "every guard in the upload routes has a code"). */
 export type FileCode =
   | "unsupported_type"
@@ -117,6 +114,7 @@ export type FileCode =
   | "file_too_long"
   | "empty_file"
   | "unreadable_file"
+  | "locked_file"
   | "nothing_found"
   | "cut_off"
   | "bad_answer"
@@ -128,8 +126,12 @@ export type FileResult =
       ok: true;
       source: SourceType;
       kinds: UploadKind[];
+      /** What the file is in a few plain words ("a stats sheet"), when it said. */
+      looksLike: string | null;
       /** The team the file is about (onboarding screen 3 makes the team from it). */
       team: TeamInfo;
+      /** The other teams it lists players for (lib/readTeams.ts takes them apart). */
+      otherTeams: OtherTeam[];
       players: Player[];
       stats: StatTable[];
       schedule: ScheduleGame[];
@@ -139,7 +141,16 @@ export type FileResult =
       /** The notes and team boxes couldn't be read, though the rest was. */
       missedNotes: boolean;
     }
-  | { index: number; ok: false; source: SourceType | null; code: FileCode };
+  | {
+      index: number;
+      ok: false;
+      source: SourceType | null;
+      code: FileCode;
+      /** A kind of file that isn't taken, when it can be named. */
+      format?: RefusedFormat;
+      /** What a file with nothing for us looks like: "a parking notice". */
+      looksLike?: string;
+    };
 
 /** A row in a file: players[i], or stats[table].rows[row]. */
 export type PlayerRef = { file: number; player: number };

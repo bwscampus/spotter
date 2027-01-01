@@ -60,14 +60,14 @@ async function seedBusy(email: string): Promise<string[]> {
 test.describe("Home", () => {
   test.skip(!hasDatabase(), NO_DATABASE);
 
-  test("a new account: the welcome line, the buttons, the checklist and the empty activity", async ({ page }) => {
+  test("a new account: one plain greeting, the buttons and the checklist, and nothing about games it hasn't called", async ({ page }) => {
     await signIn(page, testEmail("home-new"));
     await page.goto("/home");
-    await expect(page.getByText(/^(Welcome back|Good to see you|Ready for game day|Your boards are ready|Back in the booth)/)).toBeVisible();
+    // Nothing about boards or being back, for someone with neither (Jed, Dec 30).
+    await expect(page.getByText(/^Welcome(, .+)?\.$/)).toBeVisible();
     await expect(page.getByRole("heading", { name: /Your next game/ })).toHaveCount(0);
 
     for (const [name, href] of [
-      ["Create a team", "/teams?create=team"],
       ["Create a game", "/games/new"],
       ["View games", "/games"],
     ]) {
@@ -76,17 +76,20 @@ test.describe("Home", () => {
 
     const checklist = page.getByRole("region", { name: "Your first game" });
     await expect(checklist.getByText("Account created (done)")).toBeVisible();
-    await expect(checklist.getByRole("link", { name: "Create your first game" })).toHaveAttribute("href", "/games/new");
-    await expect(page.getByText("Your numbers show up here once you’ve made a team and a game.")).toBeVisible();
-    await expect(page.getByRole("group", { name: "Time period" })).toHaveCount(0);
+    // A skipped roster isn't ticked, and an invite waits for a game (Jed, Dec 30).
+    await expect(checklist.getByText("Roster uploaded")).toHaveCount(0);
+    await expect(checklist.getByRole("link", { name: "Schedule your first game" })).toHaveAttribute("href", "/games/new");
+    await expect(checklist.getByText("Once you have a game")).toBeVisible();
+    // The charts are in the profile window now (Jed, Dec 30).
+    await expect(page.getByRole("region", { name: "Your activity" })).toHaveCount(0);
 
-    // Create a team opens Teams with the drop box.
-    await page.getByRole("link", { name: "Create a team", exact: true }).click();
+    // Add a team opens Teams with the drop box.
+    await checklist.getByRole("link", { name: "Add a team", exact: true }).click();
     await expect(page).toHaveURL(/\/teams\?create=team/);
     await expect(page.getByRole("button", { name: "Choose files" })).toBeVisible();
   });
 
-  test("a busy account: the next three games, the ticks, and the period picker", async ({ page }) => {
+  test("a busy account: the next three games and the ticks, and the charts are in the profile", async ({ page }) => {
     const email = await signIn(page, testEmail("home-busy"));
     const ids = await seedBusy(email);
     await page.goto("/home");
@@ -97,21 +100,70 @@ test.describe("Home", () => {
     await expect(upcoming.getByRole("link", { name: "Start game" })).toHaveCount(3);
     await expect(upcoming.getByRole("link", { name: "Test board" }).first()).toHaveAttribute("href", `/games/${ids[0]}/test-board`);
     await expect(upcoming.getByRole("link", { name: "Mic check" })).toHaveCount(0);
+    // With games up top, the header has the one Create game (Jed, Dec 30).
+    await expect(page.getByRole("main").getByRole("link", { name: "Create a game" })).toHaveCount(0);
     await expect(upcoming.getByRole("link", { name: "View all games" })).toHaveAttribute("href", "/games");
 
     const checklist = page.getByRole("region", { name: "Your first game" });
     await expect(checklist.getByText("Roster uploaded (done)")).toBeVisible();
-    await expect(checklist.getByText("Create your first game (done)")).toBeVisible();
+    await expect(checklist.getByText("Schedule your first game (done)")).toBeVisible();
     await expect(checklist.getByText(/mic check/i)).toHaveCount(0);
     await expect(checklist.getByRole("link", { name: "Invite a booth partner" })).toHaveAttribute("href", `/games/${ids[0]}/invite`);
 
     // 1m: the two games made 3 days ago. All: all five, and both teams.
-    const activity = page.getByRole("region", { name: "Your activity" });
+    await page.getByRole("button", { name: "Your account" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Analytics" }).click();
+    const activity = page.getByRole("dialog");
     const gamesCreated = activity.getByText("Games created").locator("..");
     await expect(gamesCreated).toContainText("2");
     await activity.getByRole("button", { name: "All time" }).click();
     await expect(gamesCreated).toContainText("5");
     await expect(activity.getByText("Teams created").locator("..")).toContainText("2");
+  });
+
+  test("tonight's game stays after its start time, and a live one shows with Resume (Jed, Dec 30)", async ({ page }) => {
+    const email = await signIn(page, testEmail("home-tonight"));
+    const ids = await seedBusy(email);
+    await withDb(async (db) => {
+      await db.query("update called_games set starts_at = now() - interval '20 minutes' where id = $1", [ids[0]]);
+      await db.query("update called_games set status = 'live', started_at = now(), home_school = 'A', away_school = 'B' where id = $1", [ids[1]]);
+    });
+    await page.goto("/home");
+    const live = page.getByRole("region", { name: "Live now" });
+    await expect(live.getByRole("link", { name: /^Resume / })).toHaveAttribute("href", `/games/${ids[1]}/live`);
+    const upcoming = page.getByRole("region", { name: "Your next games" });
+    await expect(upcoming.getByRole("link", { name: "Test board" }).first()).toHaveAttribute("href", `/games/${ids[0]}/test-board`);
+  });
+
+  test("on a phone: what works on one, and Send to my laptop (Jed, Dec 30)", async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+    const email = await signIn(page, testEmail("home-phone"));
+    await seedBusy(email);
+    await page.goto("/home");
+    const row = page.getByRole("region", { name: "Your next games" }).getByRole("listitem").first();
+    await expect(row.getByRole("link", { name: "Test board" })).toBeVisible();
+    await expect(row.getByRole("link", { name: "Invite" })).toBeVisible();
+    for (const name of ["Print", "Start game"]) await expect(row.getByRole("link", { name })).toBeHidden();
+    await expect(page.getByRole("link", { name: "Send to my laptop" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create game" })).toBeHidden();
+    expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    await page.context().close();
+  });
+
+  // Zoomed to 200%, or half of a small screen: as narrow as a phone, but it's still the laptop the game is called on.
+  test("a narrow window on a laptop keeps everything a laptop can do", async ({ page }) => {
+    const email = await signIn(page, testEmail("home-narrow"));
+    const ids = await seedBusy(email);
+    await withDb((db) => db.query("update called_games set status = 'live', started_at = now(), home_school = 'A', away_school = 'B' where id = $1", [ids[1]]));
+    await page.setViewportSize({ width: 640, height: 400 });
+    for (const path of ["/home", "/games"]) {
+      await page.goto(path);
+      await expect(page.getByRole("link", { name: /^Resume / })).toBeVisible();
+      for (const name of [/^Edit /, "Print", "Start game"]) await expect(page.getByRole("link", { name }).first()).toBeVisible();
+      await expect(page.getByRole("banner").getByRole("link", { name: "Create game" })).toBeVisible();
+      await expect(page.getByText("Send to my laptop")).toBeHidden();
+      expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+    }
   });
 
   for (const [width, height] of [
