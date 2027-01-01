@@ -9,6 +9,7 @@ import fresh2 from "./said/fresh2.json";
 import fresh3 from "./said/fresh3.json";
 import fresh4 from "./said/fresh4.json";
 import fresh5 from "./said/fresh5.json";
+import fresh6 from "./said/fresh6.json";
 import { iceHockey } from "./said/iceHockey";
 import { keyOf, score } from "./said/score";
 import type { Line, Lines } from "./said/types";
@@ -34,8 +35,8 @@ describe.each([basketball, baseball, football, volleyball, iceHockey])("said out
 });
 
 // Written by somebody who never saw the code, and scored once before anything was changed for them. What each batch got
-// then is in docs/DECISIONS.md (Jan 1). Kept so nothing they caught comes back.
-const FRESH = [fresh1, fresh2, fresh3, fresh4, fresh5].flatMap((batch, i) =>
+// then is in docs/BUILD_PROGRESS.md (Jan 1). Kept so nothing they caught comes back.
+const FRESH = [fresh1, fresh2, fresh3, fresh4, fresh5, fresh6].flatMap((batch, i) =>
   Object.entries(batch as Record<string, Line[]>).map(([sport, lines]) => ({ sport: sport as Lines["sport"], batch: i + 1, lines })),
 );
 describe.each(FRESH)("said out loud, fresh batch $batch: $sport", (table) => {

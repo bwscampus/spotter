@@ -22,8 +22,8 @@ import { query } from "../db";
 // held only while that person is here.
 //
 // PRIVACY: nothing here is stored. A NOTIFY payload is held by Postgres only
-// until every listener has it, and carries player ids and the booth's own
-// names. If LISTEN is down the relay still works inside this process, which on
+// until every listener has it, and carries player ids, the booth's own names
+// and short ids of what was said (Jed, Jan 1), never its words. If LISTEN is down the relay still works inside this process, which on
 // one server is every laptop.
 // =============================================================================
 

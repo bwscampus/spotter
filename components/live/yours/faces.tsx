@@ -618,8 +618,8 @@ function InfoBody({ info, colors, team, sport }: { info: Info; colors?: readonly
   );
 }
 
-/** The boxes voice can gray (Jed, Jan 1): never the coach, score by quarter, results or schedules. */
-const VOICED: ReadonlySet<string> = new Set<Info["kind"]>(["stats", "leaders", "notes", "other"]);
+/** The boxes voice can gray (Jed, Jan 1): never the coach, score by quarter, results or schedules, nor one of something else, which could hold anything. */
+const VOICED: ReadonlySet<string> = new Set<Info["kind"]>(["stats", "leaders", "notes"]);
 
 /** What a box's lines and numbers are called when they go gray. Undefined for a box that's only clicked. */
 function itemOf(info: Info, team: LiveTeam | undefined, sport: string) {

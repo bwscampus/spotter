@@ -22,7 +22,9 @@ type Stored = Record<string, { at: number } & Partial<Record<(typeof LISTS)[numb
 function read(): Stored {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
-    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? (parsed as Stored) : {};
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
+    // A list from before Jan 1 kept the words themselves (`keys`): gone from here, and from the browser at the next write.
+    return Object.fromEntries(Object.entries(parsed as Stored).filter(([, game]) => game && typeof game === "object" && !("keys" in game)));
   } catch {
     return {};
   }

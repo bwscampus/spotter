@@ -38,7 +38,7 @@ export interface Listening {
   leaders: ReadonlySet<string>;
 }
 
-/** The team stats voice knows how each is said. Any other (an uploaded board's "Total yards") is read like a storyline. */
+/** The team stats voice knows how each is said. Any other (an uploaded board's "Total yards") is left to clicks. */
 const TEAM = new Set(["ppg", "allowed", "gf", "ga", "runs", "league", "streak", "home", "road"]);
 
 export function buildListening(game: NamedGame, items: readonly Item[], rail: readonly RailStory[], leaders: ReadonlySet<string> = new Set()): Listening {

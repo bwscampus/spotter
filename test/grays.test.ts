@@ -100,6 +100,9 @@ describe("what is kept in this browser", () => {
     localStorage.setItem("statcast.checked", JSON.stringify({ g: { at: 1, keys: ["story||Bell leads"] }, h: { at: 2, click: ["story||x", A], voice: "no" } }));
     expect(readGrays("g")).toBeNull();
     expect(readGrays("h")).toEqual(saved([A]));
+    // The words a list from before Jan 1 kept go too, at the next write (the privacy page: short codes only).
+    writeGrays("h", saved([A]), 3);
+    expect(localStorage.getItem("statcast.checked")).not.toContain("Bell");
   });
   it("survives a full or blocked store", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
