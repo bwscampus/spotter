@@ -47,14 +47,24 @@ The same call, made by Claude Code on Dec 3 with the same voice and rate (Jed ch
 
 They are computer-voice stand-ins: how the board hears a real announcer in a real gym waits for a live practice game.
 
+## `stats-call.wav`
+
+A 1:27 call of stats, storylines and traps, for what goes gray when it's said (Jed, Jan 1), made the same way from `stats-call.txt`, against the same practice teams:
+
+```bash
+RATE=200 ./e2e/fixtures/make-practice-call.sh stats-call
+```
+
+`e2e/grayCall.ts` lists the lines that should gray something, and what. Every other line is a trap (tonight's points, scores, a shot clock, a jersey number, vague praise). After changing the script, change that list too.
+
 ## The voice test (`e2e/voice.spec.ts`)
 
-Each recording is its own Playwright project (`voice-clean`, `voice-crowd`, `voice-silences`), because Chromium takes one fake-mic file per launch. Each one signs in, seeds the practice teams, starts the game on the built-in board (every player on it), turns on the mic and waits the recording's length. A MutationObserver records every tile that opens and closes, brief ones too, and `e2e/practiceCall.ts` lines them up with the 60 names the script says:
+Each recording is its own Playwright project (`voice-clean`, `voice-crowd`, `voice-silences`, `voice-stats`), because Chromium takes one fake-mic file per launch. Each one signs in, seeds the practice teams, starts the game on the built-in board (every player on it), turns on the mic and waits the recording's length. A MutationObserver records every tile that opens and closes, brief ones too, and `e2e/practiceCall.ts` lines them up with the 60 names the script says:
 
 - **Caught:** a name whose tile opened for it, or was already open.
 - **Wrong:** a tile for a player who wasn't said at that point.
 
-It prints `[voice] clean: caught N of 60 names, N wrong tiles` and writes `test-results/voice-<recording>.json`. Jed's rules (Dec 3): **any wrong tile fails**; names caught fails only if it drops more than 3 below the first run's count in `voice-baseline.json`. Change a baseline only on purpose, and say why in the PR. The silences run also checks that "Not hearing anything" shows in each gap and goes when the call comes back; the other two check it never shows.
+It prints `[voice] clean: caught N of 60 names, N wrong tiles` and writes `test-results/voice-<recording>.json`. Jed's rules (Dec 3): **any wrong tile fails**; names caught fails only if it drops more than 3 below the first run's count in `voice-baseline.json`. Change a baseline only on purpose, and say why in the PR. What goes gray is lined up with what the call says too: **any wrong gray fails**, on every recording, and the stats call must gray at least 85% of its lines. The silences run also checks that "Not hearing anything" shows in each gap and goes when the call comes back; the other two check it never shows.
 
 ## Adding another recording
 
@@ -68,7 +78,7 @@ It prints `[voice] clean: caught N of 60 names, N wrong tiles` and writes `test-
 npm run test:e2e
 ```
 
-It needs `DEEPGRAM_API_KEY` (read from `.env.local`) and `DATABASE_URL` pointing at a migrated database (CLAUDE.md, "Local database"). Without either, the voice test skips and says what is missing. The three recordings play in real time, so the voice projects take about 6 minutes on CI (4 workers) and about 12 one after another on a laptop. To run one:
+It needs `DEEPGRAM_API_KEY` (read from `.env.local`) and `DATABASE_URL` pointing at a migrated database (CLAUDE.md, "Local database"). Without either, the voice test skips and says what is missing. The recordings play in real time, so the voice projects take about 6 minutes on CI (4 workers) and about 12 one after another on a laptop. To run one:
 
 ```bash
 npx playwright test --project voice-crowd

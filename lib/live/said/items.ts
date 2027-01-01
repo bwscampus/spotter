@@ -39,8 +39,8 @@ const TEAM_LABELS: Record<string, string> = {
   "goals a game": "gf",
   "goals allowed": "ga",
   "runs a game": "runs",
-  "conference": "league",
-  "away": "road",
+  conference: "league",
+  away: "road",
 };
 export const teamKey = (side: string, label: string) => `team|${side}|${TEAM_LABELS[tidy(label)] ?? tidy(label)}`;
 
@@ -56,14 +56,19 @@ export function statKey(playerId: string, sport: string, row: string, label: str
   const span = spanOf(row);
   const concept = conceptOf(label, sport, group);
   if (!span || !concept) return `stat|${playerId}|${tidy(row)}|${group ? `${group}.` : ""}${tidy(label)}`;
-  const form: Form = /^totals$/i.test(row) || span === "lastgame" ? plainForm(formOf(concept, label, "1", sport, false)) : formOf(concept, label, value, sport, averages);
+  const form: Form =
+    /^totals$/i.test(row) || span === "lastgame" ? plainForm(formOf(concept, label, "1", sport, false)) : formOf(concept, label, value, sport, averages);
   return `stat|${playerId}|${span}|${concept}|${form}`;
 }
 /** One game, or a season's sum, is never an average. */
 const plainForm = (form: Form): Form => (form === "avg" ? "total" : form);
 
 /** The names of a table's cells, for the element that draws each. */
-export function tableKeys(playerId: string, sport: string, table: { cols: readonly { label: string }[]; rows: readonly { name: string }[] }): (row: string, at: number, value: string) => string {
+export function tableKeys(
+  playerId: string,
+  sport: string,
+  table: { cols: readonly { label: string }[]; rows: readonly { name: string }[] },
+): (row: string, at: number, value: string) => string {
   const group = groupOf(
     table.cols.map((col) => col.label),
     sport,
@@ -82,11 +87,21 @@ export function lineKeys(playerId: string, sport: string, labels: readonly strin
 const LEADS: Record<string, Record<string, [string, string | null]>> = {
   basketball: { points: ["PTS", null], rebounds: ["REB", null], assists: ["AST", null] },
   baseball: { "home runs": ["HR", "bat"], rbi: ["RBI", "bat"], strikeouts: ["K", "pitch"] },
-  football: { passing: ["YDS", "pass"], rushing: ["YDS", "rush"], rush: ["YDS", "rush"], receiving: ["YDS", "rec"], rec: ["YDS", "rec"], tackles: ["TKL", "def"], tkl: ["TKL", "def"], sacks: ["SCK", "def"] },
+  football: {
+    passing: ["YDS", "pass"],
+    rushing: ["YDS", "rush"],
+    rush: ["YDS", "rush"],
+    receiving: ["YDS", "rec"],
+    rec: ["YDS", "rec"],
+    tackles: ["TKL", "def"],
+    tkl: ["TKL", "def"],
+    sacks: ["SCK", "def"],
+  },
   volleyball: { kills: ["K", null], digs: ["D", null], blocks: ["BLK", null] },
   ice_hockey: { goals: ["G", null], assists: ["A", null], points: ["PTS", null] },
 };
 LEADS.softball = LEADS.baseball;
+LEADS.soccer = LEADS.lacrosse = LEADS.water_polo = LEADS.ice_hockey;
 
 /**
  * A leader line's name: the same as that player's own stat (Jed, Jan 1: voice grays both). One with two names on it,
@@ -99,7 +114,9 @@ export function leaderKey(team: LiveTeam, sport: string, label: string, value: s
   const players = said ? team.players.filter((player) => player.last === said[1]) : [];
   if (!said || !stat) return own;
   const keys = players.flatMap((player) =>
-    statsOf(player.id, sport, player).filter((item) => item.value === said[2] && item.key.startsWith(`stat|${player.id}|season|${conceptOf(stat[0], sport, stat[1])}|`)),
+    statsOf(player.id, sport, player).filter(
+      (item) => item.value === said[2] && item.key.startsWith(`stat|${player.id}|season|${conceptOf(stat[0], sport, stat[1])}|`),
+    ),
   );
   return keys.length === 1 ? keys[0].key : own;
 }
@@ -141,14 +158,21 @@ export function itemsOf(game: Pick<LiveGame, "away" | "home" | "sport">): Item[]
   const facts = sideFacts(game.away, game.home, game.sport);
   return [game.away, game.home].flatMap((team) => [
     ...facts[team.side].stats.flatMap(({ label, value }) => (value ? [{ key: teamKey(team.side, label), value }] : [])),
-    ...team.players.flatMap((player) => [...statsOf(player.id, game.sport, player), ...player.facts.map((fact) => ({ key: factKey(player.id, fact), value: fact }))]),
+    ...team.players.flatMap((player) => [
+      ...statsOf(player.id, game.sport, player),
+      ...player.facts.map((fact) => ({ key: factKey(player.id, fact), value: fact })),
+    ]),
   ]);
 }
 
 /** The players on a side board's leader lines: their number can go gray with their tile on the other football tab. */
 export function leaderKeys(game: Pick<LiveGame, "away" | "home" | "sport">): Set<string> {
   const facts = sideFacts(game.away, game.home, game.sport);
-  return new Set([game.away, game.home].flatMap((team) => facts[team.side].leaders.flatMap(({ label, value }) => (value ? [leaderKey(team, game.sport, label, value)] : []))));
+  return new Set(
+    [game.away, game.home].flatMap((team) =>
+      facts[team.side].leaders.flatMap(({ label, value }) => (value ? [leaderKey(team, game.sport, label, value)] : [])),
+    ),
+  );
 }
 
 /** How long a short id is, and what it's made of: checked again on the server (lib/booth/wire.ts). */

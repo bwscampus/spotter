@@ -102,7 +102,7 @@ export function privacySections(contact: string | null): LegalSection[] {
       title: "Booth partners",
       body: [
         "You can invite up to two announcers into a game. While it's set up or live, each partner's own account can read that game's two rosters and storylines as you saved them. They can't change them, and it ends when the game ends or you remove them.",
-        "When a tile opens on one laptop, the other laptops are told which player, as it happens. That's passed along and never stored. No audio or transcript goes between laptops. Partners see your name as the game's host, and you see theirs.",
+        "When a tile opens on one laptop, the other laptops are told which player, as it happens. When a storyline or stat goes gray because one of you said it, they're told which one by a short code, never the words, and your laptop sends its codes again to a partner who joins late or reconnects. All of that is passed along and never stored on our servers. No audio or transcript goes between laptops. Partners see your name as the game's host, and you see theirs.",
         "An invite email goes to the address you type, once. We don't keep that address.",
       ],
     },
@@ -119,7 +119,7 @@ export function privacySections(contact: string | null): LegalSection[] {
       id: "cookies",
       title: "Cookies and browser storage",
       body: [
-        `One sign-in cookie keeps you signed in for ${SESSION_DAYS} days, and a short-lived one is used while you sign in with Google. Your browser keeps the game log, the post-game counts until they're saved, your mic choice and your display setting. There are no advertising, analytics or tracking cookies.`,
+        `One sign-in cookie keeps you signed in for ${SESSION_DAYS} days, and a short-lived one is used while you sign in with Google. Your browser keeps the game log, what's gray on your last few boards (as short codes), the post-game counts until they're saved, your mic choice and your display setting. There are no advertising, analytics or tracking cookies.`,
       ],
     },
     {

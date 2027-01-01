@@ -160,7 +160,8 @@ function read(words: readonly Word[], i: number): Mention {
     if (streak) return streak;
     const unit = unitAfter(words, i + 1);
     // "1st of 2 meetings".
-    if (next === "of" && isNum(words, i + 2)) return { ...base(words, i, i + 2), kind: "of", parts: [words[i].num!, words[i + 2].num!], unit: unitAfter(words, i + 3)?.unit ?? null };
+    if (next === "of" && isNum(words, i + 2))
+      return { ...base(words, i, i + 2), kind: "of", parts: [words[i].num!, words[i + 2].num!], unit: unitAfter(words, i + 3)?.unit ?? null };
     return { ...base(words, i, i), kind: "ordinal", unit: unit?.unit ?? null };
   }
 
@@ -196,7 +197,8 @@ function read(words: readonly Word[], i: number): Mention {
 
   const made = base(words, i, to);
   const sums = before === "than" && (before2 === "more" || before2 === "better") ? "over" : before === "least" ? "over" : null;
-  made.near = sums ?? (OVER.has(before) ? "over" : UNDER.has(before) ? "under" : ABOUT.has(before) ? "about" : before === "to" && before2 === "close" ? "under" : null);
+  made.near =
+    sums ?? (OVER.has(before) ? "over" : UNDER.has(before) ? "under" : ABOUT.has(before) ? "about" : before === "to" && before2 === "close" ? "under" : null);
   // "8 strikeouts over 6 innings": in six, not more than six.
   if (before === "over" && unitOf(before2) && unitOf(text(words, to + 1)) !== unitOf(before2)) made.near = null;
   made.percent = text(words, to + 1) === "percent";
@@ -215,7 +217,10 @@ function junk(words: readonly Word[], from: number, to: number, unit: { unit: st
   const next = text(words, to + 1);
   const next2 = text(words, to + 2);
   // "gives up 3.9", "pulls down 6", "puts up 30". A lead is a whole number of points.
-  const lifted = /^(give|gives|giving|gave|given|put|puts|putting|pull|pulls|pulling|pulled|haul|hauls|hauling|hauled|bring|brings|bringing|throw|throws|racks|racking|piling)$/.test(before2);
+  const lifted =
+    /^(give|gives|giving|gave|given|put|puts|putting|pull|pulls|pulling|pulled|haul|hauls|hauling|hauled|bring|brings|bringing|throw|throws|racks|racking|piling)$/.test(
+      before2,
+    );
   const whole = to > from || (Number.isInteger(words[from].num!) && words[from].num! < 100);
   if (/^(up|down|trailing|trail|trails|ahead|behind|tied|by)$/.test(before) && !lifted && whole) return true;
   // "with one hand", "one more time": not a count of anything.
@@ -224,7 +229,11 @@ function junk(words: readonly Word[], from: number, to: number, unit: { unit: st
   if (/^(seconds?|minutes?|left|remaining|ticks)$/.test(next)) return true;
   if (next === "on" && (/^(shot|clock)$/.test(next2) || /^(shot|play|clock|scoreboard)$/.test(text(words, to + 3)))) return true;
   if (/^(to|left)$/.test(next) && /^(go|play)$/.test(next2)) return true;
-  if (unit && /^(lead|advantage|deficit|cushion|run|play|line|line.|fieldgoal|penalty|attempt|try|punt|return|gain|pass|strike|bomb)$/.test(text(words, unit.at + 1))) return true;
+  if (
+    unit &&
+    /^(lead|advantage|deficit|cushion|run|play|line|line.|fieldgoal|penalty|attempt|try|punt|return|gain|pass|strike|bomb)$/.test(text(words, unit.at + 1))
+  )
+    return true;
   if (/^(mile|miles|mph|feet|foot|inches|pounds|pitch|pitches|hour|hours)$/.test(next)) return true;
   // "at the 48", "from his own 24".
   if (!unit && /^(the|own|midfield)$/.test(before) && /^(at|to|from|inside|near|past|across|his|their|her|of|on)$/.test(before2)) return true;
@@ -278,12 +287,18 @@ function streakAt(words: readonly Word[], i: number, to: number): Mention | null
     const word = words[at];
     if (word.num !== null || word.record) return null;
     if (word.text === "straight") {
-      const between = words.slice(to + 1, at).map((w) => unitOf(w.text)).find(Boolean);
+      const between = words
+        .slice(to + 1, at)
+        .map((w) => unitOf(w.text))
+        .find(Boolean);
       const after = unitAfter(words, at + 1);
       return { ...base(words, i, at), kind: "streak", unit: between && between !== "games" ? between : (after?.unit ?? between ?? null) };
     }
     if (/^(streak|streaks)$/.test(word.text)) {
-      const between = words.slice(to + 1, at).map((w) => (w.text === "hitting" ? "hits" : unitOf(w.text))).find((unit) => unit && unit !== "games");
+      const between = words
+        .slice(to + 1, at)
+        .map((w) => (w.text === "hitting" ? "hits" : unitOf(w.text)))
+        .find((unit) => unit && unit !== "games");
       return { ...base(words, i, at), kind: "streak", unit: between ?? null };
     }
     if (!unitOf(word.text) && !/^(game|hitting|winning|losing|point|scoring|unbeaten|match)$/.test(word.text)) return null;

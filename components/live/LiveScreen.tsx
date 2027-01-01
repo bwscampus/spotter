@@ -411,8 +411,8 @@ function Live({
       case "left":
       case "mic": {
         here.current = nowHere(here.current, message);
-        // Every new connection says what this laptop has and asks for what it missed.
-        if (message.type === "hello") link.current?.said(grays.current.toSend(), { past: true, ask: true });
+        // Every new connection says what this laptop has and asks for what it missed. Alone, there's nobody to tell: whoever comes next asks.
+        if (message.type === "hello" && here.current.size > 0) link.current?.said(grays.current.toSend(), { past: true, ask: true });
         const lines = boothLines(here.current, partner?.host);
         // Someone still here keeps the line; the last one out says who left.
         setBoothLine(lines.length === 0 && message.type === "left" ? [{ line: `${message.name} left`, on: false }] : lines);

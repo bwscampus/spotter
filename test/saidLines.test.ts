@@ -4,8 +4,14 @@ import { baseball } from "./said/baseball";
 import { basketball } from "./said/basketball";
 import { football } from "./said/football";
 import { heardGame } from "./said/harness";
+import fresh1 from "./said/fresh1.json";
+import fresh2 from "./said/fresh2.json";
+import fresh3 from "./said/fresh3.json";
+import fresh4 from "./said/fresh4.json";
+import fresh5 from "./said/fresh5.json";
 import { iceHockey } from "./said/iceHockey";
 import { keyOf, score } from "./said/score";
+import type { Line, Lines } from "./said/types";
 import { volleyball } from "./said/volleyball";
 
 // =============================================================================
@@ -25,6 +31,17 @@ describe.each([basketball, baseball, football, volleyball, iceHockey])("said out
     expect(missed.length && rate < 0.85 ? missed : []).toEqual([]);
     if (process.env.SHOW_MISSED) expect(missed).toEqual([]);
   });
+});
+
+// Written by somebody who never saw the code, and scored once before anything was changed for them. What each batch got
+// then is in docs/DECISIONS.md (Jan 1). Kept so nothing they caught comes back.
+const FRESH = [fresh1, fresh2, fresh3, fresh4, fresh5].flatMap((batch, i) =>
+  Object.entries(batch as Record<string, Line[]>).map(([sport, lines]) => ({ sport: sport as Lines["sport"], batch: i + 1, lines })),
+);
+describe.each(FRESH)("said out loud, fresh batch $batch: $sport", (table) => {
+  const { wrong, rate } = score(table);
+  it("never grays the wrong thing", () => expect(wrong).toEqual([]));
+  it("grays at least 85% of what was said", () => expect(rate).toBeGreaterThanOrEqual(0.85));
 });
 
 describe("what voice can gray", () => {

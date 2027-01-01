@@ -1,6 +1,6 @@
 import type { DeepgramResults, DeepgramWord } from "@/lib/deepgram/config";
 import type { RailStory } from "@/lib/storylines/types";
-import { readClues, saysClues, stem, type Clues } from "./clues";
+import { readClues, saysClues, stem, type Clues, type Said } from "./clues";
 import { storyKey, type Item } from "./items";
 import { doubted, partsOf, readMarks, type Marks, type Part } from "./marks";
 import { readMentions, type Mention } from "./mentions";
@@ -23,7 +23,7 @@ import { readWords, type Word } from "./words";
 
 type Side = "home" | "away";
 type Stat = { key: string; span: string; concept: string; form: Form; value: string };
-type Told = { key: string; clues: Clues; not: boolean; others: string[] };
+type Told = { key: string; clues: Clues; not: boolean; others: string[]; visitor?: boolean };
 type Story = Told & { side: Side | "both"; playerId: string | null };
 
 export interface Listening {
@@ -52,7 +52,9 @@ export function buildListening(game: NamedGame, items: readonly Item[], rail: re
     if (!clues) return null;
     const said = readWords(text.split(/\s+/)).map((word) => word.text);
     const mine = self ? (names.lastOf.get(self) ?? []) : [];
-    const others = [...names.lastOf].flatMap(([id, last]) => (id !== self && last.every((word) => word && said.includes(word)) && last.join() !== mine.join() ? [id] : []));
+    const others = [...names.lastOf].flatMap(([id, last]) =>
+      id !== self && last.every((word) => word && said.includes(word)) && last.join() !== mine.join() ? [id] : [],
+    );
     return { key, clues, not: readMarks(readWords(text.split(/\s+/)), 0, said.length).not, others };
   };
   for (const { key, value } of items) {
@@ -74,7 +76,7 @@ export function buildListening(game: NamedGame, items: readonly Item[], rail: re
   }
   const stories = rail.flatMap((story): Story[] => {
     const read = told(storyKey(story.key), story.headline, story.playerId);
-    return read ? [{ ...read, side: story.side, playerId: story.playerId }] : [];
+    return read ? [{ ...read, side: story.side, playerId: story.playerId, visitor: story.side === "away" }] : [];
   });
   return { sport: game.sport, names, stats, facts, team, notes, stories, leaders };
 }
@@ -187,12 +189,25 @@ function sentences(words: readonly Heard[]): Heard[][] {
 }
 
 /** Everything a sentence says. `since`: for one a click brought back, when words start to count again, in this connection's seconds. */
-function readSentence(listening: Listening, sentence: readonly Heard[], namedAt: readonly Named[], before: readonly string[], board: Board, since: (key: string) => number): Hit[] {
+function readSentence(
+  listening: Listening,
+  sentence: readonly Heard[],
+  namedAt: readonly Named[],
+  before: readonly string[],
+  board: Board,
+  since: (key: string) => number,
+): Hit[] {
   const words = readWords(sentence.map((w) => w.word));
   if (!words.length) return [];
   const mentions = readMentions(words);
   // Names are found in Deepgram's words, and everything else in ours: "castillo's" is one of each, "he's" two.
-  const place = (at: number, end: boolean) => (end ? words.findLastIndex((w) => w.at <= at) : Math.max(0, words.findIndex((w) => w.at >= at)));
+  const place = (at: number, end: boolean) =>
+    end
+      ? words.findLastIndex((w) => w.at <= at)
+      : Math.max(
+          0,
+          words.findIndex((w) => w.at >= at),
+        );
   const named = namedAt.map((n) => ({ ...n, from: place(n.from, false), to: place(n.to, true) }));
   const subjects = named.filter((n) => !n.object);
   const parts = partsOf(words, mentions, new Set(subjects.map((n) => n.from)));
@@ -206,13 +221,12 @@ function readSentence(listening: Listening, sentence: readonly Heard[], namedAt:
   }
   const first = (key: string) => words.findIndex((w) => sentence[w.at].start >= since(key));
   for (const { told, ranges } of storiesIn(context)) {
+    if (first(told.key) < 0) continue;
     for (const range of ranges) {
-      const start = Math.max(range.from, first(told.key));
-      if (first(told.key) < 0) break;
-      const said = saysClues(told.clues, words, mentions, listening.sport, start, range.to);
-      if (!said || !current(context, said, told)) continue;
-      hits.push({ key: told.key, ...spread(said.from, said.to) });
-      break;
+      // Said twice in one stretch of talk is two sayings: the first may have been clicked back on a partner's board since.
+      let start = Math.max(range.from, first(told.key));
+      for (let said: Said | null; (said = saysClues(told.clues, words, mentions, listening.sport, start, range.to)); start = said.to + 1)
+        if (current(context, said, told)) hits.push({ key: told.key, ...spread(said.from, said.to) });
     }
   }
   return hits;
@@ -242,7 +256,11 @@ function whichOne(ids: readonly string[], board: Board): string | null {
 function current({ words, parts }: Context, said: { from: number; to: number }, told: Told): boolean {
   const own = parts.filter((part) => part.to >= said.from && part.from <= said.to);
   const marks = readMarks(words, own[0].from, own.at(-1)!.to);
-  return !marks.tonight && (told.not || (!marks.not && !doubted(words, said.from, said.to, told.clues.needs.includes("need"))));
+  // "In this building" isn't the visitors' home.
+  if (told.visitor && words.slice(said.from, said.to + 1).some((word) => word.text === "thisbuilding")) return false;
+  // A storyline about 2022 is said with its year.
+  const itsYear = told.clues.words.some((word) => /^(19|20)\d\d$/.test(word) && words.slice(own[0].from, own.at(-1)!.to + 1).some((w) => w.digits === word));
+  return !marks.tonight && (told.not || itsYear || (!marks.not && !doubted(words, said.from, said.to, told.clues.needs.includes("need"))));
 }
 
 /** Words that join one thing said to the next. */
@@ -268,7 +286,9 @@ function storiesIn({ listening, words, mentions, named, subjects, before, board 
   };
   const about = (playerId: string, told: Told, needsOpen: boolean): Part[] => {
     const open = board.open.includes(playerId);
-    const others = subjects.filter((n) => !(n.kin && told.clues.words.includes(stem(n.kin)))).filter((n) => !("players" in n) || (!n.players.includes(playerId) && !n.players.some((id) => told.others.includes(id))));
+    const others = subjects
+      .filter((n) => !(n.kin && told.clues.words.includes(stem(n.kin))))
+      .filter((n) => !("players" in n) || (!n.players.includes(playerId) && !n.players.some((id) => told.others.includes(id))));
     const mine = named.filter((n) => "players" in n && n.players.includes(playerId) && whichOne(n.players, board) === playerId);
     if (mine.length) return needsOpen && !open ? [] : mine.map((n) => around(n.from, others));
     // "He", "she" or nobody: the last player named, while their tile is open.
@@ -278,7 +298,9 @@ function storiesIn({ listening, words, mentions, named, subjects, before, board 
   };
   const aboutTeam = (side: Side | "both", told: Told): Part[] => {
     const mine = named.filter((n) => "side" in n && (side === "both" || (n.side === side && !n.foe)));
-    const others = subjects.filter((n) => !(n.kin && told.clues.words.includes(stem(n.kin)))).filter((n) => "players" in n || (side !== "both" && n.side !== side));
+    const others = subjects
+      .filter((n) => !(n.kin && told.clues.words.includes(stem(n.kin))))
+      .filter((n) => "players" in n || (side !== "both" && n.side !== side));
     return mine.map((n) => around(n.from, others));
   };
   const out: { told: Told; ranges: Part[] }[] = [];
@@ -306,19 +328,28 @@ function statsSaid(context: Context, mention: Mention): string[] {
   // "Look out for Westview, they give up 45.6 a game": "they" are the last team named, however it was.
   const they = words.slice(part.from, mention.from).some((w) => w.text === "they");
   const team = they ? context.named.findLast((n) => n.to < mention.from) : undefined;
-  const ahead = team && "side" in team ? team : subjects.findLast((n) => n.to < mention.from);
+  // "The Wolves lead 17 to 12, he's averaging 17 a game": "he" is the last player named, whatever team was since.
+  const he = words.findLastIndex((w, i) => i >= part.from && i < mention.from && /^(he|she)$/.test(w.text));
+  const last = subjects.findLast((n) => n.to < mention.from);
+  const ahead = team && "side" in team ? team : last && "side" in last && last.to < he ? subjects.findLast((n) => "players" in n && n.to < he) : last;
   // "12 stolen bases for Jackson", "17 a game, Marcus Bell": a name right after, when nobody was named before it.
   const next = parts[at + 1];
-  const after = ahead
-    ? undefined
-    : (context.named.find((n) => n.from > mention.to && n.from <= part.to && (!n.object || "side" in n)) ?? subjects.find((n) => next && n.from >= next.from && n.from <= next.from + 1));
+  const after =
+    // "She averages 8 digs a match for the Herons": hers, and not the Herons'.
+    ahead || he >= 0
+      ? undefined
+      : (context.named.find((n) => n.from > mention.to && n.from <= part.to && (!n.object || "side" in n)) ??
+        subjects.find((n) => next && n.from >= next.from && n.from <= next.from + 1));
   const who = ahead ?? after;
   if (who && "side" in who) return teamSaid(context, mention, part, marks, who.side);
   const id = whichOne(who ? who.players : before, board);
   if (!id) return [];
   // "Nguyen and Alvarez are tied for the lead with 6 apiece": both of theirs.
   const beside = ahead && words[ahead.from - 1]?.text === "and" ? subjects.find((n) => n.to === ahead.from - 2) : undefined;
-  const both = beside && "players" in beside && words.slice(part.from, part.to + 1).some((w) => /^(apiece|each|both|tied)$/.test(w.text)) ? whichOne(beside.players, board) : null;
+  const both =
+    beside && "players" in beside && words.slice(part.from, part.to + 1).some((w) => /^(apiece|each|both|tied)$/.test(w.text))
+      ? whichOne(beside.players, board)
+      : null;
   return [id, ...(both && both !== id ? [both] : [])].flatMap((one) => ofPlayer(context, mention, part, marks, one, Boolean(who)));
 }
 
@@ -329,7 +360,9 @@ function ofPlayer(context: Context, mention: Mention, part: Part, marks: Marks, 
 
   const hits = playerSaid(context, mention, part, marks, id).filter((stat) => open || listening.leaders.has(stat.key));
   const same = (stat: Stat) =>
-    listening.stories.filter((s) => s.playerId === id && s.clues.stat && s.clues.stat.value === stat.value && s.clues.stat.unit === UNIT_OF[stat.concept]).map((s) => s.key);
+    listening.stories
+      .filter((s) => s.playerId === id && s.clues.stat && s.clues.stat.value === stat.value && s.clues.stat.unit === UNIT_OF[stat.concept])
+      .map((s) => s.key);
   // The same words can't be two different stats: which one was meant isn't clear.
   return mention.kind === "count" && new Set(hits.map((stat) => stat.concept)).size > 1 ? [] : hits.flatMap((stat) => [stat.key, ...same(stat)]);
 }
@@ -385,11 +418,18 @@ function playerSaid({ listening, words, mentions }: Context, mention: Mention, p
     if (sport === "basketball" && marks.average && mention.parts!.length === 2) {
       // "Averaging 18 and 9": points and rebounds, and only when both are right.
       const made = ["pts", "reb"].map((concept, i) =>
-        inRow.find((stat) => stat.concept === concept && stat.form === "avg" && meansNumber({ ...mention, kind: "count", value: mention.parts![i], digits: String(mention.parts![i]) }, stat.value)),
+        inRow.find(
+          (stat) =>
+            stat.concept === concept &&
+            stat.form === "avg" &&
+            meansNumber({ ...mention, kind: "count", value: mention.parts![i], digits: String(mention.parts![i]) }, stat.value),
+        ),
       );
       return made.every((stat): stat is Stat => stat !== undefined) ? made : [];
     }
-    return marks.season && !says(/^(count|ball|balls|strikes?)$/) ? inRow.filter((stat) => (stat.concept === "pitch.wl" || stat.concept === "wl") && meansParts(mention, stat.value)) : [];
+    return marks.season && !says(/^(count|ball|balls|strikes?)$/)
+      ? inRow.filter((stat) => (stat.concept === "pitch.wl" || stat.concept === "wl") && meansParts(mention, stat.value))
+      : [];
   }
   if (mention.kind === "of") {
     if (!marks.season) return [];
@@ -431,7 +471,7 @@ function teamSaid({ listening, words }: Context, mention: Mention, part: Part, m
   const allows = own.some((word, i) => gives(word, i) || makes(word)) ? own.findLastIndex(gives) > own.findLastIndex(makes) : said.some(gives);
   // No score has a decimal in it, so one is an average by itself.
   const average = marks.average || /\./.test(mention.digits);
-  const scores = says(/^(scoring|averaging|average|averages|scores)$/) || said.some((word, i) => /^put(s|ting)?$/.test(word) && said[i + 1] === "up");
+  const scores = says(/^(scoring|averaging|average|averages|score|scores)$/) || said.some((word, i) => /^put(s|ting)?$/.test(word) && said[i + 1] === "up");
   const counts = (unit: string) => mention.kind === "count" && !mention.percent && average && (mention.unit === unit || (mention.unit === null && scores));
   return listening.team[side]
     .filter(({ label, value }) => {
@@ -443,7 +483,13 @@ function teamSaid({ listening, words }: Context, mention: Mention, part: Part, m
         case "allowed":
         case "ga":
           return (
-            allows && mention.kind === "count" && !mention.percent && marks.lastN === null && average && /^(points|goals|runs)$/.test(mention.unit ?? "points") && meansNumber(mention, value)
+            allows &&
+            mention.kind === "count" &&
+            !mention.percent &&
+            marks.lastN === null &&
+            average &&
+            /^(points|goals|runs)$/.test(mention.unit ?? "points") &&
+            meansNumber(mention, value)
           );
         case "league":
           return mention.kind === "record" && says(/^(league|conference)$/) && meansParts(mention, value);
@@ -452,8 +498,9 @@ function teamSaid({ listening, words }: Context, mention: Mention, part: Part, m
         case "road":
           return mention.kind === "record" && says(/^(road|away)$/) && meansParts(mention, value);
         case "streak": {
-          const won = says(/^(won|wins?|winners?|winning)$/);
-          const lost = says(/^(lost|loss(es)?|losing|dropped)$/);
+          // "6 wins in a row since that loss": what the streak counts says which it is.
+          const won = mention.unit === "wins" || (mention.unit !== "losses" && says(/^(won|wins?|winners?|winning)$/));
+          const lost = mention.unit === "losses" || (mention.unit !== "wins" && says(/^(lost|loss(es)?|losing|dropped)$/));
           const games = mention.unit === null || mention.unit === "games" || mention.unit === "wins" || mention.unit === "losses";
           return mention.kind === "streak" && games && won !== lost && value === `${won ? "W" : "L"}${mention.value}`;
         }

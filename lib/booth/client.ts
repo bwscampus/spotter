@@ -38,9 +38,12 @@ export interface LinkDeps {
   clearTimer(timer: unknown): void;
 }
 
+/** A POST that hangs this long (bad wifi) has failed, so what was said is sent again. */
+const POST_MS = 5_000;
+
 const browserDeps = (): LinkDeps => ({
   open: (url) => new EventSource(url) as unknown as EventSourceLike,
-  post: (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }),
+  post: (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true, signal: AbortSignal.timeout(POST_MS) }),
   setTimer: (run, ms) => setTimeout(run, ms),
   clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 });

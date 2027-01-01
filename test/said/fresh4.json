@@ -1,0 +1,827 @@
+{
+  "basketball": [
+    {
+      "said": "good evening everybody and welcome in | westview rolls into this one having won 7 in a row",
+      "gray": ["away Streak", "story:Westview has"]
+    },
+    {
+      "said": "bell matched up with price here | bell averaging 16.9 a game and price right there with him at 16.8 a game",
+      "gray": ["w-3 Season PTS", "c-2 Season PTS"]
+    },
+    {
+      "said": "here's one to keep an eye on for marcus bell | 41 more points and he moves into 5th place on the all time scoring list at westview",
+      "gray": ["story:Bell needs"]
+    },
+    {
+      "said": "rebound okafor and he goes right back up with it | that young man has a double double in 8 straight games",
+      "gray": ["story:Okafor has"]
+    },
+    {
+      "said": "nwosu is sitting just 1 rebound away from 500 in his career",
+      "gray": ["story:Nwosu is"]
+    },
+    {
+      "said": "reyes lets it go from the corner no good | he leads the wolves with 42 made 3s though so you live with that shot",
+      "gray": ["story:Reyes leads"]
+    },
+    {
+      "said": "price out top with it | you know he's scored 30 or more 3 times at home this year",
+      "gray": ["story:Price has"]
+    },
+    {
+      "said": "the cougars score 61.5 a game and they only give up 48.5 a game so they do it at both ends",
+      "gray": ["home PPG", "home Allowed"]
+    },
+    {
+      "said": "wolves 4 and 2 in league play coming in and they put up about 59 a game",
+      "gray": ["away League", "away PPG"]
+    },
+    {
+      "said": "well partner you don't see this very often but central has dropped 2 straight",
+      "gray": ["home Streak"]
+    },
+    {
+      "said": "herrera brings it across | last game he had 16 points and 6 rebounds so he's feeling good",
+      "gray": ["c-10 Last game PTS", "c-10 Last game REB"]
+    },
+    {
+      "said": "you can't leave okafor open | over his last 5 games he's shooting 69 percent from 3",
+      "gray": ["w-11 Last 5 3P%"]
+    },
+    {
+      "said": "elijah watts posts up on the block he averages 14 a game excuse me make that 10.4 points a game",
+      "gray": ["w-34 Season PTS"]
+    },
+    {
+      "said": "price does a little of everything for central | 102 rebounds and 52 assists on the season",
+      "gray": ["c-2 Totals REB", "c-2 Totals AST"]
+    },
+    {
+      "said": "he's giving them about 8 and a half points a game this season",
+      "gray": ["w-22 Season PTS"],
+      "before": "jordan kim is going to check back in for westview"
+    },
+    {
+      "said": "caleb nwosu by the way the first central player to sign with a d 2 school since 2019",
+      "gray": ["fact:First Central"]
+    },
+    {
+      "said": "nice look by bell | he committed to a d 2 school back in october so that's all taken care of",
+      "gray": ["fact:Committed to"]
+    },
+    {
+      "said": "62.5 percent from the floor this season that's what marcus bell is shooting it's ridiculous for a guard",
+      "gray": ["w-3 Season FG%"]
+    },
+    {
+      "said": "mbeki going to the line and this is an adventure he's a 46 percent free throw shooter on the year",
+      "gray": ["w-15 Season FT%"]
+    },
+    {
+      "said": "nobody has beaten central in this gym | the cougars are a perfect 8 and o at home",
+      "gray": ["story:Central is"]
+    },
+    {
+      "said": "bell with the steal and he lays it in | that's 17 for marcus bell",
+      "gray": []
+    },
+    {
+      "said": "okafor pulls that one down his 4th rebound to go with 15 points",
+      "gray": []
+    },
+    {
+      "said": "looking around the league hilltop has won 7 straight now and they'll see the wolves again in 2 weeks",
+      "gray": []
+    },
+    {
+      "said": "westview had a 7 game winning streak a year ago when they came in here and central snapped it",
+      "gray": []
+    },
+    {
+      "said": "price averaged 16.8 a game last year as a sophomore and everybody wondered what the encore would be",
+      "gray": []
+    },
+    {
+      "said": "wolves up 42 to 41 with 6 24 to go in the 3rd",
+      "gray": []
+    },
+    {
+      "said": "nwosu kicks it to herrera for 3 and it's good | 13 now for herrera and 5 assists for nwosu",
+      "gray": []
+    },
+    {
+      "said": "central went 8 and 3 at home last season if you remember",
+      "gray": []
+    },
+    {
+      "said": "okafor is so strong around the rim he's just been a load for everybody to handle",
+      "gray": []
+    },
+    {
+      "said": "bell can't be stopped lately i mean what do you do with him",
+      "gray": []
+    },
+    {
+      "said": "whistle and that's on kowalski | number 23 picks up his 3rd foul",
+      "gray": []
+    },
+    {
+      "said": "reyes for 3 and it's good | that gives the wolves 42",
+      "gray": []
+    },
+    {
+      "said": "number 34 watts checks in for number 5 reyes | 2 04 left in the half",
+      "gray": []
+    },
+    {
+      "said": "price is 3 of 4 at the stripe and 6 of 10 from the floor",
+      "gray": []
+    },
+    {
+      "said": "he's averaging 6.9 a game this season",
+      "gray": [],
+      "before": "noah fischer comes out and gets a hand from the bench",
+      "shut": ["w-1"]
+    },
+    {
+      "said": "only 2 other cougars ever got to that number so nwosu would be in some pretty good company",
+      "gray": []
+    },
+    {
+      "said": "our attendance is 1104 and the wolves brought about 600 of them down the highway",
+      "gray": []
+    },
+    {
+      "said": "caleb nwosu's older brother averaged 15.5 a game here back in 2021",
+      "gray": []
+    },
+    {
+      "said": "at the half it's bell with 16 and okafor with 11 | price leads the cougars with 15",
+      "gray": []
+    },
+    {
+      "said": "watts gets up about 10.4 shots a game this season and he'd probably like a few more",
+      "gray": []
+    }
+  ],
+  "baseball": [
+    {
+      "said": "leading off the 3rd kenji sato | he's batting 3 62 on the year",
+      "gray": ["r-8 bat Season AVG"]
+    },
+    {
+      "said": "ty young gets the ball for the rams today 2 10 era and 41 strikeouts on the season",
+      "gray": ["r-33 pitch Season ERA", "r-33 pitch Season K"]
+    },
+    {
+      "said": "here's mateo alvarez and he brings an 11 game hitting streak up there with him",
+      "gray": ["story:Alvarez has"]
+    },
+    {
+      "said": "morales has hit safely in 9 straight games | he's hitting 3 50 on the season",
+      "gray": ["story:Morales has", "r-5 bat Season AVG"]
+    },
+    {
+      "said": "kowalczyk in the box and he is just 2 home runs away from the school record",
+      "gray": ["story:Kowalczyk is"]
+    },
+    {
+      "said": "if you're wondering why they're pitching him carefully darius jackson took castellanos deep back in 2025",
+      "gray": ["story:Jackson took"]
+    },
+    {
+      "said": "aiden castellanos has been untouchable a 0.70 era with 34 strikeouts and 10 walks this season",
+      "gray": ["m-18 pitch Season ERA", "m-18 pitch Season K", "m-18 pitch Season BB"]
+    },
+    {
+      "said": "marco de la cruz has thrown 3 shutouts this season | that's a big time high school arm",
+      "gray": ["story:De La Cruz has"]
+    },
+    {
+      "said": "april 3rd castellanos struck out 11 against this same rancho vista team",
+      "gray": ["story:Castellanos struck out"]
+    },
+    {
+      "said": "pete lawson up with a man on and he leads the coyotes with 24 rbi this season",
+      "gray": ["m-1 bat Season RBI"]
+    },
+    {
+      "said": "mesa verde comes in on a 16 game winning streak | i mean that's just silly",
+      "gray": ["home Streak"]
+    },
+    {
+      "said": "rancho vista is 6 and 1 in league and mesa verde is 6 and 1 in league so there you go",
+      "gray": ["away League", "home League"]
+    },
+    {
+      "said": "whitaker swings and fouls it back | over his last 7 games cole whitaker is batting 4 29",
+      "gray": ["m-9 bat Last 7 AVG"]
+    },
+    {
+      "said": "it's been a tough stretch for luke becker only 4 hits over his last 7 games",
+      "gray": ["r-22 bat Last 7 H"]
+    },
+    {
+      "said": "noah park getting loose for the coyotes | he struck out 5 last game",
+      "gray": ["m-21 pitch Last game K"]
+    },
+    {
+      "said": "he signed his college letter back in november so the pressure's off",
+      "gray": ["fact:Signed his"],
+      "before": "nice play over there by andres morales"
+    },
+    {
+      "said": "the coyotes score 7.7 runs a game and they give up 5 a game",
+      "gray": ["home Runs", "home Allowed"]
+    },
+    {
+      "said": "ty young can hit a little too | 8 home runs and 28 rbi on the year",
+      "gray": ["r-33 bat Season HR", "r-33 bat Season RBI"]
+    },
+    {
+      "said": "keep an eye on jackson over there at first he's got 12 stolen bases this season",
+      "gray": ["r-27 bat Season SB"]
+    },
+    {
+      "said": "vandermeer coming in from the pen | 3 and 1 no make that 4 and 1 on the season with a 2 33 era",
+      "gray": ["r-41 pitch Season W-L", "r-41 pitch Season ERA"]
+    },
+    {
+      "said": "strike 3 called | that's 8 strikeouts for ty young and we head to the bottom of the 5th",
+      "gray": []
+    },
+    {
+      "said": "castellanos has given up 4 hits and he's at 70 pitches through 5 innings",
+      "gray": []
+    },
+    {
+      "said": "sato is 2 for 3 with a double and a run batted in",
+      "gray": []
+    },
+    {
+      "said": "park has a 2 24 era this season",
+      "gray": [],
+      "before": "jun park is throwing for the rams and noah park is throwing for the coyotes"
+    },
+    {
+      "said": "3 and 2 the count on whitaker 2 on and 2 out here in the 4th",
+      "gray": []
+    },
+    {
+      "said": "alvarez had a hitting streak snapped last spring right here in this ballpark",
+      "gray": []
+    },
+    {
+      "said": "morales has been swinging a really good bat the last couple of weeks",
+      "gray": []
+    },
+    {
+      "said": "kowalczyk drives one deep to left back at the wall and it's caught | he just missed it",
+      "gray": []
+    },
+    {
+      "said": "de la cruz is 2 outs away from a shutout here in the 7th",
+      "gray": []
+    },
+    {
+      "said": "castellanos only allowed them 2 hits in that one back in april",
+      "gray": []
+    },
+    {
+      "said": "cibola has won 16 in a row now and mesa verde gets them a week from friday",
+      "gray": []
+    },
+    {
+      "said": "jackson batted 3 38 last year on the jv and now look at him",
+      "gray": []
+    },
+    {
+      "said": "so after 5 complete the coyotes lead it 7 to 5",
+      "gray": []
+    },
+    {
+      "said": "nguyen hustles into 3rd | that's the 6th hit of the inning for mesa verde",
+      "gray": []
+    },
+    {
+      "said": "he's batting 1 63 this season",
+      "gray": [],
+      "before": "lucas ferreira grounds out to short",
+      "shut": ["m-11"]
+    },
+    {
+      "said": "ground ball number 24 kowalczyk flips to number 1 lawson covering and they get him",
+      "gray": []
+    },
+    {
+      "said": "if hughes ever gets that average up to 3 00 the rams are a different ball club",
+      "gray": []
+    },
+    {
+      "said": "88 on the gun from castellanos and he gets obi looking",
+      "gray": []
+    },
+    {
+      "said": "this inning is brought to you by young ford serving rancho vista for 28 years",
+      "gray": []
+    },
+    {
+      "said": "whitaker has seen 14 pitches in 2 trips up there so he's making him work",
+      "gray": []
+    }
+  ],
+  "football": [
+    {
+      "said": "lund back to throw incomplete | wyatt lund has thrown for 2418 yards and 24 touchdowns this season",
+      "gray": ["l-9 qb Season YDS", "l-9 qb Season TD"]
+    },
+    {
+      "said": "welcome to friday night football where lincoln has won 6 straight",
+      "gray": ["away Streak", "story:Lincoln has"]
+    },
+    {
+      "said": "give it to ostrowski and he's hit at the line | gavin ostrowski has gone over 100 yards in 5 straight games",
+      "gray": ["story:Ostrowski has"]
+    },
+    {
+      "said": "and the milestone we're watching 214 yards is all wyatt lund needs to get to 3000",
+      "gray": ["story:Lund needs"]
+    },
+    {
+      "said": "looking for marsh and it's broken up | mateo marsh 41 catches for 544 yards on the year",
+      "gray": ["v-1 rec Season REC", "v-1 rec Season YDS"]
+    },
+    {
+      "said": "they're staying away from holloway and i don't blame them he's got 4 interceptions in 5 games",
+      "gray": ["story:Holloway has"]
+    },
+    {
+      "said": "eli delgado has gone over 1000 yards twice now in his career here at valley",
+      "gray": ["story:Delgado has"]
+    },
+    {
+      "said": "who do you block if you're the vikings | well silas ellison leads the league in sacks so start there",
+      "gray": ["story:Ellison leads"]
+    },
+    {
+      "said": "valley hasn't lost at home all year long",
+      "gray": ["story:Valley is"]
+    },
+    {
+      "said": "tackle made by ellison | 75 tackles on the season and 12 of those for a loss",
+      "gray": ["l-94 def Season TKL", "l-94 def Season TFL"]
+    },
+    {
+      "said": "neither defense has been great | the vikings allow 26.1 points a game and the lions allow 26.5 points a game",
+      "gray": ["home Allowed", "away Allowed"]
+    },
+    {
+      "said": "valley puts up 30.6 points a game but they're just 2 and 2 in league play",
+      "gray": ["home PPG", "home League"]
+    },
+    {
+      "said": "quinn tanaka spells him in the backfield and he's averaging 6.4 yards a carry this season",
+      "gray": ["l-28 rush Season AVG"]
+    },
+    {
+      "said": "ostrowski last game carried it 18 times for 140 yards",
+      "gray": ["l-15 rush Last game CAR", "l-15 rush Last game YDS"]
+    },
+    {
+      "said": "ben brandt is heating up | over his last 3 games he's thrown for 671 yards and 6 touchdowns",
+      "gray": ["v-7 qb Last 3 YDS", "v-7 qb Last 3 TD"]
+    },
+    {
+      "said": "watch caleb moreau in coverage | 5 interceptions coming in for a linebacker",
+      "gray": ["l-36 def Season INT"]
+    },
+    {
+      "said": "diego ferreira on to try it he is 10 of 12 on field goals this season",
+      "gray": ["v-29 kick Season FG"]
+    },
+    {
+      "said": "lund's been the guy forever he's a 3 year starter | 24 and 6 as the starter",
+      "gray": ["fact:Three-year starter,"]
+    },
+    {
+      "said": "isaiah whitfield never comes off the field does he | 46 catches on offense and 59 tackles on defense this season",
+      "gray": ["l-22 rec Season REC", "l-22 def Season TKL"]
+    },
+    {
+      "said": "the lions are 3 and 1 in league play and they're averaging about 31 points a game",
+      "gray": ["away League", "away PPG"]
+    },
+    {
+      "said": "ostrowski up the middle gain of 9 out to the 41 and that'll bring up 2nd and 1",
+      "gray": []
+    },
+    {
+      "said": "lund is 13 of 22 for 226 yards here at the half",
+      "gray": []
+    },
+    {
+      "said": "3rd down and lund needs 14 yards to move the chains",
+      "gray": []
+    },
+    {
+      "said": "bonita has won 6 straight since they beat lincoln back in week 4",
+      "gray": []
+    },
+    {
+      "said": "delgado needs 206 more yards to get to 1000 for the year",
+      "gray": []
+    },
+    {
+      "said": "thrown over the middle and holloway almost had it | would have been his 2nd pick of the night",
+      "gray": []
+    },
+    {
+      "said": "1st and 10 at the 24 and lund is going to take a shot",
+      "gray": []
+    },
+    {
+      "said": "valley went unbeaten at home back in 2022 that was a special group",
+      "gray": []
+    },
+    {
+      "said": "your halftime numbers marsh with 5 catches for 70 yards and a touchdown",
+      "gray": []
+    },
+    {
+      "said": "brandt threw for 2148 yards a year ago as a sophomore",
+      "gray": []
+    },
+    {
+      "said": "he has 45 tackles this season",
+      "gray": [],
+      "before": "jalen cruz limps off and the trainers will take a look",
+      "shut": ["l-50"]
+    },
+    {
+      "said": "7 24 to go in the 3rd quarter and the lions lead 31 to 26",
+      "gray": []
+    },
+    {
+      "said": "ellison gets home again | that's 2 sacks for silas ellison",
+      "gray": []
+    },
+    {
+      "said": "number 9 lund hands it to number 15 ostrowski and he's stood up",
+      "gray": []
+    },
+    {
+      "said": "tanaka and hollis both run so hard you hate to tackle either one in the 4th quarter",
+      "gray": []
+    },
+    {
+      "said": "brennan gets off a 39 yard punt and there's a fair catch at the 22",
+      "gray": []
+    },
+    {
+      "said": "ferreira from 46 yards out and it is no good wide right",
+      "gray": []
+    },
+    {
+      "said": "homecoming crowd of about 4200 here and the vikings are in their white helmets",
+      "gray": []
+    },
+    {
+      "said": "whitfield's been targeted 46 times this season they really look for him",
+      "gray": []
+    },
+    {
+      "said": "delgado's older brother ran for 1000 yards twice here and now eli carries the load",
+      "gray": []
+    }
+  ],
+  "volleyball": [
+    {
+      "said": "the herons look loose in warmups and why not harbor point has won 5 in a row",
+      "gray": ["away Streak", "story:Harbor Point has"]
+    },
+    {
+      "said": "lindholm swings and it's dug up | greta lindholm is just 9 kills away from 1000 in her career",
+      "gray": ["story:Lindholm needs"]
+    },
+    {
+      "said": "everything goes through lily nakagawa she averages 12.1 kills a match",
+      "gray": ["h-2 Season K"]
+    },
+    {
+      "said": "sofia marquez had 24 kills against harbor point back on september 30th so they know all about her",
+      "gray": ["story:Marquez had"]
+    },
+    {
+      "said": "big block there by summit | anna vanderberg leads the league in blocks",
+      "gray": ["story:Vanderberg leads"]
+    },
+    {
+      "said": "yuki imai has dug 20 balls or more in 4 straight matches",
+      "gray": ["story:Imai has"]
+    },
+    {
+      "said": "osei goes back to serve and watch out she's got 6 aces over her last 3 matches",
+      "gray": ["story:Osei has"]
+    },
+    {
+      "said": "first place on the line | the herons are 7 and o in league and the falcons are 6 and 1 in league",
+      "gray": ["away League", "home League"]
+    },
+    {
+      "said": "harbor point doesn't mind traveling they're 7 and 3 on the road this season",
+      "gray": ["away Road"]
+    },
+    {
+      "said": "summit is 8 and 2 at home this year but only 4 and 6 on the road",
+      "gray": ["home Home", "home Road"]
+    },
+    {
+      "said": "great dig by stern | leah stern averages 9.3 digs a match",
+      "gray": ["f-8 Season DIG"]
+    },
+    {
+      "said": "if you missed the first meeting between summit and harbor point it went 5 sets",
+      "gray": ["story:The first meeting"]
+    },
+    {
+      "said": "maya brooks with the quick attack | she's hitting 2 64 with 206 kills on the season",
+      "gray": ["h-5 Season HIT%", "h-5 Totals K"]
+    },
+    {
+      "said": "last match marquez had 6 kills and 5 digs and she wasn't happy about it",
+      "gray": ["f-9 Last game K", "f-9 Last game DIG"]
+    },
+    {
+      "said": "over her last 5 matches yuki imai is averaging 13.8 kills",
+      "gray": ["f-3 Last 5 K"]
+    },
+    {
+      "said": "fun one here marquez and lindholm actually play club together in the summer",
+      "gray": ["fact:Plays club"]
+    },
+    {
+      "said": "she averages 8 digs a match for the herons",
+      "gray": ["h-23 Season DIG"],
+      "before": "ivy chen is coming in to play some defense"
+    },
+    {
+      "said": "vanderberg averages 11.3 no that's wrong 10.3 kills a match for anna vanderberg",
+      "gray": ["f-14 Season K"]
+    },
+    {
+      "said": "dobson out of the middle | 46 blocks and 29 aces on the season for claire dobson",
+      "gray": ["f-17 Totals BLK", "f-17 Totals ACE"]
+    },
+    {
+      "said": "a little history for you partner summit high school opened back in 1957",
+      "gray": ["story:The school opened"]
+    },
+    {
+      "said": "marquez off the block and out | that's 11 kills for sofia marquez",
+      "gray": []
+    },
+    {
+      "said": "lindholm needs a better pass than that if she's going to get a real swing",
+      "gray": []
+    },
+    {
+      "said": "set point for the herons 24 to 20",
+      "gray": []
+    },
+    {
+      "said": "cedar has won 5 straight and they get harbor point on tuesday",
+      "gray": []
+    },
+    {
+      "said": "another one up by imai and she's at 14 digs through 3 sets",
+      "gray": []
+    },
+    {
+      "said": "vanderberg has been a wall in the middle they can't hit around her",
+      "gray": []
+    },
+    {
+      "said": "osei with the ace | that's 6 aces as a team for the herons",
+      "gray": []
+    },
+    {
+      "said": "harbor point took the 1st set 25 21 and summit came back in the 2nd 25 23",
+      "gray": []
+    },
+    {
+      "said": "nakagawa put down 24 kills against cedar earlier in the year",
+      "gray": []
+    },
+    {
+      "said": "she averages 5.2 kills a match",
+      "gray": [],
+      "before": "hana kimura takes a seat for summit",
+      "shut": ["f-20"]
+    },
+    {
+      "said": "stern's older sister averaged 9.3 digs a match here back in 2022",
+      "gray": []
+    },
+    {
+      "said": "a win would make summit 7 and 1 in league and boy would that shake things up",
+      "gray": []
+    },
+    {
+      "said": "pope digs it bishop sends it over and it's a free ball for the herons",
+      "gray": []
+    },
+    {
+      "said": "number 12 lindholm and number 14 vanderberg go up at the net and it's a joust",
+      "gray": []
+    },
+    {
+      "said": "erin holt with 37 assists through 4 sets she's really moving the ball around",
+      "gray": []
+    },
+    {
+      "said": "tara quinn has 4 blocks and we're only in the 2nd set",
+      "gray": []
+    },
+    {
+      "said": "summit wants to talk it over | the herons are on a 5 to nothing run",
+      "gray": []
+    },
+    {
+      "said": "summit finished 8 and 2 at home last year and lost both of those in 5",
+      "gray": []
+    },
+    {
+      "said": "the 50 50 pot is up to 264 dollars so get your tickets before the 3rd set",
+      "gray": []
+    },
+    {
+      "said": "that is 8 straight serves now for paige romero and summit's back in it",
+      "gray": []
+    }
+  ],
+  "ice_hockey": [
+    {
+      "said": "cruz over the line with speed | jalen cruz has scored in 6 straight games",
+      "gray": ["story:Cruz has"]
+    },
+    {
+      "said": "quinn tanaka is sitting on 98 career points | 2 more and he's at 100",
+      "gray": ["story:Tanaka sits"]
+    },
+    {
+      "said": "you remember december 12th don't you | devin castillo had the hat trick that night",
+      "gray": ["story:Castillo had"]
+    },
+    {
+      "said": "north shore is 7 0 and 1 in its last 8 games",
+      "gray": ["story:North Shore is"]
+    },
+    {
+      "said": "nobody's come in here and won this year iron range is unbeaten at home",
+      "gray": ["story:Iron Range is"]
+    },
+    {
+      "said": "this is a rematch of the december 12th game | the miners won that one 5 to 2",
+      "gray": ["story:This is a rematch"]
+    },
+    {
+      "said": "bryce pruitt at the point | 22 goals and 16 assists on the season from a defenseman",
+      "gray": ["i-4 Season G", "i-4 Season A"]
+    },
+    {
+      "said": "kowalczyk sees the ice so well he leads the miners with 19 assists this season",
+      "gray": ["i-17 Season A"]
+    },
+    {
+      "said": "reid quintero gets the start | a 9 35 save percentage and a 1 72 goals against average",
+      "gray": ["i-31 Season SV%", "i-31 Season GAA"]
+    },
+    {
+      "said": "jaden brennan in goal for the mariners 15 wins on the season",
+      "gray": ["n-30 Season W"]
+    },
+    {
+      "said": "kai mbeki's got 36 points check that 37 points this season",
+      "gray": ["n-5 Season PTS"]
+    },
+    {
+      "said": "the mariners score 4.7 goals a game and they allow 3.8 a game",
+      "gray": ["away GF", "away GA"]
+    },
+    {
+      "said": "iron range comes in 4 and 2 in league play and they can't afford another slip",
+      "gray": ["home League"]
+    },
+    {
+      "said": "okonkwo jumps up into the play again | mason okonkwo has 5 goals over his last 5 games",
+      "gray": ["n-36 Last 5 G"]
+    },
+    {
+      "said": "pruitt had 2 goals last game and he's looking for more",
+      "gray": ["i-4 Last game G"]
+    },
+    {
+      "said": "his older brother was the captain of the 2022 team here",
+      "gray": ["fact:Older brother"],
+      "before": "castillo takes the faceoff for the miners"
+    },
+    {
+      "said": "theo novak is the backup and he's got 6 shutouts and 14 wins this season | some backup",
+      "gray": ["i-1 Season SO", "i-1 Season W"]
+    },
+    {
+      "said": "wyatt lund doesn't hurt you out there he's a plus 20 on the season",
+      "gray": ["i-71 Season +/-"]
+    },
+    {
+      "said": "40 points this season for jalen cruz and north shore is 5 and 1 in league",
+      "gray": ["n-16 Season PTS", "away League"]
+    },
+    {
+      "said": "miners to the man advantage | bryce pruitt runs that power play and it's clicking at 28.6 percent",
+      "gray": ["story:Pruitt runs"]
+    },
+    {
+      "said": "cruz shoots and scores | that's 2 for jalen cruz and the bench is going crazy",
+      "gray": []
+    },
+    {
+      "said": "shots on goal are 22 to 16 in favor of the miners",
+      "gray": []
+    },
+    {
+      "said": "14 saves for novak through 2 periods",
+      "gray": []
+    },
+    {
+      "said": "tanaka wins the draw back to the point with 9 08 to go in the 2nd",
+      "gray": []
+    },
+    {
+      "said": "pruitt's going to the box 2 minutes for hooking",
+      "gray": []
+    },
+    {
+      "said": "lakeview is 7 0 and 1 in its last 8 and they host the mariners on saturday",
+      "gray": []
+    },
+    {
+      "said": "brennan had 3 shutouts as a sophomore but he was splitting time back then",
+      "gray": []
+    },
+    {
+      "said": "castillo's got 2 and he needs 1 more for the hat trick",
+      "gray": []
+    },
+    {
+      "said": "iron range was unbeaten at home 2 winters ago until lakeview came in and beat them",
+      "gray": []
+    },
+    {
+      "said": "he has 23 points this season",
+      "gray": [],
+      "before": "ethan dvorak heads to the bench",
+      "shut": ["n-18"]
+    },
+    {
+      "said": "kowalczyk has been flying out there i love the way he's skating",
+      "gray": []
+    },
+    {
+      "said": "number 30 brennan at one end and number 31 quintero at the other",
+      "gray": []
+    },
+    {
+      "said": "3 to 2 mariners with 5 12 left to play",
+      "gray": []
+    },
+    {
+      "said": "cruz is robbed by quintero and he cannot believe it",
+      "gray": []
+    },
+    {
+      "said": "tanaka's uncle finished with 98 career points here back in the nineties",
+      "gray": []
+    },
+    {
+      "said": "the miners have 12 penalty minutes already and here goes becker again",
+      "gray": []
+    },
+    {
+      "said": "iron range is 0 for 3 on the power play and the mariners are 1 for 2",
+      "gray": []
+    },
+    {
+      "said": "we've got 1720 in the building at the iron arena",
+      "gray": []
+    },
+    {
+      "said": "owen haddad has blocked 23 shots this season he'll put his body in front of anything",
+      "gray": []
+    },
+    {
+      "said": "delgado feeds petrakis he shoots and that's turned away | ferreira clears it out",
+      "gray": []
+    }
+  ]
+}

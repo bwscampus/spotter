@@ -33,13 +33,7 @@ const TENS: Record<string, number> = {};
 const ORDINALS: Record<string, number> = {};
 "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split(" ").forEach((word, i) => (ORDINALS[word] = i + 1));
 
-const plain = (word: string) =>
-  word
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[’‘]/g, "'")
-    .replace(/[–—]/g, "-");
+const plain = (word: string) => word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[’‘]/g, "'").replace(/[–—]/g, "-");
 
 /** Contractions, opened up so "hasn't lost" reads as "has not lost" and "he's" as "he is". */
 function open(word: string): string[] {
@@ -90,6 +84,11 @@ const PHRASES: [RegExp, string][] = [
   [/^(not|never) (lost|lose|losing)$/, "unbeaten"],
   [/^(not|never) been beaten$/, "unbeaten"],
   [/^yet to lose$/, "unbeaten"],
+  [/^e r a$/, "era"],
+  [/^ball games?$/, "games"],
+  // Home, when the team being talked about is the home team.
+  [/^in this (building|gym|barn|place|house|rink|stadium|arena|ballpark|park)$/, "thisbuilding"],
+  [/^on this (field|floor|court|ice|diamond)$/, "thisbuilding"],
 ];
 
 /** Single words read as another. */

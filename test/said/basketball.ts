@@ -8,6 +8,7 @@ export const basketball: Lines = {
     line("marcus bell averaging 17 a game", ["w-3 Season PTS"]),
     line("okafor averages 15.5 points and 4.2 rebounds a game", ["w-11 Season PTS", "w-11 Season REB"]),
     line("he's averaging 13.4 a game", ["w-5 Season PTS"], { before: "reyes brings it up the floor" }),
+    line("wolves lead 17 to 12 | he's averaging 17 a game", ["w-3 Season PTS"], { before: "here's bell at the line" }),
     line("reyes is shooting 45 percent from 3 this season", ["w-5 Season 3P%"]),
     line("watts a 61 percent free throw shooter", ["w-34 Season FT%"]),
     line("price has 286 points this season", ["c-2 Totals PTS"]),

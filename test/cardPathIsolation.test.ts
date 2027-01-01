@@ -149,6 +149,17 @@ describe("the voice path", () => {
   });
 });
 
+describe("gray out when said stays on the live board", () => {
+  // Printouts never show gray, and the onboarding practice step doesn't have it (Jed, Jan 1).
+  it.each(["components/print/PrintScreen.tsx", "components/print/Sheet.tsx", "components/onboarding/Practice.tsx"])(
+    "%s never reaches the gray list",
+    (root) => {
+      const gray = ["components/live/checkOff.ts", "lib/live/said/grays.ts", "lib/live/said/listen.ts", ...GRAY_STORES];
+      expect([...reachable([root], true).keys()].filter((path) => gray.includes(path))).toEqual([]);
+    },
+  );
+});
+
 /** The text of a `const name = (...) => { ... }` in the live screen, up to the next const at the same depth. */
 function liveFunction(name: string): string {
   const text = source(LIVE_SCREEN);

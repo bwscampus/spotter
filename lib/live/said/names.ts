@@ -59,7 +59,12 @@ export function buildNames(game: NamedGame): Names {
   const own = new Set([teams.home, teams.away].flatMap((team) => [team.school, team.mascot].map((name) => name.toLowerCase())));
   const rivals = [...new Set([teams.home, teams.away].flatMap((team) => team.results.map((game) => game.opponent)))]
     .filter((name) => name && !own.has(name.toLowerCase()))
-    .map((name) => name.split(/[\s-]+/).map(normalizeWord).filter(Boolean));
+    .map((name) =>
+      name
+        .split(/[\s-]+/)
+        .map(normalizeWord)
+        .filter(Boolean),
+    );
   const words = new Set<string>();
   const add = (text: string | null) => {
     for (const word of (text ?? "").split(/[\s-]+/)) if (normalizeWord(word)) words.add(normalizeWord(word));
@@ -86,7 +91,8 @@ const TEAM_NOUN = /^(player|record|history|school|athlete|program|uniform|bench|
 const DOES = /^(is|was|has|had|are|were|won|lost|went|gives?|scores?|scored|averages?|averaged|allows?|allowed|leads?|comes?|came)$/;
 const TEAM_OBJECT = /^(against|versus|vs|over|past|off|for|from|by|leads|leading|led|lead|on|to|of|with|beat|beats|at|tops)$/;
 
-const FOE = /^(against|versus|vs|past|beat|beats|beating|tops|topped|snapped|snaps|ended|visits?|visiting|hosts?|hosting|plays?|playing|faces?|facing|gets?|getting|meets?|meeting|sees?)$/;
+const FOE =
+  /^(against|versus|vs|past|beat|beats|beating|tops|topped|snapped|snaps|ended|visits?|visiting|hosts?|hosting|plays?|playing|faces?|facing|gets?|getting|meets?|meeting|sees?)$/;
 const KIN = /^(brothers?|sisters?|twin|cousins?|dad|father|mom|mother|son|daughter|uncle|aunt|coach|teammates?|backup|replacement|counterpart)$/;
 
 /** Everybody named in these words, in order. Synchronous: run on settled words, after the board has painted. */
@@ -121,14 +127,22 @@ export function namesIn(said: readonly DeepgramWord[], names: Names): Named[] {
     for (let i = 0; i + rival.length < texts.length; i++) {
       const to = i + rival.length - 1;
       const owns = /['’]s$/.test(said[to].word);
-      const same = rival.every((word, k) => texts[i + k] === word || (k === rival.length - 1 && owns && said[to].word.toLowerCase().replace(/['’]s$/, "") === word));
+      const same = rival.every(
+        (word, k) => texts[i + k] === word || (k === rival.length - 1 && owns && said[to].word.toLowerCase().replace(/['’]s$/, "") === word),
+      );
       if (!same || !(owns || DOES.test(texts[to + 1])) || found.some((n) => i <= n.to && n.from <= to)) continue;
       found.push({ from: i, to, object: false, players: [] });
     }
   }
   // "Okafor's brother had 8 straight", "his sister averaged 18": theirs, and not the player's.
   texts.forEach((text, i) => {
-    if (KIN.test(text) && (/^(his|her|their)$/.test(texts[i - 1] ?? "") || /['’]s$/.test(said[i - 1]?.word ?? "") || /^(older|younger|big|little|twin)$/.test(texts[i - 1] ?? "")) && !found.some((n) => n.from <= i && i <= n.to))
+    if (
+      KIN.test(text) &&
+      (/^(his|her|their)$/.test(texts[i - 1] ?? "") ||
+        /['’]s$/.test(said[i - 1]?.word ?? "") ||
+        /^(older|younger|big|little|twin)$/.test(texts[i - 1] ?? "")) &&
+      !found.some((n) => n.from <= i && i <= n.to)
+    )
       found.push({ from: i, to: i, object: false, players: [], kin: text });
   });
   return found.sort((a, b) => a.from - b.from);

@@ -42,8 +42,36 @@ const PREFIX: [RegExp, string][] = [
 
 const FOOTBALL: Record<string, Record<string, string>> = {
   pass: { "C-A": "ca", "C/A": "ca", "CMP-ATT": "ca", "COMP-ATT": "ca", "C/ATT": "ca", YDS: "yds", YARDS: "yds", TD: "td", TDS: "td", INT: "int", INTS: "int" },
-  rush: { CAR: "car", CARRIES: "car", ATT: "car", YDS: "yds", YARDS: "yds", TD: "td", TDS: "td", AVG: "avg", YPC: "avg", "Y/C": "avg", LONG: "long", LNG: "long", LG: "long" },
-  rec: { REC: "rec", CATCHES: "rec", RECEPTIONS: "rec", YDS: "yds", YARDS: "yds", TD: "td", TDS: "td", AVG: "avg", YPR: "avg", "Y/R": "avg", LONG: "long", LNG: "long", LG: "long" },
+  rush: {
+    CAR: "car",
+    CARRIES: "car",
+    ATT: "car",
+    YDS: "yds",
+    YARDS: "yds",
+    TD: "td",
+    TDS: "td",
+    AVG: "avg",
+    YPC: "avg",
+    "Y/C": "avg",
+    LONG: "long",
+    LNG: "long",
+    LG: "long",
+  },
+  rec: {
+    REC: "rec",
+    CATCHES: "rec",
+    RECEPTIONS: "rec",
+    YDS: "yds",
+    YARDS: "yds",
+    TD: "td",
+    TDS: "td",
+    AVG: "avg",
+    YPR: "avg",
+    "Y/R": "avg",
+    LONG: "long",
+    LNG: "long",
+    LG: "long",
+  },
   def: {
     TKL: "tkl",
     TACKLES: "tkl",
@@ -104,6 +132,8 @@ const LABELS: Record<string, Record<string, string>> = {
     ...same("wl", "W-L-T", "W-L", "RECORD"),
   },
 };
+// The sports that count goals, assists and saves, as hockey does.
+LABELS.soccer = LABELS.lacrosse = LABELS.water_polo = LABELS.ice_hockey;
 const BAT = {
   ...same("bat.avg", "AVG", "BA"),
   ...same("bat.hr", "HR"),
@@ -181,11 +211,20 @@ const SPOKEN: Record<string, Spoken[]> = {
     says("threes", "@ threes"),
   ],
   football: [
-    says("pass.yds", "@ (passing yards|yards passing|yards (through|in) air)|(thrown|threw|throwing|throws|passed|passing) for @( yards)?|# of # for @ yards|@ yards and # (touchdown passes|passing touchdowns)"),
-    says("rush.yds", "@ (rushing yards|yards rushing|yards on ground|ground yards)|(ran|run|runs|rushed|rushing|running) for @( yards)?|# (carries|rushes) for @( yards)?|@ yards on # carries"),
+    says(
+      "pass.yds",
+      "@ (passing yards|yards passing|yards (through|in) air)|(thrown|threw|throwing|throws|passed|passing) for @( yards)?|# of # for @ yards|@ yards and # (touchdown passes|passing touchdowns)",
+    ),
+    says(
+      "rush.yds",
+      "@ (rushing yards|yards rushing|yards on ground|ground yards)|(ran|run|runs|rushed|rushing|running) for @( yards)?|# (carries|rushes) for @( yards)?|@ yards on # carries",
+    ),
     says("rec.yds", "@ (receiving yards|yards receiving)|# (catches|receptions|grabs) for @( yards)?|@ yards on # (catches|receptions)"),
     says("yds", "@ yards"),
-    says("pass.td", "@ (touchdown passes|passing touchdowns|touchdowns through air|touchdown tosses)|(thrown|threw|throws|throwing)( for)? @ touchdowns?|@ touchdowns? (passes )?(and|to|against|with) # (interceptions|picks)"),
+    says(
+      "pass.td",
+      "@ (touchdown passes|passing touchdowns|touchdowns through air|touchdown tosses)|(thrown|threw|throws|throwing)( for)? @ touchdowns?|@ touchdowns? (passes )?(and|to|against|with) # (interceptions|picks)",
+    ),
     says("rush.td", "@ (rushing touchdowns?|touchdown runs?|touchdowns? (on ground|rushing))|(ran|run|rushed) for @ touchdowns?"),
     says("rec.td", "@ (touchdown (catches|receptions|grabs)|receiving touchdowns?|touchdowns? receiving)|caught @ touchdowns?( passes)?"),
     says("td", "@ touchdowns?"),
@@ -214,7 +253,7 @@ const SPOKEN: Record<string, Spoken[]> = {
     says("pitch.h", "@ hits( allowed)?|(allowed|given up|scattered) @ hits"),
     says("bat.ab", "@ at bats"),
     says("bat.obp", "onbase( percentage)?( of| is| at)? @|@ onbase( percentage)?|(getting|reaching|reaches|gets) onbase( at)? @"),
-    says("pitch.era", "era( is| of| at| sits at| down to)? @|@ era"),
+    says("pitch.era", "era( is| of| at| sits at| down to)?( microscopic| tiny| sparkling| minuscule)? @|@ era"),
     says("pitch.whip", "(whip|width)( is| of| at)? @|@ whip"),
     says("pitch.ip", "@ innings( of work| pitched)?|(thrown|pitched|worked|threw) @ innings"),
     says("pitch.k", "@ strikeouts|@ punchouts|@ ks|(struck out|fanned|punched out) @( batters| hitters)?"),
@@ -243,6 +282,7 @@ const SPOKEN: Record<string, Spoken[]> = {
   ],
 };
 SPOKEN.softball = SPOKEN.baseball;
+SPOKEN.soccer = SPOKEN.lacrosse = SPOKEN.water_polo = SPOKEN.ice_hockey;
 
 /** "yards" alone could be three stats: the ones it may be. */
 const COULD_BE: Record<string, string[]> = {
@@ -255,7 +295,11 @@ const COULD_BE: Record<string, string[]> = {
 /** A number said with no stat named is the sport's first one: "averaging 18 a game", "had 22 last game". */
 export const USUAL: Record<string, string> = { basketball: "pts" };
 
-const SMALL = new Set("just only about around roughly over than more least almost nearly under a an the now his her their also total some well career season better up mere whopping impressive team high".split(" "));
+const SMALL = new Set(
+  "just only about around roughly over than more least almost nearly under a an the now his her their also total some well career season better up mere whopping impressive team high".split(
+    " ",
+  ),
+);
 
 /** A part of a sentence as the patterns read it, with one number as "@". */
 function spoken(words: readonly Word[], mentions: readonly Mention[], from: number, to: number, self: Mention): string {
@@ -274,9 +318,19 @@ function spoken(words: readonly Word[], mentions: readonly Mention[], from: numb
 }
 
 /** Which stats a number in a sentence may be: every one a pattern names, most exact first. Empty when it names none. */
-export function conceptsSaid(words: readonly Word[], mentions: readonly Mention[], from: number, to: number, self: Mention, sport: string): { concepts: string[]; exact: boolean } {
+export function conceptsSaid(
+  words: readonly Word[],
+  mentions: readonly Mention[],
+  from: number,
+  to: number,
+  self: Mention,
+  sport: string,
+): { concepts: string[]; exact: boolean } {
   // "He leads the Cougars in assists too, 3.1 a game": the stat first, then its number.
-  const said = spoken(words, mentions, from, to, self).replace(/\bin (points|rebounds|boards|assists|steals|blocks|kills|digs|aces|goals|homers|rbi|hits|strikeouts|tackles|sacks|interceptions|threes)( too| with| at| also)? @(?! (points?|rebounds?|assists?|yards|goals?|kills?|digs?|blocks?|hits|homers|rbi)\b)/, "@ $1");
+  const said = spoken(words, mentions, from, to, self).replace(
+    /\bin (points|rebounds|boards|assists|steals|blocks|kills|digs|aces|goals|homers|rbi|hits|strikeouts|tackles|sacks|interceptions|threes)( too| with| at| also)? @(?! (points?|rebounds?|assists?|yards|goals?|kills?|digs?|blocks?|hits|homers|rbi)\b)/,
+    "@ $1",
+  );
   const found = (SPOKEN[sport] ?? []).filter((row) => row.say.test(said)).map((row) => row.concept);
   const exact = found.filter((concept) => !(concept in COULD_BE));
   // "942 rushing yards" is also "942 ... yards": the named kind wins.

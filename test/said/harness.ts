@@ -15,9 +15,18 @@ import type { Line } from "./types";
 /** The made-up game, with everybody on it listened for, as a real one has. `twins`: the away team's second player shares the first's last name. */
 export function heardGame(sport: FakeSport, twins = false): LiveGame {
   const made = fakeGame(sport);
-  const away: LiveTeam = twins ? { ...made.away, players: made.away.players.map((p, i) => (i === 1 ? { ...p, last: made.away.players[0].last } : p)) } : made.away;
+  const away: LiveTeam = twins
+    ? { ...made.away, players: made.away.players.map((p, i) => (i === 1 ? { ...p, last: made.away.players[0].last } : p)) }
+    : made.away;
   const voice = (team: LiveTeam): VoicePlayer[] =>
-    team.players.map((p: LivePlayer) => ({ rosterId: p.id, jersey: p.jersey, first_name: p.first, last_name: p.last, spoken_forms: spokenForms(p.last), spot_mode: "normal" as VoicePlayer["spot_mode"] }));
+    team.players.map((p: LivePlayer) => ({
+      rosterId: p.id,
+      jersey: p.jersey,
+      first_name: p.first,
+      last_name: p.last,
+      spoken_forms: spokenForms(p.last),
+      spot_mode: "normal" as VoicePlayer["spot_mode"],
+    }));
   return { ...made, away, voice: { home: voice(made.home), away: voice(away), picks: [] } };
 }
 
@@ -27,14 +36,22 @@ export function result(text: string, start: number): DeepgramResults {
     .split(/\s+/)
     .filter(Boolean)
     .map((word, i) => ({ word, start: start + i * 0.3, end: start + i * 0.3 + 0.25, confidence: 0.99 }));
-  return { type: "Results", is_final: true, speech_final: true, start, duration: words.length * 0.3, channel: { alternatives: [{ transcript: text, confidence: 0.99, words }] } } as unknown as DeepgramResults;
+  return {
+    type: "Results",
+    is_final: true,
+    speech_final: true,
+    start,
+    duration: words.length * 0.3,
+    channel: { alternatives: [{ transcript: text, confidence: 0.99, words }] },
+  } as unknown as DeepgramResults;
 }
 
 /** What an item is called in the tables (types.ts). */
 export function label(key: string, game: LiveGame): string {
   const [kind, who, ...rest] = key.split("|");
   if (kind === "story") return `story:${game.rail.find((s) => s.key === who)?.headline}`;
-  if (kind === "fact") return `fact:${[...game.away.players, ...game.home.players].find((p) => p.id === who)?.facts.find((f) => f.toLowerCase().startsWith(rest[0]))}`;
+  if (kind === "fact")
+    return `fact:${[...game.away.players, ...game.home.players].find((p) => p.id === who)?.facts.find((f) => f.toLowerCase().startsWith(rest[0]))}`;
   return key;
 }
 
@@ -51,7 +68,9 @@ export function play(game: LiveGame, line: Line, extra: Item[] = []): string[] {
       // The matcher opens the names first, as on the live board.
       for (const word of said.channel.alternatives[0].words) {
         const heard = normalizeWord(word.word.replace(/'s$/, ""));
-        const ids = [...game.away.players, ...game.home.players].filter((p) => spokenForms(p.last).some((form) => form === heard || (p.last.includes(" ") && p.last.toLowerCase().split(" ").at(-1) === heard))).map((p) => p.id);
+        const ids = [...game.away.players, ...game.home.players]
+          .filter((p) => spokenForms(p.last).some((form) => form === heard || (p.last.includes(" ") && p.last.toLowerCase().split(" ").at(-1) === heard)))
+          .map((p) => p.id);
         for (const id of ids) open = [id, ...open.filter((had) => had !== id)].slice(0, 3);
       }
       return listener.hear(listening, said, 1, board(), at * 1000);

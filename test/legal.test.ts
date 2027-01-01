@@ -39,6 +39,14 @@ describe("the Privacy page", () => {
     expect(privacyText()).toContain("never train on it".replace("never ", "don't "));
   });
 
+  it("says what goes between booth laptops, and what stays in the browser (Jed, Jan 1)", () => {
+    const text = privacyText();
+    expect(text).toContain("they're told which one by a short code, never the words");
+    expect(text).toContain("what's gray on your last few boards (as short codes)");
+    // The relay's message holds ids and nothing anybody could read.
+    expect(readFileSync(join(ROOT, "lib/booth/wire.ts"), "utf8")).toContain("readItemIds");
+  });
+
   it("says accounts are for 13 and older, with an OK under 18, and how to delete everything", () => {
     const text = privacyText();
     expect(text).toContain("13 and older");

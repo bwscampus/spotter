@@ -33,7 +33,7 @@ const meanings: Record<string, string> = {
   loss: "lost loss losses losing lose dropped defeat defeats",
   streak: "straight streak",
   unbeaten: "unbeaten perfect",
-  home: "home",
+  home: "home thisbuilding",
   road: "road away",
   league: "league conference",
   lead: "lead leads led leading leader most best tops top",
@@ -66,12 +66,17 @@ const COUNTED: Record<string, string> = {
   ice_hockey: "goals assists points saves shots pim shutouts",
 };
 COUNTED.softball = COUNTED.baseball;
+COUNTED.soccer = COUNTED.lacrosse = COUNTED.water_polo = COUNTED.ice_hockey;
+/** Counted in any sport that has them: "three double-doubles in four games." */
+const FEATS = new Set(["doubledouble", "tripledouble", "hattrick"]);
 const counted = (sport: string) => new Set((COUNTED[sport] ?? "").split(" "));
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const monthOf = (text: string) => {
   const found = MONTHS.find((month) => text.startsWith(month));
-  return found && /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)$/.test(text) ? found : null;
+  return found && /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)$/.test(text)
+    ? found
+    : null;
 };
 
 /** Words that say nothing by themselves, and praise nobody can check. */
@@ -86,11 +91,25 @@ const EMPTY = new Set(
 );
 
 /** "captained" and "captain", "signed" and "sign", "brothers" and "brother" are one word. */
-const IRREGULAR: Record<string, string> = { threw: "throw", thrown: "throw", ran: "run", caught: "catch", won: "win", children: "child", men: "man", women: "woman", began: "begin", began2: "begin" };
+const IRREGULAR: Record<string, string> = {
+  threw: "throw",
+  thrown: "throw",
+  ran: "run",
+  caught: "catch",
+  won: "win",
+  children: "child",
+  men: "man",
+  women: "woman",
+  began: "begin",
+  began2: "begin",
+};
 export function stem(word: string): string {
   if (IRREGULAR[word]) return IRREGULAR[word];
   if (word.length <= 3 || /\d/.test(word)) return word;
-  let base = word.replace(/(ies)$/, "y").replace(/(sses)$/, "ss").replace(/([^s])s$/, "$1");
+  let base = word
+    .replace(/(ies)$/, "y")
+    .replace(/(sses)$/, "ss")
+    .replace(/([^s])s$/, "$1");
   base = base.replace(/(ing|ed|er|ment|ion)$/, (end) => (base.length - end.length >= 3 ? "" : end));
   return base.replace(/(.)\1$/, "$1").replace(/e$/, "");
 }
@@ -112,7 +131,15 @@ function meaningsIn(words: readonly Word[], mentions: readonly Mention[], sport:
     const next = words[i + 1];
     // "away from 1,000", "shy of": short of something. "away" by itself is on the road.
     if (word.text === "away" && next?.text === "from") return add("need", i);
-    if (word.text === "from" && !(next && (next.num !== null || /^(the|a|getting|becoming|reaching|his|her|their|tying|breaking)$/.test(next.text)) && mentions.some((m) => m.to < i && i - m.to <= 3))) return;
+    if (
+      word.text === "from" &&
+      !(
+        next &&
+        (next.num !== null || /^(the|a|getting|becoming|reaching|his|her|their|tying|breaking)$/.test(next.text)) &&
+        mentions.some((m) => m.to < i && i - m.to <= 3)
+      )
+    )
+      return;
     if (word.text === "record" && /^(a|an)$/.test(words[i + 1]?.text ?? "")) return;
     // "41 more points and Bell moves into 5th"; "nobody has more sacks".
     if (word.text === "more" && words[i - 1]?.num != null) add("need", i);
@@ -204,8 +231,21 @@ export function readClues(text: string, sport: string, names: ReadonlySet<string
   const main = needs.filter((need) => !MILD.has(need));
   const leads = needs.includes("lead") && [...means.keys()].some((m) => counted(sport).has(m) || m === "score");
   // A number that counts something in this sport, a streak or a record is a clear main fact by itself. Any other needs its words.
-  const firm = numbers.some((m) => m.kind === "streak" || m.kind === "record" || (m.unit !== null && counted(sport).has(m.unit)) || m.percent) || leads || (numbers.length > 0 && main.length > 0) || (date !== null && main.length > 0);
-  const alone = !numbers.length && !leads && ((main.includes("unbeaten") || main.includes("hattrick") || main.includes("series") || main.includes("doubledouble") || main.includes("tripledouble")) || main.length >= 2 || (main.length === 1 && own.length > 0));
+  const firm =
+    numbers.some((m) => m.kind === "streak" || m.kind === "record" || (m.unit !== null && (counted(sport).has(m.unit) || FEATS.has(m.unit))) || m.percent) ||
+    leads ||
+    (numbers.length > 0 && main.length > 0) ||
+    (date !== null && main.length > 0);
+  const alone =
+    !numbers.length &&
+    !leads &&
+    (main.includes("unbeaten") ||
+      main.includes("hattrick") ||
+      main.includes("series") ||
+      main.includes("doubledouble") ||
+      main.includes("tripledouble") ||
+      main.length >= 2 ||
+      (main.length === 1 && own.length > 0));
   const least = firm || alone ? Math.ceil(own.length / 2) : own.length <= 2 ? own.length : Math.ceil(own.length * 0.6);
   if (!firm && !alone && own.length < 2 && !(numbers.length && own.length)) return null;
   // Two bare ordinals or a lone number with nothing beside it say nothing that could be recognized.

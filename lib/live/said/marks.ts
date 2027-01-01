@@ -32,29 +32,39 @@ const TONIGHT =
 /** "batting average" and "goals against average" are names of stats, not "averaging". */
 const AVERAGE = /\b(averag(es|ing|ed)|(?<!against |batting |run )average of|(a|per|each|every) (game|night|match|contest|outing|ballgame))\b/;
 const LAST_GAME = /\b(last|previous) (game|time out|time|match|night|week|outing|contest|start|friday|saturday|tuesday|wednesday|thursday|monday|sunday)\b/;
-const OTHER_YEAR = /\b(last|previous|prior) (season|year|campaign|spring|summer|fall|autumn|winter)|a year ago|as (a )?(freshman|sophomore|junior)|(last|two|2) (seasons|years)\b/;
+const OTHER_YEAR =
+  /\b(last|previous|prior) (season|year|campaign|spring|summer|fall|autumn|winter)|\bago\b|\b(back )?in (19|20)\d\d\b|as (a )?(freshman|sophomore|junior)|(last|two|2) (seasons|years)\b/;
 const MAYBE = /^(if|until|would|could|should|might|unless|not|never|hoping|hopes|looking|trying|wants|want)$/;
 /** "If you missed it", "you don't see that often", "I don't blame them": said around a fact, not against it. */
-const ASIDE = /\b(if you|you (do|will|might|may|could|would) not|i (do|did|can|would) not|(do|does|did|will|can) not (get|see|blame)|not (even close|surprisingly|to mention|bad)|(?<!they |we |you |i |who )do not|(that|it|this) would be|no doubt|would you|could you|you (would|could|might|should))\b/g;
+const ASIDE =
+  /\b(if you|you (do|will|might|may|could|would) not|i (do|did|can|would) not|(do|does|did|will|can) not (get|see|blame)|not (even close|surprisingly|to mention|bad)|(?<!they |we |you |i |who )do not|(that|it|this) would be|no doubt|why not|would you|could you|you (would|could|might|should))\b/g;
 
 /** What the words from `from` to `to` say about when. Numbers read as "#". */
 export function readMarks(words: readonly Word[], from: number, to: number): Marks {
   const said = words
     .slice(from, to + 1)
-    .map((w) => (w.num !== null ? "#" : w.record ? "#" : w.text))
+    .map((w) => (/^(19|20)\d\d$/.test(w.digits) ? w.digits : w.num !== null || w.record ? "#" : w.text))
     .join(" ");
   let lastN: number | null = null;
   for (let i = from; i < to; i++) {
     if (/^(last|past|previous)$/.test(words[i].text) && words[i + 1]?.num !== null && words[i + 1] !== undefined && !words[i + 1].ordinal) {
       const after = words[i + 2]?.text ?? "";
       // "in the last 5 plays", "the last 2 minutes" aren't games.
-      if (!after || /^(games?|matches|starts|outings|contests|meetings|he|she|they|and|is|has|averaging|with|ballgames)$/.test(after) || i + 2 > to || !/s$/.test(after)) lastN = words[i + 1].num;
+      if (
+        !after ||
+        /^(games?|matches|starts|outings|contests|meetings|he|she|they|and|is|has|averaging|with|ballgames)$/.test(after) ||
+        i + 2 > to ||
+        !/s$/.test(after)
+      )
+        lastN = words[i + 1].num;
       else return { average: false, season: false, lastN: null, lastGame: false, tonight: true, career: false, not: false };
     }
   }
   const season = SEASON.test(said);
   // "so far this season" and "coming into tonight" are season wording. "Already" never is.
-  const without = said.replace(/\bso far (this|on the) (season|year)\b/g, "").replace(/\b(coming |comes |came )?(into|entering|enters|coming in) (tonight|this (one|game|match)|the (game|match|night))\b/g, "");
+  const without = said
+    .replace(/\bso far (this|on the) (season|year)\b/g, "")
+    .replace(/\b(coming |comes |came )?(into|entering|enters|coming in) (tonight|this (one|game|match)|the (game|match|night))\b/g, "");
   const about = without.replace(/\b(a|per|each|every|last) (night|game|match)\b/g, "");
   return {
     average: AVERAGE.test(said),
@@ -63,7 +73,7 @@ export function readMarks(words: readonly Word[], from: number, to: number): Mar
     lastGame: LAST_GAME.test(said),
     tonight: TONIGHT.test(about),
     career: /\b(career|all time)\b/.test(said),
-    not: OTHER_YEAR.test(said) || /\b(used to|goal is|snap(s|ped)|halted|ended|broke|(was|were) .*\bbefore)\b/.test(said),
+    not: OTHER_YEAR.test(said) || /\b(used to|goal is|snap(s|ped)|halted|ended|broke|(was|were) .*\b(before|until))\b/.test(said),
   };
 }
 
@@ -77,7 +87,7 @@ const REACH = 10;
 export function doubted(words: readonly Word[], from: number, to: number, needs = false): boolean {
   let start = Math.max(0, from - REACH);
   // "They haven't been the same away from here, they're 4 and 6": a new subject is a new thing said.
-  for (let i = from - 1; i > start; i--) if (/^(he|she|they|but|and|because|so|why)$/.test(words[i].text)) start = i;
+  for (let i = from - 1; i > start; i--) if (/^(he|she|they|but|and|because|so|why|well)$/.test(words[i].text)) start = i;
   const said = words
     .slice(start, Math.min(words.length, to + 3))
     .map((w) => w.text)
@@ -100,7 +110,9 @@ const ADVERB = /^(tonight|already|today|now)$/;
 export function partsOf(words: readonly Word[], mentions: readonly Mention[], starts: ReadonlySet<number>): Part[] {
   const parts: Part[] = [];
   let from = 0;
-  const numbered = (at: number) => mentions.some((m) => m.kind !== "junk" && m.from >= from && m.to < at);
+  // After a score, only a new "he" is a new thing: "Wolves lead 17 to 12, he's averaging 17 a game".
+  const numbered = (at: number) =>
+    mentions.some((m) => (m.kind !== "junk" || (m.parts && /^(he|she|they)$/.test(words[at].text))) && m.from >= from && m.to < at);
   const inside = (at: number) => mentions.some((m) => at > m.from && at <= m.to);
   for (let at = 1; at < words.length; at++) {
     if (inside(at) || !numbered(at)) continue;
@@ -110,8 +122,8 @@ export function partsOf(words: readonly Word[], mentions: readonly Mention[], st
     if (!STARTS.test(text) && !named) continue;
     // "he has": one start, not two.
     let cut = at;
-    // "18 a game, tonight has 12": the adverb goes with what follows.
-    if (cut - 1 > from && ADVERB.test(words[cut - 1].text)) cut -= 1;
+    // "18 a game, tonight has 12": the adverb goes with what follows. "Has 17 already, Wolves lead": with what was before a name.
+    if (!named && cut - 1 > from && ADVERB.test(words[cut - 1].text)) cut -= 1;
     parts.push({ from, to: cut - 1 });
     from = cut;
   }

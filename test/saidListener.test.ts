@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { itemsOf, leaderKeys } from "@/lib/live/said/items";
+import { factKey, itemsOf, leaderKeys } from "@/lib/live/said/items";
 import { buildListening, createListener, type Listener } from "@/lib/live/said/listen";
 import type { DeepgramResults } from "@/lib/deepgram/config";
-import { heardGame, result } from "./said/harness";
+import { heardGame, play, result } from "./said/harness";
 
 // How the listener hears (Jed, Jan 1): sentences split across results, words Deepgram sends again or revises,
 // and what was said before a click that brought something back. Made-up game: Marcus Bell is w-3, 16.9 a game.
@@ -41,6 +41,50 @@ describe("hearing a sentence", () => {
     const second = call();
     expect(second.hear(result("bell averaging 70 a game", 0))).toEqual([]);
     expect(second.hear(result("bell averaging 17 a game", 0))).toContain(PTS);
+  });
+
+  it("said again a moment later, it's said again: a partner may have clicked it back since", () => {
+    const { hear } = call();
+    const key = `story|${game.rail.find((s) => s.headline.startsWith("Westview has won 7"))!.key}`;
+    expect(hear(result("the wolves have won 7 straight", 0))).toContain(key);
+    expect(hear(result("bell is averaging 17 a game", 2.2))).toEqual([PTS]);
+    expect(hear(result("like we said the wolves have won 7 straight", 4.4))).toContain(key);
+    expect(hear(result("yes the wolves have won 7 straight", 7.2))).toContain(key);
+    expect(hear(result("and the crowd loves it", 9.4))).toEqual([]);
+  });
+
+  it("a fact that counts double-doubles has something to listen for, and another count of them isn't it", () => {
+    const more = heardGame("basketball");
+    const player = more.home.players[0];
+    player.facts = ["Three double-doubles in four games"];
+    const on = (said: string) => play(more, { said, gray: [] });
+    const fact = factKey(player.id, player.facts[0]);
+    expect(on("price has 3 double doubles in 4 games")).toEqual([fact]);
+    expect(on("price with a double double in 4 straight games")).toEqual([]);
+    expect(on("price has 5 double doubles in 4 games")).toEqual([]);
+    expect(on("price has a double double tonight")).toEqual([]);
+  });
+
+  it("this building is home only for the home team", () => {
+    const hockey = heardGame("ice_hockey");
+    const unbeaten = hockey.rail.find((story) => story.headline.startsWith("Iron Range is"))!;
+    const say = (made: typeof hockey) => play(made, { said: "iron range has not lost in this building all year", gray: [] });
+    expect(say(hockey)).toEqual([`story|${unbeaten.key}`]);
+    expect(
+      say({
+        ...hockey,
+        home: { ...hockey.away, side: "home" },
+        away: { ...hockey.home, side: "away" },
+        rail: hockey.rail.map((story) => (story === unbeaten ? { ...story, side: "away" } : story)),
+      }),
+    ).toEqual([]);
+  });
+
+  it("an ERA spelled out, consecutive ball games, and a run since a loss", () => {
+    expect(play(heardGame("baseball"), { said: "castellanos his e r a is 0.70", gray: [] })).toEqual(["stat|m-18|season|pitch.era|rate"]);
+    const double = game.rail.find((story) => story.headline.startsWith("Okafor has"))!;
+    expect(play(game, { said: "okafor has a double double in 8 consecutive ball games", gray: [] })).toEqual([`story|${double.key}`]);
+    expect(play(heardGame("football"), { said: "lincoln has reeled off 6 wins in a row since that loss", gray: [] })).toContain("team|away|streak");
   });
 
   it("not across a pause, or from the connection before", () => {
