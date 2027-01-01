@@ -153,7 +153,6 @@ export const config = {
     "/continue-on-laptop",
     "/welcome",
     "/welcome/how-heard",
-    "/welcome/practice",
     "/welcome/roster",
     "/join",
     "/join/:path*",

@@ -51,8 +51,6 @@ test.describe("a save that can't go through", () => {
     await expect(page).toHaveURL(/how-heard/);
     await offline("how you heard", () => page.getByRole("button", { name: "Not now", exact: true }).click());
     await page.getByRole("button", { name: "Not now", exact: true }).click();
-    await page.waitForURL(/practice/);
-    await page.getByRole("button", { name: "Skip", exact: true }).click();
     await page.waitForURL(/roster/);
     await offline("your first team", () => page.getByRole("button", { name: "Not now", exact: true }).click());
   });

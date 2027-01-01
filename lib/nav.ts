@@ -79,17 +79,11 @@ export const HOW_HEARD_PATH = "/welcome/how-heard";
  */
 export const ROSTER_PATH = "/welcome/roster";
 
-/**
- * The practice step (Jed, Dec 6), before screen 3: say three names on a
- * made-up board with the real mic. Skip is always there.
- */
-export const PRACTICE_PATH = "/welcome/practice";
-
-/** The onboarding screen an account still has to see: "about", "how-heard", "practice", then "roster". */
-export type WelcomeStep = "about" | "how-heard" | "practice" | "roster";
+/** The onboarding screen an account still has to see: "about", "how-heard", then "roster". */
+export type WelcomeStep = "about" | "how-heard" | "roster";
 
 /** Each onboarding screen's address. */
-export const WELCOME_PATHS: Record<WelcomeStep, string> = { about: WELCOME_PATH, "how-heard": HOW_HEARD_PATH, practice: PRACTICE_PATH, roster: ROSTER_PATH };
+export const WELCOME_PATHS: Record<WelcomeStep, string> = { about: WELCOME_PATH, "how-heard": HOW_HEARD_PATH, roster: ROSTER_PATH };
 
 /** Whether a path is one of the onboarding screens. */
 export function isWelcomePath(pathname: string): boolean {

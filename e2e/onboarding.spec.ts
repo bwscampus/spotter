@@ -1,18 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
-import {
-  NO_DATABASE,
-  fakeDeepgram,
-  hasDatabase,
-  passPractice,
-  passRoster,
-  passWelcome,
-  requestLink,
-  sideScroll,
-  signIn,
-  smallText,
-  testEmail,
-} from "./helpers";
+import { NO_DATABASE, hasDatabase, passHowHeard, passRoster, passWelcome, requestLink, sideScroll, signIn, smallText, testEmail } from "./helpers";
 
 // Onboarding screens 1 and 2 (SPEC, User Onboarding; Jed, Dec 2): a new
 // account's first signed-in page on a laptop is Welcome (name, sports, kind of
@@ -93,9 +81,7 @@ test.describe("a new account", () => {
     await expect(page.getByRole("textbox", { name: "Which search engine?" })).toHaveCount(0);
     await page.getByRole("textbox", { name: "Which AI?" }).fill("ChatGPT");
     await page.getByRole("textbox", { name: "Which AI?" }).press("Enter");
-    // The practice step, then screen 3, still on the way to the page asked for.
-    await expect(page).toHaveURL(/\/welcome\/practice\?next=%2Fteams$/);
-    await passPractice(page);
+    // Then screen 3, still on the way to the page asked for.
     await expect(page).toHaveURL(/\/welcome\/roster\?next=%2Fteams$/);
     await expect(page.getByRole("heading", { level: 1, name: "Upload Your First Roster to Get Started" })).toBeVisible();
     await passRoster(page);
@@ -130,7 +116,7 @@ test.describe("a new account", () => {
     await passWelcome(page, "Continue", { stayOnHowHeard: true });
     await expect(pill(page, "Another announcer")).toBeEnabled();
     await pill(page, "Another announcer").click();
-    await expect(page).toHaveURL(/\/welcome\/practice$/);
+    await expect(page).toHaveURL(/\/welcome\/roster$/);
     expect(await account(email)).toMatchObject({ how_heard: "announcer", how_heard_which: null, first_roster_at: null });
   });
 
@@ -167,9 +153,6 @@ test.describe("a new account", () => {
     await watch();
     await expect(pill(page, "Another announcer")).toBeEnabled();
     await pill(page, "Another announcer").click();
-    // The practice step (Jed, Dec 6) has no screen to watch: it's the board.
-    await passPractice(page);
-    await watch();
     await expect(page.getByRole("heading", { level: 1, name: "Upload Your First Roster to Get Started" })).toBeVisible();
     expect(await seen()).toEqual({ opacity: 1, x: 0 });
 
@@ -196,13 +179,13 @@ test.describe("a new account", () => {
     // What was typed isn't kept: Not now leaves "which" blank (Jed, Dec 2).
     await page.getByRole("textbox", { name: "Which social media?" }).fill("Instagram");
     await page.getByRole("button", { name: "Not now", exact: true }).click();
-    await expect(page).toHaveURL(/\/welcome\/practice$/);
+    await expect(page).toHaveURL(/\/welcome\/roster$/);
     const saved = await account(email);
     expect(saved).toMatchObject({ how_heard: "social", how_heard_which: null });
     expect(saved.how_heard_at).not.toBeNull();
-    // The practice step comes back until it's done.
+    // Screen 3 comes back until it's done.
     await page.goto("/teams");
-    await expect(page).toHaveURL(/\/welcome\/practice\?next=%2Fteams$/);
+    await expect(page).toHaveURL(/\/welcome\/roster\?next=%2Fteams$/);
   });
 
   test("screen 2 comes back on the next visit until it's answered or skipped", async ({ page }) => {
@@ -231,73 +214,19 @@ test.describe("a new account", () => {
     await expect(page).toHaveURL(/\/teams$/);
   });
 
-  test("the practice step: our mic screen, three names on the made-up board, then the roster (Jed, Dec 6)", async ({ page }) => {
-    test.setTimeout(90_000);
-    // Playwright's browser has the mic allowed: say it hasn't been asked, so our screen shows first.
-    await page.addInitScript(() => {
-      const prompt = Object.assign(new EventTarget(), { state: "prompt", name: "microphone", onchange: null });
-      Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: async () => prompt } });
-    });
-    const deepgram = await fakeDeepgram(page);
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const email = await signIn(page, testEmail("practice-step"), { stayOnWelcome: true });
-    await passWelcome(page, "Not now", { stayOnPractice: true });
-    await expect(page).toHaveURL(/\/welcome\/practice$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Say three names" })).toBeVisible();
-    const gate = page.getByRole("dialog", { name: "Turn on your mic" });
-    await expect(gate).toBeVisible();
-    await expect(gate).toContainText("Audio is processed live and never stored.");
-    // Skip stays above our screen.
-    await expect(page.getByRole("button", { name: "Skip", exact: true })).toBeVisible();
-    await gate.getByRole("button", { name: "Turn on my mic" }).click();
-    await expect(gate).toBeHidden();
-    expect(await sideScroll(page)).toBeLessThanOrEqual(0);
-    expect(await smallText(page)).toEqual([]);
-
-    const status = page.getByRole("status", { name: /of 3 names/ });
-    await expect(status).toHaveAccessibleName("0 of 3 names");
-    await expect.poll(() => deepgram.open()).toBe(true);
-    // A tap opens a tile and counts for nothing (Jed, Dec 7: "Voice only").
-    await page.getByRole("button", { name: "Open Jaylen Pruitt" }).click();
-    await page.getByRole("button", { name: "Open Obinna Nwachukwu" }).click();
-    await expect(page.getByRole("button", { name: "Close Obinna Nwachukwu" })).toBeVisible();
-    await expect(status).toHaveAccessibleName("0 of 3 names");
-    // Said out loud it counts, even with its tile already open; said again, still once.
-    deepgram.say("pruitt brings it up");
-    await expect(status).toHaveAccessibleName("1 of 3 names");
-    deepgram.say("back to pruitt");
-    // Listening stops: the bar says so, and that Skip is there. Then it's back by itself.
-    const bar = page.getByRole("contentinfo", { name: "What the mic hears" });
-    deepgram.refuse({ status: 502, json: { code: "unavailable", error: "HTTP 500" } });
-    await deepgram.drop();
-    await expect(bar).toContainText("The connection dropped. Trying again on its own. Skip goes on without it.");
-    deepgram.refuse(null);
-    await expect(bar).not.toContainText("The connection dropped", { timeout: 15_000 });
-    // Two Carters open together: one name said.
-    deepgram.say("carter with the rebound");
-    await expect(page.getByRole("button", { name: "Close Isaiah Carter" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Close Darius Carter" })).toBeVisible();
-    await expect(status).toHaveAccessibleName("2 of 3 names");
-    deepgram.say("hargrove for three");
-    await expect(status).toHaveAccessibleName("3 of 3 names");
-    // Esc closes the newest tile, as the tile says and as on the live board.
-    await expect(page.getByRole("button", { name: "Close Tyson Hargrove" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "Close Tyson Hargrove" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Close Isaiah Carter" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: "That's how it works" })).toBeVisible();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page).toHaveURL(/\/welcome\/roster$/, { timeout: 30_000 });
-    const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
-    await db.connect();
-    try {
-      expect((await db.query("select practice_at is not null as done from users where email = $1", [email])).rows[0].done).toBe(true);
-    } finally {
-      await db.end();
-    }
-    // Done for good.
-    await page.goto("/welcome/practice");
-    await expect(page).toHaveURL(/\/welcome\/roster$/);
+  test("there is no practice step: its old address goes to the roster, or on once setup is done (Jed, Dec 31)", async ({ page }) => {
+    await signIn(page, testEmail("no-practice"), { stayOnWelcome: true });
+    await expect(page.getByText("Step 1 of 3: About you")).toBeVisible();
+    await page.getByLabel("Your name", { exact: true }).fill("Remy Fox");
+    await passWelcome(page, "Continue", { stayOnHowHeard: true });
+    await expect(page.getByText("Step 2 of 3: How you heard")).toBeVisible();
+    await passHowHeard(page, { stayOnRoster: true });
+    await expect(page.getByText("Step 3 of 3: Your first team")).toBeVisible();
+    await page.goto("/welcome/practice?next=%2Fteams");
+    await expect(page).toHaveURL(/\/welcome\/roster\?next=%2Fteams$/);
+    await passRoster(page);
+    await page.goto("/welcome/practice?next=%2Fteams");
+    await expect(page).toHaveURL(/\/teams$/);
   });
 
   test("on the way to a booth-partner invite, only the name is asked, and the rest is skipped", async ({ page }) => {

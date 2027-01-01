@@ -1,6 +1,4 @@
 import { liveTeam, type LiveTeam, type PlayerSource, type ScheduleSource, type TeamSource } from "@/lib/live/board";
-import type { VoiceGame, VoicePlayer } from "@/lib/live/voice";
-import { spokenForms } from "@/lib/rosters/spokenForms";
 import type { LiveStory, RailStory } from "@/lib/storylines/types";
 import practice from "./basketball.json";
 
@@ -135,54 +133,3 @@ export const PRACTICE_CALLS: readonly PracticeCall[] = [
   { playerId: "comets-34", heard: "And in the middle, six foot eight, number thirty-four, Luka Radovanovic.", name: "Radovanovic" },
   { playerId: "falcons-12", heard: "Kowalczyk to Thao in the corner. Three, Thao! Vang Thao off the bench", name: "Thao" },
 ];
-
-/**
- * What the voice step listens for on the practice board (onboarding's practice
- * step; Jed, Dec 6): the same spoken forms a real roster gets
- * (lib/rosters/spokenForms.ts), keyed by the board's own player ids.
- */
-export const PRACTICE_VOICE: VoiceGame = (() => {
-  const players = (team: PracticeTeam): VoicePlayer[] =>
-    team.players.map((p) => ({
-      rosterId: practicePlayerId(team.key, p.jersey),
-      jersey: p.jersey,
-      first_name: p.first_name,
-      last_name: p.last_name,
-      spoken_forms: spokenForms(p.last_name, p.pronunciations),
-      spot_mode: "normal",
-    }));
-  const home = teamByKey(practice.matchup.home);
-  const away = teamByKey(practice.matchup.away);
-  return {
-    sport: "basketball",
-    home: { school: home.roster.school, mascot: home.roster.mascot },
-    away: { school: away.roster.school, mascot: away.roster.mascot },
-    voice: { home: players(home), away: players(away) },
-  };
-})();
-
-/** How many of each team the practice step shows: the starters and the first off the bench. */
-const STEP_PLAYERS = 10;
-
-/**
- * The practice step's own cut of the practice teams (Jed, Dec 7): ten a side,
- * so every box keeps its stats with one tile open on its team (with two or
- * three, the closed boxes show names only), and no pronunciations on the tiles.
- * The matcher still knows how each name is said.
- */
-export const PRACTICE_STEP: { board: { away: LiveTeam; home: LiveTeam }; voice: VoiceGame } = (() => {
-  const cut = (team: LiveTeam): LiveTeam => ({
-    ...team,
-    players: [...team.players.filter((p) => p.starter), ...team.players.filter((p) => !p.starter)]
-      .slice(0, STEP_PLAYERS)
-      .map((p) => ({ ...p, respelling: null })),
-  });
-  const away = cut(PRACTICE_BOARD.away);
-  const home = cut(PRACTICE_BOARD.home);
-  const on = new Set([...away.players, ...home.players].map((p) => p.id));
-  const heard = (players: VoicePlayer[]) => players.filter((p) => on.has(p.rosterId));
-  return {
-    board: { away, home },
-    voice: { ...PRACTICE_VOICE, voice: { home: heard(PRACTICE_VOICE.voice.home), away: heard(PRACTICE_VOICE.voice.away) } },
-  };
-})();

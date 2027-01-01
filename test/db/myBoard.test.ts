@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { finishPractice, welcomeStepOf } from "@/lib/server/onboarding";
+import { welcomeStepOf } from "@/lib/server/onboarding";
 import { MAX_BOARDS, type BoardTemplate } from "@/lib/live/template";
 import { compose } from "@/lib/yourBoard/compose";
 import { edit } from "@/lib/yourBoard/edit";
@@ -11,8 +11,8 @@ import { previewTeams, saveBoardLayout } from "@/lib/server/repo/live";
 import { deleteBoard, listBoards, renameBoard, saveBoard, updateBoard, openWithBoard as openWith } from "@/lib/server/repo/templates";
 
 // Migrations 0056 and 0057 against a real Postgres: your own boards (Jed, Dec
-// 7: several, each with a name), owner first; and the practice step, which accounts that already
-// have a first roster never see. A throwaway database is made from every
+// 7: several, each with a name), owner first; and the setup step each account is due, now
+// that the practice step is gone. A throwaway database is made from every
 // migration and dropped afterwards; two accounts are made just before 0056.
 
 const ownerUrl = process.env.MIGRATION_DATABASE_URL;
@@ -82,39 +82,18 @@ afterAll(async () => {
   await admin?.end();
 });
 
-describe("the practice step (0056)", () => {
-  it("is done already for accounts that had a first roster, and due for the others", async () => {
+describe("the practice step (0056), gone since Dec 31", () => {
+  it("is never due: an account goes from how-heard to the roster, one left at the practice step too", async () => {
     expect(await welcomeStepOf(before0056.withTeam, db)).toBeNull();
-    expect(await welcomeStepOf(before0056.fresh, db)).toBe("practice");
-  });
-
-  it("comes after how-heard and before the roster", async () => {
+    expect(await welcomeStepOf(before0056.fresh, db)).toBe("roster");
     const id = await newUser("order");
     expect(await welcomeStepOf(id, db)).toBe("about");
     await db.query("update users set onboarded_at = now() where id = $1", [id]);
     expect(await welcomeStepOf(id, db)).toBe("how-heard");
     await db.query("update users set how_heard_at = now() where id = $1", [id]);
-    expect(await welcomeStepOf(id, db)).toBe("practice");
-    expect(await finishPractice(id, db)).toBe(true);
     expect(await welcomeStepOf(id, db)).toBe("roster");
     await db.query("update users set first_roster_at = now() where id = $1", [id]);
     expect(await welcomeStepOf(id, db)).toBeNull();
-  });
-
-  it("is never shown to an account past its first roster (a booth partner)", async () => {
-    const id = await newUser("partner");
-    await db.query("update users set onboarded_at = now(), how_heard_at = now(), first_roster_at = now() where id = $1", [id]);
-    expect(await welcomeStepOf(id, db)).toBeNull();
-  });
-
-  it("keeps the first time it was done, and touches no other account", async () => {
-    const [a, b] = [await newUser("a"), await newUser("b")];
-    await finishPractice(a, db);
-    const first = (await db.query("select practice_at from users where id = $1", [a])).rows[0].practice_at;
-    await finishPractice(a, db);
-    expect((await db.query("select practice_at from users where id = $1", [a])).rows[0].practice_at).toEqual(first);
-    expect((await db.query("select practice_at from users where id = $1", [b])).rows[0].practice_at).toBeNull();
-    expect(await finishPractice(randomUUID(), db)).toBe(false);
   });
 });
 

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 // never stored, with one button, "Turn on my mic". Only that tap makes the
 // browser ask. If the mic is blocked, step-by-step pictures for Chrome, Edge
 // and Safari, the reader's own browser first. The live board, the partner's
-// board, the test board and onboarding's practice step all use it.
+// board and the test board use it.
 //
 // A plain panel over the board, like End game's dialog: no glass, no blur, no
 // animation (TECH_RULES 2). The pictures are our own drawings of the browser's
@@ -42,9 +42,9 @@ export function isMissingError(error: string | null | undefined): boolean {
   return Boolean(error && /selected input device is not available/i.test(error));
 }
 
-/** The mic hook's own words with what to do next (it's pinned, and says "under Audio" for a list that's in the … menu). `menu`: this board has one. */
-export function micErrorLine(error: string | null, menu: boolean): string | null {
-  const or = menu ? ", or pick another mic in the … menu." : ".";
+/** The mic hook's own words with what to do next (it's pinned, and says "under Audio" for a list that's in the … menu). */
+export function micErrorLine(error: string | null): string | null {
+  const or = ", or pick another mic in the … menu.";
   if (error && /another app may be holding it/i.test(error))
     return `The mic wouldn't open. Another app may be using it: close that app and turn the mic on again${or}`;
   if (error && /^The microphone could not be opened/i.test(error)) return `The mic wouldn't open. Turn it on again${or}`;
@@ -88,7 +88,7 @@ type MicLike = {
  * the board shows without permission, and turns the mic on only from a tap
  * (Safari needs the tap for the mic's audio). Nothing here is on the voice path.
  */
-export function useMicGate(mic: MicLike, { openAtStart = true, menu = true }: { openAtStart?: boolean; menu?: boolean } = {}) {
+export function useMicGate(mic: MicLike, { openAtStart = true }: { openAtStart?: boolean } = {}) {
   const [permission, setPermission] = useState<MicPermission>("unknown");
   const [gate, setGate] = useState<MicGateState | null>(null);
   const asked = useRef(false);
@@ -181,7 +181,7 @@ export function useMicGate(mic: MicLike, { openAtStart = true, menu = true }: { 
     host,
     onMic,
     /** The bottom bar's error: the blocked line in place of the hook's long one. */
-    error: mic.status !== "error" || missing ? null : denied ? MIC_BLOCKED_LINE : micErrorLine(mic.error, menu),
+    error: mic.status !== "error" || missing ? null : denied ? MIC_BLOCKED_LINE : micErrorLine(mic.error),
     /** A mic other than the one picked is on. */
     note: other === "on" ? `The mic you picked isn't plugged in. Using ${mic.activeLabel ?? "another one"}.` : null,
     panel: gate ? { state: gate, browser, host, onTurnOn: turnOn, onTryAgain: turnOn, onClose: () => setGate(null) } : null,
