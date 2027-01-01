@@ -17,7 +17,11 @@ import { cutFrom, cutKey, goneFrom, isFlipped, withCut, withFlip, withGone, type
 import { hasUnits, removedAs } from "@/lib/live/prep/sections";
 import { splitStoryline } from "@/lib/storylines/split";
 import { boardOf } from "@/lib/storylines/types";
-import { readChecked, writeChecked } from "@/lib/live/checkedStore";
+import { readGrays, writeGrays } from "@/lib/live/checkedStore";
+import { readGraySwitch, writeGraySwitch } from "@/lib/live/graySwitch";
+import { createGrays } from "@/lib/live/said/grays";
+import { itemsOf, leaderKeys, shortId } from "@/lib/live/said/items";
+import { buildListening, createListener, type Listening } from "@/lib/live/said/listen";
 import { isBoardLayout, storiesBelow } from "@/lib/live/template";
 import { GAME_LINKS } from "@/lib/gameLinks";
 import { MY_BOARD_PATH } from "@/lib/nav";
@@ -31,7 +35,7 @@ import { whyNotSaved } from "@/lib/whyNotSaved";
 import { BoothNotice, type BoothNoticeKind } from "./BoothNotice";
 import { createBoardWriter, type BoardWriter, type CloseHow, type OpenHow } from "./boardWriter";
 import { bordered, MoreMenu, TopBar, TranscriptBar } from "./Frame";
-import { attachCheckOff } from "./checkOff";
+import { attachCheckOff, type CheckOff } from "./checkOff";
 import { writeWords } from "./heard";
 import { APART_MS, attachRemove, type Removed } from "./remove";
 import { closeSchedules } from "./schedule";
@@ -394,11 +398,21 @@ function Live({
       case "open":
         writer.current?.openPlayer(message.playerId, { from: markName(message.by) });
         return;
+      case "said": {
+        const now = Date.now();
+        if (grays.current.partner(message.ids, { on: graying.current, past: message.past, now })) checks.current?.paint();
+        keepGrays();
+        // Somebody came in, or came back: what was said before they did. Clicks are never sent.
+        if (message.ask) link.current?.said(grays.current.toSend(), { past: true });
+        return;
+      }
       case "hello":
       case "joined":
       case "left":
       case "mic": {
         here.current = nowHere(here.current, message);
+        // Every new connection says what this laptop has and asks for what it missed.
+        if (message.type === "hello") link.current?.said(grays.current.toSend(), { past: true, ask: true });
         const lines = boothLines(here.current, partner?.host);
         // Someone still here keeps the line; the last one out says who left.
         setBoothLine(lines.length === 0 && message.type === "left" ? [{ line: `${message.name} left`, on: false }] : lines);
@@ -470,19 +484,76 @@ function Live({
     };
   }, [arrange, drawn]);
 
-  const checked = useRef<string[]>([]);
-  // Check things off (Jed, Dec 8): click a storyline, or a fact or stat on an open tile, to turn it gray. A live game keeps the list in this
-  // browser, read once as the board is drawn and written on the click; a test board keeps it for this visit only.
+  // ---------------------------------------------------------------------------
+  // Light gray (Jed, Dec 8 and Jan 1): what was clicked, and what was said out
+  // loud. One list, in memory, kept in this browser on a click or after paint;
+  // a test board keeps it for this visit only. What to listen for is made when
+  // the board is drawn and when its info changes, never on the voice path.
+  // ---------------------------------------------------------------------------
+  const grays = useRef(createGrays());
+  const checks = useRef<CheckOff | null>(null);
+  const listener = useRef(createListener());
+  const toHear = useRef<Listening | null>(null);
+  const keepGrays = () => {
+    if (!testing) writeGrays(game.id, grays.current.saved());
+  };
+  const grayIt = useEffectEvent((key: string, gray: boolean) => {
+    if (!gray) listener.current.broughtBack(key, Date.now());
+    keepGrays();
+  });
+  useEffect(() => {
+    if (!testing) grays.current = createGrays(readGrays(game.id));
+  }, [game.id, testing]);
   useEffect(() => {
     const root = boardRoot.current?.closest<HTMLElement>("[data-live-board]");
     if (!root) return;
-    const checks = attachCheckOff(root, (keys) => {
-      checked.current = keys;
-      if (!testing) writeChecked(game.id, keys);
+    let timer = 0;
+    const listen = () => {
+      // The game's own first, then what only this board shows (an uploaded board's notes).
+      toHear.current = buildListening(game, [...itemsOf(game), ...made.items()], rail, leaderKeys(game));
+    };
+    const made = attachCheckOff(root, {
+      sport: game.sport,
+      grays: grays.current,
+      onClick: (key, gray) => grayIt(key, gray),
+      // An uploaded board draws again once it knows its size, and a switch of view draws everyone again.
+      onDraw: () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(listen, 50);
+      },
     });
-    checks.set(testing ? checked.current : readChecked(game.id));
-    return () => checks.destroy();
-  }, [arrange, drawn, game.id, testing]);
+    checks.current = made;
+    listen();
+    return () => {
+      window.clearTimeout(timer);
+      made.destroy();
+      checks.current = null;
+    };
+  }, [arrange, drawn, game, rail]);
+  // "Gray out what I say" (Jed, Jan 1): on until it's turned off, remembered on this laptop.
+  const [grayOn, setGrayOn] = useState(() => (typeof window === "undefined" ? true : readGraySwitch()));
+  const graying = useRef(grayOn);
+  useEffect(() => {
+    graying.current = grayOn;
+  }, [grayOn]);
+  const onGray = () => {
+    writeGraySwitch(!grayOn);
+    setGrayOn(!grayOn);
+  };
+  /**
+   * What was just said goes gray, here and on the partner's board. Only ever run after paint, so a tile opens as fast as it did
+   * without it. Matching is synchronous, and the words stay in the listener's memory.
+   */
+  const graySaid = (results: DeepgramResults, connectionId: number, at: number) => {
+    if (!results.is_final || !toHear.current) return;
+    const board = { open: writer.current?.openPlayers() ?? [], picks: new Set(onBoard(picks.current)) };
+    const ids = listener.current.hear(toHear.current, results, connectionId, board, at).map(shortId);
+    if (ids.length === 0) return;
+    // Switched off, this board stays as it is. The partner's has its own switch.
+    if (grays.current.said(ids, { on: graying.current, now: at })) checks.current?.paint();
+    keepGrays();
+    if (here.current.size > 0) link.current?.said(ids);
+  };
 
   // A double click takes a player or a storyline off this board (./remove.ts).
   useEffect(() => {
@@ -560,13 +631,15 @@ function Live({
     const words = results.channel.alternatives[0]?.words ?? [];
     const outcome = hear(voice, results, connectionId);
     apply(outcome, words, results.is_final);
+    const at = Date.now();
     if (words.length > 0) {
-      lastWordsAt.current = Date.now();
+      lastWordsAt.current = at;
       if (notice.shown) notice.set(false);
     }
     afterPaint(() => {
       writeHeard(results);
       logRows(outcome.rows);
+      graySaid(results, connectionId, at);
     });
   };
 
@@ -787,6 +860,8 @@ function Live({
           deviceId={mic.deviceId}
           onDevice={mic.selectDevice}
           onRefresh={refreshInfo}
+          gray={grayOn}
+          onGray={onGray}
           removed={offBoard.length}
           onPutBack={putAllBack}
           layouts={layouts}

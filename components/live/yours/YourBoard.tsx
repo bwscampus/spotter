@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { fullName, type LiveTeam } from "@/lib/live/board";
+import { teamKey } from "@/lib/live/said/items";
 import { moved, orderKeeping, type Section } from "@/lib/live/prep/sections";
 import { fit } from "@/lib/yourBoard/fit";
 import { GAMES, nextGames } from "@/lib/yourBoard/info";
@@ -168,7 +169,9 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
                     <tr key={row.label}>
                       <th scope="row">{row.label}</th>
                       {compared.map(({ side }) => (
-                        <td key={side}>{row[side]}</td>
+                        <td key={side} {...(row[side] ? { "data-check": "team", "data-item": teamKey(side, row.label) } : {})}>
+                          {row[side]}
+                        </td>
                       ))}
                     </tr>
                   ))}
@@ -188,7 +191,7 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
                 All
               </button>
             </h3>
-            <InfoParts parts={item.parts} named={item.named} />
+            <InfoParts parts={item.parts} named={item.named} sport={layout.sport} />
           </section>
         );
       case "line":
@@ -197,10 +200,10 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
             {item.infos.map((info) =>
               GAMES.has(info.kind) && item.team.results.length ? (
                 <button key={info.key} type="button" data-schedule={item.side} aria-expanded="false">
-                  <InfoLine info={info} />
+                  <InfoLine info={info} team={item.team} sport={layout.sport} />
                 </button>
               ) : (
-                <InfoLine key={info.key} info={info} />
+                <InfoLine key={info.key} info={info} team={item.team} sport={layout.sport} />
               ),
             )}
           </p>
@@ -209,7 +212,7 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
         return (
           <dl key={item.id} {...base} className="yb-chips">
             {item.pairs.map(([label, value], i) => (
-              <div key={`${label}-${i}`}>
+              <div key={`${label}-${i}`} data-check="team" data-item={item.kinds?.every((kind) => kind === "stats") ? teamKey(item.side, label) : undefined}>
                 <dt>{label}</dt>
                 <dd>{value}</dd>
               </div>

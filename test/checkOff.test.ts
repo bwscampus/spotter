@@ -1,23 +1,30 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { attachCheckOff, checkKey } from "@/components/live/checkOff";
-import { readChecked, writeChecked } from "@/lib/live/checkedStore";
+import { attachCheckOff, itemKey } from "@/components/live/checkOff";
+import { createGrays } from "@/lib/live/said/grays";
+import { shortId } from "@/lib/live/said/items";
 
 // Jed, Dec 8: click a storyline, or a fact or stat on an open tile, to turn it
-// gray; click again to bring it back. Plain DOM, like the board writer.
+// gray; click again to bring it back. Jan 1: voice uses the same list, and the
+// side boards' team stats and leaders are clicked the same way.
 
 let root: HTMLElement;
 const get = (id: string) => root.querySelector<HTMLElement>(`#${id}`)!;
+const gray = (id: string) => get(id).hasAttribute("data-done");
+const attach = (more: Partial<Parameters<typeof attachCheckOff>[1]> = {}) => attachCheckOff(root, { sport: "basketball", grays: createGrays(), ...more });
 
 beforeEach(() => {
-  localStorage.clear();
   document.body.innerHTML = `<div data-live-board>
-    <ul data-stories><li id="story" data-story data-check="story">Hargrove leads the league</li></ul>
+    <dl><div id="lead" data-check="team" data-item="stat|p1|season|pts|avg"><dt>Points</dt><dd>Hargrove 10.3</dd></div>
+      <div id="league" data-check="team" data-item="team|home|league"><dd>5-1</dd><dt>League</dt></div></dl>
+    <ul data-stories><li id="story" data-story data-story-key="s1" data-check="story">Hargrove leads the league</li></ul>
     <div data-tile="away:p1" data-player="p1">
       <button data-face="rest"><dl><div id="rest-ppg" data-check="stat"><dd>10.3</dd><dt>PPG</dt></div></dl></button>
       <article data-face="open">
         <dl><div id="ppg" data-check="stat"><dd>10.3</dd><dt>PPG</dt></div></dl>
         <ul><li id="fact" data-check="fact">* Three-year starter</li></ul>
+        <table><thead><tr><td></td><th scope="col">PTS</th><th scope="col">REB</th></tr></thead>
+          <tbody><tr><th scope="row">Last 5</th><td id="l5" data-check="stat">12.0</td><td>4.0</td></tr></tbody></table>
       </article>
     </div>
     <div data-tile="home:p2" data-player="p2"><article data-face="open"><dl><div id="ppg2" data-check="stat"><dd>9.0</dd><dt>PPG</dt></div></dl></article></div>
@@ -26,88 +33,103 @@ beforeEach(() => {
 });
 
 describe("checking things off", () => {
-  it("a click turns a storyline, a fact or a stat gray, and a second click brings it back", () => {
-    const checks = attachCheckOff(root);
-    for (const id of ["story", "fact", "ppg"]) {
+  it("a click turns a storyline, a fact, a stat or a team stat gray, and a second click brings it back", () => {
+    const checks = attach();
+    for (const id of ["story", "fact", "ppg", "league", "l5"]) {
       get(id).click();
-      expect(get(id).hasAttribute("data-done"), id).toBe(true);
+      expect(gray(id), id).toBe(true);
       get(id).click();
-      expect(get(id).hasAttribute("data-done"), id).toBe(false);
+      expect(gray(id), id).toBe(false);
     }
     checks.destroy();
   });
 
   it("a stat is checked for its own player only, and a resting tile's stat line isn't checkable", () => {
-    attachCheckOff(root);
+    attach();
     get("ppg").click();
-    expect(get("ppg2").hasAttribute("data-done")).toBe(false);
+    expect(gray("ppg2")).toBe(false);
     get("rest-ppg").click();
-    expect(get("rest-ppg").hasAttribute("data-done")).toBe(false);
+    expect(gray("rest-ppg")).toBe(false);
+    expect(gray("ppg")).toBe(true);
   });
 
-  it("keys hold the kind, the player and the words, never the asterisk", () => {
-    expect(checkKey(get("fact"))).toBe("fact|p1|Three-year starter");
-    expect(checkKey(get("ppg"))).toBe("stat|p1|PPG");
-    expect(checkKey(get("story"))).toBe("story||Hargrove leads the league");
+  it("names each item the way both laptops and the voice do", () => {
+    expect(itemKey(get("fact"), "basketball")).toBe("fact|p1|three-year starter");
+    expect(itemKey(get("ppg"), "basketball")).toBe("stat|p1|season|pts|avg");
+    expect(itemKey(get("l5"), "basketball")).toBe("stat|p1|last5|pts|avg");
+    expect(itemKey(get("story"), "basketball")).toBe("story|s1");
+    expect(itemKey(get("league"), "basketball")).toBe("team|home|league");
   });
 
-  it("the same words twice in one tile are two items, and a redrawn item is marked again", async () => {
+  it("a leader on the side board and the same stat on that player's tile are one item", () => {
+    attach();
+    get("lead").click();
+    expect(gray("ppg")).toBe(true);
+    get("ppg").click();
+    expect(gray("lead")).toBe(false);
+  });
+
+  it("the same stat twice in one tile is two items to a click, and a redrawn item is marked again", async () => {
     root
       .querySelector("[data-tile='away:p1'] article")!
       .insertAdjacentHTML("beforeend", `<dl><div id="ppg-career" data-check="stat"><dd>11.0</dd><dt>PPG</dt></div></dl>`);
-    const checks = attachCheckOff(root);
+    const checks = attach();
     get("ppg-career").click();
-    expect(get("ppg-career").hasAttribute("data-done")).toBe(true);
-    expect(get("ppg").hasAttribute("data-done")).toBe(false);
-    expect(checkKey(get("ppg-career"))).toBe("stat|p1|PPG#1");
+    expect(gray("ppg-career")).toBe(true);
+    expect(gray("ppg")).toBe(false);
     get("story").click();
     const list = root.querySelector("[data-stories]")!;
-    list.innerHTML = `<li id="story" data-story data-check="story">Hargrove leads the league</li>`;
+    list.innerHTML = `<li id="story" data-story data-story-key="s1" data-check="story">Hargrove leads the league</li>`;
     await Promise.resolve();
-    expect(get("story").hasAttribute("data-done")).toBe(true);
-    checks.destroy();
-  });
-
-  it("tells the screen what is checked after each click, and set() brings a saved list back after the board is drawn again", () => {
-    const heard = vi.fn();
-    const checks = attachCheckOff(root, heard);
+    expect(gray("story")).toBe(true);
+    // New words in the same place are another item.
     get("fact").click();
-    get("story").click();
-    expect(heard).toHaveBeenLastCalledWith(["fact|p1|Three-year starter", "story||Hargrove leads the league"]);
-    const saved = checks.keys();
+    get("fact").firstChild!.nodeValue = "Four-year starter";
+    await Promise.resolve();
+    expect(gray("fact")).toBe(false);
     checks.destroy();
-    get("fact").removeAttribute("data-done");
-    get("story").removeAttribute("data-done");
-    const again = attachCheckOff(root);
-    again.set(saved);
-    expect(get("fact").hasAttribute("data-done")).toBe(true);
-    expect(get("story").hasAttribute("data-done")).toBe(true);
-    again.set([]);
-    expect(root.querySelector("[data-done]")).toBeNull();
-  });
-});
-
-describe("what is kept for a game", () => {
-  it("is read back per game, and an empty list forgets the game", () => {
-    writeChecked("g1", ["story||A"]);
-    writeChecked("g2", ["fact|p1|B"]);
-    expect(readChecked("g1")).toEqual(["story||A"]);
-    expect(readChecked("g2")).toEqual(["fact|p1|B"]);
-    writeChecked("g1", []);
-    expect(readChecked("g1")).toEqual([]);
   });
 
-  it("keeps the last three games", () => {
-    for (const [i, id] of ["a", "b", "c", "d"].entries()) writeChecked(id, ["story||x"], 1000 + i);
-    expect(readChecked("a")).toEqual([]);
-    expect(readChecked("d")).toEqual(["story||x"]);
+  it("tells the screen what was clicked and whether it's gray now", () => {
+    const heard = vi.fn();
+    attach({ onClick: heard });
+    get("fact").click();
+    get("fact").click();
+    expect(heard.mock.calls).toEqual([
+      ["fact|p1|three-year starter", true],
+      ["fact|p1|three-year starter", false],
+    ]);
   });
 
-  it("survives a full or blocked store", () => {
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("full");
-    });
-    expect(() => writeChecked("g1", ["story||A"])).not.toThrow();
-    vi.restoreAllMocks();
+  it("grays what was said without a click, and a click brings that back: one list", () => {
+    const grays = createGrays();
+    const checks = attach({ grays });
+    grays.said([shortId("stat|p1|season|pts|avg"), "zzzzzzzzzzz"], { on: true, now: 0 });
+    checks.paint();
+    expect([gray("ppg"), gray("lead"), gray("rest-ppg"), gray("ppg2")]).toEqual([true, true, false, false]);
+    get("ppg").click();
+    expect([gray("ppg"), gray("lead")]).toEqual([false, false]);
+    expect(grays.ids()).toEqual(["zzzzzzzzzzz"]);
+  });
+
+  it("a board drawn again shows what was gray", () => {
+    const grays = createGrays();
+    attach({ grays }).destroy();
+    grays.click(shortId("story|s1"), 0);
+    attach({ grays });
+    expect(gray("story")).toBe(true);
+  });
+
+  it("lists what the board shows for the voice, never a resting tile's or one with no name", () => {
+    get("fact").insertAdjacentHTML("afterend", `<li id="coach" data-check="fact"></li>`);
+    root.insertAdjacentHTML("beforeend", `<p data-check="fact">Coach Dan Prewitt</p>`);
+    expect(attach().items()).toEqual([
+      { key: "stat|p1|season|pts|avg", value: "Hargrove 10.3" },
+      { key: "team|home|league", value: "5-1" },
+      { key: "stat|p1|season|pts|avg", value: "10.3" },
+      { key: "fact|p1|three-year starter", value: "Three-year starter" },
+      { key: "stat|p1|last5|pts|avg", value: "12.0" },
+      { key: "stat|p2|season|pts|avg", value: "9.0" },
+    ]);
   });
 });
