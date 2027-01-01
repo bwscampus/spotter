@@ -109,7 +109,7 @@ const NEXT_PAGE = { timeout: 30_000 };
 export async function passWelcome(
   page: Page,
   button: "Not now" | "Continue" = "Not now",
-  { stayOnHowHeard = false, stayOnPractice = false, stayOnRoster = false } = {},
+  { stayOnHowHeard = false, stayOnRoster = false } = {},
 ): Promise<void> {
   await expect(page).toHaveURL(/\/welcome(\?|$)/);
   const press = page.getByRole("button", { name: button, exact: true });
@@ -117,36 +117,20 @@ export async function passWelcome(
   await expect(press).toBeEnabled();
   await press.click();
   await expect(page).not.toHaveURL(/\/welcome(\?|$)/, NEXT_PAGE);
-  // Continue goes on to screen 2, Not now to the practice step: Not now and Skip there too, unless the test wants it.
-  if (!stayOnHowHeard && new URL(page.url()).pathname === "/welcome/how-heard") await passHowHeard(page, { stayOnPractice, stayOnRoster });
-  else await passPracticeAndRoster(page, { stayOnPractice, stayOnRoster });
+  // Continue goes on to screen 2, Not now to screen 3: Not now there too, unless the test wants it.
+  const path = new URL(page.url()).pathname;
+  if (!stayOnHowHeard && path === "/welcome/how-heard") await passHowHeard(page, { stayOnRoster });
+  else if (!stayOnRoster && path === "/welcome/roster") await passRoster(page);
 }
 
-/** The practice step's Skip, then screen 3's Not now, each unless the test stays there. */
-async function passPracticeAndRoster(page: Page, { stayOnPractice = false, stayOnRoster = false } = {}): Promise<void> {
-  if (stayOnPractice) return;
-  if (new URL(page.url()).pathname === "/welcome/practice") await passPractice(page);
-  if (!stayOnRoster && new URL(page.url()).pathname === "/welcome/roster") await passRoster(page);
-}
-
-/** The practice step (Jed, Dec 6): Skip. */
-export async function passPractice(page: Page): Promise<void> {
-  await expect(page).toHaveURL(/\/welcome\/practice(\?|$)/);
-  // Skip stays above our mic screen, which opens over the board.
-  const skip = page.getByRole("button", { name: "Skip", exact: true });
-  await expect(skip).toBeEnabled();
-  await skip.click();
-  await expect(page).not.toHaveURL(/\/welcome\/practice/, NEXT_PAGE);
-}
-
-/** Onboarding screen 2 (how they heard about us): Not now, then the practice step's Skip and screen 3's Not now unless the test stays. */
-export async function passHowHeard(page: Page, { stayOnPractice = false, stayOnRoster = false } = {}): Promise<void> {
+/** Onboarding screen 2 (how they heard about us): Not now, then screen 3's unless the test stays. */
+export async function passHowHeard(page: Page, { stayOnRoster = false } = {}): Promise<void> {
   await expect(page).toHaveURL(/\/welcome\/how-heard(\?|$)/);
   const notNow = page.getByRole("button", { name: "Not now", exact: true });
   await expect(notNow).toBeEnabled();
   await notNow.click();
   await expect(page).not.toHaveURL(/\/welcome\/how-heard/, NEXT_PAGE);
-  await passPracticeAndRoster(page, { stayOnPractice, stayOnRoster });
+  if (!stayOnRoster && new URL(page.url()).pathname === "/welcome/roster") await passRoster(page);
 }
 
 /** Onboarding screen 3 (the first roster): Not now. */

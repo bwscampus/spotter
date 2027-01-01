@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
     return [
       // The mic check is gone (Jed, Dec 6): an old Mic check link or bookmark opens the game's test board.
       { source: "/games/:id/mic-check", destination: "/games/:id/test-board", permanent: false },
+      // So is the practice step (Jed, Dec 31): its old address goes to the roster, and proxy.ts on from there.
+      { source: "/welcome/practice", destination: "/welcome/roster", permanent: false },
       // What people type by hand to sign in or make an account: one page does both.
       { source: "/:guess(login|log-in|signin|signup|sign-up|register)", destination: "/sign-in", permanent: false },
     ];

@@ -68,7 +68,7 @@ export function HowHeardForm({ actions }: { actions: HowHeardActions }) {
       <form method="post" onSubmit={onSubmit} noValidate className="w-full max-w-[840px]">
         <StepLine step="heard" />
         <h1 className="text-heading font-light">How did you hear about {APP_NAME}?</h1>
-        <p className="mt-3 text-lead text-slate">One quick question. Next, you&apos;ll say a player&apos;s name and watch the tile open.</p>
+        <p className="mt-3 text-lead text-slate">One quick question. Next, you&apos;ll upload a roster and see its board.</p>
 
         <div role="group" aria-label={`How you heard about ${APP_NAME}`} className="mt-8 flex flex-wrap gap-2.5">
           {HEARD.map((option) => (

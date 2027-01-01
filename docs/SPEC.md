@@ -64,7 +64,7 @@ Sign-In Screen
 
 ———————————————————————————————————————  
 User Onboarding  
-This is key. So far, every user onboarding thing you have created has been way too cluttered and complicated. The name of the game is streamlined, digestible, understandable. Here is what we will do. For each thing, there is a not now button. Each screen says which of the four steps it is ("Step 3 of 4: Try it") and has one line on what happens next (Jed, Dec 7: "Steps plus one line").
+This is key. So far, every user onboarding thing you have created has been way too cluttered and complicated. The name of the game is streamlined, digestible, understandable. Here is what we will do. For each thing, there is a not now button. Each screen says which of the three steps it is ("Step 3 of 3: Your first team") and has one line on what happens next (Jed, Dec 7: "Steps plus one line").
 
 * Initial screen. Just input name and sports. Name should be a text line, that you click on, not a text box. Then, sports. Users should pick which sports by selecting text boxes. Dotted lines and slightly more translucent for the ones we don’t have yet. Also, include an “other” box. Under sports, one small row for the kind of announcer: PA, Play-by-play, or Color. Sports you can pick: Football, Basketball, Ice hockey, Volleyball and Baseball. Dotted "coming soon": Soccer, Softball, Lacrosse and Water polo, plus Other. Their answers tell us what to build next.
 
@@ -81,7 +81,7 @@ This is key. So far, every user onboarding thing you have created has been way t
   * Other  
     * Follow up: Which other?  
 * Screen \#3. Roster upload to create a team. Big text saying “Upload Your First Roster to Get Started” on the left. On the right, a dropbox. That is it. As soon as a file is dropped, Sonnet 5.5 reads it and builds the first board automatically, so the user sees a board within moments with a "Looks right?" check. Under the box: "Your files are read to build your board, then deleted."
-* Practice step, before screen \#3 (Jed, Dec 6: yes): the real board with the made-up practice teams and the real mic, with our own mic screen first (see Live Screen). "Say three names". Three dots fill as different names said out loud open their tiles (a tap opens a tile but doesn't count; Jed, Dec 7: "Voice only"); then "That's how it works" and "Continue". Skip is always there, above the mic screen. It always looks like a real board (Jed, Dec 7): one short line on top, ten players a side so their stats fit, and no pronunciations. Nothing is saved but that the step is done. Accounts that already have a team, and booth partners, never see it.
+* No practice step: after screen \#2 comes the roster (Jed, Dec 31: "Get rid of the practice"). It was there from Dec 6.
 
 ———————————————————————————————————————  
 Home Screen  
@@ -182,7 +182,7 @@ Printouts carry a small footer line, "Made with \[Product Name\] · thestatcast.
 
 **Free vs. Pay-Per-Game vs. Pro (my recommendation; nothing is charged in version 1\)**  
 Rule: never lock or interrupt anything in the middle of a game. Limits apply when a game is started, and prep power features are what Pro adds.  
-Always free: the demo, an account, teams, uploads and the automatic board build, the built-in board for each sport, uploaded templates of your own, practice, test board, printing (with the footer line), and the booth partner seat.  
+Always free: the demo, an account, teams, uploads and the automatic board build, the built-in board for each sport, uploaded templates of your own, test board, printing (with the footer line), and the booth partner seat.  
 Free trial: the first 2 full games, no card, with everything in Pay-Per-Game.  
 Free forever for the first 12 users: everything, including Pro.  
 Pay-Per-Game, \$5 a game: starting a live game uses one game pass. Includes the live board, storylines, partner seat, recap and game log download.  
@@ -254,11 +254,11 @@ Ranked by expected effect on "called a second game" and "invited a partner," adj
 
 ### **1\. Concierge first game**
 
-**What to do.** On the home checklist, make the first item "Get your first game ready." Offer two buttons side by side: "Upload my roster" and "Send it to me and I'll build it (free)." The second sends files to you, and you build the board by hand and email "Your board for Friday vs. Central is ready." In onboarding, keep the practice step (reading names aloud), but use a sample roster that looks like their level, e.g. a generic high school varsity team, so practice feels real.
+**What to do.** On the home checklist, make the first item "Get your first game ready." Offer two buttons side by side: "Upload my roster" and "Send it to me and I'll build it (free)." The second sends files to you, and you build the board by hand and email "Your board for Friday vs. Central is ready." (It also said to keep a practice step in onboarding; Jed took that out on Dec 31.)
 
 **Why.** Your north-star number needs a real roster in the system before game night. For an older, low-tech, volunteer user, the upload step (PDFs, photos, messy spreadsheets) is the most likely place to quit. Doing it for them removes the hardest step at the riskiest moment. It also tells you what files people really have, which improves your parser. This matches your planned outreach line, so the product and the marketing say the same thing.
 
-The home checklist should start partly done ("Account created ✓, Practice done ✓"). In a car wash field experiment, Nunes and Drèze gave 300 customers either a blank 8-stamp card or a 10-stamp card with 2 stamps already filled in. Same 8 washes needed either way. 34% of the head-start group finished, versus 19% of the blank-card group. The effect disappeared when no reason was given for the head start, so the pre-checked items must be real steps they actually did.
+The home checklist should start partly done ("Account created ✓"). In a car wash field experiment, Nunes and Drèze gave 300 customers either a blank 8-stamp card or a 10-stamp card with 2 stamps already filled in. Same 8 washes needed either way. 34% of the head-start group finished, versus 19% of the blank-card group. The effect disappeared when no reason was given for the head start, so the pre-checked items must be real steps they actually did.
 
 **Evidence.** Concierge setup: **weak** (practitioner logic, no controlled study found for this exact case). Endowed progress: **strong** (peer-reviewed field experiment, Journal of Consumer Research 2006, but one study in a different setting). Older-user friction: **moderate** (NN/g usability studies).
 
@@ -355,7 +355,7 @@ I found no controlled research on phone-to-laptop handoff for web apps. What exi
 
 ### **7\. Minimal sign-up, questions after the first win**
 
-**What to do.** Sign-up is Google or email only, with nothing else required. Use a magic link (a one-time sign-in link emailed to them) instead of a password if you can, because older users forget passwords. Move "About you" (sport, level, role) to after the practice step, and keep it to two or three taps: sport, level, and "play-by-play, color or PA." Only ask what changes the board they get. Keep the home demo usable with no account at all.
+**What to do.** Sign-up is Google or email only, with nothing else required. Use a magic link (a one-time sign-in link emailed to them) instead of a password if you can, because older users forget passwords. Keep "About you" (sport, level, role) to two or three taps: sport, level, and "play-by-play, color or PA." Only ask what changes the board they get. Keep the home demo usable with no account at all.
 
 **Why.** Baymard's research found forced account creation is a top reason people abandon checkout, and asking for the account later works better. NN/g found older users struggle with web terms and forms. Google sign-in is fast for people already signed into Chrome, but some older users distrust "Sign in with Google" or have several accounts. Keep email equally visible. I found no independent study comparing Google sign-in to email for older users specifically. That gap is flagged.
 
@@ -431,7 +431,7 @@ That looks big, but with 10 people a swing of two users is normal noise. So trea
 | 4 | Recap email with "Set up next game" vs. recap without it | More second games set up | Second game set up within 10 days | Low |
 | 5 | Partner invite on the post-game screen vs. only on the Invite button | More invites sent | Invites per game, invites accepted | Low |
 | 6 | Mobile "Send to my laptop" with sign-up vs. email-only capture | More laptop sessions from phone visitors | Share of mobile visitors opening on a laptop in 7 days | Medium |
-| 7 | Move "About you" after practice | Higher onboarding completion | Step completion counts and 5 recordings | Low |
+| 7 | ~~Move "About you" after practice~~ (no practice step since Dec 31) | Higher onboarding completion | Step completion counts and 5 recordings | Low |
 | 8 | Printable board with quiet footer | Some inbound sign-ups from printouts | "How did you hear about us?" answers mentioning a printout | Low |
 | 9 | 5 moderated tests with announcers over 50 (video call, screen share) | Find most big usability problems | List of problems fixed, then 5 more tests | Medium |
 | 10 | Call every user after game one (15 minutes) | Learn why people do or don't return | Written notes, patterns across calls | Medium |
@@ -448,7 +448,7 @@ Name these the same everywhere and attach a user ID once they sign up.
 4. signup\_started (Google or email)  
 5. signup\_completed  
 6. laptop\_session\_started (first laptop visit after a mobile sign-up)  
-7. practice\_completed (names read, names matched)  
+7. ~~practice\_completed~~ (removed with the practice step, Dec 31)  
 8. about\_you\_completed  
 9. onboarding\_completed  
 10. roster\_upload\_started (file type) and roster\_upload\_completed, or concierge\_requested  

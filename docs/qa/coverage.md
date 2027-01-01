@@ -48,7 +48,7 @@ Bugs are in [bugs.md](bugs.md).
 |---|---|---|---|
 | ONB-1 | `/welcome`: name, sports, Other, roles, Continue, Not now | passed | Blank name, other sports, double click, jumping ahead |
 | ONB-2 | `/welcome/how-heard`: every choice, its follow-up, Continue, Not now | passed | Every follow-up, offline, double click; bug 68 |
-| ONB-3 | `/welcome/practice`: Turn on mic, three names, tap, Skip, Continue | passed | Tap and Skip by hand; the mic with a stand-in for the speech service (e2e) |
+| ONB-3 | `/welcome/practice`: Turn on mic, three names, tap, Skip, Continue | passed | Taken out on Dec 31. Tap and Skip by hand; the mic with a stand-in for the speech service (e2e) |
 | ONB-4 | `/welcome/roster`: drop, choose, paste, ask, Build my board, Yes, Something's off, Not now | passed | Pasted greeting, pasted roster read for real, color question, Yes, Something's off |
 | ONB-5 | Refresh, Back and jumping ahead during onboarding | passed | Refresh, Back and later steps typed in by hand |
 

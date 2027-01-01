@@ -26,7 +26,4 @@ describe("troubleOf", () => {
     expect(ours).toEqual({ text: expect.not.stringMatching(/key|env|Deepgram/i), alert: true });
     expect(troubleOf({ status: "failed", reason: AUDIO_CAPTURE_FAILED_MESSAGE })?.text).toContain(AUDIO_CAPTURE_FAILED_MESSAGE);
   });
-
-  it("says what still works where it's shown", () =>
-    expect(troubleOf({ status: "connecting" }, "Skip goes on without it.")?.text).toBe("Still connecting. Skip goes on without it."));
 });

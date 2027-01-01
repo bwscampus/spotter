@@ -280,7 +280,7 @@ try {
     expect(layouts?.b === "c", "remember a sport's board", "board_layouts update failed");
     await expectRefused(app, "board layouts that aren't a map", "update users set board_layouts = '[]'::jsonb where id = $1", [userId], ["23514"]);
 
-    console.log("• your own boards (0057) and the practice step (0056)");
+    console.log("• your own boards (0057)");
     const {
       rows: [template],
     } = await app.query(
@@ -297,10 +297,6 @@ try {
       ["23514"],
     );
     await expectRefused(app, "a board that isn't a map", "update board_templates set spec = '[]'::jsonb where owner_id = $1", [userId], ["23514"]);
-    const {
-      rows: [practiced],
-    } = await app.query("update users set practice_at = now() where id = $1 and practice_at is null returning id", [userId]);
-    expect(Boolean(practiced), "mark the practice step done", "practice_at update failed");
 
     console.log("• booth partners (0031)");
     const {

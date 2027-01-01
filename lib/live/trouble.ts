@@ -19,14 +19,14 @@ export type Trouble = {
 /** TUNING: how long listening is down before the bar says so. Most reconnects are quicker. */
 export const TROUBLE_AFTER_MS = 1500;
 
+/** What the reader can do until it's back. */
 const BY_HAND = "You can still open players by clicking them.";
 
 /** Refusals written for the person reading them, said as they are. */
 const AS_WRITTEN = [SWITCHED_OFF_NOTE, VERIFY_NOTE, USAGE_MESSAGES.daily_cap, USAGE_MESSAGES.global_cap];
 
-/** `meanwhile`: what the reader can do until it's back. */
-export function troubleOf(state: ConnectionState, meanwhile = BY_HAND): Trouble | null {
-  const made = (text: string, alert = false): Trouble => ({ text: `${text} ${meanwhile}`, alert });
+export function troubleOf(state: ConnectionState): Trouble | null {
+  const made = (text: string, alert = false): Trouble => ({ text: `${text} ${BY_HAND}`, alert });
   if (state.status === "open") return null;
   if (state.status === "failed")
     return state.reason === AUDIO_CAPTURE_FAILED_MESSAGE
