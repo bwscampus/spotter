@@ -355,7 +355,7 @@ I found no controlled research on phone-to-laptop handoff for web apps. What exi
 
 ### **7\. Minimal sign-up, questions after the first win**
 
-**What to do.** Sign-up is Google or email only, with nothing else required. Use a magic link (a one-time sign-in link emailed to them) instead of a password if you can, because older users forget passwords. Move "About you" (sport, level, role) to after the practice step, and keep it to two or three taps: sport, level, and "play-by-play, color or PA." Only ask what changes the board they get. Keep the home demo usable with no account at all.
+**What to do.** Sign-up is Google or email only, with nothing else required. Use a magic link (a one-time sign-in link emailed to them) instead of a password if you can, because older users forget passwords. Keep "About you" (sport, level, role) to two or three taps: sport, level, and "play-by-play, color or PA." Only ask what changes the board they get. Keep the home demo usable with no account at all.
 
 **Why.** Baymard's research found forced account creation is a top reason people abandon checkout, and asking for the account later works better. NN/g found older users struggle with web terms and forms. Google sign-in is fast for people already signed into Chrome, but some older users distrust "Sign in with Google" or have several accounts. Keep email equally visible. I found no independent study comparing Google sign-in to email for older users specifically. That gap is flagged.
 
@@ -431,7 +431,7 @@ That looks big, but with 10 people a swing of two users is normal noise. So trea
 | 4 | Recap email with "Set up next game" vs. recap without it | More second games set up | Second game set up within 10 days | Low |
 | 5 | Partner invite on the post-game screen vs. only on the Invite button | More invites sent | Invites per game, invites accepted | Low |
 | 6 | Mobile "Send to my laptop" with sign-up vs. email-only capture | More laptop sessions from phone visitors | Share of mobile visitors opening on a laptop in 7 days | Medium |
-| 7 | Move "About you" after practice | Higher onboarding completion | Step completion counts and 5 recordings | Low |
+| 7 | ~~Move "About you" after practice~~ (no practice step since Dec 31) | Higher onboarding completion | Step completion counts and 5 recordings | Low |
 | 8 | Printable board with quiet footer | Some inbound sign-ups from printouts | "How did you hear about us?" answers mentioning a printout | Low |
 | 9 | 5 moderated tests with announcers over 50 (video call, screen share) | Find most big usability problems | List of problems fixed, then 5 more tests | Medium |
 | 10 | Call every user after game one (15 minutes) | Learn why people do or don't return | Written notes, patterns across calls | Medium |
@@ -448,7 +448,7 @@ Name these the same everywhere and attach a user ID once they sign up.
 4. signup\_started (Google or email)  
 5. signup\_completed  
 6. laptop\_session\_started (first laptop visit after a mobile sign-up)  
-7. practice\_completed (names read, names matched)  
+7. ~~practice\_completed~~ (removed with the practice step, Dec 31)  
 8. about\_you\_completed  
 9. onboarding\_completed  
 10. roster\_upload\_started (file type) and roster\_upload\_completed, or concierge\_requested  
