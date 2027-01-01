@@ -24,13 +24,16 @@ export type Word = {
   record?: number[];
 };
 
-const UNITS: Record<string, number> = {};
+/** A table looked up by any word somebody types or says: a plain object would answer "constructor" with JavaScript's own. */
+export const table = <T>(entries: Record<string, T> = {}): Record<string, T> => Object.assign(Object.create(null) as Record<string, T>, entries);
+
+const UNITS = table<number>();
 "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen"
   .split(" ")
   .forEach((word, i) => (UNITS[word] = i));
-const TENS: Record<string, number> = {};
+const TENS = table<number>();
 "twenty thirty forty fifty sixty seventy eighty ninety".split(" ").forEach((word, i) => (TENS[word] = (i + 2) * 10));
-const ORDINALS: Record<string, number> = {};
+const ORDINALS = table<number>();
 "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split(" ").forEach((word, i) => (ORDINALS[word] = i + 1));
 
 const plain = (word: string) => word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[’‘]/g, "'").replace(/[–—]/g, "-");
@@ -92,7 +95,7 @@ const PHRASES: [RegExp, string][] = [
 ];
 
 /** Single words read as another. */
-const SAME: Record<string, string> = {
+const SAME = table({
   "3s": "threes",
   homer: "homers",
   homered: "homers",
@@ -107,7 +110,7 @@ const SAME: Record<string, string> = {
   tfls: "tfl",
   percentage: "percentage",
   "%": "percent",
-};
+});
 
 /** Words of a sentence, from Deepgram's words or typed text split at its spaces. */
 export function readWords(said: readonly string[]): Word[] {
@@ -217,7 +220,8 @@ function count(pieces: Piece[], from: number): { value: number; digits: string; 
     } else if (text === "thousand") {
       total += (any ? part : 1) * 1000;
       part = 0;
-    } else if (text === "and" && any && (part >= 100 || total > 0) && part % 100 === 0 && (pieces[i + 1]?.text ?? "") in { ...UNITS, ...TENS }) continue;
+    } else if (text === "and" && any && (part >= 100 || total > 0) && part % 100 === 0 && [UNITS, TENS].some((words) => (pieces[i + 1]?.text ?? "") in words))
+      continue;
     else break;
     any = true;
     took = i - from + 1;

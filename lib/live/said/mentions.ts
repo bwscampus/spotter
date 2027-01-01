@@ -1,4 +1,4 @@
-import type { Word } from "./words";
+import { table, type Word } from "./words";
 
 // =============================================================================
 // The numbers in a sentence, and what kind of number each one is: a count
@@ -28,7 +28,7 @@ export type Mention = {
 };
 
 /** Every way a counted thing is said, as the one name it goes by here. */
-const UNIT_WORDS: Record<string, string> = {};
+const UNIT_WORDS = table<string>();
 const units: Record<string, string> = {
   points: "point points pts",
   rebounds: "rebound rebounds board boards",

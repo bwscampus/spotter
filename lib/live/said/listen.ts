@@ -131,6 +131,8 @@ export function createListener(): Listener {
     hear(listening, results, connectionId, board, now) {
       if (connection !== connectionId) {
         connection = connectionId;
+        // Whoever was named just before it dropped is still who "he" is.
+        last = lastNamed(namesIn(words, listening.names)) ?? last;
         words = [];
         zero = Infinity;
         fired = new Map();
@@ -454,7 +456,9 @@ function playerSaid({ listening, words, mentions }: Context, mention: Mention, p
       // Nobody has 16.9 points tonight: a decimal is an average by itself.
       if (stat.form === "avg" ? !marks.average && !decimal : !marks.season || marks.average) return false;
     } else if (span !== "lastgame" && AVERAGED.has(sport) && !marks.average && !says(/^at$/)) return false;
-    return !mention.percent && meansNumber(mention, stat.value);
+    // "Plus 19" and "minus 19" are two numbers.
+    if (stat.concept === "pm" && stat.value.startsWith("-") !== (text(mention.from - 1) === "minus")) return false;
+    return !mention.percent && meansNumber(mention, stat.concept === "pm" ? stat.value.replace("-", "") : stat.value);
   });
 }
 

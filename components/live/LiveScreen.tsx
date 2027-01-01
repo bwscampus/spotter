@@ -510,7 +510,13 @@ function Live({
     let timer = 0;
     const listen = () => {
       // The game's own first, then what only this board shows (an uploaded board's notes).
-      toHear.current = buildListening(game, [...itemsOf(game), ...made.items()], rail, leaderKeys(game));
+      try {
+        toHear.current = buildListening(game, [...itemsOf(game), ...made.items()], rail, leaderKeys(game));
+      } catch {
+        // Words nobody foresaw must never take the board down in a game: this one is left to clicks. Never logged with what they were.
+        toHear.current = null;
+        console.error("[gray] couldn't read this board's info");
+      }
     };
     const made = attachCheckOff(root, {
       sport: game.sport,

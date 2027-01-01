@@ -1,7 +1,7 @@
 import { readMarks, type Marks } from "./marks";
 import { readMentions, unitOf, type Mention } from "./mentions";
 import { meansNumber } from "./values";
-import { readWords, type Word } from "./words";
+import { readWords, table, type Word } from "./words";
 
 // =============================================================================
 // A storyline's or a fact's main facts, read from its own wording, and whether
@@ -27,7 +27,7 @@ export type Clues = {
   stat: { value: string; unit: string | null } | null;
 };
 
-const MEANS: Record<string, string> = {};
+const MEANS = table<string>();
 const meanings: Record<string, string> = {
   win: "win wins won winner winners winning victory victories",
   loss: "lost loss losses losing lose dropped defeat defeats",
@@ -91,7 +91,7 @@ const EMPTY = new Set(
 );
 
 /** "captained" and "captain", "signed" and "sign", "brothers" and "brother" are one word. */
-const IRREGULAR: Record<string, string> = {
+const IRREGULAR = table({
   threw: "throw",
   thrown: "throw",
   ran: "run",
@@ -101,8 +101,7 @@ const IRREGULAR: Record<string, string> = {
   men: "man",
   women: "woman",
   began: "begin",
-  began2: "begin",
-};
+});
 export function stem(word: string): string {
   if (IRREGULAR[word]) return IRREGULAR[word];
   if (word.length <= 3 || /\d/.test(word)) return word;

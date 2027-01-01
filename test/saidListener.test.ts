@@ -169,3 +169,49 @@ describe("what isn't listened for", () => {
     expect(createListener().hear(without, full, 1, { open: ["w-3"], picks: new Set() }, NOW)).not.toContain(key);
   });
 });
+
+describe("found in review, Jan 1", () => {
+  it("a storyline can hold any word, even one JavaScript has a meaning for", () => {
+    const game = heardGame("basketball");
+    const [story] = game.rail;
+    const rail = [{ ...story, headline: "Her father is a constructor, and she has 3 brothers" }];
+    const items = [{ key: `fact|${game.home.players[0].id}|x`, value: "Constructor of the year, 12 points a game" }];
+    expect(() => buildListening(game, [...itemsOf(game), ...items], rail)).not.toThrow();
+    const listening = buildListening(game, itemsOf(game), game.rail);
+    expect(createListener().hear(listening, result("the constructor of this building", 0), 1, { open: [], picks: new Set() }, NOW)).toEqual([]);
+  });
+
+  it("after a reconnect, he is still the last player named", () => {
+    const game = heardGame("basketball");
+    const listening = buildListening(game, itemsOf(game), game.rail);
+    const points = (id: string) => listening.stats.get(id)?.find((stat) => stat.key.endsWith("|season|pts|avg"));
+    const [one, two] = game.home.players.filter((p) => points(p.id));
+    const board = { open: [one.id, two.id], picks: new Set<string>() };
+    const listener = createListener();
+    listener.hear(listening, result(`${one.last} brings it up`, 0), 1, board, NOW);
+    listener.hear(listening, result("and the crowd is loud", 20), 1, board, NOW + 20_000);
+    listener.hear(listening, result(`${two.last} with the ball`, 24), 1, board, NOW + 24_000);
+    const said = result(`he is averaging ${points(one.id)!.value} a game`, 0);
+    expect(listener.hear(listening, said, 2, board, NOW + 30_000)).not.toContain(points(one.id)!.key);
+    const his = result(`he is averaging ${points(two.id)!.value} a game`, 5);
+    expect(listener.hear(listening, his, 2, board, NOW + 35_000)).toContain(points(two.id)!.key);
+  });
+
+  it("plus and minus are part of the number", () => {
+    const game = heardGame("ice_hockey");
+    const player = game.home.players[0];
+    const key = `stat|${player.id}|season|pm|total`;
+    const hears = (value: string, words: string) =>
+      createListener().hear(
+        buildListening(game, [{ key, value }], []),
+        result(`${player.last} is a ${words} on the season`, 0),
+        1,
+        { open: [player.id], picks: new Set() },
+        NOW,
+      );
+    expect(hears("+19", "plus 19")).toEqual([key]);
+    expect(hears("+19", "minus 19")).toEqual([]);
+    expect(hears("-5", "minus 5")).toEqual([key]);
+    expect(hears("-5", "plus 5")).toEqual([]);
+  });
+});

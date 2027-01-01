@@ -4,6 +4,7 @@ import { sideFacts } from "@/lib/live/prep/info";
 import { everyKind, playerNumbers } from "@/lib/live/prep/stats";
 import { noteWords } from "@/lib/yourBoard/contents";
 import { conceptOf, formOf, groupOf, type Form } from "./stats";
+import { table } from "./words";
 
 // =============================================================================
 // What can go gray, and the one name each of them has (Jed, Jan 1). Clicks and
@@ -33,7 +34,7 @@ export const factKey = (playerId: string, text: string) => `fact|${playerId}|${t
 export const noteKey = (side: string, text: string) => `note|${side}|${tidy(text)}`;
 
 /** The team stats' labels on an uploaded board, as our own board names them. */
-const TEAM_LABELS: Record<string, string> = {
+const TEAM_LABELS = table({
   "points a game": "ppg",
   "points per game": "ppg",
   "goals a game": "gf",
@@ -41,7 +42,7 @@ const TEAM_LABELS: Record<string, string> = {
   "runs a game": "runs",
   conference: "league",
   away: "road",
-};
+});
 export const teamKey = (side: string, label: string) => `team|${side}|${TEAM_LABELS[tidy(label)] ?? tidy(label)}`;
 
 /** "season", "last5", "lastgame", or null for a row nobody says ("Career"). */
@@ -110,7 +111,7 @@ LEADS.soccer = LEADS.lacrosse = LEADS.water_polo = LEADS.ice_hockey;
 export function leaderKey(team: LiveTeam, sport: string, label: string, value: string): string {
   const own = `team|${team.side}|lead ${tidy(label)}`;
   const said = value.match(/^(.*\S)\s+([+-]?[\d.,]+%?)$/);
-  const stat = LEADS[sport]?.[tidy(label)];
+  const stat = table(LEADS[sport])[tidy(label)];
   const players = said ? team.players.filter((player) => player.last === said[1]) : [];
   if (!said || !stat) return own;
   const keys = players.flatMap((player) =>
