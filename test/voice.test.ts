@@ -7,6 +7,7 @@ import {
   hear,
   keyClose,
   MAX_KEYTERMS,
+  NAMES_MAX_LETTERS,
   notHearing,
   NOT_HEARING_AFTER_MS,
   pressX,
@@ -142,27 +143,49 @@ describe("buildVoice", () => {
   });
 
   it("leaves the everyday words out when the list would be too long for Deepgram, which refuses the whole connection past its limit", () => {
-    const team = (letter: string) => Array.from({ length: 22 }, (_, i) => player("A", `Longlastname${letter}${String.fromCharCode(97 + i)}`, String(i)));
+    const team = (letter: string) => Array.from({ length: 20 }, (_, i) => player("A", `Longername${letter}${String.fromCharCode(97 + i)}`, String(i)));
     const { keyterms } = buildVoice({ ...game, voice: { home: team("h"), away: team("a") } });
     expect(keyterms.join(" ").length).toBeLessThanOrEqual(KEYTERMS_MAX_LETTERS);
-    expect(keyterms).toHaveLength(48);
+    expect(keyterms).toHaveLength(44);
     expect(keyterms).not.toContain("guard");
   });
 
-  it("stops at Deepgram's limit, and everyone is still listened for", () => {
-    const big: VoiceGame = {
-      ...game,
-      voice: {
-        home: Array.from({ length: 90 }, (_, i) =>
-          player("A", `Homename${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`, String(i)),
-        ),
-        away: Array.from({ length: 90 }, (_, i) =>
-          player("B", `Awayname${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`, String(i)),
-        ),
-      },
-    };
-    const voice = buildVoice(big);
+  // Two teams of 90, every last name different: "Homenameaa", "Awaynamebd"...
+  const football = (home: string, away: string): VoiceGame => {
+    const team = (name: string) =>
+      Array.from({ length: 90 }, (_, i) =>
+        player("A", `${name}${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`, String(i)),
+      );
+    return { ...game, sport: "football", voice: { home: team(home), away: team(away) } };
+  };
+
+  // Two full football rosters of hard last names were 1,365 letters, and Deepgram refused the whole connection: no voice all game (Jan 1).
+  it("stops the last names at a length Deepgram takes, each team keeping its earliest players, and everyone is still listened for", () => {
+    const big = football("Szczepanow", "Mkhuchukwu");
+    const { keyterms, idOfSlot } = buildVoice(big);
+    expect(keyterms.join(" ").length).toBeLessThanOrEqual(NAMES_MAX_LETTERS);
+    const names = keyterms.slice(4);
+    expect(keyterms.slice(0, 4)).toEqual(["Ashford Glen", "Falcons", "Kettle Creek", "Comets"]);
+    // In turns from the top of each roster, nobody skipped, until the next name would be too much.
+    const inTurns = big.voice.home.flatMap((p, i) => [p.last_name, big.voice.away[i]!.last_name]);
+    expect(names).toEqual(inTurns.slice(0, names.length));
+    expect([...keyterms, inTurns[names.length]].join(" ").length).toBeGreaterThan(NAMES_MAX_LETTERS);
+    expect(idOfSlot.size).toBe(180);
+  });
+
+  // Deepgram takes more tokens for an accented letter: 590 letters of made-up Czech-style names were refused (Jan 1).
+  it("counts an accented letter as three, so a game of accented names isn't refused either", () => {
+    const { keyterms, idOfSlot } = buildVoice(football("Řehůřek", "Dvořáčk"));
+    const accents = keyterms.join("").match(/[^\x00-\x7f]/g)!.length;
+    expect(keyterms.join(" ").length + 2 * accents).toBeLessThanOrEqual(NAMES_MAX_LETTERS);
+    expect(keyterms.length).toBeGreaterThan(30);
+    expect(idOfSlot.size).toBe(180);
+  });
+
+  it("stops at the most names too, when they're short", () => {
+    const voice = buildVoice(football("Q", "Z"));
     expect(voice.keyterms).toHaveLength(MAX_KEYTERMS);
+    expect(voice.keyterms.join(" ").length).toBeLessThanOrEqual(NAMES_MAX_LETTERS);
     expect(voice.idOfSlot.size).toBe(180);
   });
 

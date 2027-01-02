@@ -46,11 +46,10 @@ export interface VoiceGame {
 }
 
 /**
- * The most words Deepgram is told to listen for. It takes about 500 tokens of
- * keyterms and refuses the whole connection past that; a surname is one to
- * three. Both rosters of basketball, volleyball, baseball and hockey fit; a
- * football game keeps the teams' words and the first names of each roster
- * (starters first, in roster order), and everyone is still listened for.
+ * The most names Deepgram is told to listen for, however short they are
+ * (NAMES_MAX_LETTERS is the other limit). Two football rosters can be past
+ * either: the game keeps the teams' names and the first players of each
+ * roster, in roster order, and everyone is still listened for.
  */
 export const MAX_KEYTERMS = 100;
 
@@ -89,10 +88,25 @@ export function buildVoice(game: VoiceGame): Voice {
 }
 
 /**
- * The sport's everyday words go to Deepgram only when the whole list stays this
- * short, in letters. It refuses the connection past about 500 tokens. Measured
- * with hard made-up names (Jan 1): every list up to 951 letters connected, and
- * the first refused had 1,085.
+ * The most letters of names Deepgram is sent, team names included. Past 500
+ * tokens it refuses the whole connection, so the game gets no voice at all, and
+ * only Deepgram can count its tokens. Measured with made-up rosters (Jan 1):
+ * counted by lettersOf, the lists that fit least were Vietnamese-style names
+ * with every accent (620) and nothing but consonant clusters (659); hard names
+ * without accents took 792 or more.
+ */
+export const NAMES_MAX_LETTERS = 600;
+
+/** A list's length as Deepgram feels it: spaces count, and a letter with an accent, or outside A to Z, costs about as much as three. */
+const lettersOf = (terms: readonly string[]) => {
+  const text = terms.join(" ");
+  return text.length + 2 * (text.match(/[^\x00-\x7f]/g)?.length ?? 0);
+};
+
+/**
+ * The sport's everyday words go too only when the whole list stays this short,
+ * in letters. They're plain English, about a token each, so they cost Deepgram
+ * far less than names do.
  */
 export const KEYTERMS_MAX_LETTERS = 800;
 
@@ -100,7 +114,8 @@ export const KEYTERMS_MAX_LETTERS = 800;
  * Both teams' names first, then the last names, the two teams taking turns so
  * neither loses its boost to the other, then the sport's everyday words: told
  * only names, Deepgram hears them in other words, in its settled words too
- * (Jan 1). A game too big for both (football) keeps the names.
+ * (Jan 1). A game too big for both keeps the names, and one too big for all
+ * its names (football) keeps the top of each roster.
  */
 function keytermsFor(game: VoiceGame, entries: ReturnType<typeof buildGameWatchlist>["entries"]): string[] {
   const terms: string[] = [];
@@ -121,7 +136,11 @@ function keytermsFor(game: VoiceGame, entries: ReturnType<typeof buildGameWatchl
     add(sides.H[i]);
     add(sides.A[i]);
   }
-  const names = terms.slice(0, MAX_KEYTERMS);
+  const names: string[] = [];
+  for (const term of terms) {
+    if (names.length === MAX_KEYTERMS || lettersOf([...names, term]) > NAMES_MAX_LETTERS) break;
+    names.push(term);
+  }
   // Not a word that sounds like somebody in this game: told "steal", Deepgram would write it for Steele.
   const compiled = compileWatchlist(entries);
   const soundsLikeAName = (word: string) => {
@@ -133,7 +152,7 @@ function keytermsFor(game: VoiceGame, entries: ReturnType<typeof buildGameWatchl
   };
   const words = (CALL_WORDS[game.sport] ?? []).filter((term) => !term.split(" ").some(soundsLikeAName));
   const withWords = [...names, ...words];
-  return withWords.join(" ").length <= KEYTERMS_MAX_LETTERS ? withWords : names;
+  return lettersOf(withWords) <= KEYTERMS_MAX_LETTERS ? withWords : names;
 }
 
 /**
