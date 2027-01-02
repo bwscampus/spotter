@@ -447,11 +447,25 @@
   background: var(--tint);
   font-size: max(17px, 1.0625rem);
 }
-/* Everything on the card is whole: a long name takes another line, and never the record's place. */
+/* Everything on the card is whole: a long name takes another line, and never the record's place. The dots hang in the margin, clipped, so a
+   line never starts with one. */
 .pb-coach[data-said][data-more] > p {
+  --dot: 16px;
   height: auto;
   overflow: visible;
+  margin-left: calc(-1 * var(--dot));
+  clip-path: inset(-4px 0 -4px var(--dot));
   white-space: normal;
+}
+.pb-coach[data-said][data-more] > p > span {
+  padding-left: var(--dot);
+}
+.pb-coach[data-said][data-more] > p > span + span::before {
+  content: "·";
+  display: inline-block;
+  width: var(--dot);
+  margin-left: calc(-1 * var(--dot));
+  text-align: center;
 }
 .pb-coach[data-said][data-more] b {
   font: 800 max(24px, 1.5rem) / 1 var(--barlow);

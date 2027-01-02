@@ -219,7 +219,7 @@ for (const size of [
       return [...el.querySelectorAll("p > span, p b, li")]
         .filter((part) => {
           const r = part.getBoundingClientRect();
-          return r.right > card.right + 1 || r.bottom > card.bottom + 1 || r.left < card.left - 1;
+          return r.right > card.right + 1 || r.bottom > card.bottom + 1;
         })
         .map((part) => part.textContent);
     });
