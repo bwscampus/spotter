@@ -237,7 +237,10 @@ test.describe("on a real game", () => {
     // The first time, a screen about the mic comes up over the board by itself.
     await expect(async () => {
       const ask = page.getByRole("button", { name: "Turn on my mic" });
-      await ((await ask.isVisible()) ? ask : page.getByRole("button", { name: "Turn on mic" })).click({ timeout: 1_000 });
+      // Already on from the last try, and slow to start listening (CI, Jan 1): only wait.
+      if (!(await page.getByRole("button", { name: "Turn off mic" }).isVisible())) {
+        await ((await ask.isVisible()) ? ask : page.getByRole("button", { name: "Turn on mic" })).click({ timeout: 1_000 });
+      }
       await expect(page.locator("[data-listening]")).toBeVisible({ timeout: 3_000 });
     }).toPass({ timeout: 30_000 });
     await expect.poll(deepgram.open).toBe(true);
