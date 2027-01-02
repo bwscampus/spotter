@@ -12,7 +12,7 @@ import { afterPaint } from "@/lib/afterPaint";
 import { useMicrophone } from "@/lib/audio/useMicrophone";
 import type { DeepgramResults } from "@/lib/deepgram/config";
 import { useDeepgramStream } from "@/lib/deepgram/useDeepgramStream";
-import { buildVoice, hear, keyClose, SETTLED, step, takeBack, type Opening, type Waiting } from "@/lib/live/voice";
+import { buildVoice, hear, keyClose, NO_WORDS, SETTLED, step, stretchOf, type Stretch, takeBack, type Opening, type Waiting } from "@/lib/live/voice";
 import type { SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { PRACTICE_STEP } from "@/lib/practice/liveTeams";
 import { PracticeBar } from "./PracticeBar";
@@ -38,7 +38,7 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
   const micGate = useMicGate(mic, { menu: false });
   const voice = useMemo(() => buildVoice(PRACTICE_STEP.voice), []);
   const shown = useRef<string[]>([]);
-  const waiting = useRef<Omit<Waiting, "final">>(SETTLED);
+  const waiting = useRef<Pick<Waiting, "held" | "deferred">>(SETTLED);
   const picks = useRef<ReadonlySet<string>>(new Set());
 
   // The names said out loud that opened a tile: each counts once, and a tap never does (Jed, Dec 7: "Voice only").
@@ -61,8 +61,8 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
   // The voice path, as on the live board (components/live/LiveScreen.tsx): synchronous attribute flips only.
   const heardFinal = useRef("");
   /** Writes what the matcher decided to the board, and answers the tiles it opened (or that a tap already had). */
-  const apply = (outcome: SpotOutcome, words: DeepgramResults["channel"]["alternatives"][number]["words"], final: boolean): Opening[] => {
-    const decided = step(voice, shown.current, outcome, words, picks.current, { ...waiting.current, final });
+  const apply = (outcome: SpotOutcome, words: DeepgramResults["channel"]["alternatives"][number]["words"], stretch: Stretch): Opening[] => {
+    const decided = step(voice, shown.current, outcome, words, picks.current, { ...stretch, held: waiting.current.held, deferred: waiting.current.deferred });
     shown.current = decided.shown;
     waiting.current = { held: decided.held, deferred: decided.deferred };
     const board = writer.current;
@@ -77,7 +77,7 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
   const onResults = (results: DeepgramResults, connectionId: number) => {
     const words = results.channel.alternatives[0]?.words ?? [];
     // Two players with the same last name open together: one name said.
-    for (const { id, namesakes: others } of apply(hear(voice, results, connectionId), words, results.is_final)) {
+    for (const { id, namesakes: others } of apply(hear(voice, results, connectionId), words, stretchOf(results, connectionId))) {
       names.current.add([id, ...others].sort().join(" "));
     }
     // Off the voice path: React draws the dots after paint.
@@ -111,7 +111,7 @@ export function Practice({ next, finish }: { next: string; finish: FinishPractic
     const decided = keyClose(board.openPlayers(), slot, shown.current, namesakes.current);
     if (!decided) return;
     board.closeAt(slot, "key");
-    if (decided.wrong !== null) apply(takeBack(voice, decided.wrong), [], false);
+    if (decided.wrong !== null) apply(takeBack(voice, decided.wrong), [], NO_WORDS);
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => onKeyDown(event);

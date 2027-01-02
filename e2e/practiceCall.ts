@@ -9,7 +9,8 @@
 //   open when it was said.
 // - An opening is wrong when its player wasn't said at that point: not the
 //   name it lines up with, and not any name said between the mentions around
-//   it. A brief one (shown by an interim result, then taken back) counts.
+//   it. A brief one (shown by an interim result, then taken back) counts. When
+//   two line-ups are as long, an opening either of them pairs is right.
 //
 // Pure, so test/practiceCall.test.ts checks it without a browser.
 // =============================================================================
@@ -63,15 +64,27 @@ export interface CallScore {
   wrong: string[];
 }
 
-/** Pairs (mention index, opening index) of the longest common sequence. */
-function lineUp(mentions: readonly string[], openings: readonly string[]): Array<[number, number]> {
+/** Pairs (mention index, opening index) of the longest common sequence, and the openings that some line-up as long pairs with a mention. */
+function lineUp(mentions: readonly string[], openings: readonly string[]): { pairs: Array<[number, number]>; fits: ReadonlySet<number> } {
   const m = mentions.length;
   const n = openings.length;
-  const best = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  const table = () => Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  // The longest from here on, and the longest up to here.
+  const best = table();
   for (let i = m - 1; i >= 0; i--) {
     for (let j = n - 1; j >= 0; j--) {
       best[i][j] = mentions[i] === openings[j] ? best[i + 1][j + 1] + 1 : Math.max(best[i + 1][j], best[i][j + 1]);
     }
+  }
+  const upTo = table();
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      upTo[i][j] = mentions[i - 1] === openings[j - 1] ? upTo[i - 1][j - 1] + 1 : Math.max(upTo[i - 1][j], upTo[i][j - 1]);
+    }
+  }
+  const fits = new Set<number>();
+  for (let i = 0; i < m; i++) {
+    for (let j = 0; j < n; j++) if (mentions[i] === openings[j] && upTo[i][j] + 1 + best[i + 1][j + 1] === best[0][0]) fits.add(j);
   }
   const pairs: Array<[number, number]> = [];
   let i = 0;
@@ -84,13 +97,13 @@ function lineUp(mentions: readonly string[], openings: readonly string[]): Array
     } else if (best[i + 1][j] >= best[i][j + 1]) i++;
     else j++;
   }
-  return pairs;
+  return { pairs, fits };
 }
 
 export function scoreCall(mentions: readonly string[], events: readonly BoardEvent[]): CallScore {
   // Each opening, with where it sits among all the events.
   const openings = events.flatMap((event, at) => (event.kind === "open" ? [{ player: event.player, at }] : []));
-  const pairs = lineUp(
+  const { pairs, fits } = lineUp(
     mentions,
     openings.map((o) => o.player),
   );
@@ -134,7 +147,7 @@ export function scoreCall(mentions: readonly string[], events: readonly BoardEve
   // An opening with no mention is wrong unless its player was said between the mentions around it (a tile shown twice for one name).
   const wrong: string[] = [];
   openings.forEach((opening, j) => {
-    if (mentionOf.has(j)) return;
+    if (mentionOf.has(j) || fits.has(j)) return;
     let from = 0;
     for (let k = j - 1; k >= 0; k--) {
       if (mentionOf.has(k)) {

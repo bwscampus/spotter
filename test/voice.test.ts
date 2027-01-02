@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { DeepgramResults } from "@/lib/deepgram/config";
+import { CALL_WORDS } from "@/lib/live/gameWords";
 import {
   buildVoice,
+  KEYTERMS_MAX_LETTERS,
   hear,
   keyClose,
   MAX_KEYTERMS,
   notHearing,
   NOT_HEARING_AFTER_MS,
   pressX,
+  NO_WORDS,
   SETTLED,
   step,
+  stretchOf,
   takeBack,
   wrongHearing,
   withPick,
@@ -68,17 +72,20 @@ function heard(text: string, isFinal = true): DeepgramResults {
 function listen(picks: ReadonlySet<string> = new Set()) {
   const voice = buildVoice(game);
   let shown: string[] = [];
-  let waiting: Omit<Waiting, "final"> = SETTLED;
+  let waiting: Pick<Waiting, "held" | "deferred"> = SETTLED;
   let now = 0;
   const rows: string[] = [];
   return {
     voice,
-    say(text: string, isFinal = true, gap = 6000) {
+    say(text: string, isFinal = true, gap = 6000, connection = 1) {
       now += gap; // Past the matcher's 4-second repeat window, unless a test says otherwise.
-      const result = heard(text, isFinal);
-      const outcome = hear(voice, result, 1, now, now);
+      return this.take(heard(text, isFinal), connection);
+    },
+    /** One result as it came, words timed by hand. */
+    take(result: DeepgramResults, connection = 1) {
+      const outcome = hear(voice, result, connection, now, now);
       rows.push(...outcome.rows.map((r) => `${r.type}${r.reason ? `:${r.reason}` : ""} ${r.word}`));
-      const next = step(voice, shown, outcome, result.channel.alternatives[0].words, picks, { ...waiting, final: isFinal });
+      const next = step(voice, shown, outcome, result.channel.alternatives[0].words, picks, { ...waiting, ...stretchOf(result, connection) });
       shown = next.shown;
       waiting = { held: next.held, deferred: next.deferred };
       return next;
@@ -88,7 +95,7 @@ function listen(picks: ReadonlySet<string> = new Set()) {
       const slot = keyClose([id], 0, shown, new Map([[id, []]]))!.wrong!;
       const outcome = takeBack(voice, slot, now);
       rows.push(...outcome.rows.map((r) => `${r.type}${r.reason ? `:${r.reason}` : ""} ${r.word}`));
-      const next = step(voice, shown, outcome, [], picks, { ...waiting, final: false });
+      const next = step(voice, shown, outcome, [], picks, { ...waiting, ...NO_WORDS });
       shown = next.shown;
       waiting = { held: next.held, deferred: next.deferred };
       return next;
@@ -110,12 +117,27 @@ describe("buildVoice", () => {
     expect([...idOfSlot.values()].sort()).toEqual([...comets, ...falcons].map((p) => p.rosterId).sort());
   });
 
-  it("tells Deepgram both teams' names, then the last names, the teams taking turns", () => {
+  // Told only names, Deepgram heard "Echeverria" in "At guard" on the practice calls, sometimes in the settled words too.
+  // With the call's everyday words beside them it nearly stopped (Jan 1, docs/DECISIONS.md).
+  it("tells Deepgram both teams' names, then the last names, the teams taking turns, then the sport's everyday words", () => {
     const { keyterms } = buildVoice(game);
-    expect(keyterms.slice(0, 4)).toEqual(["Ashford Glen", "Falcons", "Kettle Creek", "Comets"]);
-    expect(keyterms).toContain("Tuipulotu");
-    // Carter is one name for the matcher, so one keyterm.
+    expect(keyterms.slice(0, 6)).toEqual(["Ashford Glen", "Falcons", "Kettle Creek", "Comets", "Pruitt", "Nguyen"]);
     expect(keyterms.filter((term) => term === "Carter")).toHaveLength(1);
+    expect(keyterms.slice(-CALL_WORDS.basketball!.length)).toEqual(CALL_WORDS.basketball);
+    expect(CALL_WORDS.basketball).toContain("at guard");
+  });
+
+  it("gives a sport with no word list only the names", () => {
+    const { keyterms } = buildVoice({ ...game, sport: "volleyball", voice: { home: [pruitt], away: [nguyen] } });
+    expect(keyterms.slice(4)).toEqual(["Pruitt", "Nguyen"]);
+  });
+
+  it("leaves the everyday words out when the list would be too long for Deepgram, which refuses the whole connection past its limit", () => {
+    const team = (letter: string) => Array.from({ length: 22 }, (_, i) => player("A", `Longlastname${letter}${String.fromCharCode(97 + i)}`, String(i)));
+    const { keyterms } = buildVoice({ ...game, voice: { home: team("h"), away: team("a") } });
+    expect(keyterms.join(" ").length).toBeLessThanOrEqual(KEYTERMS_MAX_LETTERS);
+    expect(keyterms).toHaveLength(48);
+    expect(keyterms).not.toContain("guard");
   });
 
   it("stops at Deepgram's limit, and everyone is still listened for", () => {
@@ -267,6 +289,54 @@ describe("numbers wait for the settled words (Jed, Dec 3)", () => {
     const named = run.say("number 0 pruitt", false, 500);
     expect(opened(named)).toEqual([pruitt.rosterId]);
     expect(named.held).toEqual([]);
+  });
+
+  // The practice calls through real Deepgram (Jan 1): "number twenty…" was first guessed on its way to "twenty-three" just as
+  // Deepgram settled the words before it, and #20, whom nobody said, opened.
+  it("keeps holding a number when only the words before it settle, and drops it when its own words say another", () => {
+    const run = listen();
+    at += 10;
+    const guess = run.say("number 13 tuipulotu at the other forward number 22", false);
+    expect(opened(guess)).toEqual([tuipulotu.rosterId]);
+    expect(guess.held.map((h) => h.id)).toEqual([feld.rosterId]);
+    // Settled as far as "tuipulotu": nothing yet about the number after it.
+    const before = run.say("number 13 tuipulotu", true, 400);
+    expect(before.open).toEqual([]);
+    expect(before.held.map((h) => h.id)).toEqual([feld.rosterId]);
+    const settled = run.say("at the other forward number 23 darius carter", true, 1000);
+    expect(opened(settled)).toEqual([dariusCarter.rosterId]);
+    expect(settled.held).toEqual([]);
+  });
+
+  it("opens that number once its own words settle", () => {
+    const run = listen();
+    at += 10;
+    run.say("number 13 tuipulotu at the other forward number 22", false);
+    expect(run.say("number 13 tuipulotu", true, 400).open).toEqual([]);
+    // heard() starts the next result a second later; the number's own stretch begins where the last one ended.
+    at -= 1;
+    expect(opened(run.say("at the other forward number 22", true, 1000))).toEqual([feld.rosterId]);
+  });
+
+  it('keeps holding it when what settled ends between "number" and the number', () => {
+    const run = listen();
+    at += 10;
+    // Half a second between the two, as Deepgram timed it: past the matcher's own 0.4.
+    const guess = heard("at the other forward number 22", false);
+    guess.channel.alternatives[0].words[5].start += 0.5;
+    run.take(guess);
+    const before = run.say("at the other forward number", true, 400);
+    expect(before.open).toEqual([]);
+    expect(before.held.map((h) => h.id)).toEqual([feld.rosterId]);
+  });
+
+  it("doesn't wait forever for a number from before a reconnect: Deepgram's clock starts over", () => {
+    const run = listen();
+    at += 500;
+    expect(run.say("number 22", false).held.map((h) => h.id)).toEqual([feld.rosterId]);
+    at = 0;
+    const after = run.say("a turnover on the floor", true, 1000, 2);
+    expect(after.held).toEqual([]);
   });
 
   it("doesn't hold a number the name came with", () => {
