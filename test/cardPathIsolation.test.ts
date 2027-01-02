@@ -186,7 +186,7 @@ describe("the live screen's result handler", () => {
     expect(paint).toBeGreaterThan(-1);
     // hear() is the matcher plus its game-word take-backs (lib/live/voice.ts, walked with the rest of the path).
     expect(beforePaint).toMatch(/hear\(voice, results, connectionId\)/);
-    expect(beforePaint).toMatch(/apply\(outcome, words, results\.is_final\)/);
+    expect(beforePaint).toMatch(/apply\(outcome, words, stretchOf\(results, connectionId\)\)/);
   });
 
   it("writes the log and the heard words only after paint, and sets no React state", () => {

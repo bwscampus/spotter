@@ -62,7 +62,7 @@ RATE=200 ./e2e/fixtures/make-practice-call.sh stats-call
 Each recording is its own Playwright project (`voice-clean`, `voice-crowd`, `voice-silences`, `voice-stats`), because Chromium takes one fake-mic file per launch. Each one signs in, seeds the practice teams, starts the game on the built-in board (every player on it), turns on the mic and waits the recording's length. A MutationObserver records every tile that opens and closes, brief ones too, and `e2e/practiceCall.ts` lines them up with the 60 names the script says:
 
 - **Caught:** a name whose tile opened for it, or was already open.
-- **Wrong:** a tile for a player who wasn't said at that point.
+- **Wrong:** a tile for a player who wasn't said at that point. When the tiles and the names line up equally well in several ways, the one with the fewest wrong tiles counts (Jan 1).
 
 It prints `[voice] clean: caught N of 60 names, N wrong tiles` and writes `test-results/voice-<recording>.json`. Jed's rules (Dec 3): **any wrong tile fails**; names caught fails only if it drops more than 3 below the first run's count in `voice-baseline.json`. Change a baseline only on purpose, and say why in the PR. What goes gray is lined up with what the call says too: **any wrong gray fails**, on every recording, and the stats call must gray at least 85% of its lines. The silences run also checks that "Not hearing anything" shows in each gap and goes when the call comes back; the other two check it never shows.
 

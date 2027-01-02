@@ -93,3 +93,47 @@ export function onlyGameWords(heard: string): boolean {
     .filter((w) => w.length > 0);
   return words.length > 0 && words.every((w) => GAME_WORDS.has(w));
 }
+
+/**
+ * Everyday words of a call that Deepgram is told to listen for beside the
+ * names (Jan 1). Told only names, it heard "Echeverria" in "At guard" and
+ * "Ostrander" in "Outlet"; with these it rarely does. Basketball only, the one
+ * sport with recorded calls to measure on.
+ */
+export const CALL_WORDS: Readonly<Partial<Record<string, readonly string[]>>> = {
+  basketball: [
+    "guard",
+    "forward",
+    "center",
+    "point guard",
+    "starting lineups",
+    "tip-off",
+    "rebound",
+    "outlet",
+    "putback",
+    "jumper",
+    "layup",
+    "dunk",
+    "bucket",
+    "three",
+    "free throw",
+    "assist",
+    "steal",
+    "block",
+    "turnover",
+    "foul",
+    "timeout",
+    "baseline",
+    "wing",
+    "elbow",
+    "paint",
+    "top of the key",
+    "half court",
+    "bench",
+    "quarter",
+    "halftime",
+    "at guard",
+    "at forward",
+    "at center",
+  ],
+};

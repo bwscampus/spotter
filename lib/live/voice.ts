@@ -1,11 +1,11 @@
 import type { DeepgramResults, DeepgramWord } from "@/lib/deepgram/config";
 import { buildTeamCues } from "@/lib/game/teamCues";
 import type { LogRow } from "@/lib/matching/matchLog";
-import { normalizeWord } from "@/lib/matching/matcher";
+import { compileWatchlist, normalizeWord, phoneticKeys, scoreAgainst } from "@/lib/matching/matcher";
 import { SpotterEngine, type SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { buildGameWatchlist, buildJerseyIndex, type GamePlayer } from "@/lib/rosters/buildWatchlist";
 import { SPORTS as ROSTER_SPORTS, type Sport, type SpotMode } from "@/lib/rosters/types";
-import { onlyGameWords } from "./gameWords";
+import { CALL_WORDS, onlyGameWords } from "./gameWords";
 import { scoringBefore } from "./scoringWords";
 
 // =============================================================================
@@ -88,7 +88,20 @@ export function buildVoice(game: VoiceGame): Voice {
   return { engine, keyterms: keytermsFor(game, entries), idOfSlot, sport: game.sport };
 }
 
-/** Both teams' names first, then the last names, the two teams taking turns so neither loses its boost to the other. */
+/**
+ * The sport's everyday words go to Deepgram only when the whole list stays this
+ * short, in letters. It refuses the connection past about 500 tokens. Measured
+ * with hard made-up names (Jan 1): every list up to 951 letters connected, and
+ * the first refused had 1,085.
+ */
+export const KEYTERMS_MAX_LETTERS = 800;
+
+/**
+ * Both teams' names first, then the last names, the two teams taking turns so
+ * neither loses its boost to the other, then the sport's everyday words: told
+ * only names, Deepgram hears them in other words, in its settled words too
+ * (Jan 1). A game too big for both (football) keeps the names.
+ */
 function keytermsFor(game: VoiceGame, entries: ReturnType<typeof buildGameWatchlist>["entries"]): string[] {
   const terms: string[] = [];
   const seen = new Set<string>();
@@ -108,7 +121,19 @@ function keytermsFor(game: VoiceGame, entries: ReturnType<typeof buildGameWatchl
     add(sides.H[i]);
     add(sides.A[i]);
   }
-  return terms.slice(0, MAX_KEYTERMS);
+  const names = terms.slice(0, MAX_KEYTERMS);
+  // Not a word that sounds like somebody in this game: told "steal", Deepgram would write it for Steele.
+  const compiled = compileWatchlist(entries);
+  const soundsLikeAName = (word: string) => {
+    const text = normalizeWord(word);
+    return compiled.some((entry) => {
+      const { score, minScore } = scoreAgainst(text, phoneticKeys(text), entry);
+      return score >= minScore;
+    });
+  };
+  const words = (CALL_WORDS[game.sport] ?? []).filter((term) => !term.split(" ").some(soundsLikeAName));
+  const withWords = [...names, ...words];
+  return withWords.join(" ").length <= KEYTERMS_MAX_LETTERS ? withWords : names;
 }
 
 /**
@@ -179,6 +204,8 @@ export interface Opening {
   namesakes: string[];
   /** Said again a moment later, in this row: opens only a tile that isn't up any more. */
   again?: LogRow;
+  /** Where a held number was said: only settled words that reach it decide it. */
+  said?: { connection: number; at: number };
 }
 
 export interface Step {
@@ -193,16 +220,42 @@ export interface Step {
   deferred: string[];
 }
 
-/** Where the last step left things that the next one needs: nothing held, nothing deferred. */
-export interface Waiting {
+/** What a result says about the words before it: are they settled, and how far into the audio. */
+export interface Stretch {
   /** Did these words settle (Deepgram's is_final)? A first guess is not settled. */
   final: boolean;
+  /** Seconds into its connection's audio where the result ends. Deepgram's clock starts over on each connection. */
+  to: number;
+  connection: number;
+}
+
+export const stretchOf = (results: DeepgramResults, connection: number): Stretch => ({
+  final: results.is_final,
+  to: results.start + results.duration,
+  connection,
+});
+
+/** No words at all: what a close key's step goes by. */
+export const NO_WORDS: Stretch = { final: false, to: 0, connection: 0 };
+
+/** What the last step left for the next one: nothing held, nothing deferred. */
+export interface Waiting extends Stretch {
   held: readonly Opening[];
   deferred: readonly string[];
 }
 
 /** No first guesses waiting: what a settled result, or the first one, starts from. */
-export const SETTLED: Waiting = { final: true, held: [], deferred: [] };
+export const SETTLED: Waiting = { final: true, to: 0, connection: 0, held: [], deferred: [] };
+
+/** Results can shift a word's timing a little: the matcher's own allowance when settled words take a guess back (SAME_UTTERANCE_SECONDS). */
+const SHIFT_SECONDS = 0.4;
+
+/**
+ * Do these settled words decide a held number? Deepgram often settles the words
+ * before a number while the number itself is still a guess: then it keeps
+ * waiting. One from before a reconnect is decided by the first settled words.
+ */
+const decides = (now: Stretch, held: Opening) => now.final && (held.said?.connection !== now.connection || held.said.at <= now.to + SHIFT_SECONDS);
 
 /** Spoken numbers as Deepgram may write them; digits normalize to nothing. */
 const NUMBER_WORDS = new Set(
@@ -237,6 +290,14 @@ function whereSaid(words: readonly DeepgramWord[], row: LogRow): number {
   return at;
 }
 
+/** When the number itself was said: its digits, or for one heard as words, the first number at or after its cue ("number", "Comets"). */
+function numberStart(words: readonly DeepgramWord[], row: LogRow, cue: number): number {
+  const from = Math.max(cue, 0);
+  const digits = words.findIndex((w) => w.word === row.word);
+  const number = digits >= 0 ? digits : words.findIndex((w, i) => i >= from && (/\d/.test(w.word) || NUMBER_WORDS.has(normalizeWord(w.word))));
+  return words[number < 0 ? from : number]?.start ?? 0;
+}
+
 /**
  * The voice path's one decision. `shown` is the matcher's list after the last
  * step; `picks` are the players who open when their shared last name is said
@@ -251,8 +312,8 @@ function whereSaid(words: readonly DeepgramWord[], row: LogRow): number {
  * - A player the matcher no longer has up (a fourth pushed them off, or a
  *   final result took the name back) closes.
  * - A number alone in Deepgram's first guess ("thirteen" can come back as
- *   "thirty") is held, and opens when the settled words keep it; a name
- *   opens at once (Jed, Dec 3). While anything is held, closes wait too, so a
+ *   "thirty") is held, and opens when its own words settle and keep it; a
+ *   name opens at once (Jed, Dec 3). While anything is held, closes wait too, so a
  *   tile the guess pushed off isn't closed for nothing.
  */
 export function step(
@@ -271,8 +332,8 @@ export function step(
   const upBefore = new Set(shown.filter((id) => !wasHeld.has(id)));
   const open = new Map<string, Opening>();
   const held = new Map<string, Opening>();
-  // Still up and still waiting from before: opened now if these words settled.
-  for (const h of waiting.held) if (now.includes(h.id)) (waiting.final ? open : held).set(h.id, h);
+  // Still up and still waiting from before: opened now if its own words settled.
+  for (const h of waiting.held) if (now.includes(h.id)) (decides(waiting, h) ? open : held).set(h.id, h);
   for (const row of outcome.rows) {
     let ids = (row.slots ?? []).map((slot) => voice.idOfSlot.get(slot)).filter((id): id is string => Boolean(id) && now.includes(id!));
     // Said again within the matcher's 4 seconds. A held player's name heard again opens them: names never wait.
@@ -293,7 +354,7 @@ export function step(
     const wait = !waiting.final && byNumberOnly(row);
     for (const id of ids) {
       const opening: Opening = { id, scoring, namesakes: ids.filter((other) => other !== id), ...(again ? { again: row } : {}) };
-      if (wait && !open.has(id) && !upBefore.has(id)) held.set(id, opening);
+      if (wait && !open.has(id) && !upBefore.has(id)) held.set(id, { ...opening, said: { connection: waiting.connection, at: numberStart(words, row, at) } });
       else {
         held.delete(id);
         open.set(id, opening);

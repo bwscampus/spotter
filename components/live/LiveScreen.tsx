@@ -27,7 +27,22 @@ import { GAME_LINKS } from "@/lib/gameLinks";
 import { MY_BOARD_PATH } from "@/lib/nav";
 import { clearCheckpoint, readCheckpoint, writeCheckpoint } from "@/lib/recap/checkpoint";
 import { createTally, type TallySnapshot } from "@/lib/recap/tally";
-import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, takeBack, type Waiting, withPick, wrongHearing } from "@/lib/live/voice";
+import {
+  buildVoice,
+  hear,
+  keyClose,
+  NO_WORDS,
+  notHearing,
+  pressX,
+  SETTLED,
+  step,
+  stretchOf,
+  type Stretch,
+  takeBack,
+  type Waiting,
+  withPick,
+  wrongHearing,
+} from "@/lib/live/voice";
 import { SPORTS } from "@/lib/onboarding";
 import type { LiveGame } from "@/lib/server/repo/live";
 import { cn } from "@/lib/utils";
@@ -318,7 +333,7 @@ function Live({
   const reopened = useRef(new Map<string, LogRow>());
   const xPresses = useRef(new Map<string, number>());
   /** Number-only first guesses waiting for the settled words, and the closes waiting on them (lib/live/voice.ts). */
-  const waiting = useRef<Omit<Waiting, "final">>(SETTLED);
+  const waiting = useRef<Pick<Waiting, "held" | "deferred">>(SETTLED);
   useEffect(() => {
     picks.current = new Set(game.voice.picks);
     shown.current = [];
@@ -591,8 +606,12 @@ function Live({
   }, [game.id, pickName, testing]);
 
   /** Writes what the matcher decided to the board. Synchronous: attribute flips only. */
-  const apply = (outcome: SpotOutcome, words: DeepgramResults["channel"]["alternatives"][number]["words"], final: boolean) => {
-    const next = step(voice, shown.current, outcome, words, new Set(onBoard(picks.current)), { ...waiting.current, final });
+  const apply = (outcome: SpotOutcome, words: DeepgramResults["channel"]["alternatives"][number]["words"], stretch: Stretch) => {
+    const next = step(voice, shown.current, outcome, words, new Set(onBoard(picks.current)), {
+      ...stretch,
+      held: waiting.current.held,
+      deferred: waiting.current.deferred,
+    });
     shown.current = next.shown;
     waiting.current = { held: next.held, deferred: next.deferred };
     const board = writer.current;
@@ -637,7 +656,7 @@ function Live({
   const onResults = (results: DeepgramResults, connectionId: number) => {
     const words = results.channel.alternatives[0]?.words ?? [];
     const outcome = hear(voice, results, connectionId);
-    apply(outcome, words, results.is_final);
+    apply(outcome, words, stretchOf(results, connectionId));
     const at = Date.now();
     if (words.length > 0) {
       lastWordsAt.current = at;
@@ -693,7 +712,7 @@ function Live({
     }
     const outcome = takeBack(voice, decided.wrong);
     // Not settled words: a number still waiting keeps waiting.
-    apply(outcome, [], false);
+    apply(outcome, [], NO_WORDS);
     afterPaint(() => logRows(outcome.rows));
   };
   /** Tab flips football's tabs, wherever the focus is on the board. Shift+Tab still moves the focus, and so does Tab in a field, a menu or a dialog. */

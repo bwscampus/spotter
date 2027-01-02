@@ -61,6 +61,21 @@ describe("scoreCall", () => {
     expect(scoreCall(["A", "B"], [open("A"), close("A"), open("A"), open("B")])).toMatchObject({ caught: 2, wrong: [] });
   });
 
+  it("doesn't call a right tile wrong when two line-ups are as long: the crowd call's Blankenship (Jan 1)", () => {
+    // Pruitt's tile closed and opened again for one "Pruitt", then "Bucket, Blankenship!". Two Pruitts said later fit his two
+    // openings as well, which left Blankenship's own opening with nobody saying him.
+    const call = ["Pruitt", "Blankenship", "Nguyen", "Pruitt", "Pruitt", "Hargrove"];
+    const board = [open("Pruitt"), close("Pruitt"), open("Pruitt"), open("Blankenship"), open("Hargrove")];
+    expect(scoreCall(call, board).wrong).toEqual([]);
+    // Opened before anybody said him, with his real tile to come, he's still wrong.
+    expect(scoreCall(call, [open("Blankenship"), close("Blankenship"), ...board]).wrong).toEqual(["Blankenship"]);
+  });
+
+  it("still counts a tile opened early when another line-up as long would pair it", () => {
+    const board = [open("Echeverria"), close("Echeverria"), open("Thao"), open("Echeverria")];
+    expect(scoreCall(["Thao", "Echeverria", "Thao"], board).wrong).toEqual(["Echeverria"]);
+  });
+
   it("counts both namesakes opening for one as one wrong", () => {
     expect(scoreCall(["Isaiah Carter"], [open("Isaiah Carter"), open("Darius Carter")])).toMatchObject({ caught: 1, wrong: ["Darius Carter"] });
   });
