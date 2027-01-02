@@ -234,6 +234,45 @@ test("the storyline boards fit themselves again when their words or a team's hea
   await expect.poll(() => cutWords(page, "[data-live-board]")).toEqual([]);
 });
 
+for (const [stories, sizes] of [
+  // The most a team can have, then about what a team has by itself, in what a Chrome window leaves of a small laptop's screen.
+  [12, [[1280, 800], [1440, 770], [1440, 900]]], // prettier-ignore
+  [4, [[1280, 680], [1366, 650], [1280, 800]]], // prettier-ignore
+] as const)
+  test(`each team's score by quarter stays on its board with ${stories} storylines a team: they make the room (Jed, Jan 2)`, async ({ page }) => {
+    for (const sport of ["basketball", "football"]) {
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await openDemo(page, `sport=${sport}&view=boxes`);
+      await page
+        .locator(".pb-told [data-stories]")
+        .evaluateAll((lists, keep) => lists.forEach((list) => [...list.children].slice(keep).forEach((el) => el.remove())), stories);
+      const scores = page.locator(".pb-told .pb-own-quarters");
+      await expect(scores).toHaveCount(2);
+      for (const [width, height] of sizes) {
+        const message = `${sport} ${width}x${height}`;
+        await page.setViewportSize({ width, height });
+        for (const score of await scores.all()) await expect(score, message).toBeVisible();
+        for (const side of ["away", "home"]) await expect.poll(() => cutWords(page, `.pb-told[data-side=${side}]`), { message }).toEqual([]);
+        const type = await page.locator(".pb-told [data-story]").evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+        expect(Math.min(...type), message).toBeGreaterThanOrEqual(13);
+        expect(Math.max(...type), message).toBeLessThanOrEqual(14);
+      }
+      // A shorter window never has bigger storylines than a taller one.
+      const byHeight: number[] = [];
+      for (let height = 1000; height >= 650; height -= 25) {
+        await page.setViewportSize({ width: 1280, height });
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+        byHeight.push(
+          await page
+            .locator(".pb-told [data-story]")
+            .first()
+            .evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+        );
+      }
+      expect(byHeight, sport).toEqual([...byHeight].sort((a, b) => b - a));
+    }
+  });
+
 test("the longest storylines all fit, 12 a team, and none is left out", async ({ page }) => {
   for (const [width, height] of [
     [1440, 900],

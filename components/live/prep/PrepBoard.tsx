@@ -60,7 +60,7 @@ export function PrepBoard({ sport, away, home, view = "boxes", rail = [], orders
           sport={sport}
           team={team}
           coach={coaches[team.side]}
-          coachLines={coaches.lines}
+          coachLine={coaches.line}
           longest={longest}
           view={view}
           rail={rail}
@@ -92,7 +92,7 @@ function TeamPanel({
   sport,
   team,
   coach,
-  coachLines,
+  coachLine,
   longest,
   view,
   rail,
@@ -103,8 +103,8 @@ function TeamPanel({
   sport: string;
   team: LiveTeam;
   coach: Coach | null;
-  /** How many lines both teams' coaches take. */
-  coachLines: number;
+  /** Either team has a coach, so both keep the line. */
+  coachLine: boolean;
   /** The longer team name's length, in average letters: both are drawn in one size. */
   longest: number;
   view: View;
@@ -204,7 +204,7 @@ function TeamPanel({
         {unit ? <strong>{unit}</strong> : null}
         {team.record ? <b>{team.record}</b> : null}
       </header>
-      {coachLines ? <CoachLine coach={coach} lines={coachLines} /> : null}
+      {coachLine ? <CoachLine coach={coach} side={team.side} /> : null}
       {team.players.length ? (
         <div className="pb-panel">
           <div

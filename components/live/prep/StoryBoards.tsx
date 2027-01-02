@@ -286,15 +286,16 @@ function SideFacts({ stats, leaders }: ReturnType<typeof sideFacts>["away"]) {
   );
 }
 
-/** TUNING, in px: the biggest and smallest the storylines' type goes (13 is the board's floor: Jed, Dec 21). */
-const TYPE = { most: 16, least: 13, step: 0.5 };
+/** TUNING, in px: the biggest and smallest the storylines' type goes (14, Jed, Jan 2: "they definitely seem too big right now"; 13 is the board's floor: Jed, Dec 21). */
+const TYPE = { most: 14, least: 13, step: 0.5 };
 
 /** Under this much of their size, the storylines can't be read: the numbers above them go instead. Only in a window half a laptop's, or a small one with 12 of the longest there are. */
 const SLIM = 0.6;
 
 /**
- * Both boards in the same type, as big as fits. At the smallest, a board's last storylines give up their support lines
- * (each is still on its player); then both boards close up their lines (data-tight), so a small laptop keeps 13px.
+ * Both boards in the same type, as big as fits. The storylines make the room (Jed, Jan 2): smaller type, then closer lines
+ * (data-tight), then a board's last storylines give up their support lines (each is still on its player). The score by
+ * quarter stays through all of that, and leaves only when the storylines would go under 13px, or when it's too wide for the board itself: Compare has it too.
  */
 function fitBoards(root: HTMLElement) {
   const boards = [...root.querySelectorAll<HTMLElement>(".pb-told")];
@@ -314,22 +315,28 @@ function fitBoards(root: HTMLElement) {
     }
     return false;
   };
-  // The score by quarter is the first to leave: Compare has it too.
+  const fits = () => {
+    root.removeAttribute("data-tight");
+    if (sized()) return true;
+    // Still at the smallest type: closer lines never make a smaller window's storylines bigger.
+    root.setAttribute("data-tight", "");
+    if (!boards.some(over)) return true;
+    for (const board of boards) {
+      for (const item of [...board.querySelectorAll<HTMLElement>("[data-story]")].reverse()) {
+        if (!over(board)) break;
+        item.setAttribute("data-brief", "");
+      }
+    }
+    return !boards.some(over);
+  };
   const cut = (el: HTMLElement) => el.scrollWidth > el.clientWidth + 1;
   const byQuarter = [...root.querySelectorAll<HTMLElement>(".pb-own-quarters")];
-  if (!byQuarter.some(cut) && sized()) return;
+  if (!byQuarter.some(cut) && fits()) return;
   if (byQuarter.length) {
+    for (const item of root.querySelectorAll("[data-brief]")) item.removeAttribute("data-brief");
     root.setAttribute("data-no-quarters", "");
-    if (sized()) return;
+    if (fits()) return;
   }
-  for (const board of boards) {
-    for (const item of [...board.querySelectorAll<HTMLElement>("[data-story]")].reverse()) {
-      if (!over(board)) break;
-      item.setAttribute("data-brief", "");
-    }
-  }
-  if (!boards.some(over)) return;
-  root.setAttribute("data-tight", "");
   // Whatever is still too long is drawn smaller, like a team's panel, sooner than scrolled or cut: the same on both
   // sides. Wrapping changes with the size, so it's measured again until it fits.
   const shrink = () => {

@@ -162,11 +162,12 @@ export function sideFacts(away: LiveTeam, home: LiveTeam, sport: string): Record
 // The head coach, under the team's name
 // -----------------------------------------------------------------------------
 
-/** `more`: what else is known, a title or a storyline, each short enough to be read whole on the line. */
+/** `more`: what else is known, a title or a storyline, whole: their card shows it once their name is said. */
 export type Coach = { name: string; record: string | null; years: string | null; more: string[] };
 
-/** TUNING: the longest fact the coach's second line holds in a panel on a small laptop. A longer one is on the team's storylines. */
-const COACH_FACT = 56;
+/** TUNING: the longest fact on the coach's card, about two lines on a small laptop, and the most facts. */
+const COACH_FACT = 120;
+const COACH_FACTS = 4;
 const RECORD = /^(?:(?:career|overall|school)\s+)?(?:record:?\s*)?(\d{1,4}-\d{1,4}(?:-\d{1,4})?)(?:\s+(?:career|overall|record|here|at school))?$/i;
 const YEARS = /\b(?:years?|yrs?|seasons?)\b|\bsince\s+\d{4}\b/i;
 const plainWords = (text: string) =>
@@ -196,7 +197,7 @@ export function coachOf(team: LiveTeam, rail: readonly { headline: string; playe
     else if (YEARS.test(part) && part.length <= 24) coach.years ??= part;
     else if (!seen.has(plainWords(whole))) {
       seen.add(plainWords(whole));
-      if (whole.length <= COACH_FACT) coach.more.push(whole);
+      if (whole.length <= COACH_FACT && coach.more.length < COACH_FACTS) coach.more.push(whole);
     }
   };
   rest.forEach((part) => take(part));

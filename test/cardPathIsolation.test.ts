@@ -22,6 +22,9 @@ const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").
 const VOICE_PATH = [
   "lib/live/voice.ts",
   "lib/live/scoringWords.ts",
+  // A coach's name (Jed, Jan 2): heard, and their card opened.
+  "lib/live/coachSaid.ts",
+  "components/live/coach.ts",
   "lib/afterPaint.ts",
   "components/live/boardWriter.ts",
   "components/live/lightStories.ts",

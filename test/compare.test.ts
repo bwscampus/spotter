@@ -144,6 +144,12 @@ describe("the score by quarter", () => {
 describe("a team's own boxes from its files", () => {
   const nothing = { rows: [], added: [] };
 
+  it("leaves the coach's box to their card on screen, and has it on paper (Jed, Jan 2: only when their name is said)", () => {
+    const team = bare("away", [card("coach", "Head coach", { lines: ["Three state titles"] })]);
+    expect(ownBoxes(team, "football", null, nothing)).toEqual([]);
+    expect(ownBoxes(team, "football", null, nothing, true).map((box) => box.lines)).toEqual([["Three state titles"]]);
+  });
+
   it("shows notes, and never the score by quarter, which has a table of its own", () => {
     const team = bare("away", [card("notes", "Team notes", { lines: ["Scored first in 7 of 9"] }), byQuarter(["", "1"], [["Us", "82"]])]);
     expect(ownBoxes(team, "football", null, nothing).map((box) => box.title)).toEqual(["Team notes"]);
