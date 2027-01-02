@@ -1,7 +1,7 @@
 import type { DeepgramResults, DeepgramWord } from "@/lib/deepgram/config";
 import { buildTeamCues } from "@/lib/game/teamCues";
 import type { LogRow } from "@/lib/matching/matchLog";
-import { normalizeWord } from "@/lib/matching/matcher";
+import { compileWatchlist, normalizeWord, phoneticKeys, scoreAgainst } from "@/lib/matching/matcher";
 import { SpotterEngine, type SpotOutcome } from "@/lib/matching/SpotterEngine";
 import { buildGameWatchlist, buildJerseyIndex, type GamePlayer } from "@/lib/rosters/buildWatchlist";
 import { SPORTS as ROSTER_SPORTS, type Sport, type SpotMode } from "@/lib/rosters/types";
@@ -122,7 +122,17 @@ function keytermsFor(game: VoiceGame, entries: ReturnType<typeof buildGameWatchl
     add(sides.A[i]);
   }
   const names = terms.slice(0, MAX_KEYTERMS);
-  const withWords = [...names, ...(CALL_WORDS[game.sport] ?? [])];
+  // Not a word that sounds like somebody in this game: told "steal", Deepgram would write it for Steele.
+  const compiled = compileWatchlist(entries);
+  const soundsLikeAName = (word: string) => {
+    const text = normalizeWord(word);
+    return compiled.some((entry) => {
+      const { score, minScore } = scoreAgainst(text, phoneticKeys(text), entry);
+      return score >= minScore;
+    });
+  };
+  const words = (CALL_WORDS[game.sport] ?? []).filter((term) => !term.split(" ").some(soundsLikeAName));
+  const withWords = [...names, ...words];
   return withWords.join(" ").length <= KEYTERMS_MAX_LETTERS ? withWords : names;
 }
 
@@ -280,10 +290,11 @@ function whereSaid(words: readonly DeepgramWord[], row: LogRow): number {
   return at;
 }
 
-/** When the number itself was said: the first number at or after its cue ("number", "Comets"). */
-function numberStart(words: readonly DeepgramWord[], cue: number): number {
+/** When the number itself was said: its digits, or for one heard as words, the first number at or after its cue ("number", "Comets"). */
+function numberStart(words: readonly DeepgramWord[], row: LogRow, cue: number): number {
   const from = Math.max(cue, 0);
-  const number = words.findIndex((w, i) => i >= from && (/\d/.test(w.word) || NUMBER_WORDS.has(normalizeWord(w.word))));
+  const digits = words.findIndex((w) => w.word === row.word);
+  const number = digits >= 0 ? digits : words.findIndex((w, i) => i >= from && (/\d/.test(w.word) || NUMBER_WORDS.has(normalizeWord(w.word))));
   return words[number < 0 ? from : number]?.start ?? 0;
 }
 
@@ -343,7 +354,7 @@ export function step(
     const wait = !waiting.final && byNumberOnly(row);
     for (const id of ids) {
       const opening: Opening = { id, scoring, namesakes: ids.filter((other) => other !== id), ...(again ? { again: row } : {}) };
-      if (wait && !open.has(id) && !upBefore.has(id)) held.set(id, { ...opening, said: { connection: waiting.connection, at: numberStart(words, at) } });
+      if (wait && !open.has(id) && !upBefore.has(id)) held.set(id, { ...opening, said: { connection: waiting.connection, at: numberStart(words, row, at) } });
       else {
         held.delete(id);
         open.set(id, opening);

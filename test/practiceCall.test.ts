@@ -71,6 +71,11 @@ describe("scoreCall", () => {
     expect(scoreCall(call, [open("Blankenship"), close("Blankenship"), ...board]).wrong).toEqual(["Blankenship"]);
   });
 
+  it("still counts a tile opened early when another line-up as long would pair it", () => {
+    const board = [open("Echeverria"), close("Echeverria"), open("Thao"), open("Echeverria")];
+    expect(scoreCall(["Thao", "Echeverria", "Thao"], board).wrong).toEqual(["Echeverria"]);
+  });
+
   it("counts both namesakes opening for one as one wrong", () => {
     expect(scoreCall(["Isaiah Carter"], [open("Isaiah Carter"), open("Darius Carter")])).toMatchObject({ caught: 1, wrong: ["Darius Carter"] });
   });

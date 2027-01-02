@@ -123,8 +123,17 @@ describe("buildVoice", () => {
     const { keyterms } = buildVoice(game);
     expect(keyterms.slice(0, 6)).toEqual(["Ashford Glen", "Falcons", "Kettle Creek", "Comets", "Pruitt", "Nguyen"]);
     expect(keyterms.filter((term) => term === "Carter")).toHaveLength(1);
-    expect(keyterms.slice(-CALL_WORDS.basketball!.length)).toEqual(CALL_WORDS.basketball);
-    expect(CALL_WORDS.basketball).toContain("at guard");
+    // "quarter" sounds like Carter, so it stays out of this game.
+    expect(keyterms.slice(-CALL_WORDS.basketball!.length + 1)).toEqual(CALL_WORDS.basketball!.filter((word) => word !== "quarter"));
+    expect(keyterms).toContain("at guard");
+  });
+
+  it("leaves out an everyday word that sounds like somebody in the game, or Deepgram would write it for the name", () => {
+    const steele = player("Rowan", "Steele", "41");
+    const { keyterms } = buildVoice({ ...game, voice: { home: [pruitt, steele], away: [nguyen] } });
+    expect(keyterms).toContain("Steele");
+    expect(keyterms).not.toContain("steal");
+    expect(keyterms).toContain("quarter");
   });
 
   it("gives a sport with no word list only the names", () => {
@@ -328,6 +337,16 @@ describe("numbers wait for the settled words (Jed, Dec 3)", () => {
     const before = run.say("at the other forward number", true, 400);
     expect(before.open).toEqual([]);
     expect(before.held.map((h) => h.id)).toEqual([feld.rosterId]);
+  });
+
+  it("opens the first of two numbers in one guess when its own words settle, not the second's", () => {
+    const run = listen();
+    at += 10;
+    const guess = run.say("number 13 on the far side with number 22", false);
+    expect(guess.held.map((h) => h.id).sort()).toEqual([feld.rosterId, tuipulotu.rosterId].sort());
+    const settled = run.say("number 13 on the far", true, 400);
+    expect(opened(settled)).toEqual([tuipulotu.rosterId]);
+    expect(settled.held.map((h) => h.id)).toEqual([feld.rosterId]);
   });
 
   it("doesn't wait forever for a number from before a reconnect: Deepgram's clock starts over", () => {
