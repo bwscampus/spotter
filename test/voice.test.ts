@@ -173,6 +173,15 @@ describe("buildVoice", () => {
     expect(idOfSlot.size).toBe(180);
   });
 
+  // Deepgram takes more tokens for an accented letter: 590 letters of made-up Czech-style names were refused (Jan 1).
+  it("counts an accented letter as three, so a game of accented names isn't refused either", () => {
+    const { keyterms, idOfSlot } = buildVoice(football("Řehůřek", "Dvořáčk"));
+    const accents = keyterms.join("").match(/[^\x00-\x7f]/g)!.length;
+    expect(keyterms.join(" ").length + 2 * accents).toBeLessThanOrEqual(NAMES_MAX_LETTERS);
+    expect(keyterms.length).toBeGreaterThan(30);
+    expect(idOfSlot.size).toBe(180);
+  });
+
   it("stops at the most names too, when they're short", () => {
     const voice = buildVoice(football("Q", "Z"));
     expect(voice.keyterms).toHaveLength(MAX_KEYTERMS);

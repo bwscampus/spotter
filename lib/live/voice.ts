@@ -91,10 +91,17 @@ export function buildVoice(game: VoiceGame): Voice {
  * The most letters of names Deepgram is sent, team names included. Past 500
  * tokens it refuses the whole connection, so the game gets no voice at all, and
  * only Deepgram can count its tokens. Measured with made-up rosters (Jan 1):
- * the list that fit least, nothing but consonant clusters, took 659 letters;
- * hard names a real roster could have took 792 to 1,060.
+ * counted by lettersOf, the lists that fit least were Vietnamese-style names
+ * with every accent (620) and nothing but consonant clusters (659); hard names
+ * without accents took 792 or more.
  */
 export const NAMES_MAX_LETTERS = 600;
+
+/** A list's length as Deepgram feels it: spaces count, and a letter with an accent, or outside A to Z, costs about as much as three. */
+const lettersOf = (terms: readonly string[]) => {
+  const text = terms.join(" ");
+  return text.length + 2 * (text.match(/[^\x00-\x7f]/g)?.length ?? 0);
+};
 
 /**
  * The sport's everyday words go too only when the whole list stays this short,
@@ -130,10 +137,8 @@ function keytermsFor(game: VoiceGame, entries: ReturnType<typeof buildGameWatchl
     add(sides.A[i]);
   }
   const names: string[] = [];
-  let letters = 0;
   for (const term of terms) {
-    letters += term.length + 1;
-    if (names.length === MAX_KEYTERMS || letters - 1 > NAMES_MAX_LETTERS) break;
+    if (names.length === MAX_KEYTERMS || lettersOf([...names, term]) > NAMES_MAX_LETTERS) break;
     names.push(term);
   }
   // Not a word that sounds like somebody in this game: told "steal", Deepgram would write it for Steele.
@@ -147,7 +152,7 @@ function keytermsFor(game: VoiceGame, entries: ReturnType<typeof buildGameWatchl
   };
   const words = (CALL_WORDS[game.sport] ?? []).filter((term) => !term.split(" ").some(soundsLikeAName));
   const withWords = [...names, ...words];
-  return withWords.join(" ").length <= KEYTERMS_MAX_LETTERS ? withWords : names;
+  return lettersOf(withWords) <= KEYTERMS_MAX_LETTERS ? withWords : names;
 }
 
 /**
