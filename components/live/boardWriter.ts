@@ -187,6 +187,7 @@ export function createBoardWriter(
   const closeAllTiles = () => {
     const open = [...root.querySelectorAll<HTMLElement>("[data-tile][data-open]")];
     for (const tile of open) show(tile, false);
+    quietCoach(root);
     order = [];
     settle();
     // Told like any other close, so the screen forgets what it knew about them (who opened with a namesake).

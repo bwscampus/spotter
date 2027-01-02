@@ -28,7 +28,9 @@ export function ownBoxes(team: LiveTeam, sport: string, unit: Unit | null, { row
     shown.has(`${label.toLowerCase()}|${value}`) || (inHeader.has(value) && /\b(record|overall|league|conference|streak)\b/i.test(label));
   // Only what the files said: nothing worked out from the schedule, which has tiles of its own (info.ts).
   const filed = { ...team, numbers: [], streak: null, results: [], leaders: [] };
-  return infoFor(filed, ["stats", "notes", "coach", "staff", "other"], sport, unit, new Set(team.coach ? ["coach"] : []))
+  // On screen, what's known about the coach waits for their name to be said (Jed, Jan 2): their card has it (Coach.tsx).
+  const kinds: Parameters<typeof infoFor>[1] = ["stats", "notes", ...(paper ? (["coach"] as const) : []), "staff", "other"];
+  return infoFor(filed, kinds, sport, unit, new Set(team.coach ? ["coach"] : []))
     .map((box): Info => {
       const lines = box.lines.map(noteWords).filter((line) => paper || line.length <= LONG_LINE);
       const table = box.table && (paper || box.table.rows[0].length - 1 <= MAX_NUMBERS) ? box.table : null;

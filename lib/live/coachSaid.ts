@@ -11,11 +11,12 @@ import { onlyGameWords } from "./gameWords";
 // A wrong card on air is worse than a missed one, so a last name needs help:
 //   - "Coach Whitlow" or "Dana Whitlow": a near hearing counts, in Deepgram's first guesses too.
 //   - "Whitlow" alone: only word for word, only in the settled words, and never when a player could be meant
-//     (the same last name, or one that sounds like it), or when it's an ordinary word or part of a team's name.
+//     (the same last name or first name, or one that sounds like it), or when it's an ordinary word or part of a team's name.
 // =============================================================================
 
 type Side = "home" | "away";
-type Person = { first: string | null; last: string };
+/** `forms`: every way a player's last name comes back from Deepgram, how it's said included. */
+type Person = { first: string | null; last: string; forms?: readonly string[] };
 type TeamNames = { school: string; mascot: string; coach: string | null; players: readonly Person[] };
 
 type Ear = {
@@ -48,7 +49,11 @@ const PARTICLES = new Set(["van", "von", "de", "la", "del", "der", "den", "di", 
 
 /** "Veronica Nolt" into the names an announcer says. */
 export function coachNames(whole: string): { first: string | null; last: string } | null {
-  const words = stripSuffix(whole.replace(/["“”(].*?["“”)]/g, " "))
+  // Typed without commas, the name ends where the rest begins: "Dana Whitlow 9th year", "Dana Whitlow since 2014", "Dana Whitlow - alum".
+  const name = whole
+    .replace(/["“”(].*?["“”)]/g, " ")
+    .split(/\s+(?=\S*\d|[-–—]|(?:since|in|at|is|was|has|from|career|record|first|second|third|year|season)\b)/i)[0];
+  const words = stripSuffix(/^\S*\d/.test(name.trim()) ? "" : name)
     .split(/\s+/)
     .filter((word) => normalizeWord(word) && !/^(dr|mr|mrs|ms|coach|head)\.?$/i.test(word));
   if (!words.length) return null;
@@ -76,56 +81,85 @@ export function buildCoachEars(game: Record<Side, TeamNames>): CoachEars {
     const others = named.filter((coach) => coach.side !== side);
     const entries = compileWatchlist([{ name: last, aliases: forms }]);
     const sameLast = (name: string) => spokenForms(name).some((form) => forms.includes(form));
-    const sameFirst = (name: string | null) => bare(name ?? "") === bare(first ?? "");
+    // As near as the hearing is: a coach Steven's son Stephen is the same name out loud.
+    const firsts = first ? compileWatchlist([{ name: first, aliases: [] }]) : [];
+    const sameFirst = (name: string | null) => bare(name ?? "") === bare(first ?? "") || firsts.some((entry) => near(bare(name ?? ""), entry));
+    /** Out loud they're one name, either way round: Hansen and Hanson. */
+    const nearLast = (name: string) =>
+      sameLast(name) ||
+      compileWatchlist([{ name, aliases: spokenForms(name) }]).some((entry) => forms.some((form) => near(form, entry))) ||
+      spokenForms(name).some((form) => entries.some((entry) => near(form, entry)));
     const couldBePlayer = (form: string) =>
-      players.some((player) => compileWatchlist([{ name: player.last, aliases: spokenForms(player.last) }]).some((entry) => near(form, entry)));
-    const shared = others.some((coach) => sameLast(coach.last));
+      players.some((player) =>
+        compileWatchlist([
+          { name: player.last, aliases: [...spokenForms(player.last), ...(player.forms ?? [])] },
+          ...(player.first ? [{ name: player.first, aliases: [] }] : []),
+        ]).some((entry) => near(form, entry)),
+      );
+    const shared = others.some((coach) => nearLast(coach.last));
     return [
       {
         side,
         entries,
-        first: first ? compileWatchlist([{ name: first, aliases: [] }]) : [],
+        first: firsts,
         alone: new Set(
           shared || players.some((player) => sameLast(player.last))
             ? []
             : forms.filter((form) => form.length > 2 && !ORDINARY.has(form) && !onlyGameWords(form) && !taken.has(form) && !couldBePlayer(form)),
         ),
         byTitle: !shared,
-        byFirst: first !== null && ![...others, ...players].some((person) => sameLast(person.last) && sameFirst(person.first)),
+        byFirst: first !== null && ![...others, ...players].some((person) => nearLast(person.last) && sameFirst(person.first)),
       },
     ];
   });
 }
 
 /** What was already answered: a name comes in several results, and opens its card once. `guess`: not in settled words yet. */
-export type CoachMemory = { connection: number | null; heard: { side: Side; start: number; guess: boolean }[] };
-export const noCoachesHeard = (): CoachMemory => ({ connection: null, heard: [] });
+export type CoachMemory = {
+  connection: number | null;
+  heard: { side: Side; start: number; guess: boolean }[];
+  /** When the latest player was named. The matcher says so once, on a first guess, and the settled words may bring only the coach. */
+  player: number;
+};
+export const noCoachesHeard = (): CoachMemory => ({ connection: null, heard: [], player: -1 });
 
 export interface CoachHeard {
-  /** The last coach in these words, the place of the word, and whether this is the first we've heard of it. */
-  last: { side: Side; at: number; fresh: boolean } | null;
+  /** The last coach in these words, whether this is the first we've heard of it, and whether no player was named after them. */
+  last: { side: Side; fresh: boolean; latest: boolean } | null;
   /** Coaches a first guess had that the settled words don't: never said after all. */
   gone: Side[];
 }
 
 /** TUNING, in seconds: the same name this close to one already heard is that one again, in a later guess. */
 const SAME = 0.6;
+/** TUNING, in seconds: how far a word moves between guesses. Names said one after the other are further apart. */
+const JITTER = 0.1;
 
-/** Which coach these words name. Nothing is kept but whose name it was and when. */
-export function hearCoach(ears: CoachEars, memory: CoachMemory, results: DeepgramResults, connectionId: number): CoachHeard {
+/** Which coach these words name. `players`: what the matcher heard as players' names in them. Nothing is kept but whose name it was and when. */
+export function hearCoach(ears: CoachEars, memory: CoachMemory, results: DeepgramResults, connectionId: number, players: readonly string[] = []): CoachHeard {
   if (memory.connection !== connectionId) {
     memory.connection = connectionId;
     memory.heard = [];
+    memory.player = -1;
   }
   const words = results.channel.alternatives[0]?.words ?? [];
-  const said: { side: Side; start: number; at: number }[] = [];
+  for (const player of players) {
+    // "Price 11", and a number the matcher wrote its own way ("twenty three" as 23): one that can't be placed counts as the last name said.
+    const parts = player.toLowerCase().split(/\s+/);
+    const word = words.findLast(({ word }) =>
+      parts.some((part) => word.toLowerCase() === part || (normalizeWord(part) !== "" && normalizeWord(word) === normalizeWord(part))),
+    );
+    memory.player = Math.max(memory.player, (word ?? words.at(-1))?.start ?? -1);
+  }
+  const said: { side: Side; start: number; at: number; end: number }[] = [];
   for (const ear of ears) {
     for (const match of scanWords(words, ear.entries).matches) {
       if (match.score < 1 && onlyGameWords(match.word)) continue;
       const before = normalizeWord(words[match.firstIndex - 1]?.word ?? "");
       const titled = ear.byTitle && before === "coach";
       const byName = ear.byFirst && before !== "" && ear.first.some((entry) => near(before, entry));
-      if (titled || byName || (results.is_final && ear.alone.has(bare(match.word)))) said.push({ side: ear.side, start: match.start, at: match.lastIndex });
+      if (titled || byName || (results.is_final && ear.alone.has(bare(match.word))))
+        said.push({ side: ear.side, start: match.start, at: match.lastIndex, end: words[match.lastIndex].start });
     }
   }
   said.sort((a, b) => a.at - b.at);
@@ -147,5 +181,6 @@ export function hearCoach(ears: CoachEars, memory: CoachMemory, results: Deepgra
     if (had) had.guess &&= !results.is_final;
     else memory.heard = [...memory.heard.slice(-7), { side: now.side, start: now.start, guess: !results.is_final }];
   }
-  return { last: last && { side: last.side, at: last.at, fresh }, gone };
+  // One word can be both ("Coach Taylor", with a player Taylor), and a later guess moves it a little: then it's the coach.
+  return { last: last && { side: last.side, fresh, latest: last.end > memory.player - JITTER }, gone };
 }

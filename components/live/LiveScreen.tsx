@@ -24,7 +24,6 @@ import { MY_BOARD_PATH } from "@/lib/nav";
 import { clearCheckpoint, readCheckpoint, writeCheckpoint } from "@/lib/recap/checkpoint";
 import { createTally, type TallySnapshot } from "@/lib/recap/tally";
 import { buildCoachEars, coachNames, hearCoach, noCoachesHeard } from "@/lib/live/coachSaid";
-import { normalizeWord } from "@/lib/matching/matcher";
 import { coachOf } from "@/lib/live/prep/info";
 import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, takeBack, type Waiting, withPick, wrongHearing } from "@/lib/live/voice";
 import { SPORTS } from "@/lib/onboarding";
@@ -312,8 +311,12 @@ function Live({
   }, [game]);
   /** What a coach's name sounds like, and which hearings of it were already answered. */
   const coachEars = useMemo(() => {
-    const names = (team: LiveGame["home"]) => ({ school: team.school, mascot: team.mascot, coach: coachOf(team)?.name ?? null, players: team.players });
-    return buildCoachEars({ home: names(game.home), away: names(game.away) });
+    const names = (side: "home" | "away") => {
+      const team = game[side];
+      const spoken = game.voice[side].map((player) => ({ first: player.first_name, last: player.last_name, forms: player.spoken_forms }));
+      return { school: team.school, mascot: team.mascot, coach: coachOf(team)?.name ?? null, players: [...team.players, ...spoken] };
+    };
+    return buildCoachEars({ home: names("home"), away: names("away") });
   }, [game]);
   const coachesHeard = useRef(noCoachesHeard());
   /** Who opens on a shared last name alone: Create Game's picks, and two × presses live. */
@@ -550,12 +553,10 @@ function Live({
    */
   const applyCoach = (outcome: SpotOutcome, results: DeepgramResults, connectionId: number, up: "home" | "away" | null) => {
     const board = writer.current;
-    const { last, gone } = hearCoach(coachEars, coachesHeard.current, results, connectionId);
+    const players = outcome.rows.filter((row) => row.type === "match" || row.type === "repeat").map((row) => row.word);
+    const { last, gone } = hearCoach(coachEars, coachesHeard.current, results, connectionId, players);
     if (!board) return;
-    const words = (results.channel.alternatives[0]?.words ?? []).map((word) => normalizeWord(word.word) || word.word);
-    const players = outcome.rows.filter((row) => row.type === "match" || row.type === "repeat");
-    const lastPlayer = Math.max(-1, ...players.map((row) => words.lastIndexOf(normalizeWord(row.word.split(" ").at(-1) ?? "") || row.word)));
-    const coachIsLast = last !== null && lastPlayer <= last.at;
+    const coachIsLast = last?.latest === true;
     // Heard before, and a player named earlier in the same words has just opened over it: the coach is still the last one named.
     if (coachIsLast && (last.fresh || (up === last.side && !board.coachUp()))) board.sayCoach(last.side);
     // A player named again whose tile is already up opens nothing, and is still another name.

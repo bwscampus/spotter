@@ -43,6 +43,11 @@ describe("a coach's name", () => {
     expect(coachNames("Pete Van Horn")).toEqual({ first: "Pete", last: "Van Horn" });
     expect(coachNames("Whitlow")).toEqual({ first: null, last: "Whitlow" });
     expect(coachNames("")).toBeNull();
+    // Typed without commas, or without a name.
+    for (const typed of ["Dana Whitlow 9th year 171-98", "Dana Whitlow since 2014", "Dana Whitlow - 171-98", "Dana Whitlow in 9th year"])
+      expect(coachNames(typed), typed).toEqual({ first: "Dana", last: "Whitlow" });
+    expect(coachNames("Ana Kessler-Dray 13th season")).toEqual({ first: "Ana", last: "Kessler-Dray" });
+    expect(coachNames("9th year")).toBeNull();
   });
 
   it("is heard with Coach, with the first name, and alone", () => {
@@ -79,6 +84,52 @@ describe("a coach's name", () => {
     }
   });
 
+  it("needs Coach when a player's whole name sounds the same", () => {
+    const game = { away: { ...away, coach: "Steven Whitlow", players: [{ first: "Stephen", last: "Whitlow" }] }, home };
+    expect(opens("stephen whitlow for three", game)).toBeNull();
+    expect(opens("coach whitlow", game)).toBe("away");
+  });
+
+  it("isn't the latest name when a player was named after, even in an earlier guess", () => {
+    const ears = buildCoachEars({ away, home });
+    const hear = (text: string, final: boolean, players: string[], memory = noCoachesHeard()) => {
+      const words = text.split(" ").map((word, i) => ({ word, start: i * 0.3, end: i * 0.3 + 0.25, confidence: 0.99 }));
+      const results = {
+        type: "Results",
+        is_final: final,
+        speech_final: final,
+        start: 0,
+        duration: 5,
+        channel: { alternatives: [{ transcript: text, confidence: 0.99, words }] },
+      };
+      return { memory, heard: hearCoach(ears, memory, results as unknown as DeepgramResults, 1, players) };
+    };
+    const after = hear("whitlow watches price", false, ["price"]);
+    expect(hear("whitlow watches price", true, [], after.memory).heard.last).toMatchObject({ fresh: true, latest: false });
+    const before = hear("price looks to whitlow", false, ["price"]);
+    expect(hear("price looks to whitlow", true, [], before.memory).heard.last).toMatchObject({ fresh: true, latest: true });
+    // With a number: where it's said, and one written another way counts as the last.
+    expect(hear("coach whitlow wants price number 11", true, ["price 11"]).heard.last).toMatchObject({ latest: false });
+    expect(hear("price 11 to coach whitlow", true, ["price 11"]).heard.last).toMatchObject({ latest: true });
+    expect(hear("coach whitlow wants twenty three", true, ["23"]).heard.last).toMatchObject({ latest: false });
+  });
+
+  it("needs them when it's a player's first name, or how a player's name is said", () => {
+    const taylor = { away: { ...away, coach: "Pat Taylor", players: [{ first: "Taylor", last: "Reed" }] }, home };
+    expect(opens("taylor drives", taylor)).toBeNull();
+    expect(opens("coach taylor", taylor)).toBe("away");
+    const wynn = { away: { ...away, coach: "Lee Gwynn", players: [{ first: "An", last: "Nguyen", forms: ["gwynn"] }] }, home };
+    expect(opens("gwynn drives", wynn)).toBeNull();
+    expect(opens("coach gwynn", wynn)).toBe("away");
+  });
+
+  it("with two coaches whose last names sound the same, needs the first", () => {
+    const game = { away: { ...away, coach: "Dana Hansen" }, home: { ...home, coach: "Lee Hanson" } };
+    for (const line of ["coach hansen", "coach hanson", "hansen", "hanson"]) expect(opens(line, game), line).toBeNull();
+    expect(opens("dana hanson", game)).toBe("away");
+    expect(opens("lee hansen", game)).toBe("home");
+  });
+
   it("needs them too when it's an ordinary word, or part of a team's name", () => {
     for (const [coach, line] of [
       ["Rob Young", "a young bench tonight"],
@@ -112,7 +163,7 @@ describe("a coach's name", () => {
   });
 
   it("is the last one named", () => {
-    expect(listener()("coach whitlow and coach kessler").last).toMatchObject({ side: "home", at: 4 });
+    expect(listener()("coach whitlow and coach kessler").last).toMatchObject({ side: "home" });
   });
 
   it("is taken back when the settled words don't have it", () => {

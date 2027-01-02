@@ -181,3 +181,48 @@ test("a player called by number just before the coach opens without closing the 
   await expect(open.filter({ hasText: "Price" })).toHaveCount(1);
   await expect(more(page, "away")).toBeHidden();
 });
+
+test("a player named after the coach is the last name said, though the settled words bring only the coach", async ({ page }) => {
+  const deepgram = await listening(page, "sport=basketball&names=1");
+  const price = page.locator(".pb [data-tile][data-open]").filter({ hasText: "Price" });
+  deepgram.say("whitlow watches price", false);
+  await expect(price).toHaveCount(1);
+  deepgram.say("whitlow watches price");
+  await page.waitForTimeout(300);
+  await expect(more(page, "away")).toBeHidden();
+  await expect(price).toHaveCount(1);
+  // With a number too, and with the coach's card up from before.
+  deepgram.say("coach whitlow", false);
+  await expect(more(page, "away")).toBeVisible();
+  deepgram.say("coach whitlow wants nwosu number 13");
+  await expect(page.locator(".pb [data-tile][data-open]")).toHaveCount(2);
+  await page.waitForTimeout(200);
+  await expect(more(page, "away")).toBeHidden();
+});
+
+for (const size of [
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+])
+  test(`a long name at ${size.width}: the card has the whole name, the record and the years`, async ({ page }) => {
+    const deepgram = await listening(page, "sport=basketball", size);
+    await coach(page, "away").evaluate((el) => {
+      const parts = el.querySelectorAll("p > span");
+      parts[0].querySelector("b")!.textContent = "Alexandra Hollingsworth-Dray";
+      parts[1].textContent = "174-150";
+      parts[2].textContent = "13th season";
+    });
+    deepgram.say("coach whitlow");
+    await expect(more(page, "away")).toBeVisible();
+    const outside = await coach(page, "away").evaluate((el) => {
+      const card = el.getBoundingClientRect();
+      return [...el.querySelectorAll("p > span, p b, li")]
+        .filter((part) => {
+          const r = part.getBoundingClientRect();
+          return r.right > card.right + 1 || r.bottom > card.bottom + 1 || r.left < card.left - 1;
+        })
+        .map((part) => part.textContent);
+    });
+    expect(outside).toEqual([]);
+    await whole(page);
+  });
