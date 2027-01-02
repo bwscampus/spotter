@@ -4,6 +4,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperti
 import { nameRoom, type LiveTeam } from "@/lib/live/board";
 import { compared, hasMatchup, quarters, type Quarters } from "@/lib/live/prep/compare";
 import { sideFacts } from "@/lib/live/prep/info";
+import { leaderKey, teamKey } from "@/lib/live/said/items";
 import { ownBoxes } from "@/lib/live/prep/ownBoxes";
 import { storiesOn, type RailStory } from "@/lib/storylines/types";
 import { attachSchedules } from "../schedule";
@@ -70,7 +71,16 @@ export function BesideStories({ away, home, rail, bare = false, sport, flip = fa
   const [left, right] = teams.map((team) => {
     const stories = split ? storiesOn(rail, team.side) : [];
     return told || (!facts && stories.length) ? (
-      <StoryBoard key={team.side} team={team} stories={stories} facts={facts?.[team.side]} byQuarter={byQuarter} compare={compare} longest={longest} />
+      <StoryBoard
+        key={team.side}
+        team={team}
+        sport={sport}
+        stories={stories}
+        facts={facts?.[team.side]}
+        byQuarter={byQuarter}
+        compare={compare}
+        longest={longest}
+      />
     ) : null;
   });
   const side = facts ? "clamp(244px, 19%, 300px)" : "244px";
@@ -145,6 +155,7 @@ const LONG_SCHOOL = 19;
 
 type StoryBoardProps = {
   team: LiveTeam;
+  sport?: string;
   stories: readonly RailStory[];
   facts?: ReturnType<typeof sideFacts>["away"];
   byQuarter?: readonly Quarters[];
@@ -153,7 +164,7 @@ type StoryBoardProps = {
   compare?: boolean;
 };
 
-export function StoryBoard({ team, stories, facts, byQuarter = [], compare = false, longest }: StoryBoardProps) {
+export function StoryBoard({ team, sport = "", stories, facts, byQuarter = [], compare = false, longest }: StoryBoardProps) {
   const numbers = new Map(team.players.map((player) => [player.id, player.jersey]));
   const count = stories.length === 1 ? "1 storyline" : `${stories.length} storylines`;
   const name = team.school || team.mascot;
@@ -177,7 +188,7 @@ export function StoryBoard({ team, stories, facts, byQuarter = [], compare = fal
           </button>
         ) : null}
       </header>
-      {facts ? <SideFacts {...facts} /> : null}
+      {facts ? <SideFacts team={team} sport={sport} {...facts} /> : null}
       {facts && byQuarter.some((part) => part.rows.length) ? <OwnQuarters team={team} parts={byQuarter} /> : null}
       {facts ? <h3 className="pb-band">Storylines{stories.length ? <span>{stories.length}</span> : null}</h3> : null}
       {stories.length ? (
@@ -252,8 +263,8 @@ function OwnQuarters({ team, parts }: { team: LiveTeam; parts: readonly Quarters
   );
 }
 
-/** The team's numbers and leaders. Every label is there for both teams; a number one of them doesn't have leaves its place empty. */
-function SideFacts({ stats, leaders }: ReturnType<typeof sideFacts>["away"]) {
+/** The team's numbers and leaders. Every label is there for both teams; a number one of them doesn't have leaves its place empty. A click grays one, as voice does (Jed, Jan 1). */
+function SideFacts({ team, sport, stats, leaders }: ReturnType<typeof sideFacts>["away"] & { team: LiveTeam; sport: string }) {
   return (
     <>
       {stats.length ? (
@@ -261,7 +272,7 @@ function SideFacts({ stats, leaders }: ReturnType<typeof sideFacts>["away"]) {
           <h3 className="pb-band">Team stats</h3>
           <dl className="pb-nums">
             {stats.map(({ label, value }) => (
-              <div key={label}>
+              <div key={label} {...(value ? { "data-check": "team", "data-item": teamKey(team.side, label) } : {})}>
                 <dd>{value}</dd>
                 <dt>{label}</dt>
               </div>
@@ -274,7 +285,7 @@ function SideFacts({ stats, leaders }: ReturnType<typeof sideFacts>["away"]) {
           <h3 className="pb-band">Leaders</h3>
           <dl className="pb-leads">
             {leaders.map(({ label, value }, i) => (
-              <div key={label}>
+              <div key={label} {...(value ? { "data-check": "team", "data-item": leaderKey(team, sport, label, value) } : {})}>
                 <dt>{label}</dt>
                 <dd>{value ?? (i === 0 && leaders.every((fact) => !fact.value) ? <i>No player stats yet</i> : null)}</dd>
               </div>

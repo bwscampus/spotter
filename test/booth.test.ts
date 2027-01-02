@@ -62,6 +62,7 @@ describe("the relay's messages", () => {
       { type: "joined", name: "Sam Ortiz" },
       { type: "left", name: "Sam Ortiz" },
       { type: "mic", name: "Sam Ortiz", on: true },
+      { type: "said", ids: ["0a1b2c3d4e5", "zzzzzzzzzzz"], past: true, ask: false },
       { type: "ended", by: "Dana Reyes" },
       { type: "removed", by: "Dana Reyes" },
     ];
@@ -76,6 +77,10 @@ describe("the relay's messages", () => {
       JSON.stringify({ type: "open", playerId: "Robert'); drop table", by: "Sam" }),
       JSON.stringify({ type: "open", playerId: PLAYER }),
       JSON.stringify({ type: "mic", name: "Sam" }),
+      JSON.stringify({ type: "said", ids: ["Bell leads the league"] }),
+      JSON.stringify({ type: "said", ids: [12345678901] }),
+      JSON.stringify({ type: "said", ids: Array.from({ length: 401 }, () => "0a1b2c3d4e5") }),
+      JSON.stringify({ type: "said", text: "averaging 18 a game" }),
       JSON.stringify({ type: "joined", name: "" }),
       JSON.stringify({ type: "hello", here: [1] }),
       JSON.stringify({ type: "ended", by: "x".repeat(201) }),
@@ -163,6 +168,31 @@ describe("the laptop's link to its booth", () => {
     expect(posts).toEqual([{ url: `/api/booth/${GAME}/opens`, body: { playerIds: [A, B] } }]);
     link.send([]);
     runTimers();
+    expect(posts).toHaveLength(1);
+  });
+
+  it("sends what was said as ids, asks for what it missed, and tries again when a send fails", async () => {
+    const { deps, posts, runTimers, timers } = fakeDeps();
+    const link = openBoothLink(GAME, () => undefined, deps);
+    link.said([]);
+    expect(posts).toEqual([]);
+    link.said(["0a1b2c3d4e5"]);
+    link.said([], { past: true, ask: true });
+    expect(posts).toEqual([
+      { url: `/api/booth/${GAME}/said`, body: { ids: ["0a1b2c3d4e5"], past: false, ask: false } },
+      { url: `/api/booth/${GAME}/said`, body: { ids: [], past: true, ask: true } },
+    ]);
+    posts.length = 0;
+    const works = deps.post;
+    deps.post = async () => ({ ok: false });
+    link.said(["zzzzzzzzzzz"]);
+    await vi.waitFor(() => expect(timers).toHaveLength(1));
+    deps.post = works;
+    runTimers();
+    // Late now: it may have been clicked back there since.
+    expect(posts).toEqual([{ url: `/api/booth/${GAME}/said`, body: { ids: ["zzzzzzzzzzz"], past: true, ask: false } }]);
+    link.close();
+    link.said(["zzzzzzzzzzz"]);
     expect(posts).toHaveLength(1);
   });
 

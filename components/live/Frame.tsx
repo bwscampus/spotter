@@ -434,6 +434,8 @@ export function MoreMenu({
   deviceId,
   onDevice,
   onRefresh,
+  gray,
+  onGray,
   removed = 0,
   onPutBack,
   layouts,
@@ -452,6 +454,9 @@ export function MoreMenu({
   deviceId: string;
   onDevice: (id: string) => void;
   onRefresh: () => void;
+  /** "Gray out what I say" (Jed, Jan 1), and what switches it. */
+  gray: boolean;
+  onGray: () => void;
   /** How many players and storylines are off this game's board, and what puts them all back. */
   removed?: number;
   onPutBack?: () => void;
@@ -523,6 +528,10 @@ export function MoreMenu({
         >
           <span className="w-5" />
           Refresh info
+        </button>
+        <button type="button" role="menuitemcheckbox" aria-checked={gray} className={item} onClick={onGray}>
+          <span className="w-5 shrink-0 font-medium">{gray ? "✓" : ""}</span>
+          Gray out what I say
         </button>
         {removed && onPutBack ? (
           <button

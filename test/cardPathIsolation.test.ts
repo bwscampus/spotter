@@ -34,7 +34,21 @@ const VOICE_PATH = [
   "lib/game/teamCues.ts",
   // The game's counts for the recap (Jed, Dec 5): the board tells it about every open and close as it happens.
   "lib/recap/tally.ts",
+  // Gray out when said (Jed, Jan 1): what was said is matched to the board, and the gray put on it.
+  "lib/live/said/words.ts",
+  "lib/live/said/mentions.ts",
+  "lib/live/said/marks.ts",
+  "lib/live/said/stats.ts",
+  "lib/live/said/values.ts",
+  "lib/live/said/names.ts",
+  "lib/live/said/clues.ts",
+  "lib/live/said/items.ts",
+  "lib/live/said/listen.ts",
+  "lib/live/said/grays.ts",
+  "components/live/checkOff.ts",
 ];
+/** Where the grays and the switch are kept: localStorage, so never from the path. */
+const GRAY_STORES = ["lib/live/checkedStore.ts", "lib/live/graySwitch.ts"];
 const ENGINE = readdirSync(join(ROOT, "lib/matching"))
   .filter((file) => /\.tsx?$/.test(file))
   .map((file) => `lib/matching/${file}`);
@@ -125,7 +139,7 @@ describe("the voice path", () => {
 
   it("reaches nothing on the server, no storage, and the match log only by type, through anything it imports", () => {
     const leaks = [...reachable([...VOICE_PATH, ...ENGINE.filter((file) => file !== MATCH_LOG)], true)]
-      .filter(([path]) => path.startsWith("lib/server/") || path === MATCH_LOG || path === CHECKPOINT || path.startsWith("app/"))
+      .filter(([path]) => path.startsWith("lib/server/") || path === MATCH_LOG || path === CHECKPOINT || GRAY_STORES.includes(path) || path.startsWith("app/"))
       .map(([path, importer]) => `${importer} -> ${path}`);
     expect(leaks).toEqual([]);
   });
@@ -133,6 +147,17 @@ describe("the voice path", () => {
   it("the walk reaches past the roots", () => {
     expect(reachable(VOICE_PATH).has("lib/matching/SpotterEngine.ts")).toBe(true);
   });
+});
+
+describe("gray out when said stays on the live board", () => {
+  // Printouts never show gray, and the onboarding practice step doesn't have it (Jed, Jan 1).
+  it.each(["components/print/PrintScreen.tsx", "components/print/Sheet.tsx", "components/onboarding/Practice.tsx"])(
+    "%s never reaches the gray list",
+    (root) => {
+      const gray = ["components/live/checkOff.ts", "lib/live/said/grays.ts", "lib/live/said/listen.ts", ...GRAY_STORES];
+      expect([...reachable([root], true).keys()].filter((path) => gray.includes(path))).toEqual([]);
+    },
+  );
 });
 
 /** The text of a `const name = (...) => { ... }` in the live screen, up to the next const at the same depth. */
@@ -217,6 +242,24 @@ describe("the live screen's result handler", () => {
     // The one place this laptop's opens leave it.
     expect([...text.matchAll(/\.send\(/g)].length).toBe(1);
     expect(liveFunction("sendOpens")).toMatch(/link\.current\?\.send\(ids\)/);
+  });
+
+  it("grays what was said only after paint, from a final result, with nothing to wait for; the words go nowhere (Jed, Jan 1)", () => {
+    const text = withoutComments(source(LIVE_SCREEN));
+    for (const file of readdirSync(join(ROOT, "lib/live/said"))) expect(VOICE_PATH, file).toContain(`lib/live/said/${file}`);
+    expect(beforePaint).not.toMatch(/graySaid\(|listener|toHear|grays\./);
+    expect(body.indexOf("graySaid(")).toBeGreaterThan(body.indexOf("logRows("));
+    expect([...text.matchAll(/graySaid\(/g)].length).toBe(1);
+    const graySaid = liveFunction("graySaid");
+    expect(graySaid).toMatch(/^\s*const graySaid[^\n]*\n\s*if \(!results\.is_final/);
+    expect(graySaid).not.toMatch(NEVER_ON_THE_PATH);
+    expect(graySaid).not.toMatch(/set[A-Z]\w*\(|buildListening\(|itemsOf\(/);
+    // Only the short ids leave it.
+    expect(graySaid).toMatch(/\.map\(shortId\);/);
+    for (const [, sent] of text.matchAll(/link\.current\?\.said\(([^,)]+)/g)) expect(["ids", "grays.current.toSend("]).toContain(sent);
+    // The list is kept in one place.
+    expect([...text.matchAll(/writeGrays\(/g)].length).toBe(1);
+    expect(liveFunction("keepGrays")).toMatch(/writeGrays\(/);
   });
 
   it("the booth's link is never reachable from the voice path", () => {

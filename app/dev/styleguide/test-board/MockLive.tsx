@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { TopBar, TranscriptBar } from "@/components/live/Frame";
 import { createBoardWriter } from "@/components/live/boardWriter";
+import { createGrays } from "@/lib/live/said/grays";
 import { attachCheckOff } from "@/components/live/checkOff";
 import { lightStories } from "@/components/live/lightStories";
 import { builtInBoard } from "@/components/live/layouts";
@@ -58,7 +59,7 @@ export function MockLive({
   useEffect(() => {
     const board = main.current?.closest<HTMLElement>("[data-live-board]");
     if (!board) return;
-    const checks = attachCheckOff(board);
+    const checks = attachCheckOff(board, { sport: "basketball", grays: createGrays() });
     return () => checks.destroy();
   }, []);
   useEffect(() => {

@@ -4,6 +4,7 @@ import pg from "pg";
 import data from "../lib/practice/basketball.json";
 import { RECORDINGS } from "../playwright.config";
 import { seedPractice } from "../scripts/seedPractice.mjs";
+import { GRAY_CALLS, scoreGrays } from "./grayCall";
 import { NO_DATABASE, hasDatabase, signIn, testEmail } from "./helpers";
 import { mentionsIn, nameKey, scoreCall, type BoardEvent } from "./practiceCall";
 
@@ -20,16 +21,22 @@ import { mentionsIn, nameKey, scoreCall, type BoardEvent } from "./practiceCall"
 // "Not hearing anything" notice: it shows in each 90-second gap and goes the
 // moment the call comes back.
 //
+// What goes gray is recorded too (Jed, Jan 1), and lined up with the stats and
+// storylines the call says (e2e/grayCall.ts): any wrong gray fails.
+//
 // Each project (playwright.config.ts) plays one recording, in real time.
 // =============================================================================
 
 const ZONE = "America/Chicago";
 test.use({ timezoneId: ZONE, viewport: { width: 1280, height: 800 } });
 
-const SCRIPT = readFileSync("e2e/fixtures/basketball-call.txt", "utf8");
+/** The three Dec 3 recordings are one script. */
+const scriptOf = (recording: keyof typeof RECORDINGS) => readFileSync(`e2e/fixtures/${recording === "stats" ? "stats" : "basketball"}-call.txt`, "utf8");
 const BASELINE: Partial<Record<keyof typeof RECORDINGS, number>> = JSON.parse(readFileSync("e2e/fixtures/voice-baseline.json", "utf8"));
 /** Names caught may drop this far below the first run's count (Jed, Dec 3). */
 const ALLOWED_DROP = 3;
+/** At least this much of what a call says to gray must go gray (Jed, Jan 1). */
+const GRAYS_CAUGHT = 0.85;
 
 /** How long a 48 kHz, 16-bit mono WAV plays, in milliseconds. */
 const playTime = (file: string) => Math.ceil(((statSync(file).size - 44) / (48_000 * 2)) * 1000);
@@ -44,6 +51,8 @@ test.describe("Voice", () => {
     test.setTimeout(length + 180_000);
 
     const email = await signIn(page, testEmail(`voice-${recording}`));
+    // The local database (docs/DEV_NOTES.md) can stall when the page's queries meet the seeding's transaction.
+    await page.waitForLoadState("networkidle");
     const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
     await db.connect();
     let teams: Record<string, string>;
@@ -71,7 +80,11 @@ test.describe("Voice", () => {
 
     // Every tile opening and closing, and the notice coming and going, as the DOM changes.
     await page.evaluate(() => {
-      const w = window as unknown as { voiceEvents: Array<{ kind: string; player: string; t: number }>; notice: Array<{ shown: boolean; t: number }> };
+      const w = window as unknown as {
+        voiceEvents: Array<{ kind: string; player: string; t: number }>;
+        notice: Array<{ shown: boolean; t: number }>;
+        grays: Array<{ who: string; what: string; t: number }>;
+      };
       w.voiceEvents = [];
       w.notice = [];
       const board = document.querySelector("main[aria-label=Board]")!;
@@ -84,6 +97,22 @@ test.describe("Voice", () => {
           w.voiceEvents.push({ kind: open ? "open" : "close", player: tile.dataset.player, t: performance.now() });
         }
       }).observe(board, { subtree: true, attributes: true, attributeFilter: ["data-open"], attributeOldValue: true });
+      // What goes gray, in order, as the board shows it.
+      const root = document.querySelector("[data-live-board]")!;
+      const label = (item: HTMLElement) => {
+        const [kind, who, span, stat] = (item.dataset.item ?? "").split("|");
+        if (kind === "stat") return { who, what: `${span} ${stat}` };
+        if (item.dataset.check === "stat") return { who: item.closest<HTMLElement>("[data-player]")?.dataset.player ?? "", what: item.dataset.words ?? "" };
+        if (kind === "team") return { who: "", what: `${who} ${span}` };
+        return { who: "", what: (item.closest<HTMLElement>("[data-words]")?.dataset.words ?? item.textContent ?? "").replace(/\s+/g, " ").trim() };
+      };
+      w.grays = [];
+      new MutationObserver((changes) => {
+        for (const { target, oldValue } of changes) {
+          const item = target as HTMLElement;
+          if (oldValue === null && item.hasAttribute("data-done")) w.grays.push({ ...label(item), t: performance.now() });
+        }
+      }).observe(root, { subtree: true, attributes: true, attributeFilter: ["data-done"], attributeOldValue: true });
       const bar = document.querySelector("[data-live-board] footer")!;
       new MutationObserver(() => {
         const note = bar.querySelector<HTMLElement>("[data-not-hearing]");
@@ -141,19 +170,22 @@ test.describe("Voice", () => {
     expect(spill.board, "the board runs past the window's right edge").toBeLessThanOrEqual(0);
 
     // Only the two lists: the window itself can't be sent back from the page.
-    const { voiceEvents, notice } = await page.evaluate(() => {
+    const { voiceEvents, notice, grays } = await page.evaluate(() => {
       const w = window as unknown as {
         voiceEvents?: Array<{ kind: "open" | "close"; player: string; t: number }>;
         notice?: Array<{ shown: boolean; t: number }>;
+        grays?: Array<{ who: string; what: string; t: number }>;
       };
-      return { voiceEvents: w.voiceEvents, notice: w.notice };
+      return { voiceEvents: w.voiceEvents, notice: w.notice, grays: w.grays ?? [] };
     });
     // Missing lists mean the page reloaded and the observers went with it.
     expect(voiceEvents, "the board's observers were still there at the end (no reload)").toBeDefined();
     if (!voiceEvents || !notice) return;
     const events: BoardEvent[] = voiceEvents.map((e) => ({ kind: e.kind, player: names.get(e.player) ?? e.player }));
     const roster = data.teams.flatMap((team) => team.players.map((p) => ({ first: p.first_name, last: p.last_name })));
-    const score = scoreCall(mentionsIn(SCRIPT, roster), events);
+    const score = scoreCall(mentionsIn(scriptOf(recording), roster), events);
+    const grayed = grays.map((g) => `${names.get(g.who) ?? g.who} ${g.what}`.trim());
+    const grayScore = scoreGrays(GRAY_CALLS[recording], grayed);
 
     // For reading a failure: every tile event, seconds into the call, and what the matcher logged.
     const log = await page.evaluate(() => JSON.parse(localStorage.getItem("spotter.matchLog.v1") ?? "[]") as Array<Record<string, unknown>>);
@@ -172,18 +204,22 @@ test.describe("Voice", () => {
       deepgram,
       connection: await page.locator("[data-live-board] footer").innerText(),
       notice: notice.map((n) => `${((n.t - startedAt) / 1000).toFixed(1)}s ${n.shown ? "shown" : "hidden"}`),
+      grays: { ...grayScore, timeline: grays.map((g, i) => `${((g.t - startedAt) / 1000).toFixed(1)}s ${grayed[i]}`) },
       timeline,
       matcherLog,
     };
     console.log(
       `[voice] ${recording}: caught ${score.caught} of ${score.total} names, ${score.wrong.length} wrong tiles${score.wrong.length ? ` (${score.wrong.join(", ")})` : ""}`,
     );
+    console.log(`[voice] ${recording}: grayed ${grayScore.caught} of ${grayScore.total} lines, ${grayScore.wrong.length} wrong grays`);
     mkdirSync("test-results", { recursive: true });
     writeFileSync(`test-results/voice-${recording}.json`, `${JSON.stringify(report, null, 2)}\n`);
     info.annotations.push({ type: "voice", description: `${recording}: caught ${score.caught}/${score.total}, wrong ${score.wrong.length}` });
 
     // Jed: any wrong tile fails. Soft, so the notice checks below still run and report.
     expect.soft(score.wrong, "tiles opened for players who weren't said").toEqual([]);
+    expect.soft(grayScore.wrong, "went gray, and wasn't said").toEqual([]);
+    if (recording === "stats") expect.soft(grayScore.caught / grayScore.total, `missed: ${grayScore.missed.join("; ")}`).toBeGreaterThanOrEqual(GRAYS_CAUGHT);
     const floor = BASELINE[recording];
     if (floor !== undefined)
       expect.soft(score.caught, `names caught dropped more than ${ALLOWED_DROP} below the first run's ${floor}`).toBeGreaterThanOrEqual(floor - ALLOWED_DROP);

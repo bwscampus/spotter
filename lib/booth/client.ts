@@ -1,17 +1,19 @@
 import { inSentence } from "./names";
-import { readBoothMessage, type BoothMessage } from "./wire";
+import { MAX_SAID, readBoothMessage, type BoothMessage } from "./wire";
 
 // =============================================================================
 // This laptop's live connection to its booth (SPEC, Booth Partner Invite).
-// One EventSource down (app/api/booth/[gameId]/events), and two POSTs up: the
-// tiles this laptop opened (../opens), sent together after paint, and whether
-// its mic is on (../mic). It never
+// One EventSource down (app/api/booth/[gameId]/events), and three POSTs up: the
+// tiles this laptop opened (../opens), sent together after paint, whether its
+// mic is on (../mic), and the short ids of what was said (../said). It never
 // touches a tile itself: the live screen opens what it hears.
 //
 // A dropped connection only means the other laptops' opens stop arriving for
 // a moment; this laptop's own mic keeps working, and the browser reconnects
 // on its own (or, after a refusal, this does, slower and slower). Nothing
 // missed while it was down is replayed, so an old tile never pops up later.
+// What was said is different: each new connection asks the other laptops for
+// their list (Jed, Jan 1), because the server keeps none.
 //
 // Never on the voice path (test/cardPathIsolation.test.ts): the live screen
 // hands it ids after paint.
@@ -36,12 +38,18 @@ export interface LinkDeps {
   clearTimer(timer: unknown): void;
 }
 
+/** A POST that hangs this long (bad wifi) has failed, so what was said is sent again. */
+const POST_MS = 5_000;
+
 const browserDeps = (): LinkDeps => ({
   open: (url) => new EventSource(url) as unknown as EventSourceLike,
-  post: (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }),
+  post: (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true, signal: AbortSignal.timeout(POST_MS) }),
   setTimer: (run, ms) => setTimeout(run, ms),
   clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 });
+
+/** Waits before sending what was said again, when it didn't get through. After that, the next connection's list has it. */
+const RESEND_MS = [1_000, 4_000];
 
 /** EventSource.CLOSED: the browser won't try again by itself (a 404, a 401). */
 const CLOSED = 2;
@@ -51,6 +59,8 @@ export interface BoothLink {
   send(playerIds: readonly string[]): void;
   /** Tells them whether this laptop's mic is on: when it changes, and again whenever the connection opens. */
   mic(on: boolean): void;
+  /** Tells them what was said, by short id. `past`: the whole list so far. `ask`: and send yours. */
+  said(ids: readonly string[], how?: { past?: boolean; ask?: boolean }): void;
   /** Stops listening and sending, for good. */
   close(): void;
 }
@@ -66,6 +76,22 @@ export function openBoothLink(gameId: string, onMessage: (message: BoothMessage)
   let micOn = false;
   let opened = false;
   const sayMic = () => void deps.post(`${base}/mic`, JSON.stringify({ on: micOn })).catch(() => undefined);
+
+  const resends = new Set<unknown>();
+  const saySaid = (ids: readonly string[], past: boolean, ask: boolean, tries = 0) => {
+    const again = () => {
+      if (stopped || tries >= RESEND_MS.length) return;
+      const timer = deps.setTimer(() => {
+        resends.delete(timer);
+        // Late now: it's history, and may have been clicked back over there.
+        if (!stopped) saySaid(ids, true, ask, tries + 1);
+      }, RESEND_MS[tries]);
+      resends.add(timer);
+    };
+    deps.post(`${base}/said`, JSON.stringify({ ids, past, ask })).then((res) => {
+      if ((res as { ok?: boolean } | undefined)?.ok === false) again();
+    }, again);
+  };
 
   const connect = () => {
     if (stopped) return;
@@ -116,8 +142,13 @@ export function openBoothLink(gameId: string, onMessage: (message: BoothMessage)
       // Not connected yet: the connection says it as it opens.
       if (opened) sayMic();
     },
+    said(ids, { past = false, ask = false } = {}) {
+      if (stopped || (ids.length === 0 && !ask)) return;
+      saySaid([...new Set(ids)].slice(-MAX_SAID), past, ask);
+    },
     close() {
       stopped = true;
+      for (const timer of resends) deps.clearTimer(timer);
       if (timer !== null) deps.clearTimer(timer);
       if (flushing !== null) deps.clearTimer(flushing);
       source?.close();

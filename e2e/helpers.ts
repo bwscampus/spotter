@@ -186,8 +186,10 @@ export async function openTile(page: Page, name: string): Promise<void> {
  * Stands in for Deepgram, so a test can say words without a key or a real call:
  * the token and the socket are both answered here. `say` sends settled words
  * to the page as Deepgram would. Call it before the mic turns on.
+ * `realTime`: words are timed by the clock, as they are on a call, for a test that says something before and after a click.
  */
-export async function fakeDeepgram(page: Page) {
+export async function fakeDeepgram(page: Page, { realTime = false } = {}) {
+  let opened = 0;
   let socket: WebSocketRoute | null = null;
   let at = 0;
   let refusal: { status: number; json: unknown } | null = null;
@@ -195,6 +197,7 @@ export async function fakeDeepgram(page: Page) {
   await page.routeWebSocket(/^wss:\/\/api\.deepgram\.com\//, (ws) => {
     socket = ws;
     at = 0;
+    opened = Date.now();
   });
   return {
     open: () => socket !== null,
@@ -209,7 +212,8 @@ export async function fakeDeepgram(page: Page) {
     },
     say: (transcript: string) => {
       if (!socket) throw new Error("The page hasn't opened its Deepgram socket.");
-      const start = at;
+      const long = transcript.split(" ").length * 0.3;
+      const start = realTime ? Math.max(at, (Date.now() - opened) / 1000 - long) : at;
       const words = transcript.split(" ").map((word, i) => ({ word, start: start + i * 0.3, end: start + i * 0.3 + 0.25, confidence: 0.99 }));
       at = start + words.length * 0.3 + 1;
       const results = { type: "Results", is_final: true, speech_final: true, start, duration: at - start };

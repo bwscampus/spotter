@@ -14,4 +14,4 @@ export const STALE_DRAFT_DAYS = 14;
 export const SESSION_DAYS = 7;
 
 /** When the Privacy and Terms pages last changed. */
-export const LEGAL_UPDATED = "December 29, 2026";
+export const LEGAL_UPDATED = "January 1, 2027";

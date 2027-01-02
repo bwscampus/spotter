@@ -532,6 +532,12 @@ function recent(kind: StatKind, spec: Spec, cells: (string | null)[], n: number,
   }
 }
 
+/** Every section that draws its own columns in a sport: the ones that share a table's numbers (a libero's) too. */
+export function everyKind(sport: string): readonly StatKind[] {
+  const groups = new Set((KINDS[sport] ?? []).map((kind) => SPECS[kind].group));
+  return (Object.keys(SPECS) as StatKind[]).filter((kind) => groups.has(SPECS[kind].group));
+}
+
 /** Everything the board shows of a player's numbers, in a section of `kind` (null: a section with no stats of its own). */
 export function playerNumbers(player: Source, kind: StatKind | null, sport: string): PlayerNumbers {
   const here = kind ? build(kind, player, sport) : null;

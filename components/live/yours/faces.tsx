@@ -1,6 +1,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { LivePlayer, LiveTeam } from "@/lib/live/board";
 import type { StatTable } from "@/lib/live/prep/stats";
+import { leaderKey, noteKey, storyKey, teamKey } from "@/lib/live/said/items";
 import type { RailStory } from "@/lib/storylines/types";
 import { leadNote, noteParts, noteWords, type Mark } from "@/lib/yourBoard/contents";
 import type { Info } from "@/lib/yourBoard/info";
@@ -478,7 +479,7 @@ export function OpenFace({ item, stories, sport, look }: { item: TileItem; stori
         {stories.length || own?.tag || own?.notes.length || player.facts.length ? (
           <div className="yb-told">
             {stories.map((story) => (
-              <p key={story.key} data-check="story" className="yb-story">
+              <p key={story.key} data-check="story" data-item={storyKey(story.key)} className="yb-story">
                 <StoryText story={story} />
               </p>
             ))}
@@ -564,18 +565,19 @@ const LEADS: Partial<Record<Info["kind"], string>> = { coach: "Coach", last: "La
 const leadOf = (info: Info) => (info.kind === "upcoming" ? info.title : (LEADS[info.kind] ?? info.title));
 
 /** `colors`: a square of whose row it is, when a table has both teams'. */
-function InfoBody({ info, colors }: { info: Info; colors?: readonly string[] }) {
+function InfoBody({ info, colors, team, sport }: { info: Info; colors?: readonly string[]; team?: LiveTeam; sport: string }) {
+  const named = itemOf(info, team, sport);
   return (
     <>
       {info.lines.map((line, i) => (
-        <p key={i} data-check="fact">
+        <p key={i} data-check="fact" data-item={named.line(line)}>
           <Note text={leadNote(line, null)} />
         </p>
       ))}
       {info.pairs.length ? (
         <dl>
           {info.pairs.map(([label, value], i) => (
-            <div key={`${label}-${i}`} data-check="fact">
+            <div key={`${label}-${i}`} data-check="fact" data-item={named.pair(label, value)}>
               <dt>{label}</dt> <dd>{value}</dd>
             </div>
           ))}
@@ -596,7 +598,7 @@ function InfoBody({ info, colors }: { info: Info; colors?: readonly string[] }) 
           ) : null}
           <tbody>
             {info.table.rows.map((row, r) => (
-              <tr key={r} data-check="fact">
+              <tr key={r} data-check="fact" data-item={named.line(row.join(" "))}>
                 {row.map((cell, i) =>
                   i === 0 ? (
                     <th key={i} scope="row">
@@ -616,14 +618,37 @@ function InfoBody({ info, colors }: { info: Info; colors?: readonly string[] }) 
   );
 }
 
+/** The boxes voice can gray (Jed, Jan 1): never the coach, score by quarter, results or schedules, nor one of something else, which could hold anything. */
+const VOICED: ReadonlySet<string> = new Set<Info["kind"]>(["stats", "leaders", "notes"]);
+
+/** What a box's lines and numbers are called when they go gray. Undefined for a box that's only clicked. */
+function itemOf(info: Info, team: LiveTeam | undefined, sport: string) {
+  const voiced = team && VOICED.has(info.kind) ? team : null;
+  return {
+    line: (line: string) => (voiced ? noteKey(voiced.side, line) : undefined),
+    pair: (label: string, value: string) =>
+      !voiced
+        ? undefined
+        : info.kind === "leaders"
+          ? leaderKey(voiced, sport, label, value)
+          : info.kind === "stats"
+            ? teamKey(voiced.side, label)
+            : noteKey(voiced.side, `${label} ${value}`),
+  };
+}
+
 const isLine = (info: Info) => info.lines.length === 1 && !info.pairs.length && !info.table;
 
 /** Both teams' lines in one box, a team's first line under its name, turn about, so the start of the box has both. */
-function Turns({ parts }: { parts: readonly InfoPart[] }) {
-  const lines = parts.map(({ team, infos }) => infos.flatMap((info) => info.lines).map((line, i) => ({ team, line, first: i === 0 })));
+function Turns({ parts, sport }: { parts: readonly InfoPart[]; sport: string }) {
+  const lines = parts.map(({ team, infos }) =>
+    infos
+      .flatMap((info) => info.lines.map((line) => ({ line, item: itemOf(info, team, sport).line(line) })))
+      .map((said, i) => ({ ...said, team, first: i === 0 })),
+  );
   const turns = Array.from({ length: Math.max(...lines.map((l) => l.length)) }, (_, i) => lines.flatMap((l) => l[i] ?? [])).flat();
-  return turns.map(({ team, line, first }, i) => (
-    <p key={i} data-check="fact">
+  return turns.map(({ team, line, item, first }, i) => (
+    <p key={i} data-check="fact" data-item={item}>
       <i aria-hidden style={{ background: team.color }} />
       {first ? <b>{team.school} </b> : <span className="sr-only">{team.school} </span>}
       <Note text={leadNote(line, null)} />
@@ -632,12 +657,12 @@ function Turns({ parts }: { parts: readonly InfoPart[] }) {
 }
 
 /** A box of team info: one team's, or both teams' of the same kind, each under its own name. */
-export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named: boolean }) {
+export function InfoParts({ parts, named, sport }: { parts: readonly InfoPart[]; named: boolean; sport: string }) {
   const short = parts.every(({ infos }) => infos.every(isLine));
   if (named && !short && parts.length > 1 && parts.every(({ infos }) => infos.every((info) => !info.pairs.length && !info.table)))
     return (
       <div className="yb-parts">
-        <Turns parts={parts} />
+        <Turns parts={parts} sport={sport} />
       </div>
     );
   // The same columns for both (score by quarter): one table, one heading.
@@ -650,6 +675,7 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
     return (
       <div className="yb-parts">
         <InfoBody
+          sport={sport}
           info={{ ...parts[0].infos[0], lines: [], pairs: [], table: { ...tables[0], rows } }}
           colors={tables.flatMap((t, i) => t.rows.map(() => parts[i].team.color))}
         />
@@ -661,7 +687,7 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
       {parts.map(({ team, infos }) =>
         short && (named || infos.length > 1) ? (
           named ? (
-            <p key={team.side} data-check="fact">
+            <p key={team.side} data-check="fact" data-item={infos.length === 1 ? itemOf(infos[0], team, sport).line(infos[0].lines[0]) : undefined}>
               <i aria-hidden style={{ background: team.color }} />
               <b>{team.school}</b>{" "}
               {infos.map((info, i) => (
@@ -676,7 +702,7 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
           ) : (
             <Fragment key={team.side}>
               {infos.map((info) => (
-                <p key={info.key} data-check="fact">
+                <p key={info.key} data-check="fact" data-item={itemOf(info, team, sport).line(info.lines[0])} data-words={info.lines[0]}>
                   <b>{leadOf(info)}</b> <Note text={info.lines[0]} />
                 </p>
               ))}
@@ -691,7 +717,7 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
               </h4>
             ) : null}
             {infos.map((info) => (
-              <InfoBody key={info.key} info={info} />
+              <InfoBody key={info.key} info={info} team={team} sport={sport} />
             ))}
           </div>
         ),
@@ -701,8 +727,19 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
 }
 
 /** "Coach Dan Prewitt, 6th year": a box's words on one line, after its heading. */
-export const InfoLine = ({ info }: { info: Info }) => (
-  <span data-check="fact">
+export const InfoLine = ({ info, team, sport }: { info: Info; team: LiveTeam; sport: string }) => (
+  <span
+    data-check="fact"
+    // One of its words or numbers is an item voice knows. More than one is only clicked: saying one doesn't say them all.
+    data-item={
+      info.lines.length + info.pairs.length === 1 && !info.table
+        ? info.lines.length
+          ? itemOf(info, team, sport).line(info.lines[0])
+          : itemOf(info, team, sport).pair(...info.pairs[0])
+        : undefined
+    }
+    data-words={info.lines.length === 1 && !info.pairs.length ? info.lines[0] : undefined}
+  >
     <b>{leadOf(info)}</b>{" "}
     {[
       ...(info.kind === "upcoming" ? [info.lines.join("; ")] : info.lines).map((line, i) => <Note key={i} text={line} />),

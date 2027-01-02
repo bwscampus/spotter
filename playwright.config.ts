@@ -22,6 +22,8 @@ export const RECORDINGS = {
   clean: resolve("e2e/fixtures/basketball-call.wav"),
   crowd: resolve("e2e/fixtures/crowd-call.wav"),
   silences: resolve("e2e/fixtures/silences-call.wav"),
+  // Stats, storylines and traps, for what goes gray when it's said (Jed, Jan 1).
+  stats: resolve("e2e/fixtures/stats-call.wav"),
 } as const;
 
 const fakeMic = (file: string) => ({
