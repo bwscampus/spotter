@@ -389,3 +389,4 @@ These were open before the clean slate and are still decisions, whatever the new
 | + | Prep board: a name from football's other tab (Dec 23) | Opens on the tab that's up, gone again when closed; the board never flips by itself |
 | + | Prep board: kickers and punters (Dec 23) | With their offense |
 | + | Prep board: making room (Dec 23) | Everyone else shrinks: the newest open player stays full size, teammates go down to number and last name if needed, older open players to name and season stats. Very long rosters shrink their backups the same way |
+| + | Score by quarter stays on the board (Jan 2) | "He should have room for it, even if storylines become smaller (they definitely seem to big right now)": storylines are 14px at most and make the room; the score leaves for Compare only when they'd go under 13px |
