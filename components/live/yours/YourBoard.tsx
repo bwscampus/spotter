@@ -200,7 +200,7 @@ export function YourBoard({ layout: made, away, home, rail = EMPTY_RAIL, orders,
                   <InfoLine info={info} />
                 </button>
               ) : (
-                <InfoLine key={info.key} info={info} />
+                <InfoLine key={info.key} info={info} side={item.team.side} />
               ),
             )}
           </p>
@@ -514,7 +514,7 @@ function TeamBar({ item, ...rest }: { item: Extract<Item, { is: "team" }>; style
       {league && shows.includes("league") ? <span>{league} league</span> : null}
       {shows.includes("streak") && team.streak ? <span>{team.streak}</span> : null}
       <p>
-        {shows.includes("coach") && team.coach ? <span>{team.coach}</span> : null}
+        {shows.includes("coach") && team.coach ? <span data-coach={team.side}>{team.coach}</span> : null}
         {games.length === 0 ? null : team.results.length ? (
           <button type="button" data-schedule={team.side} aria-expanded="false" className="yb-nexts">
             {games}

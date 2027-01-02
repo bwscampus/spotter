@@ -402,14 +402,13 @@
   height: 24px;
   line-height: 22px;
 }
-/* The head coach, one line or two: whole facts only. */
+/* The head coach, one line of whole facts. What else is known waits for their name to be said (coach.ts). */
 .pb-coach {
   --line-h: 18px;
   flex: none;
-  height: calc(var(--line-h) + 4px);
   overflow: hidden;
   margin-bottom: 4px;
-  padding: 0 8px;
+  padding: 2px 8px;
   background: var(--wash);
   font-size: max(14px, 0.875rem);
   line-height: var(--line-h);
@@ -418,27 +417,45 @@
 .pb-team[data-fold] > .pb-coach {
   display: none;
 }
-.pb-coach[data-lines="2"] {
-  height: calc(var(--line-h) * 2 + 4px);
-}
-.pb-coach > span {
+.pb-coach > p {
   display: flex;
   flex-wrap: wrap;
   height: var(--line-h);
   overflow: hidden;
   white-space: nowrap;
 }
-.pb-coach > span + span {
-  color: var(--soft);
-  font-size: max(13px, 0.8125rem);
-}
-.pb-coach > span > span + span::before {
+.pb-coach > p > span + span::before {
   content: "\00a0· ";
   white-space: pre;
 }
 .pb-coach i {
   color: var(--soft);
   font-style: normal;
+}
+.pb-coach > ul {
+  display: none;
+  list-style: none;
+}
+/* Their name was said: a thin edge, drawn inside so nothing moves. */
+[data-coach][data-said] {
+  box-shadow: inset 0 0 0 2px var(--azure, var(--sc-azure));
+}
+/* And with more to say, a card: outlined like the newest open player. */
+.pb-coach[data-said][data-more] {
+  --line-h: 26px;
+  padding: 5px 10px 7px;
+  background: var(--tint);
+  font-size: max(17px, 1.0625rem);
+}
+.pb-coach[data-said][data-more] b {
+  font: 800 max(24px, 1.5rem) / 1 var(--barlow);
+  text-transform: uppercase;
+}
+.pb-coach[data-said][data-more] > ul {
+  display: block;
+  margin-top: 2px;
+  font-size: max(16px, 1rem);
+  line-height: 1.25;
 }
 .pb-panel {
   flex: 1 1 0;

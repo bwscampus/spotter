@@ -87,7 +87,7 @@ export function arrangePrep(root: HTMLElement) {
     let placing = fit(panel);
     const team = panel.grid.closest(".pb-team");
     const shrunk = ({ small }: Placing) => small.filter(Boolean).length;
-    if (panel.open.length && team?.querySelector(".pb-coach") && (placing.over || shrunk(placing))) {
+    if (panel.open.length && team?.querySelector(".pb-coach:not([data-said])") && (placing.over || shrunk(placing))) {
       team.setAttribute("data-fold", "");
       measure(panel);
       const folded = fit(panel);

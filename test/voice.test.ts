@@ -118,6 +118,13 @@ describe("buildVoice", () => {
     expect(keyterms.filter((term) => term === "Carter")).toHaveLength(1);
   });
 
+  it("tells it the coaches' last names too, last, and only while there's room", () => {
+    expect(buildVoice({ ...game, coaches: ["Whitlow", "carter"] }).keyterms).toEqual([...buildVoice(game).keyterms, "Whitlow"]);
+    const long = Array.from({ length: 60 }, (_, i) => player("A", `Longfamilyname${String.fromCharCode(97 + (i % 26), 97 + Math.floor(i / 26))}`, String(i)));
+    const full: VoiceGame = { ...game, voice: { home: long, away: [] } };
+    expect(buildVoice({ ...full, coaches: ["Whitlow"] }).keyterms).toEqual(buildVoice(full).keyterms);
+  });
+
   it("stops at Deepgram's limit, and everyone is still listened for", () => {
     const big: VoiceGame = {
       ...game,

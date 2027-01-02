@@ -191,12 +191,14 @@ export async function fakeDeepgram(page: Page) {
       await socket?.close({ code: 1011 });
       socket = null;
     },
-    say: (transcript: string) => {
+    /** `final: false`: a first guess, which the next words take the place of. */
+    say: (transcript: string, final = true) => {
       if (!socket) throw new Error("The page hasn't opened its Deepgram socket.");
       const start = at;
       const words = transcript.split(" ").map((word, i) => ({ word, start: start + i * 0.3, end: start + i * 0.3 + 0.25, confidence: 0.99 }));
-      at = start + words.length * 0.3 + 1;
-      const results = { type: "Results", is_final: true, speech_final: true, start, duration: at - start };
+      const end = start + words.length * 0.3 + 1;
+      if (final) at = end;
+      const results = { type: "Results", is_final: final, speech_final: final, start, duration: end - start };
       socket.send(JSON.stringify({ ...results, channel: { alternatives: [{ transcript, confidence: 0.99, words }] } }));
     },
   };

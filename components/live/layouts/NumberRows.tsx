@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { byNumber, fullName, leadColumns, nameRoom, nameSize, type LivePlayer, type LiveTeam } from "@/lib/live/board";
 import type { Coach } from "@/lib/live/prep/info";
@@ -29,13 +29,13 @@ export function NumberRows({ away, home, rail = NOTHING, orders, flip = false }:
   return (
     <div className="grid h-full grid-cols-2 gap-2">
       {(flip ? [home, away] : [away, home]).map((team) => (
-        <TeamRows key={team.side} team={team} on={stillOn(team.players, orders?.[team.side])} coach={coaches[team.side]} coachLines={coaches.lines} />
+        <TeamRows key={team.side} team={team} on={stillOn(team.players, orders?.[team.side])} coach={coaches[team.side]} coachLine={coaches.line} />
       ))}
     </div>
   );
 }
 
-function TeamRows({ team, on, coach, coachLines }: { team: LiveTeam; on: readonly LivePlayer[]; coach: Coach | null; coachLines: number }) {
+function TeamRows({ team, on, coach, coachLine }: { team: LiveTeam; on: readonly LivePlayer[]; coach: Coach | null; coachLine: boolean }) {
   const players = [...on].sort(byNumber);
   const columns = leadColumns(players, COLUMNS);
   const league = team.numbers.find((n) => n.label === "League")?.value;
@@ -46,9 +46,9 @@ function TeamRows({ team, on, coach, coachLines }: { team: LiveTeam; on: readonl
         <span className="text-title font-medium">{team.mascot || team.school}</span>
         <span className="ml-auto text-body tabular-nums">{[recordLine(team), league && `${league} league`].filter(Boolean).join(", ")}</span>
       </h2>
-      {coachLines ? (
-        <div className="pb-vars">
-          <CoachLine coach={coach} lines={coachLines} />
+      {coachLine ? (
+        <div className="pb-vars" style={{ "--barlow": barlow.style.fontFamily } as CSSProperties}>
+          <CoachLine coach={coach} side={team.side} />
         </div>
       ) : null}
       <div className={`${row} items-end border-b border-rule text-body text-slate`} style={{ gridTemplateColumns: rowColumns(columns.length) }}>

@@ -616,14 +616,19 @@ function InfoBody({ info, colors }: { info: Info; colors?: readonly string[] }) 
   );
 }
 
+/** A box with the coach in it gets an edge when their name is said (../coach.ts). */
+const coachIn = (infos: readonly Info[]) => infos.some((info) => info.kind === "coach");
+
 const isLine = (info: Info) => info.lines.length === 1 && !info.pairs.length && !info.table;
 
 /** Both teams' lines in one box, a team's first line under its name, turn about, so the start of the box has both. */
 function Turns({ parts }: { parts: readonly InfoPart[] }) {
-  const lines = parts.map(({ team, infos }) => infos.flatMap((info) => info.lines).map((line, i) => ({ team, line, first: i === 0 })));
+  const lines = parts.map(({ team, infos }) =>
+    infos.flatMap((info) => info.lines.map((line) => ({ line, coach: info.kind === "coach" }))).map((part, i) => ({ team, ...part, first: i === 0 })),
+  );
   const turns = Array.from({ length: Math.max(...lines.map((l) => l.length)) }, (_, i) => lines.flatMap((l) => l[i] ?? [])).flat();
-  return turns.map(({ team, line, first }, i) => (
-    <p key={i} data-check="fact">
+  return turns.map(({ team, line, coach, first }, i) => (
+    <p key={i} data-check="fact" data-coach={coach ? team.side : undefined}>
       <i aria-hidden style={{ background: team.color }} />
       {first ? <b>{team.school} </b> : <span className="sr-only">{team.school} </span>}
       <Note text={leadNote(line, null)} />
@@ -661,7 +666,7 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
       {parts.map(({ team, infos }) =>
         short && (named || infos.length > 1) ? (
           named ? (
-            <p key={team.side} data-check="fact">
+            <p key={team.side} data-check="fact" data-coach={coachIn(infos) ? team.side : undefined}>
               <i aria-hidden style={{ background: team.color }} />
               <b>{team.school}</b>{" "}
               {infos.map((info, i) => (
@@ -676,14 +681,14 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
           ) : (
             <Fragment key={team.side}>
               {infos.map((info) => (
-                <p key={info.key} data-check="fact">
+                <p key={info.key} data-check="fact" data-coach={coachIn([info]) ? team.side : undefined}>
                   <b>{leadOf(info)}</b> <Note text={info.lines[0]} />
                 </p>
               ))}
             </Fragment>
           )
         ) : (
-          <div key={team.side} className="yb-part">
+          <div key={team.side} className="yb-part" data-coach={coachIn(infos) ? team.side : undefined}>
             {named ? (
               <h4>
                 <i aria-hidden style={{ background: team.color }} />
@@ -701,8 +706,8 @@ export function InfoParts({ parts, named }: { parts: readonly InfoPart[]; named:
 }
 
 /** "Coach Dan Prewitt, 6th year": a box's words on one line, after its heading. */
-export const InfoLine = ({ info }: { info: Info }) => (
-  <span data-check="fact">
+export const InfoLine = ({ info, side }: { info: Info; side?: LiveTeam["side"] }) => (
+  <span data-check="fact" data-coach={coachIn([info]) ? side : undefined}>
     <b>{leadOf(info)}</b>{" "}
     {[
       ...(info.kind === "upcoming" ? [info.lines.join("; ")] : info.lines).map((line, i) => <Note key={i} text={line} />),

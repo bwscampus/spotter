@@ -435,6 +435,11 @@
 .yb-info[data-is="matchup"][data-all-open] .yb-rows {
   max-height: none;
 }
+/* Cut short, the coach may be out of sight in it: the box has the edge (../coach.ts). Light on its dark heading, and nothing moves. */
+.yb-info[data-more]:not([data-all-open]):has([data-coach][data-said]) {
+  outline: 3px solid #5cb3f5;
+  outline-offset: -3px;
+}
 .yb-info > .yb-band {
   display: flex;
   flex-wrap: wrap;

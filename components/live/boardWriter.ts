@@ -23,6 +23,7 @@
 // - Tiles may move or resize, instantly (rule 2): nothing here animates.
 // =============================================================================
 
+import { coachUp, quietCoach, sayCoach } from "./coach";
 import { closeSchedules } from "./schedule";
 
 /** How many tiles stay open at once (Jed, Dec 3). */
@@ -55,6 +56,12 @@ export interface BoardWriter {
   closeAt(slot: number, how?: CloseHow): string | null;
   /** The open tiles' players, newest first. */
   openPlayers(): string[];
+  /** A coach's name was said: their line opens into its card, or gets its edge. It isn't one of the three tiles. */
+  sayCoach(side: "home" | "away"): void;
+  /** Whose coach is up. */
+  coachUp(): "home" | "away" | null;
+  /** Puts the coach's line back: another name, a click or Esc. False when none was up. */
+  closeCoach(): boolean;
   closeAll(): void;
   /** The open tiles' keys, oldest first. */
   openKeys(): string[];
@@ -130,6 +137,12 @@ export function createBoardWriter(
     options.onOpenChange?.(order.map((tile) => tile.dataset.player ?? "").reverse());
   };
 
+  const closeCoach = () => {
+    const up = quietCoach(root);
+    if (up) options.arrange?.(root);
+    return up;
+  };
+
   const closed = (tile: HTMLElement, how: CloseHow) => {
     if (tile.dataset.player) options.onClose?.(tile.dataset.player, how);
   };
@@ -139,6 +152,7 @@ export function createBoardWriter(
     // A player drawn in two places opens in one. Already open: nothing changes but what was over them (a schedule).
     if (order.some((t) => t === tile || t.dataset.player === tile.dataset.player)) {
       closeSchedules(root.closest("[data-live-board]"));
+      closeCoach();
       return;
     }
     while (order.length >= MAX_OPEN) {
@@ -146,6 +160,8 @@ export function createBoardWriter(
       show(oldest, false);
       closed(oldest, "board");
     }
+    // Settling arranges the board, so the coach's room is given back in the same go.
+    quietCoach(root);
     order.push(tile);
     tile.toggleAttribute("data-scoring", Boolean(opts.scoring));
     if (opts.from) {
@@ -186,6 +202,7 @@ export function createBoardWriter(
 
   const onClick = (event: MouseEvent) => {
     const target = event.target as Element | null;
+    closeCoach();
     // A name somewhere else on the board (a roster list by number, the field) opens that player's own tile.
     const spot = target?.closest<HTMLElement>("[data-opens]");
     if (spot && root.contains(spot)) {
@@ -265,6 +282,13 @@ export function createBoardWriter(
         .map((t) => t.dataset.player ?? "")
         .reverse();
     },
+    sayCoach(side) {
+      // Like a player called: never under a schedule.
+      closeSchedules(root.closest("[data-live-board]"));
+      if (sayCoach(root, side)) options.arrange?.(root);
+    },
+    coachUp: () => coachUp(root),
+    closeCoach,
     closeAll: closeAllTiles,
     openKeys() {
       return order.filter((tile) => tile.isConnected && tile.hasAttribute("data-open")).map((tile) => tile.dataset.tile ?? "");

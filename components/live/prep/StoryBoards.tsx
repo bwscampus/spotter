@@ -295,7 +295,7 @@ const SLIM = 0.6;
 /**
  * Both boards in the same type, as big as fits. The storylines make the room (Jed, Jan 2): smaller type, then closer lines
  * (data-tight), then a board's last storylines give up their support lines (each is still on its player). The score by
- * quarter stays through all of that, and leaves only when the storylines would go under 13px: Compare has it too.
+ * quarter stays through all of that, and leaves only when the storylines would go under 13px, or when it's too wide for the board itself: Compare has it too.
  */
 function fitBoards(root: HTMLElement) {
   const boards = [...root.querySelectorAll<HTMLElement>(".pb-told")];
@@ -318,8 +318,9 @@ function fitBoards(root: HTMLElement) {
   const fits = () => {
     root.removeAttribute("data-tight");
     if (sized()) return true;
+    // Still at the smallest type: closer lines never make a smaller window's storylines bigger.
     root.setAttribute("data-tight", "");
-    if (sized()) return true;
+    if (!boards.some(over)) return true;
     for (const board of boards) {
       for (const item of [...board.querySelectorAll<HTMLElement>("[data-story]")].reverse()) {
         if (!over(board)) break;

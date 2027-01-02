@@ -252,11 +252,24 @@ for (const [stories, sizes] of [
         const message = `${sport} ${width}x${height}`;
         await page.setViewportSize({ width, height });
         for (const score of await scores.all()) await expect(score, message).toBeVisible();
-        await expect.poll(() => cutWords(page, ".pb-told"), { message }).toEqual([]);
+        for (const side of ["away", "home"]) await expect.poll(() => cutWords(page, `.pb-told[data-side=${side}]`), { message }).toEqual([]);
         const type = await page.locator(".pb-told [data-story]").evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
         expect(Math.min(...type), message).toBeGreaterThanOrEqual(13);
         expect(Math.max(...type), message).toBeLessThanOrEqual(14);
       }
+      // A shorter window never has bigger storylines than a taller one.
+      const byHeight: number[] = [];
+      for (let height = 1000; height >= 650; height -= 25) {
+        await page.setViewportSize({ width: 1280, height });
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+        byHeight.push(
+          await page
+            .locator(".pb-told [data-story]")
+            .first()
+            .evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+        );
+      }
+      expect(byHeight, sport).toEqual([...byHeight].sort((a, b) => b - a));
     }
   });
 

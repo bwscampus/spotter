@@ -43,6 +43,8 @@ export interface VoiceGame {
   home: { school: string; mascot: string };
   away: { school: string; mascot: string };
   voice: { home: VoicePlayer[]; away: VoicePlayer[] };
+  /** The head coaches' last names, for Deepgram to listen for (lib/live/coachSaid.ts hears them). */
+  coaches?: readonly string[];
 }
 
 /**
@@ -88,6 +90,9 @@ export function buildVoice(game: VoiceGame): Voice {
   return { engine, keyterms: keytermsFor(game, entries), idOfSlot, sport: game.sport };
 }
 
+/** In letters: lists up to 951 connected and one of 1,085 was refused (measured Jan 1), so the coaches stay well under. */
+const COACH_ROOM = 800;
+
 /** Both teams' names first, then the last names, the two teams taking turns so neither loses its boost to the other. */
 function keytermsFor(game: VoiceGame, entries: ReturnType<typeof buildGameWatchlist>["entries"]): string[] {
   const terms: string[] = [];
@@ -108,7 +113,10 @@ function keytermsFor(game: VoiceGame, entries: ReturnType<typeof buildGameWatchl
     add(sides.H[i]);
     add(sides.A[i]);
   }
-  return terms.slice(0, MAX_KEYTERMS);
+  const names = terms.slice(0, MAX_KEYTERMS);
+  // The coaches only when there's room: too long a list and Deepgram refuses the connection.
+  const withCoaches = [...names, ...(game.coaches ?? []).filter((name) => name.trim() && !seen.has(name.trim().toLowerCase()))];
+  return withCoaches.length <= MAX_KEYTERMS && withCoaches.join(" ").length <= COACH_ROOM ? withCoaches : names;
 }
 
 /**

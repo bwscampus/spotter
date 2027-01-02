@@ -23,6 +23,9 @@ import { GAME_LINKS } from "@/lib/gameLinks";
 import { MY_BOARD_PATH } from "@/lib/nav";
 import { clearCheckpoint, readCheckpoint, writeCheckpoint } from "@/lib/recap/checkpoint";
 import { createTally, type TallySnapshot } from "@/lib/recap/tally";
+import { buildCoachEars, coachNames, hearCoach, noCoachesHeard } from "@/lib/live/coachSaid";
+import { normalizeWord } from "@/lib/matching/matcher";
+import { coachOf } from "@/lib/live/prep/info";
 import { buildVoice, hear, keyClose, notHearing, pressX, SETTLED, step, takeBack, type Waiting, withPick, wrongHearing } from "@/lib/live/voice";
 import { SPORTS } from "@/lib/onboarding";
 import type { LiveGame } from "@/lib/server/repo/live";
@@ -303,7 +306,16 @@ function Live({
   // Voice. Everything the path needs is made here, before the mic turns on:
   // the matcher, the words Deepgram listens for, the link to the tiles.
   // ---------------------------------------------------------------------------
-  const voice = useMemo(() => buildVoice({ sport: game.sport, home: game.home, away: game.away, voice: game.voice }), [game]);
+  const voice = useMemo(() => {
+    const coaches = [game.home, game.away].flatMap((team) => coachNames(coachOf(team)?.name ?? "")?.last ?? []);
+    return buildVoice({ sport: game.sport, home: game.home, away: game.away, voice: game.voice, coaches });
+  }, [game]);
+  /** What a coach's name sounds like, and which hearings of it were already answered. */
+  const coachEars = useMemo(() => {
+    const names = (team: LiveGame["home"]) => ({ school: team.school, mascot: team.mascot, coach: coachOf(team)?.name ?? null, players: team.players });
+    return buildCoachEars({ home: names(game.home), away: names(game.away) });
+  }, [game]);
+  const coachesHeard = useRef(noCoachesHeard());
   /** Who opens on a shared last name alone: Create Game's picks, and two × presses live. */
   const picks = useRef<ReadonlySet<string>>(new Set(game.voice.picks));
   /** The matcher's players up after the last result, newest first. */
@@ -532,6 +544,24 @@ function Live({
     }
   };
 
+  /**
+   * A coach's name, after the players' (`up`: whose card was up before them): it opens their card, and the next name said closes it.
+   * Synchronous: attribute flips only.
+   */
+  const applyCoach = (outcome: SpotOutcome, results: DeepgramResults, connectionId: number, up: "home" | "away" | null) => {
+    const board = writer.current;
+    const { last, gone } = hearCoach(coachEars, coachesHeard.current, results, connectionId);
+    if (!board) return;
+    const words = (results.channel.alternatives[0]?.words ?? []).map((word) => normalizeWord(word.word) || word.word);
+    const players = outcome.rows.filter((row) => row.type === "match" || row.type === "repeat");
+    const lastPlayer = Math.max(-1, ...players.map((row) => words.lastIndexOf(normalizeWord(row.word.split(" ").at(-1) ?? "") || row.word)));
+    const coachIsLast = last !== null && lastPlayer <= last.at;
+    // Heard before, and a player named earlier in the same words has just opened over it: the coach is still the last one named.
+    if (coachIsLast && (last.fresh || (up === last.side && !board.coachUp()))) board.sayCoach(last.side);
+    // A player named again whose tile is already up opens nothing, and is still another name.
+    else if ((players.length > 0 && !coachIsLast) || (up && gone.includes(up) && last?.side !== up)) board.closeCoach();
+  };
+
   // What was heard, for the bottom bar. Written after paint, never kept anywhere.
   const heardFinal = useRef("");
   const lastWordsAt = useRef(0);
@@ -559,7 +589,9 @@ function Live({
   const onResults = (results: DeepgramResults, connectionId: number) => {
     const words = results.channel.alternatives[0]?.words ?? [];
     const outcome = hear(voice, results, connectionId);
+    const coach = writer.current?.coachUp() ?? null;
     apply(outcome, words, results.is_final);
+    applyCoach(outcome, results, connectionId, coach);
     if (words.length > 0) {
       lastWordsAt.current = Date.now();
       if (notice.shown) notice.set(false);
@@ -636,6 +668,10 @@ function Live({
       else writer.current?.close(tile.dataset.tile!);
     }
   }, [ball]);
+  // The teams trade places, or football's other tab comes up: a coach's edge never stays behind on someone else's line.
+  useLayoutEffect(() => {
+    writer.current?.closeCoach();
+  }, [ball, flipped]);
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === "Tab" && tabs) return onTabKey(event);
     if (event.key.toLowerCase() === "z" && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && !event.defaultPrevented) {
@@ -651,6 +687,8 @@ function Live({
     if (event.key !== "Escape") event.preventDefault();
     // A schedule over the players goes first; the next press closes the newest tile.
     if (event.key === "Escape" && closeSchedules(document.querySelector("[data-live-board]"))) return;
+    // Then a coach's card, which isn't one of the tiles the keys count.
+    if (event.key === "Escape" && writer.current?.closeCoach()) return;
     takeDown(slot);
   });
   useEffect(() => {
