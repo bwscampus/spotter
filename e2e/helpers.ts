@@ -190,6 +190,7 @@ export async function openTile(page: Page, name: string): Promise<void> {
  */
 export async function fakeDeepgram(page: Page, { realTime = false } = {}) {
   let opened = 0;
+  let connections = 0;
   let socket: WebSocketRoute | null = null;
   let at = 0;
   let refusal: { status: number; json: unknown } | null = null;
@@ -198,9 +199,27 @@ export async function fakeDeepgram(page: Page, { realTime = false } = {}) {
     socket = ws;
     at = 0;
     opened = Date.now();
+    connections += 1;
+    if (!realTime) return;
+    // Deepgram answers about once a second in silence too. Without it the app takes the quiet for a dead connection
+    // (STALL_TIMEOUT_MS) and connects again, and a line said in that gap is lost.
+    const quiet = setInterval(() => {
+      if (socket !== ws) return clearInterval(quiet);
+      const start = (Date.now() - opened) / 1000 - 1;
+      // Never about sound still to come: the page works out from these times what was said before a click.
+      if (start < at) return;
+      const results = { type: "Results", is_final: true, speech_final: false, start, duration: 1 };
+      ws.send(JSON.stringify({ ...results, channel: { alternatives: [{ transcript: "", confidence: 0, words: [] }] } }));
+    }, 1_000);
+    ws.onClose(() => {
+      clearInterval(quiet);
+      if (socket === ws) socket = null;
+    });
   });
   return {
     open: () => socket !== null,
+    /** How many times the page has connected. */
+    connections: () => connections,
     /** Every token asked for from now on is refused this way; null answers them again. */
     refuse: (how: { status: number; json: unknown } | null) => {
       refusal = how;

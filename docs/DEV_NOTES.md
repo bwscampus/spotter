@@ -139,6 +139,7 @@ Many name files the clean slate removed (they are at `mvp-testrun2-final`); the 
 - **Tailwind leaves out a theme variable no class uses.** The new look's tokens are in `@theme static`, so every `--color-sb-*` exists for plain styles too.
 - **A stale `.next/dev/cache` makes the dev server reload the page forever** ("HMR hash mismatch") after source edits between Playwright runs. `playwright.config.ts` clears it before starting the server.
 - **An open box covers its neighbours**, so a Playwright `click()` on a covered box waits forever. The board tests tap with `dispatchEvent("click")`.
+- **The app reconnects after 8 seconds without an answer from Deepgram**, which answers about once a second even in silence. A browser test that stays quiet longer needs `fakeDeepgram(page, { realTime: true })`, which answers the same way; otherwise a line said during the reconnect is lost and the test fails by chance.
 - **"Number fourteen" opens #14 and #40** when a roster has both: the matcher shows both when "teen" and "ty" sound alike. Write expectations from that.
 - **The dev server reads `.env.local`, so a browser test that submits a form can send a real email.** `playwright.config.ts` starts the server with an empty `RESEND_API_KEY`. Keep it.
 - **Next adds its own `role="alert"` element to every page**, and a section named by its heading answers to `getByLabel`. In a browser test, find an error by its text and a field with `{ exact: true }`.

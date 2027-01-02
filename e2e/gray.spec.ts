@@ -79,6 +79,15 @@ test("a stat said out loud goes gray on the tile and the side board, tonight's n
   expect(await smallText(page)).toEqual([]);
 });
 
+test("after a long quiet stretch, the next line still counts", async ({ page }) => {
+  const deepgram = await demo(page, "sport=basketball");
+  // Longer than the app waits for an answer before it connects again (STALL_TIMEOUT_MS): Deepgram answers in silence too.
+  await page.waitForTimeout(10_000);
+  expect(deepgram.connections()).toBe(1);
+  deepgram.say("bell is averaging 17 a game");
+  await expect(page.locator("aside[data-side=away] .pb-leads > div", { hasText: "Points" })).toHaveAttribute("data-done", "");
+});
+
 test("a storyline and a team stat, split across results; only the headline counts", async ({ page }) => {
   const deepgram = await demo(page, "sport=basketball");
   deepgram.say("their last loss was december 5th at hilltop 61 to 58 for westview");
